@@ -42,7 +42,7 @@
         </span>
       </template>
       <template #item.violations="{ item }">
-        <span v-if="item.violations" class="text-error" :title="`${item.violations} layer rule break(s) from this package`">
+        <span v-if="item.violations" class="text-error text-no-wrap" :title="`${item.violations} layer rule break(s) from this package`">
           <v-icon icon="mdi-alert" size="14" /> {{ item.violations }}
         </span>
       </template>
