@@ -1,0 +1,284 @@
+/**
+ * Build the branch review between a base (its fork point with head) and a
+ * head commit. Packages whose files are byte-identical at both commits are
+ * skipped before any parsing; the rest are assembled from cached blob facts.
+ * Results are cached per (base, head, analyzer version).
+ */
+import type { DbKey } from "@saflib/drizzle";
+import { diffNumstat, mergeBase, resolveRef, type GitCommandError, type GitTreeEntry } from "@saflib/git";
+import type { FileSpecialty } from "@saflib/imports";
+import type { ReturnsError } from "@saflib/utils";
+import { ANALYZER_VERSION, ensureBlobFacts } from "../analyze-commit.ts";
+import { EXCLUDE_DIRS, isSourcePath } from "../classify.ts";
+import { listTreeCached, readBlobsCached } from "../git-cache.ts";
+import { buildPackageGraph } from "../package-graph.ts";
+import { loadPackageManifests, type PackageManifest } from "../package-manifests.ts";
+import { detectMoves, diffPackage } from "./diff.ts";
+import { buildSide, fingerprint, type Candidate } from "./side.ts";
+import type {
+  BranchReview,
+  BranchReviewPackage,
+  ReviewChangeCounts,
+  ReviewFile,
+  ReviewItem,
+  ReviewPackage,
+} from "./types.ts";
+
+export interface BuildReviewOptions {
+  repo_root: string;
+  product_root?: string;
+}
+
+export interface BuiltReview {
+  review: BranchReview;
+  packages: Map<string, BranchReviewPackage>;
+}
+
+const MAX_CACHED = 6;
+const cache = new Map<string, Promise<ReturnsError<BuiltReview, GitCommandError>>>();
+
+function trimSlashes(p: string): string {
+  return p.replace(/^\/+|\/+$/g, "");
+}
+
+/**
+ * The review of `headRef` against its fork point with `baseRef`
+ * (default `main`), cached per commit pair.
+ */
+export async function getBranchReview(
+  dbKey: DbKey,
+  options: BuildReviewOptions,
+  baseRef = "main",
+  headRef = "HEAD",
+): Promise<ReturnsError<BuiltReview, GitCommandError>> {
+  const head = resolveRef(options.repo_root, headRef);
+  if (head.error) return { error: head.error };
+  const fork = mergeBase(options.repo_root, baseRef, head.result);
+  if (fork.error) return { error: fork.error };
+  const key = `${fork.result}:${head.result}:${ANALYZER_VERSION}:${options.product_root ?? ""}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const built = buildBranchReview(dbKey, options, { ref: baseRef, hash: fork.result }, { ref: headRef, hash: head.result });
+  cache.set(key, built);
+  while (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value!);
+  const result = await built;
+  if (result.error) cache.delete(key);
+  return result;
+}
+
+interface PackageFiles {
+  manifest: PackageManifest;
+  files: Map<string, string>;
+}
+
+/** Files of each package at a commit (longest directory wins), excluding generated dirs. */
+function filesByPackage(tree: readonly GitTreeEntry[], manifests: PackageManifest[], productRoot: string): Map<string, PackageFiles> {
+  const inScope = manifests.filter(
+    (m) => !productRoot || m.directory === productRoot || m.directory.startsWith(`${productRoot}/`),
+  );
+  const roots = [...inScope].sort((a, b) => b.directory.length - a.directory.length);
+  const out = new Map<string, PackageFiles>();
+  for (const m of inScope) out.set(m.package_name, { manifest: m, files: new Map() });
+  for (const e of tree) {
+    if (e.path.split("/").some((p) => EXCLUDE_DIRS.has(p))) continue;
+    const owner = roots.find((r) => r.directory === "" || e.path.startsWith(`${r.directory}/`));
+    if (owner) out.get(owner.package_name)!.files.set(e.path, e.blobHash);
+  }
+  return out;
+}
+
+function contentHash(files: Map<string, string>): string {
+  return fingerprint([...files].sort(([a], [b]) => a.localeCompare(b)).map(([p, h]) => `${p}:${h}`));
+}
+
+const SECTION_KEYS = {
+  interface: "interface",
+  "data-model": "data_model",
+  internals: "internals",
+  behaviors: "behaviors",
+  dependencies: "dependencies",
+} as const;
+
+function emptyCounts(): ReviewChangeCounts {
+  return { added: 0, changed: 0, removed: 0, moved: 0 };
+}
+
+export async function buildBranchReview(
+  dbKey: DbKey,
+  options: BuildReviewOptions,
+  base: { ref: string; hash: string },
+  head: { ref: string; hash: string },
+): Promise<ReturnsError<BuiltReview, GitCommandError>> {
+  const started = Date.now();
+  const { repo_root } = options;
+  const productRoot = trimSlashes(options.product_root ?? "");
+
+  const trees = [listTreeCached(repo_root, base.hash), listTreeCached(repo_root, head.hash)];
+  for (const t of trees) if (t.error) return { error: t.error };
+  const manifests = [loadPackageManifests(repo_root, base.hash), loadPackageManifests(repo_root, head.hash)];
+  for (const m of manifests) if (m.error) return { error: m.error };
+  const beforePkgs = filesByPackage(trees[0]!.result!, manifests[0]!.result!, productRoot);
+  const afterPkgs = filesByPackage(trees[1]!.result!, manifests[1]!.result!, productRoot);
+
+  // Skip packages whose files are identical at both commits.
+  const changed = [...new Set([...beforePkgs.keys(), ...afterPkgs.keys()])].filter((name) => {
+    const b = beforePkgs.get(name);
+    const a = afterPkgs.get(name);
+    return !b || !a || contentHash(b.files) !== contentHash(a.files);
+  });
+
+  // Facts for the changed packages' source files, both commits, in one batch.
+  const sourceOf = (p: PackageFiles | undefined) =>
+    p ? [...p.files].filter(([path]) => isSourcePath(path)) : [];
+  const allSources = changed.flatMap((n) => [...sourceOf(beforePkgs.get(n)), ...sourceOf(afterPkgs.get(n))]);
+  const facts = await ensureBlobFacts(dbKey, repo_root, allSources.map(([, h]) => h));
+  if (facts.error) return { error: facts.error };
+
+  const readTexts = (files: Map<string, string>) => (paths: string[]) => {
+    const hashes = paths.map((p) => files.get(p)).filter((h): h is string => !!h);
+    const blobs = readBlobsCached(repo_root, hashes);
+    const out = new Map<string, string>();
+    if (blobs.error) return out;
+    for (const p of paths) {
+      const text = blobs.result.get(files.get(p) ?? "");
+      if (text !== undefined) out.set(p, text);
+    }
+    return out;
+  };
+  const candidatesFor = (p: PackageFiles | undefined): Candidate[] => {
+    if (!p) return [];
+    const specialties = new Map<string, FileSpecialty>();
+    for (const [path, hash] of sourceOf(p)) {
+      const f = facts.result.get(hash);
+      if (f) specialties.set(path, f.specialty);
+    }
+    return buildSide({
+      package_name: p.manifest.package_name,
+      directory: p.manifest.directory,
+      json: p.manifest.json as Record<string, unknown>,
+      files: p.files,
+      facts: specialties,
+      readTexts: readTexts(p.files),
+    });
+  };
+
+  const itemsByPackage = new Map<string, ReviewItem[]>();
+  for (const name of changed) {
+    itemsByPackage.set(name, diffPackage(name, candidatesFor(beforePkgs.get(name)), candidatesFor(afterPkgs.get(name))));
+  }
+  detectMoves([...itemsByPackage.values()].flat());
+
+  // Layer rules at head, for new dependency edges and per-package counts.
+  const graph = buildPackageGraph(manifests[1]!.result!, { hash: head.hash, product_root: productRoot });
+  const violations = new Map<string, string>();
+  for (const e of graph.edges) if (e.violation) violations.set(`${e.from}→${e.to}`, e.violation.message);
+  for (const items of itemsByPackage.values()) {
+    for (const it of items) {
+      if (it.kind !== "dependency" || it.change === "removed") continue;
+      const v = violations.get(`${it.package_name}→${it.name}`);
+      if (v) it.violation = v;
+    }
+  }
+
+  // Files and lines, from one numstat.
+  const numstat = diffNumstat(repo_root, base.hash, head.hash);
+  if (numstat.error) return { error: numstat.error };
+  const ownerOf = (path: string, pkgs: Map<string, PackageFiles>) => {
+    for (const [name, p] of pkgs) if (p.files.has(path)) return name;
+    return undefined;
+  };
+  const headPaths = new Set(trees[1]!.result!.map((e) => e.path));
+  const filesByPkg = new Map<string, ReviewFile[]>();
+  for (const n of numstat.result) {
+    const inHead = headPaths.has(n.path);
+    const owner = ownerOf(n.path, afterPkgs) ?? ownerOf(n.oldPath ?? n.path, beforePkgs);
+    if (!owner) continue;
+    const status: ReviewFile["status"] = n.oldPath
+      ? "renamed"
+      : !inHead
+        ? "removed"
+        : beforePkgs.get(owner)?.files.has(n.path)
+          ? "modified"
+          : "added";
+    const list = filesByPkg.get(owner) ?? [];
+    list.push({
+      path: n.path,
+      ...(n.oldPath ? { old_path: n.oldPath } : {}),
+      status,
+      added_lines: n.added,
+      removed_lines: n.removed,
+      ...(isGenerated(n.path) ? { generated: true } : {}),
+    });
+    filesByPkg.set(owner, list);
+  }
+
+  const packages = new Map<string, BranchReviewPackage>();
+  for (const name of changed) {
+    const b = beforePkgs.get(name);
+    const a = afterPkgs.get(name);
+    const m = (a ?? b)!.manifest;
+    const items = itemsByPackage.get(name) ?? [];
+    const files = (filesByPkg.get(name) ?? []).sort((x, y) => x.path.localeCompare(y.path));
+    const countsBySection = {
+      interface: emptyCounts(),
+      data_model: emptyCounts(),
+      internals: emptyCounts(),
+      behaviors: emptyCounts(),
+      dependencies: emptyCounts(),
+    };
+    for (const it of items) countsBySection[SECTION_KEYS[it.section]][it.change] += 1;
+    const description = (m.json as { description?: unknown }).description;
+    const row: ReviewPackage = {
+      package_name: name,
+      directory: m.directory,
+      kind: m.kind,
+      description: typeof description === "string" ? description : null,
+      change: !b ? "added" : !a ? "removed" : "changed",
+      counts: countsBySection,
+      files: {
+        changed: files.length,
+        added_lines: files.reduce((s, f) => s + (f.generated ? 0 : (f.added_lines ?? 0)), 0),
+        removed_lines: files.reduce((s, f) => s + (f.generated ? 0 : (f.removed_lines ?? 0)), 0),
+      },
+      violations: graph.edges.filter((e) => e.from === name && e.violation).length,
+    };
+    packages.set(name, { package: row, items: sortItems(items), files });
+  }
+
+  const allItems = [...itemsByPackage.values()].flat();
+  const rows = [...packages.values()].map((p) => p.package);
+  const review: BranchReview = {
+    base,
+    head,
+    analyzer_version: ANALYZER_VERSION,
+    built_ms: Date.now() - started,
+    packages: rows.sort((x, y) => size(y) - size(x) || x.package_name.localeCompare(y.package_name)),
+    distribution: {
+      packages_added: rows.filter((r) => r.change === "added").map((r) => r.package_name).sort(),
+      packages_removed: rows.filter((r) => r.change === "removed").map((r) => r.package_name).sort(),
+      moves: allItems.filter((it) => it.change === "moved" && it.moved_from),
+      dependencies: allItems.filter((it) => it.kind === "dependency" && it.change !== "changed"),
+    },
+  };
+  return { result: { review, packages } };
+}
+
+/** Generated output checked in alongside source (typedoc reference pages). */
+function isGenerated(path: string): boolean {
+  return /(^|\/)docs\/ref\//.test(path);
+}
+
+function size(p: ReviewPackage): number {
+  return p.files.added_lines + p.files.removed_lines;
+}
+
+const CHANGE_ORDER = { added: 0, changed: 1, moved: 2, removed: 3 } as const;
+
+function sortItems(items: ReviewItem[]): ReviewItem[] {
+  return items.sort(
+    (a, b) =>
+      CHANGE_ORDER[a.change] - CHANGE_ORDER[b.change] ||
+      (a.after?.file_path ?? a.before?.file_path ?? "").localeCompare(b.after?.file_path ?? b.before?.file_path ?? "") ||
+      (a.after?.line ?? a.before?.line ?? 0) - (b.after?.line ?? b.before?.line ?? 0),
+  );
+}

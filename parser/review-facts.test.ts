@@ -44,6 +44,12 @@ export const scopes = ["ops:read", "ops:triage", "ops:alerts-ingest", "ops:excha
     expect(konst!.surface).toContain('"ops:more"');
   });
 
+  it("uses a wrapped function's signature for wrapper calls", () => {
+    const [q] = extractExports(`export const getBackup = queryWrapper(async (dbKey: DbKey, id: string): Promise<Backup> => { return x; });`);
+    expect(q!.signature).toBe("(dbKey: DbKey, id: string): Promise<Backup>");
+    expect(q!.surface).toBe("(dbKey: DbKey, id: string): Promise<Backup>");
+  });
+
   it("extracts re-exports with their target names", () => {
     expect(
       extractReExports(`

@@ -170,6 +170,8 @@ function variableSignature(
     }
     return functionLikeSignature(sf, init);
   }
+  const wrapped = !decl.type ? wrappedFunction(init) : undefined;
+  if (wrapped) return functionLikeSignature(sf, wrapped);
   if (decl.type) {
     return `: ${compact(decl.type.getText(sf))}`;
   }
@@ -259,9 +261,23 @@ function variableSurface(sf: ts.SourceFile, decl: ts.VariableDeclaration): strin
   if (init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init))) {
     return functionLikeSignature(sf, init);
   }
+  const wrapped = wrappedFunction(init);
+  if (wrapped) return functionLikeSignature(sf, wrapped);
   if (!init) return null;
   const text = `= ${compact(init.getText(sf))}`;
   return text.length > MAX_SURFACE ? `${text.slice(0, MAX_SURFACE)}…` : text;
+}
+
+/**
+ * The function a call wraps, for exports like `queryWrapper(async (…) => …)`
+ * or `createHandler(async (req, res) => …)`: its own signature is the contract.
+ */
+function wrappedFunction(init: ts.Expression | undefined): ts.ArrowFunction | ts.FunctionExpression | undefined {
+  if (!init || !ts.isCallExpression(init)) return undefined;
+  const fns = init.arguments.filter(
+    (a): a is ts.ArrowFunction | ts.FunctionExpression => ts.isArrowFunction(a) || ts.isFunctionExpression(a),
+  );
+  return fns.length === 1 ? fns[0] : undefined;
 }
 
 /** 1-based first and last line of a statement (after its leading comments). */

@@ -6,6 +6,7 @@ export { listRefs } from "./list-refs.ts";
 export { isAncestor } from "./is-ancestor.ts";
 export { mergeBase } from "./merge-base.ts";
 export { listRenames } from "./list-renames.ts";
+export { diffNumstat, parseNumstatZ } from "./diff-numstat.ts";
 export { diffRefs, DEFAULT_MAX_DIFF_BYTES } from "./diff-refs.ts";
 export { resolveRef } from "./resolve-ref.ts";
 export { currentBranch } from "./current-branch.ts";
@@ -26,6 +27,7 @@ export {
   repoRootFor,
 } from "./tree-hash.ts";
 export type { GitRef } from "./list-refs.ts";
+export type { GitNumstat } from "./diff-numstat.ts";
 export type { WorkingTreeHashes } from "./tree-hash.ts";
 export type { GitCommit, GitTreeEntry, LogOptions } from "./types.ts";
 export type { ScratchIndex } from "./scratch-tree.ts";
