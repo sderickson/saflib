@@ -73,6 +73,15 @@ describe("detectMoves", () => {
     ]);
   });
 
+  it("pairs a same-named export whose contract changed in the move", () => {
+    const all = [...diffPackage("a", [exp("limiter", "a/x.ts")], []), ...diffPackage("b", [], [exp("limiter", "b/y.ts", { body: "(store)" })])];
+    detectMoves(all);
+    expect(all.map((i) => [i.package_name, i.change, i.changed.join(",")])).toEqual([
+      ["a", "moved", "contract"],
+      ["b", "moved", "contract"],
+    ]);
+  });
+
   it("leaves ambiguous pairs alone", () => {
     const all = [...diffPackage("a", [exp("getClient", "a/x.ts")], []), ...diffPackage("c", [exp("getClient", "c/x.ts")], []), ...diffPackage("b", [], [exp("getClient", "b/y.ts")])];
     detectMoves(all);

@@ -50,6 +50,12 @@ export function formatContract(text: string | null | undefined): string {
     const members = splitTopLevel(m[2]!, "; ");
     if (members.length > 1) return `${m[1]}{\n${members.map((x) => `  ${x};`).join("\n")}\n}`;
   }
+  // `= [ a, b, … ] as const` / `= { a: 1, b: 2 }`: one element per line.
+  const lit = /^(= )(\[|\{) (.*) (\]|\})(.*)$/.exec(text);
+  if (lit && text.length > 60) {
+    const parts = splitTopLevel(lit[3]!, ", ").map((p) => p.replace(/,$/, ""));
+    if (parts.length > 1) return `${lit[1]}${lit[2]}\n${parts.map((p) => `  ${p},`).join("\n")}\n${lit[4]}${lit[5]}`;
+  }
   const fn = /^(<[^>]*>)?\((.*)\)(: .*)?$/.exec(text);
   if (fn && text.length > 80) {
     const params = splitTopLevel(fn[2]!, ", ");

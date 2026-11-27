@@ -173,7 +173,7 @@ export function buildSide(input: SideInput): Candidate[] {
             file_path: file,
             line: t.line ?? null,
             end_line: t.endLine ?? null,
-            title: `${t.tableName} (${t.columns.length} columns)`,
+            title: `${t.columns.length} columns`,
             body: t.columns.map((c) => `${c.sqlName}: ${c.definition ?? c.typeKind}`).join("\n"),
             doc: t.docstring,
           }),

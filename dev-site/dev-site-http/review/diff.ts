@@ -121,42 +121,51 @@ export function diffPackage(package_name: string, before: Candidate[], after: Ca
 
 const MOVABLE = new Set(["export", "table", "schema", "route", "migration"]);
 
-/** The declared name, without package or file, for matching moves. */
-function moveKey(item: ReviewItem, side: ReviewItemSide): string {
+/** Exact match: same kind, name and contract. */
+function exactKey(item: ReviewItem, side: ReviewItemSide): string {
   return [item.kind, item.name, side.kind, side.title, side.body].join("\0");
 }
 
+/** Loose match: same kind and name; the contract may have changed in the move. */
+function nameKey(item: ReviewItem, side: ReviewItemSide): string {
+  return [item.kind, item.name, side.kind].join("\0");
+}
+
 /**
- * A removal in one package and an identical addition in another is a move.
+ * A removal in one package and an addition in another of the same thing is
+ * a move: first exact matches, then same kind and name with a changed
+ * contract (`changed` says what). Only unambiguous pairs (one of each).
  * Both items become `moved`, pointing at each other's package.
  */
 export function detectMoves(items: ReviewItem[]): void {
-  const removedByKey = new Map<string, ReviewItem[]>();
-  for (const it of items) {
-    if (it.change !== "removed" || !MOVABLE.has(it.kind) || !it.before) continue;
-    const k = moveKey(it, it.before);
-    removedByKey.set(k, [...(removedByKey.get(k) ?? []), it]);
-  }
-  const addedCount = new Map<string, number>();
-  for (const it of items) {
-    if (it.change === "added" && MOVABLE.has(it.kind) && it.after) {
-      const k = moveKey(it, it.after);
-      addedCount.set(k, (addedCount.get(k) ?? 0) + 1);
+  for (const keyOf of [exactKey, nameKey]) {
+    const removed = new Map<string, ReviewItem[]>();
+    const added = new Map<string, ReviewItem[]>();
+    for (const it of items) {
+      if (!MOVABLE.has(it.kind)) continue;
+      if (it.change === "removed" && it.before) {
+        const k = keyOf(it, it.before);
+        removed.set(k, [...(removed.get(k) ?? []), it]);
+      } else if (it.change === "added" && it.after) {
+        const k = keyOf(it, it.after);
+        added.set(k, [...(added.get(k) ?? []), it]);
+      }
     }
-  }
-  for (const it of items) {
-    if (it.change !== "added" || !MOVABLE.has(it.kind) || !it.after) continue;
-    const k = moveKey(it, it.after);
-    // Only unambiguous pairs: one removal and one addition of the same thing.
-    const candidates = removedByKey.get(k);
-    if (candidates?.length !== 1 || addedCount.get(k) !== 1) continue;
-    const from = candidates[0]!;
-    if (from.package_name === it.package_name) continue;
-    it.change = "moved";
-    it.moved_from = from.package_name;
-    it.before = from.before;
-    from.change = "moved";
-    from.moved_to = it.package_name;
-    from.after = it.after;
+    for (const [k, adds] of added) {
+      const rems = removed.get(k);
+      if (adds.length !== 1 || rems?.length !== 1) continue;
+      const to = adds[0]!;
+      const from = rems[0]!;
+      if (from.package_name === to.package_name) continue;
+      const changed = whatChanged(from.before!, to.after!).filter((c) => c !== "visibility");
+      to.change = "moved";
+      to.moved_from = from.package_name;
+      to.before = from.before;
+      to.changed = changed;
+      from.change = "moved";
+      from.moved_to = to.package_name;
+      from.after = to.after;
+      from.changed = changed;
+    }
   }
 }

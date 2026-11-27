@@ -15,6 +15,12 @@ describe("formatContract", () => {
     );
   });
 
+  it("puts array and object literal elements on their own lines", () => {
+    expect(formatContract('= [ "ops:read", "ops:triage", "ops:alerts-ingest", "ops:query", ] as const')).toBe(
+      '= [\n  "ops:read",\n  "ops:triage",\n  "ops:alerts-ingest",\n  "ops:query",\n] as const',
+    );
+  });
+
   it("leaves multi-line text alone", () => {
     expect(formatContract("constructor()\nget(): number")).toBe("constructor()\nget(): number");
   });

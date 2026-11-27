@@ -35,7 +35,11 @@
 
       <div v-if="item.kind === 'export'" class="review-item__block review-item__exposure">
         <div class="review-item__label">Exposure</div>
-        <span>{{ exposure }}</span>
+        <span v-for="(part, i) in exposure" :key="i">
+          <span v-if="i" class="text-medium-emphasis"> → </span>
+          <template v-if="part.length">public via <code v-for="(e, j) in part" :key="e">{{ j ? ", " : "" }}{{ e }}</code></template>
+          <template v-else>internal</template>
+        </span>
       </div>
 
       <div v-if="item.behaviors?.length" class="review-item__block">
@@ -114,12 +118,12 @@ const contractLabel = computed(() =>
   props.item.kind === "migration" ? "SQL" : props.item.kind === "route" || props.item.kind === "schema" ? "Spec" : "Contract",
 );
 
-const exposure = computed(() => {
+/** Entry points before → after when visibility changed, else the current ones. Empty means internal. */
+const exposure = computed<string[][]>(() => {
   const b = props.item.before?.entry_points ?? [];
   const a = props.item.after?.entry_points ?? [];
-  const fmt = (eps: string[]) => (eps.length ? `public via ${eps.map((e) => `\`${e}\``).join(", ")}` : "internal");
-  if (props.item.change === "changed" && props.item.changed.includes("visibility")) return `${fmt(b)} → ${fmt(a)}`;
-  return fmt(props.item.after ? a : b);
+  if (props.item.change === "changed" && props.item.changed.includes("visibility")) return [b, a];
+  return [props.item.after ? a : b];
 });
 
 const testDelta = computed(() => {

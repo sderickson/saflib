@@ -71,6 +71,6 @@ describe("ReviewPage", () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain("Public interface"));
     await vi.waitFor(() => expect(wrapper.text()).toContain("(a: number, b: number): number"));
     expect(wrapper.text()).toContain("add > adds two");
-    expect(wrapper.text()).toContain("public via `.`");
+    expect(wrapper.text()).toContain("public via .");
   });
 });
