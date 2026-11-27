@@ -5,7 +5,7 @@ import {
 } from "./specialty.ts";
 
 /** Bump when specialty shape or extractors change incompatibly. */
-export const ANALYZER_VERSION = "11";
+export const ANALYZER_VERSION = "12";
 
 /**
  * Content-addressed parse result for one file.

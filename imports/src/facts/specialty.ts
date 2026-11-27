@@ -6,6 +6,7 @@ import {
   extractExports,
   extractImports,
   extractLocalExportUsages,
+  extractReExports,
   extractTestCases,
   extractVueSfc,
   isVueSfc,
@@ -21,6 +22,20 @@ export interface FileExportFact {
   signature: string | null;
   /** First prose line of leading JSDoc; null when absent or for bare re-exports. */
   docstring: string | null;
+  /** Whole leading JSDoc (analyzer v12+). */
+  doc?: string | null;
+  /** Full untruncated contract for change detection (analyzer v12+). */
+  surface?: string | null;
+  /** 1-based declaration lines (analyzer v12+). */
+  line?: number;
+  endLine?: number;
+}
+
+/** One `export … from` (analyzer v12+); `names` null for `export *`. */
+export interface FileReExportFact {
+  specifier: string;
+  names: Array<{ exported: string; local: string }> | null;
+  namespace?: string;
 }
 
 export interface FileImportFact {
@@ -30,6 +45,7 @@ export interface FileImportFact {
 
 export interface FileTestCaseFact {
   fullName: string;
+  line?: number;
 }
 
 export interface FileTableColumnFact {
@@ -37,6 +53,8 @@ export interface FileTableColumnFact {
   sqlName: string;
   typeKind: string;
   docstring: string | null;
+  /** Builder chain, e.g. `text("id").primaryKey()` (analyzer v12+). */
+  definition?: string;
 }
 
 export interface FileTableFact {
@@ -44,6 +62,8 @@ export interface FileTableFact {
   tableName: string;
   docstring: string | null;
   columns: FileTableColumnFact[];
+  line?: number;
+  endLine?: number;
 }
 
 /**
@@ -58,12 +78,14 @@ export type FileSpecialty =
       imports: FileImportFact[];
       /** Export names referenced as values elsewhere in this file. */
       localExportUsages?: string[];
+      reExports?: FileReExportFact[];
     }
   | {
       kind: "test";
       exports: FileExportFact[];
       imports: FileImportFact[];
       localExportUsages?: string[];
+      reExports?: FileReExportFact[];
       testCases: FileTestCaseFact[];
     }
   | {
@@ -71,6 +93,7 @@ export type FileSpecialty =
       exports: FileExportFact[];
       imports: FileImportFact[];
       localExportUsages?: string[];
+      reExports?: FileReExportFact[];
       tables: FileTableFact[];
     };
 
@@ -94,6 +117,10 @@ export function specialtyTestCases(
   return specialty.kind === "test" ? specialty.testCases : [];
 }
 
+export function specialtyReExports(specialty: FileSpecialty): FileReExportFact[] {
+  return specialty.reExports ?? [];
+}
+
 export function specialtyTables(specialty: FileSpecialty): FileTableFact[] {
   return specialty.kind === "sql-table" ? specialty.tables : [];
 }
@@ -113,11 +140,14 @@ export function buildFileSpecialty(source: string): FileSpecialty {
   const vue = isVueSfc(source) ? extractVueSfc(source) : null;
   const parseSource = vue ? vue.script : source;
 
-  const exports = extractExports(parseSource).map((e) => ({
+  const exports: FileExportFact[] = extractExports(parseSource).map((e) => ({
     name: e.name,
     kind: e.kind,
     signature: e.signature,
     docstring: e.docstring,
+    doc: e.doc ?? null,
+    surface: e.surface ?? null,
+    ...(e.line !== undefined ? { line: e.line, endLine: e.endLine } : {}),
   }));
   if (vue) {
     exports.push({
@@ -156,6 +186,7 @@ export function buildFileSpecialty(source: string): FileSpecialty {
     names: i.names,
   }));
   const localExportUsages = extractLocalExportUsages(parseSource);
+  const reExports: FileReExportFact[] = extractReExports(parseSource);
   const tables = extractDrizzleTables(parseSource).map((t) => ({
     exportName: t.exportName,
     tableName: t.tableName,
@@ -165,16 +196,19 @@ export function buildFileSpecialty(source: string): FileSpecialty {
       sqlName: c.sqlName,
       typeKind: c.typeKind,
       docstring: c.docstring,
+      ...(c.definition !== undefined ? { definition: c.definition } : {}),
     })),
+    ...(t.line !== undefined ? { line: t.line, endLine: t.endLine } : {}),
   }));
   if (tables.length > 0) {
-    return { kind: "sql-table", exports, imports, localExportUsages, tables };
+    return { kind: "sql-table", exports, imports, localExportUsages, reExports, tables };
   }
   const testCases = extractTestCases(parseSource).map((t) => ({
     fullName: t.fullName,
+    ...(t.line !== undefined ? { line: t.line } : {}),
   }));
   if (testCases.length > 0) {
-    return { kind: "test", exports, imports, localExportUsages, testCases };
+    return { kind: "test", exports, imports, localExportUsages, reExports, testCases };
   }
-  return { kind: "source", exports, imports, localExportUsages };
+  return { kind: "source", exports, imports, localExportUsages, reExports };
 }
