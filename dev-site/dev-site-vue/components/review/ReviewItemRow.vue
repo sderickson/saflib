@@ -248,6 +248,8 @@ async function copyId() {
   word-break: break-word;
   background: rgba(var(--v-theme-on-surface), 0.03);
   border-radius: 6px;
+  max-height: 60vh;
+  overflow: auto;
 }
 .review-item__exposure {
   font-size: 0.82rem;

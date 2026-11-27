@@ -28,7 +28,8 @@ const sign = (k: TextDiffLine["kind"]) => (k === "add" ? "+" : k === "del" ? "âˆ
   word-break: break-word;
   background: rgba(var(--v-theme-on-surface), 0.03);
   border-radius: 6px;
-  overflow-x: auto;
+  max-height: 60vh;
+  overflow: auto;
 }
 .review-text-diff__line {
   padding: 0 10px;

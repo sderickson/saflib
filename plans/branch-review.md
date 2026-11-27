@@ -1,6 +1,25 @@
 # Branch review (plan)
 
-Status: **proposed.** Phase 1 (the review page) first; commentary after.
+Status: **phase 1 built** (first version, being tuned): `/review` on the dev
+site, `GET /api/review` and `/api/review/package`, engine in
+`dev-site-http/review/`. Commentary (phase 2) next.
+
+Notes from building it:
+
+- One analyzer bump (v12) added full doc comments, untruncated surfaces,
+  line ranges, re-export targets, test lines and column definitions.
+  Wrapper calls (`queryWrapper(async (…) => …)`) report the wrapped
+  function's signature.
+- Moves are matched in two passes: identical contract, then same kind and
+  name with a changed contract (shown as moved, with what changed). Only
+  unambiguous pairs.
+- Routes and schemas are read straight from `openapi.yaml` (any route-file
+  layout), not from the Checkout's spec inventory.
+- Generated reference docs (`docs/ref/`) are listed but left out of line
+  totals.
+- Timing on this branch (66 packages changed): about 2.7 s cold (parsing
+  changed packages at both commits), 30 ms cached; unchanged packages are
+  never assembled.
 
 ## Goal
 
