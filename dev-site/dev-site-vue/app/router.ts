@@ -43,7 +43,7 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
     (import.meta as ImportMeta & { env?: Record<string, string> }).env
       ?.VITE_DEV_SITE_LOCAL_REPO_ROOT;
 
-  return createRouter({
+  const router = createRouter({
     history: createWebHistory("/"),
     routes: [
       {
@@ -138,4 +138,11 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
       { path: "/compare", redirect: "/history/compare" },
     ],
   });
+  // The main area (not the window) scrolls; start each new page at the top.
+  router.afterEach((to, from) => {
+    if (to.path !== from.path && typeof document !== "undefined") {
+      document.querySelector(".dev-site-main")?.scrollTo({ top: 0 });
+    }
+  });
+  return router;
 }

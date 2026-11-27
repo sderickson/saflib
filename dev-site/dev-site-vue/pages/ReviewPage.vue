@@ -104,7 +104,8 @@ function setQuery(patch: Record<string, string | null>) {
 }
 function selectPackage(name: string | null) {
   setQuery({ package: name, item: null });
-  window.scrollTo({ top: 0 });
+  // The app's main area is the scroll container, not the window.
+  document.querySelector(".dev-site-main")?.scrollTo({ top: 0 });
 }
 function applyRefs() {
   setQuery({ base: baseInput.value.trim() || null, head: headInput.value.trim() || null, package: null, item: null });

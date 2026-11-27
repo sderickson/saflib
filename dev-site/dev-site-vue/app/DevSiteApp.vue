@@ -79,6 +79,13 @@ function navActive(section: "review" | "history" | "checkout" | "build"): boolea
 </script>
 
 <style>
+/*
+ * The app bar stays put and the main area (`.dev-site-main`; Vuetify 4's
+ * v-main has no inner wrapper) is the one scroll container:
+ * ordinary pages scroll here with no setup of their own. Pages that fill
+ * the viewport with their own scrolling panes (Checkout, Plans) set
+ * `height: 100%` on their root and never overflow, so this doesn't affect them.
+ */
 html,
 body,
 #app {
@@ -93,13 +100,6 @@ body,
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-.dev-site-main > .v-main__wrap {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
+  overflow-y: auto;
 }
 </style>
