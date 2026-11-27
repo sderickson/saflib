@@ -1,0 +1,38 @@
+getBranchReviewPackage:
+  summary: One package in a branch review
+  operationId: getBranchReviewPackage
+  x-public: true
+  description: Every change item and changed file for one package in the review.
+  parameters:
+    - name: base
+      in: query
+      required: false
+      schema: { type: string, default: main }
+    - name: head
+      in: query
+      required: false
+      schema: { type: string, default: HEAD }
+    - name: package
+      in: query
+      required: true
+      schema: { type: string }
+  responses:
+    "200":
+      description: The package's changes.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ review_package ]
+            properties:
+              review_package: { $ref: "../../schemas/branch-review-package.yaml" }
+    "400":
+      description: Unknown refs.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "404":
+      description: The package didn't change in this review.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

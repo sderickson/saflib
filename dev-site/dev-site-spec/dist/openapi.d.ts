@@ -286,6 +286,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Branch review
+         * @description What `head` changed since its fork point with `base`, per package: public interface, data model, internals, tests and dependencies. Computed from the code (no scan needed) and cached per commit pair.
+         */
+        get: operations["getBranchReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One package in a branch review
+         * @description Every change item and changed file for one package in the review.
+         */
+        get: operations["getBranchReviewPackage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -293,6 +333,14 @@ export interface components {
         Error: _Ext1_Error;
         ProductEvent: components["schemas"]["index"];
         Commit: components["schemas"]["commit"];
+        BranchReview: components["schemas"]["branch-review"];
+        BranchReviewPackage: components["schemas"]["branch-review-package"];
+        ReviewPackage: components["schemas"]["review-package"];
+        ReviewItem: components["schemas"]["review-item"];
+        ReviewItemSide: components["schemas"]["review-item-side"];
+        ReviewBehavior: components["schemas"]["review-behavior"];
+        ReviewChangeCounts: components["schemas"]["review-change-counts"];
+        ReviewFile: components["schemas"]["review-file"];
         CommitSummary: components["schemas"]["commit-summary"];
         PackageMetrics: components["schemas"]["package-metrics"];
         PackageGraph: components["schemas"]["package-graph"];
@@ -878,6 +926,123 @@ export interface components {
                  */
                 status: "added" | "modified";
             }[];
+        };
+        "review-change-counts": {
+            added: number;
+            changed: number;
+            removed: number;
+            moved: number;
+        };
+        /** @description One package's row in a branch review. */
+        "review-package": {
+            package_name: string;
+            directory: string;
+            kind: string;
+            description: string | null;
+            /** @enum {string} */
+            change: "added" | "removed" | "changed";
+            counts: {
+                interface: components["schemas"]["review-change-counts"];
+                data_model: components["schemas"]["review-change-counts"];
+                internals: components["schemas"]["review-change-counts"];
+                behaviors: components["schemas"]["review-change-counts"];
+                dependencies: components["schemas"]["review-change-counts"];
+            };
+            files: {
+                changed: number;
+                added_lines: number;
+                removed_lines: number;
+            };
+            /** @description Layer rule breaks from this package at head. */
+            violations: number;
+        };
+        /** @description One side (base or head) of a branch review item. */
+        "review-item-side": {
+            /** @description Repo-relative file. */
+            file_path: string | null;
+            line: number | null;
+            end_line: number | null;
+            /** @description Short display, e.g. a signature, `POST /path` or a column definition. */
+            title: string | null;
+            /** @description The full contract compared for changes (surface, YAML, SQL, definition). */
+            body: string | null;
+            doc: string | null;
+            /** @description Export kind (`function`, `interface`, …) or other subtype. */
+            kind: string | null;
+            /** @description Package entry points that expose it; empty when internal. */
+            entry_points: string[];
+            /** @description Hash of the reviewable content. */
+            fingerprint: string;
+        };
+        /** @description A test covering an export, and whether the branch added or removed it. */
+        "review-behavior": {
+            name: string;
+            /** @enum {string} */
+            change: "added" | "removed" | "unchanged";
+            file_path: string;
+            line: number | null;
+        };
+        /** @description One change in a branch, computed from the code. `id` is stable across commits (kind, package and name), so notes and review marks can refer to it. */
+        "review-item": {
+            /** @example export:@saflib/ops-http:runBackup */
+            id: string;
+            /** @enum {string} */
+            kind: "export" | "cli" | "route" | "schema" | "table" | "column" | "migration" | "test" | "dependency";
+            /** @enum {string} */
+            section: "interface" | "data-model" | "internals" | "behaviors" | "dependencies";
+            package_name: string;
+            name: string;
+            /** @enum {string} */
+            change: "added" | "removed" | "changed" | "moved";
+            /** @description For `changed`, which parts (`contract`, `doc`, `visibility`). */
+            changed: string[];
+            before: components["schemas"]["review-item-side"] | null;
+            after: components["schemas"]["review-item-side"] | null;
+            moved_from?: string;
+            moved_to?: string;
+            behaviors?: components["schemas"]["review-behavior"][];
+            /** @description Columns: the table's item id. */
+            parent?: string;
+            /** @description Dependencies: the layer rule it breaks at head. */
+            violation?: string;
+        };
+        /** @description What a branch added, changed, removed and moved, per package, against its fork point. */
+        "branch-review": {
+            /** @description The base ref and its fork point with head. */
+            base: {
+                ref: string;
+                hash: string;
+            };
+            head: {
+                ref: string;
+                hash: string;
+            };
+            analyzer_version: string;
+            built_ms: number;
+            packages: components["schemas"]["review-package"][];
+            distribution: {
+                packages_added: string[];
+                packages_removed: string[];
+                moves: components["schemas"]["review-item"][];
+                dependencies: components["schemas"]["review-item"][];
+            };
+        };
+        /** @description A file the branch changed. */
+        "review-file": {
+            path: string;
+            old_path?: string;
+            /** @enum {string} */
+            status: "added" | "removed" | "modified" | "renamed";
+            added_lines: number | null;
+            removed_lines: number | null;
+            /** @description Generated output; left out of line totals. */
+            generated?: boolean;
+        };
+        /** @description One package's changes in a branch review. */
+        "branch-review-package": {
+            package: components["schemas"]["review-package"];
+            items: components["schemas"]["review-item"][];
+            files: components["schemas"]["review-file"][];
         };
         login: {
             /** @enum {string} */
@@ -1490,6 +1655,84 @@ export interface operations {
                 };
             };
             /** @description No registered workflow (or plan file) with that id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    getBranchReview: {
+        parameters: {
+            query?: {
+                base?: string;
+                head?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        review: components["schemas"]["branch-review"];
+                    };
+                };
+            };
+            /** @description Unknown refs. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    getBranchReviewPackage: {
+        parameters: {
+            query: {
+                base?: string;
+                head?: string;
+                package: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The package's changes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        review_package: components["schemas"]["branch-review-package"];
+                    };
+                };
+            };
+            /** @description Unknown refs. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The package didn't change in this review. */
             404: {
                 headers: {
                     [name: string]: unknown;

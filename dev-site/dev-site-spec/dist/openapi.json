@@ -1027,6 +1027,140 @@
           }
         }
       }
+    },
+    "/api/review": {
+      "get": {
+        "summary": "Branch review",
+        "operationId": "getBranchReview",
+        "x-public": true,
+        "description": "What `head` changed since its fork point with `base`, per package: public interface, data model, internals, tests and dependencies. Computed from the code (no scan needed) and cached per commit pair.\n",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "main"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "HEAD"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "review"
+                  ],
+                  "properties": {
+                    "review": {
+                      "$ref": "#/components/schemas/branch-review"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/review/package": {
+      "get": {
+        "summary": "One package in a branch review",
+        "operationId": "getBranchReviewPackage",
+        "x-public": true,
+        "description": "Every change item and changed file for one package in the review.",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "main"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "HEAD"
+            }
+          },
+          {
+            "name": "package",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The package's changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "review_package"
+                  ],
+                  "properties": {
+                    "review_package": {
+                      "$ref": "#/components/schemas/branch-review-package"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The package didn't change in this review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1039,6 +1173,30 @@
       },
       "Commit": {
         "$ref": "#/components/schemas/commit"
+      },
+      "BranchReview": {
+        "$ref": "#/components/schemas/branch-review"
+      },
+      "BranchReviewPackage": {
+        "$ref": "#/components/schemas/branch-review-package"
+      },
+      "ReviewPackage": {
+        "$ref": "#/components/schemas/review-package"
+      },
+      "ReviewItem": {
+        "$ref": "#/components/schemas/review-item"
+      },
+      "ReviewItemSide": {
+        "$ref": "#/components/schemas/review-item-side"
+      },
+      "ReviewBehavior": {
+        "$ref": "#/components/schemas/review-behavior"
+      },
+      "ReviewChangeCounts": {
+        "$ref": "#/components/schemas/review-change-counts"
+      },
+      "ReviewFile": {
+        "$ref": "#/components/schemas/review-file"
       },
       "CommitSummary": {
         "$ref": "#/components/schemas/commit-summary"
@@ -2753,6 +2911,492 @@
           "step_index",
           "kind",
           "applied"
+        ]
+      },
+      "review-change-counts": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "integer"
+          },
+          "removed": {
+            "type": "integer"
+          },
+          "moved": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "changed",
+          "removed",
+          "moved"
+        ]
+      },
+      "review-package": {
+        "type": "object",
+        "description": "One package's row in a branch review.",
+        "properties": {
+          "package_name": {
+            "type": "string"
+          },
+          "directory": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed"
+            ]
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "interface": {
+                "$ref": "#/components/schemas/review-change-counts"
+              },
+              "data_model": {
+                "$ref": "#/components/schemas/review-change-counts"
+              },
+              "internals": {
+                "$ref": "#/components/schemas/review-change-counts"
+              },
+              "behaviors": {
+                "$ref": "#/components/schemas/review-change-counts"
+              },
+              "dependencies": {
+                "$ref": "#/components/schemas/review-change-counts"
+              }
+            },
+            "required": [
+              "interface",
+              "data_model",
+              "internals",
+              "behaviors",
+              "dependencies"
+            ]
+          },
+          "files": {
+            "type": "object",
+            "properties": {
+              "changed": {
+                "type": "integer"
+              },
+              "added_lines": {
+                "type": "integer"
+              },
+              "removed_lines": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "changed",
+              "added_lines",
+              "removed_lines"
+            ]
+          },
+          "violations": {
+            "type": "integer",
+            "description": "Layer rule breaks from this package at head."
+          }
+        },
+        "required": [
+          "package_name",
+          "directory",
+          "kind",
+          "description",
+          "change",
+          "counts",
+          "files",
+          "violations"
+        ]
+      },
+      "review-item-side": {
+        "type": "object",
+        "description": "One side (base or head) of a branch review item.",
+        "properties": {
+          "file_path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Repo-relative file."
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "end_line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Short display, e.g. a signature, `POST /path` or a column definition."
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The full contract compared for changes (surface, YAML, SQL, definition)."
+          },
+          "doc": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Export kind (`function`, `interface`, …) or other subtype."
+          },
+          "entry_points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Package entry points that expose it; empty when internal."
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "Hash of the reviewable content."
+          }
+        },
+        "required": [
+          "file_path",
+          "line",
+          "end_line",
+          "title",
+          "body",
+          "doc",
+          "kind",
+          "entry_points",
+          "fingerprint"
+        ]
+      },
+      "review-behavior": {
+        "type": "object",
+        "description": "A test covering an export, and whether the branch added or removed it.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "unchanged"
+            ]
+          },
+          "file_path": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "change",
+          "file_path",
+          "line"
+        ]
+      },
+      "review-item": {
+        "type": "object",
+        "description": "One change in a branch, computed from the code. `id` is stable across commits (kind, package and name), so notes and review marks can refer to it.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "export:@saflib/ops-http:runBackup"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "export",
+              "cli",
+              "route",
+              "schema",
+              "table",
+              "column",
+              "migration",
+              "test",
+              "dependency"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "interface",
+              "data-model",
+              "internals",
+              "behaviors",
+              "dependencies"
+            ]
+          },
+          "package_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed",
+              "moved"
+            ]
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For `changed`, which parts (`contract`, `doc`, `visibility`)."
+          },
+          "before": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/review-item-side"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/review-item-side"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moved_from": {
+            "type": "string"
+          },
+          "moved_to": {
+            "type": "string"
+          },
+          "behaviors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-behavior"
+            }
+          },
+          "parent": {
+            "type": "string",
+            "description": "Columns: the table's item id."
+          },
+          "violation": {
+            "type": "string",
+            "description": "Dependencies: the layer rule it breaks at head."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "section",
+          "package_name",
+          "name",
+          "change",
+          "changed",
+          "before",
+          "after"
+        ]
+      },
+      "branch-review": {
+        "type": "object",
+        "description": "What a branch added, changed, removed and moved, per package, against its fork point.",
+        "properties": {
+          "base": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ref",
+              "hash"
+            ],
+            "description": "The base ref and its fork point with head."
+          },
+          "head": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ref",
+              "hash"
+            ]
+          },
+          "analyzer_version": {
+            "type": "string"
+          },
+          "built_ms": {
+            "type": "integer"
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-package"
+            }
+          },
+          "distribution": {
+            "type": "object",
+            "properties": {
+              "packages_added": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "packages_removed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "moves": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/review-item"
+                }
+              },
+              "dependencies": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/review-item"
+                }
+              }
+            },
+            "required": [
+              "packages_added",
+              "packages_removed",
+              "moves",
+              "dependencies"
+            ]
+          }
+        },
+        "required": [
+          "base",
+          "head",
+          "analyzer_version",
+          "built_ms",
+          "packages",
+          "distribution"
+        ]
+      },
+      "review-file": {
+        "type": "object",
+        "description": "A file the branch changed.",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "old_path": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "modified",
+              "renamed"
+            ]
+          },
+          "added_lines": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "removed_lines": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "generated": {
+            "type": "boolean",
+            "description": "Generated output; left out of line totals."
+          }
+        },
+        "required": [
+          "path",
+          "status",
+          "added_lines",
+          "removed_lines"
+        ]
+      },
+      "branch-review-package": {
+        "type": "object",
+        "description": "One package's changes in a branch review.",
+        "properties": {
+          "package": {
+            "$ref": "#/components/schemas/review-package"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-item"
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-file"
+            }
+          }
+        },
+        "required": [
+          "package",
+          "items",
+          "files"
         ]
       },
       "login": {

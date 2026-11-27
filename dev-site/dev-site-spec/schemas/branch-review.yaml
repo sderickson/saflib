@@ -1,0 +1,26 @@
+type: object
+description: What a branch added, changed, removed and moved, per package, against its fork point.
+properties:
+  base:
+    type: object
+    properties: { ref: { type: string }, hash: { type: string } }
+    required: [ ref, hash ]
+    description: The base ref and its fork point with head.
+  head:
+    type: object
+    properties: { ref: { type: string }, hash: { type: string } }
+    required: [ ref, hash ]
+  analyzer_version: { type: string }
+  built_ms: { type: integer }
+  packages:
+    type: array
+    items: { $ref: "./review-package.yaml" }
+  distribution:
+    type: object
+    properties:
+      packages_added: { type: array, items: { type: string } }
+      packages_removed: { type: array, items: { type: string } }
+      moves: { type: array, items: { $ref: "./review-item.yaml" } }
+      dependencies: { type: array, items: { $ref: "./review-item.yaml" } }
+    required: [ packages_added, packages_removed, moves, dependencies ]
+required: [ base, head, analyzer_version, built_ms, packages, distribution ]

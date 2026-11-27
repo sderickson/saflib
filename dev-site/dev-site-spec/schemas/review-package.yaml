@@ -1,0 +1,26 @@
+type: object
+description: One package's row in a branch review.
+properties:
+  package_name: { type: string }
+  directory: { type: string }
+  kind: { type: string }
+  description: { type: [ string, "null" ] }
+  change: { type: string, enum: [ added, removed, changed ] }
+  counts:
+    type: object
+    properties:
+      interface: { $ref: "./review-change-counts.yaml" }
+      data_model: { $ref: "./review-change-counts.yaml" }
+      internals: { $ref: "./review-change-counts.yaml" }
+      behaviors: { $ref: "./review-change-counts.yaml" }
+      dependencies: { $ref: "./review-change-counts.yaml" }
+    required: [ interface, data_model, internals, behaviors, dependencies ]
+  files:
+    type: object
+    properties:
+      changed: { type: integer }
+      added_lines: { type: integer }
+      removed_lines: { type: integer }
+    required: [ changed, added_lines, removed_lines ]
+  violations: { type: integer, description: "Layer rule breaks from this package at head." }
+required: [ package_name, directory, kind, description, change, counts, files, violations ]

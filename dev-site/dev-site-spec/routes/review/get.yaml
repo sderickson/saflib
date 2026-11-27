@@ -1,0 +1,32 @@
+getBranchReview:
+  summary: Branch review
+  operationId: getBranchReview
+  x-public: true
+  description: >
+    What `head` changed since its fork point with `base`, per package: public
+    interface, data model, internals, tests and dependencies. Computed from
+    the code (no scan needed) and cached per commit pair.
+  parameters:
+    - name: base
+      in: query
+      required: false
+      schema: { type: string, default: main }
+    - name: head
+      in: query
+      required: false
+      schema: { type: string, default: HEAD }
+  responses:
+    "200":
+      description: The review.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ review ]
+            properties:
+              review: { $ref: "../../schemas/branch-review.yaml" }
+    "400":
+      description: Unknown refs.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

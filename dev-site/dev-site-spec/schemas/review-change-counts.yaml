@@ -1,0 +1,7 @@
+type: object
+properties:
+  added: { type: integer }
+  changed: { type: integer }
+  removed: { type: integer }
+  moved: { type: integer }
+required: [ added, changed, removed, moved ]
