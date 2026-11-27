@@ -310,3 +310,41 @@ export function useRepoDiff(
     },
   });
 }
+
+/** The branch review of `head` against its fork point with `base` (built on the server, cached per commit pair). */
+export function useBranchReview(
+  subdomain: string,
+  base: MaybeRefOrGetter<string>,
+  head: MaybeRefOrGetter<string>,
+) {
+  const client = createDevSiteClient(subdomain);
+  return useQuery<DevSiteResponseBody["getBranchReview"][200], TanstackError>({
+    queryKey: ["dev-site", "review", base, head],
+    staleTime: 30_000,
+    queryFn: () =>
+      handleClientMethod(
+        client.GET("/api/review", { params: { query: { base: toValue(base), head: toValue(head) } } }),
+      ),
+  });
+}
+
+/** Every change item and changed file for one package in the branch review. */
+export function useBranchReviewPackage(
+  subdomain: string,
+  base: MaybeRefOrGetter<string>,
+  head: MaybeRefOrGetter<string>,
+  packageName: MaybeRefOrGetter<string | null>,
+) {
+  const client = createDevSiteClient(subdomain);
+  return useQuery<DevSiteResponseBody["getBranchReviewPackage"][200], TanstackError>({
+    queryKey: ["dev-site", "review-package", base, head, packageName],
+    enabled: () => Boolean(toValue(packageName)),
+    staleTime: 30_000,
+    queryFn: () =>
+      handleClientMethod(
+        client.GET("/api/review/package", {
+          params: { query: { base: toValue(base), head: toValue(head), package: toValue(packageName)! } },
+        }),
+      ),
+  });
+}

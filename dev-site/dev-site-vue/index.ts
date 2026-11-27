@@ -4,6 +4,7 @@ import ComparePage from "./pages/ComparePage.vue";
 import HubPage from "./pages/HubPage.vue";
 import CheckoutPage from "./pages/CheckoutPage.vue";
 import PlansPage from "./pages/PlansPage.vue";
+import ReviewPage from "./pages/ReviewPage.vue";
 export { commitHealth } from "./health.ts";
 export type { CommitHealth, CommitHealthStatus } from "./health.ts";
 export { classifyPackageKind, PACKAGE_KIND_SURFACES } from "./package-kind.ts";
@@ -44,4 +45,5 @@ export {
   HubPage,
   CheckoutPage,
   PlansPage,
+  ReviewPage,
 };

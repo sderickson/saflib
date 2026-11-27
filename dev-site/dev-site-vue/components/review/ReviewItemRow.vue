@@ -1,0 +1,282 @@
+<template>
+  <div class="review-item" :class="{ 'review-item--open': open, 'review-item--child': child }" :data-item-id="item.id">
+    <button type="button" class="review-item__head" :aria-expanded="open" @click="open = !open">
+      <v-icon :icon="open ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" class="review-item__chevron" />
+      <ChangeChip :change="item.change === 'changed' ? 'modified' : item.change" />
+      <span class="review-item__kind">{{ kindLabel }}</span>
+      <span class="review-item__name">{{ item.name }}</span>
+      <span v-if="showTitle" class="review-item__title">{{ side.title }}</span>
+      <span v-if="item.changed.length" class="review-item__changed">{{ item.changed.join(", ") }}</span>
+      <span v-if="item.moved_from" class="review-item__moved">from {{ item.moved_from }}</span>
+      <span v-if="item.moved_to" class="review-item__moved">to {{ item.moved_to }}</span>
+      <v-icon v-if="item.violation" icon="mdi-alert" color="error" size="16" :title="item.violation" />
+      <span v-if="testDelta" class="review-item__tests" :title="'Tests covering it'">{{ testDelta }}</span>
+      <span class="review-item__where">{{ where }}</span>
+    </button>
+
+    <div v-if="open" class="review-item__body">
+      <p v-if="item.violation" class="review-item__violation">{{ item.violation }}</p>
+
+      <div v-if="docBefore || docAfter" class="review-item__block">
+        <div class="review-item__label">Doc</div>
+        <ReviewTextDiff v-if="docChanged" :before="docBefore" :after="docAfter" />
+        <p v-else class="review-item__doc">{{ docAfter || docBefore }}</p>
+      </div>
+
+      <div v-if="contractBefore || contractAfter" class="review-item__block">
+        <div class="review-item__label">{{ contractLabel }}</div>
+        <ReviewTextDiff
+          v-if="item.change === 'changed' || item.change === 'moved'"
+          :before="contractBefore"
+          :after="contractAfter"
+        />
+        <pre v-else class="review-item__code">{{ contractAfter || contractBefore }}</pre>
+      </div>
+
+      <div v-if="item.kind === 'export'" class="review-item__block review-item__exposure">
+        <div class="review-item__label">Exposure</div>
+        <span>{{ exposure }}</span>
+      </div>
+
+      <div v-if="item.behaviors?.length" class="review-item__block">
+        <div class="review-item__label">Tests</div>
+        <ul class="review-item__behaviors">
+          <li v-for="b in item.behaviors" :key="b.name" :class="`review-item__behavior--${b.change}`">
+            <span class="review-item__behavior-sign">{{ b.change === "added" ? "+" : b.change === "removed" ? "−" : "·" }}</span>
+            {{ b.name }}
+          </li>
+        </ul>
+      </div>
+
+      <div class="review-item__actions">
+        <v-btn size="small" variant="text" prepend-icon="mdi-code-tags" @click="showCode = !showCode">
+          {{ showCode ? "Hide code" : "Code diff" }}
+        </v-btn>
+        <span class="text-caption text-medium-emphasis">{{ location }}</span>
+        <v-btn
+          size="small"
+          variant="text"
+          :prepend-icon="copied ? 'mdi-check' : 'mdi-link-variant'"
+          :title="item.id"
+          @click="copyId"
+        >
+          {{ copied ? "Copied" : "Copy id" }}
+        </v-btn>
+      </div>
+      <ReviewCodeDiff v-if="showCode && codePath" :subdomain="subdomain" :base="base" :head="head" :path="codePath" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import ChangeChip from "../ChangeChip.vue";
+import ReviewTextDiff from "./ReviewTextDiff.vue";
+import ReviewCodeDiff from "./ReviewCodeDiff.vue";
+import { KIND_LABELS, contractText, primarySide, type ReviewItem } from "../../review-format.ts";
+
+const props = defineProps<{
+  item: ReviewItem;
+  subdomain: string;
+  base: string;
+  head: string;
+  initiallyOpen?: boolean;
+  /** Rendered under a parent (a column under its table). */
+  child?: boolean;
+}>();
+
+const open = ref(!!props.initiallyOpen);
+watch(
+  () => props.initiallyOpen,
+  (v) => {
+    if (v) open.value = true;
+  },
+);
+const showCode = ref(false);
+const copied = ref(false);
+
+const side = computed(() => primarySide(props.item));
+const kindLabel = computed(() => {
+  const k = side.value.kind;
+  if (props.item.kind === "export" && k) return k;
+  return KIND_LABELS[props.item.kind];
+});
+const showTitle = computed(() => {
+  const t = side.value.title;
+  return !!t && t !== props.item.name && props.item.kind !== "test" && props.item.kind !== "migration";
+});
+const docBefore = computed(() => props.item.before?.doc ?? "");
+const docAfter = computed(() => props.item.after?.doc ?? "");
+const docChanged = computed(() => props.item.change === "changed" && props.item.changed.includes("doc"));
+const contractBefore = computed(() => contractText(props.item.before));
+const contractAfter = computed(() => contractText(props.item.after));
+const contractLabel = computed(() =>
+  props.item.kind === "migration" ? "SQL" : props.item.kind === "route" || props.item.kind === "schema" ? "Spec" : "Contract",
+);
+
+const exposure = computed(() => {
+  const b = props.item.before?.entry_points ?? [];
+  const a = props.item.after?.entry_points ?? [];
+  const fmt = (eps: string[]) => (eps.length ? `public via ${eps.map((e) => `\`${e}\``).join(", ")}` : "internal");
+  if (props.item.change === "changed" && props.item.changed.includes("visibility")) return `${fmt(b)} → ${fmt(a)}`;
+  return fmt(props.item.after ? a : b);
+});
+
+const testDelta = computed(() => {
+  const bs = props.item.behaviors ?? [];
+  const add = bs.filter((b) => b.change === "added").length;
+  const rem = bs.filter((b) => b.change === "removed").length;
+  const total = bs.filter((b) => b.change !== "removed").length;
+  if (!bs.length) return "";
+  return `${total} test${total === 1 ? "" : "s"}${add ? ` +${add}` : ""}${rem ? ` −${rem}` : ""}`;
+});
+
+const codePath = computed(() => props.item.after?.file_path ?? props.item.before?.file_path ?? null);
+const where = computed(() => {
+  const p = codePath.value;
+  if (!p) return "";
+  return p.split("/").slice(-2).join("/");
+});
+const location = computed(() => {
+  const s = side.value;
+  if (!s.file_path) return "";
+  return s.line ? `${s.file_path}:${s.line}` : s.file_path;
+});
+
+async function copyId() {
+  await navigator.clipboard.writeText(props.item.id);
+  copied.value = true;
+  setTimeout(() => (copied.value = false), 1500);
+}
+</script>
+
+<style scoped>
+.review-item {
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.review-item--child .review-item__head {
+  padding-left: 32px;
+}
+.review-item__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  background: none;
+  border: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.review-item__head:hover {
+  background: rgba(var(--v-theme-on-surface), 0.03);
+}
+.review-item__chevron {
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+.review-item__kind {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  min-width: 64px;
+}
+.review-item__name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  flex-shrink: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.review-item__title {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.review-item__changed,
+.review-item__moved,
+.review-item__tests {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-item__where {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: rgba(var(--v-theme-on-surface), 0.45);
+}
+.review-item__body {
+  padding: 4px 16px 12px 40px;
+}
+.review-item__block {
+  margin-top: 8px;
+}
+.review-item__label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  margin-bottom: 2px;
+}
+.review-item__doc {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 0.85rem;
+}
+.review-item__code {
+  margin: 0;
+  padding: 6px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: rgba(var(--v-theme-on-surface), 0.03);
+  border-radius: 6px;
+}
+.review-item__exposure {
+  font-size: 0.82rem;
+}
+.review-item__behaviors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.82rem;
+}
+.review-item__behavior-sign {
+  display: inline-block;
+  width: 1.2em;
+}
+.review-item__behavior--added {
+  color: rgb(var(--v-theme-success));
+}
+.review-item__behavior--removed {
+  color: rgb(var(--v-theme-error));
+  text-decoration: line-through;
+}
+.review-item__behavior--unchanged {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-item__violation {
+  margin: 4px 0 0;
+  color: rgb(var(--v-theme-error));
+  font-size: 0.82rem;
+}
+.review-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+</style>

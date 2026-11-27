@@ -1,0 +1,288 @@
+<template>
+  <div class="review-package">
+    <div class="review-package__head">
+      <v-btn variant="text" size="small" prepend-icon="mdi-arrow-left" @click="emit('back')">All packages</v-btn>
+      <div class="review-package__title">
+        <h2>{{ packageName }}</h2>
+        <ChangeChip v-if="row" :change="row.change === 'changed' ? 'modified' : row.change" />
+        <span v-if="row" class="text-caption text-medium-emphasis">{{ row.kind }} · {{ row.directory }}</span>
+      </div>
+      <p v-if="row?.description" class="review-package__desc">{{ row.description }}</p>
+      <div class="review-package__links">
+        <router-link :to="checkoutLink">Internals in Checkout</router-link>
+        <span v-if="row" class="text-caption text-medium-emphasis">
+          {{ row.files.changed }} files · +{{ row.files.added_lines }} −{{ row.files.removed_lines }}
+        </span>
+      </div>
+    </div>
+
+    <v-progress-linear v-if="query.isPending.value" indeterminate />
+    <v-alert v-else-if="query.isError.value" type="error" variant="tonal" density="compact">
+      {{ query.error.value?.message }}
+    </v-alert>
+
+    <template v-else-if="data">
+      <section v-for="s in sections" :key="s.section" class="review-section" :data-section="s.section">
+        <button type="button" class="review-section__head" @click="toggle(s.section)">
+          <v-icon :icon="isOpen(s.section) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="18" />
+          <h3>{{ SECTION_LABELS[s.section] }}</h3>
+          <ReviewCounts :counts="s.counts" />
+          <span v-if="s.section === 'internals'" class="text-caption text-medium-emphasis">
+            exported from files, but not through the package's entry points
+          </span>
+        </button>
+        <div v-if="isOpen(s.section)" class="review-section__body">
+          <div v-for="g in s.groups" :key="g.change" class="review-group">
+            <div class="review-group__label">{{ g.label }} ({{ g.count }})</div>
+            <template v-for="row in g.rows" :key="row.key">
+              <div v-if="row.heading" class="review-group__heading">{{ row.heading }}</div>
+              <ReviewItemRow
+                v-if="row.item"
+                :item="row.item"
+                :subdomain="subdomain"
+                :base="base"
+                :head="head"
+                :child="row.child"
+                :initially-open="row.item.id === focusItem"
+              />
+            </template>
+          </div>
+        </div>
+      </section>
+
+      <section class="review-section" data-section="files">
+        <button type="button" class="review-section__head" @click="toggle('files')">
+          <v-icon :icon="isOpen('files') ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="18" />
+          <h3>Files</h3>
+          <span class="text-caption text-medium-emphasis">{{ data.files.length }}</span>
+        </button>
+        <div v-if="isOpen('files')" class="review-section__body">
+          <div v-for="f in data.files" :key="f.path" class="review-file">
+            <button type="button" class="review-file__head" @click="toggleFile(f.path)">
+              <v-icon :icon="openFiles.has(f.path) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" />
+              <ChangeChip :change="fileChange(f.status)" />
+              <code class="review-file__path" :class="{ 'review-file__path--generated': f.generated }">{{ f.path }}</code>
+              <span v-if="f.old_path" class="text-caption text-medium-emphasis">from {{ f.old_path }}</span>
+              <span v-if="f.generated" class="text-caption text-medium-emphasis">generated</span>
+              <span class="review-file__lines">
+                <span class="text-success">+{{ f.added_lines ?? "?" }}</span>
+                <span class="text-error">−{{ f.removed_lines ?? "?" }}</span>
+              </span>
+            </button>
+            <ReviewCodeDiff v-if="openFiles.has(f.path)" :subdomain="subdomain" :base="base" :head="head" :path="f.path" />
+          </div>
+        </div>
+      </section>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, reactive, watch } from "vue";
+import ChangeChip from "../ChangeChip.vue";
+import ReviewCounts from "./ReviewCounts.vue";
+import ReviewItemRow from "./ReviewItemRow.vue";
+import ReviewCodeDiff from "./ReviewCodeDiff.vue";
+import { useBranchReviewPackage } from "../../requests/queries.ts";
+import {
+  CHANGE_ORDER,
+  SECTION_LABELS,
+  SECTION_ORDER,
+  type ReviewChangeCounts,
+  type ReviewItem,
+  type ReviewPackage,
+  type ReviewSection,
+} from "../../review-format.ts";
+
+const props = defineProps<{
+  subdomain: string;
+  /** Refs as typed (for links) and commit hashes (for queries). */
+  baseRef: string;
+  headRef: string;
+  base: string;
+  head: string;
+  packageName: string;
+  row: ReviewPackage | null;
+  focusItem?: string | null;
+}>();
+const emit = defineEmits<{ back: [] }>();
+
+const query = useBranchReviewPackage(
+  props.subdomain,
+  () => props.baseRef,
+  () => props.headRef,
+  () => props.packageName,
+);
+const data = computed(() => query.data.value?.review_package ?? null);
+
+const CHANGE_LABELS: Record<ReviewItem["change"], string> = {
+  added: "Added",
+  changed: "Changed",
+  moved: "Moved",
+  removed: "Removed",
+};
+
+interface Row {
+  key: string;
+  item?: ReviewItem;
+  heading?: string;
+  child?: boolean;
+}
+
+/** Rows for one change group; in the data model, columns sit under their table. */
+function rowsFor(items: ReviewItem[], all: ReviewItem[]): Row[] {
+  const rows: Row[] = [];
+  const tables = new Set(items.filter((i) => i.kind === "table").map((i) => i.id));
+  const columnsByTable = new Map<string, ReviewItem[]>();
+  for (const i of items) {
+    if (i.kind === "column" && i.parent) columnsByTable.set(i.parent, [...(columnsByTable.get(i.parent) ?? []), i]);
+  }
+  for (const i of items) {
+    if (i.kind === "column" && i.parent) continue;
+    rows.push({ key: i.id, item: i });
+    if (i.kind === "table") for (const c of columnsByTable.get(i.id) ?? []) rows.push({ key: c.id, item: c, child: true });
+  }
+  // Columns whose table itself is in another group (e.g. a column added to a changed table).
+  for (const [tableId, cols] of columnsByTable) {
+    if (tables.has(tableId)) continue;
+    const table = all.find((i) => i.id === tableId);
+    rows.push({ key: `h:${tableId}`, heading: `in table ${table?.name ?? tableId.split(":").pop()}` });
+    for (const c of cols) rows.push({ key: c.id, item: c, child: true });
+  }
+  return rows;
+}
+
+const sections = computed(() => {
+  const items = data.value?.items ?? [];
+  return SECTION_ORDER.map((section) => {
+    const inSection = items.filter((i) => i.section === section);
+    const counts: ReviewChangeCounts = { added: 0, changed: 0, removed: 0, moved: 0 };
+    for (const i of inSection) counts[i.change] += 1;
+    const groups = CHANGE_ORDER.map((change) => {
+      const list = inSection.filter((i) => i.change === change);
+      return { change, label: CHANGE_LABELS[change], count: list.length, rows: rowsFor(list, items) };
+    }).filter((g) => g.count > 0);
+    return { section, counts, groups };
+  }).filter((s) => s.groups.length > 0);
+});
+
+// Interface and data model open by default; the rest on demand.
+const open = reactive(new Set<string>(["interface", "data-model"]));
+const isOpen = (s: string) => open.has(s);
+const toggle = (s: string) => (open.has(s) ? open.delete(s) : open.add(s));
+const openFiles = reactive(new Set<string>());
+const toggleFile = (p: string) => (openFiles.has(p) ? openFiles.delete(p) : openFiles.add(p));
+const fileChange = (s: string) => (s === "added" ? "added" : s === "removed" ? "removed" : s === "renamed" ? "moved" : "modified");
+
+const checkoutLink = computed(() => ({ path: "/checkout", query: { package: props.packageName, compare: props.baseRef } }));
+
+// Open and scroll to a focused item (from the URL).
+watch(
+  () => [props.focusItem, data.value] as const,
+  async ([id, d]) => {
+    if (!id || !d) return;
+    const item = d.items.find((i) => i.id === id);
+    if (!item) return;
+    open.add(item.section as ReviewSection);
+    await nextTick();
+    document.querySelector(`[data-item-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" });
+  },
+  { immediate: true },
+);
+</script>
+
+<style scoped>
+.review-package__head {
+  margin-bottom: 16px;
+}
+.review-package__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.review-package__title h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+}
+.review-package__desc {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-package__links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+.review-section {
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 8px;
+  margin-bottom: 12px;
+  background: rgb(var(--v-theme-surface));
+}
+.review-section__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.review-section__head h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0;
+}
+.review-section__body {
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.review-group__label {
+  padding: 8px 12px 4px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-group__heading {
+  padding: 6px 12px 2px 32px;
+  font-size: 0.78rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-file {
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  padding: 0 8px;
+}
+.review-file__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 0;
+  background: none;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.review-file__path {
+  font-size: 0.8rem;
+}
+.review-file__path--generated {
+  opacity: 0.55;
+}
+.review-file__lines {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+</style>

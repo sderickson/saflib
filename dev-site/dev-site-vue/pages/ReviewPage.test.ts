@@ -1,0 +1,76 @@
+import { describe, it, expect, vi } from "vitest";
+import { stubGlobals } from "@saflib/vue/testing";
+import { setupMockServer } from "@saflib/sdk/testing/mock";
+import { http, HttpResponse } from "msw";
+import type { DevSiteResponseBody } from "@saflib/dev-site-spec";
+import ReviewPage from "./ReviewPage.vue";
+import { router } from "./test_router.ts";
+import { mountTestApp } from "../test-app.ts";
+
+type Review = DevSiteResponseBody["getBranchReview"][200];
+type ReviewPackage = DevSiteResponseBody["getBranchReviewPackage"][200];
+
+const counts = (o: Partial<Record<"added" | "changed" | "removed" | "moved", number>> = {}) => ({ added: 0, changed: 0, removed: 0, moved: 0, ...o });
+const row = {
+  package_name: "@fixture/a",
+  directory: "a",
+  kind: "lib",
+  description: "Adds numbers",
+  change: "changed" as const,
+  counts: { interface: counts({ changed: 1 }), data_model: counts(), internals: counts(), behaviors: counts({ added: 1 }), dependencies: counts() },
+  files: { changed: 2, added_lines: 5, removed_lines: 1 },
+  violations: 0,
+};
+const side = (title: string) => ({ file_path: "a/lib.ts", line: 2, end_line: 2, title, body: title, doc: "Adds.", kind: "function", entry_points: ["."], fingerprint: title });
+
+const review: Review = {
+  review: {
+    base: { ref: "main", hash: "a".repeat(40) },
+    head: { ref: "HEAD", hash: "b".repeat(40) },
+    analyzer_version: "12",
+    built_ms: 12,
+    packages: [row],
+    distribution: { packages_added: [], packages_removed: [], moves: [], dependencies: [] },
+  },
+};
+const pkg: ReviewPackage = {
+  review_package: {
+    package: row,
+    items: [
+      {
+        id: "export:@fixture/a:add",
+        kind: "export",
+        section: "interface",
+        package_name: "@fixture/a",
+        name: "add",
+        change: "changed",
+        changed: ["contract"],
+        before: side("(a: number): number"),
+        after: side("(a: number, b: number): number"),
+        behaviors: [{ name: "add > adds two", change: "added", file_path: "a/lib.test.ts", line: 3 }],
+      },
+    ],
+    files: [{ path: "a/lib.ts", status: "modified", added_lines: 5, removed_lines: 1 }],
+  },
+};
+
+describe("ReviewPage", () => {
+  stubGlobals();
+  setupMockServer([
+    http.get("http://test.localhost:3000/api/review", () => HttpResponse.json(review)),
+    http.get("http://test.localhost:3000/api/review/package", () => HttpResponse.json(pkg)),
+  ]);
+
+  it("summarizes packages, then shows a package's interface changes with before/after", async () => {
+    await router.push("/review");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.text()).toContain("@fixture/a"));
+    expect(wrapper.text()).toContain("1 packages changed");
+
+    await router.push("/review?package=@fixture/a&item=export:@fixture/a:add");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Public interface"));
+    await vi.waitFor(() => expect(wrapper.text()).toContain("(a: number, b: number): number"));
+    expect(wrapper.text()).toContain("add > adds two");
+    expect(wrapper.text()).toContain("public via `.`");
+  });
+});

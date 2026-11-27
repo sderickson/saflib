@@ -6,6 +6,7 @@ import {
   ComparePage,
   CheckoutPage,
   PlansPage,
+  ReviewPage,
 } from "../index.ts";
 import { readDevSiteRuntimeConfig } from "./runtime-config.ts";
 
@@ -97,6 +98,11 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
             package: decodeURIComponent(to.params.package_name as string),
           },
         }),
+      },
+      {
+        path: "/review",
+        component: ReviewPage,
+        props: { subdomain: apiSubdomain },
       },
       {
         path: "/plans",

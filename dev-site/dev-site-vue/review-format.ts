@@ -1,0 +1,134 @@
+/**
+ * Pure helpers for the branch review page: laying out one-line contracts
+ * for reading, a line diff for before/after, and count totals.
+ */
+import type { DevSiteResponseBody } from "@saflib/dev-site-spec";
+
+export type BranchReview = DevSiteResponseBody["getBranchReview"][200]["review"];
+export type ReviewPackage = BranchReview["packages"][number];
+export type BranchReviewPackage = DevSiteResponseBody["getBranchReviewPackage"][200]["review_package"];
+export type ReviewItem = BranchReviewPackage["items"][number];
+export type ReviewItemSide = NonNullable<ReviewItem["after"]>;
+export type ReviewChangeCounts = ReviewPackage["counts"]["interface"];
+export type ReviewSection = ReviewItem["section"];
+
+/** Split `text` at `sep` where it isn't nested in brackets, parens, braces or quotes. */
+function splitTopLevel(text: string, sep: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote: string | null = null;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (quote) {
+      if (ch === quote && text[i - 1] !== "\\") quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if ("([{<".includes(ch)) depth++;
+    else if (")]}>".includes(ch) && text[i - 1] !== "=") depth--;
+    else if (depth === 0 && text.startsWith(sep, i)) {
+      parts.push(text.slice(start, i));
+      start = i + sep.length;
+      i += sep.length - 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts.map((p) => p.trim()).filter((p) => p.length > 0);
+}
+
+/**
+ * Lay a one-line contract out for reading: object and interface members on
+ * their own lines, long parameter lists one per line. Multi-line text
+ * (classes, YAML, SQL) is returned as is.
+ */
+export function formatContract(text: string | null | undefined): string {
+  if (!text) return "";
+  if (text.includes("\n")) return text;
+  const m = /^(.*?)\{ (.*) \}$/.exec(text);
+  if (m && !m[1]!.includes("(")) {
+    const members = splitTopLevel(m[2]!, "; ");
+    if (members.length > 1) return `${m[1]}{\n${members.map((x) => `  ${x};`).join("\n")}\n}`;
+  }
+  const fn = /^(<[^>]*>)?\((.*)\)(: .*)?$/.exec(text);
+  if (fn && text.length > 80) {
+    const params = splitTopLevel(fn[2]!, ", ");
+    if (params.length > 1) return `${fn[1] ?? ""}(\n${params.map((p) => `  ${p},`).join("\n")}\n)${fn[3] ?? ""}`;
+  }
+  return text;
+}
+
+export type TextDiffLine = { kind: "add" | "del" | "ctx"; text: string };
+
+const MAX_LCS = 1_000_000;
+
+/** Line diff (LCS); falls back to all-removed then all-added for very large inputs. */
+export function lineDiff(before: string, after: string): TextDiffLine[] {
+  const a = before ? before.split("\n") : [];
+  const b = after ? after.split("\n") : [];
+  if (a.length * b.length > MAX_LCS) {
+    return [...a.map((text) => ({ kind: "del" as const, text })), ...b.map((text) => ({ kind: "add" as const, text }))];
+  }
+  const dp: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i]![j] = a[i] === b[j] ? dp[i + 1]![j + 1]! + 1 : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
+    }
+  }
+  const out: TextDiffLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      out.push({ kind: "ctx", text: a[i]! });
+      i++;
+      j++;
+    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
+      out.push({ kind: "del", text: a[i++]! });
+    } else {
+      out.push({ kind: "add", text: b[j++]! });
+    }
+  }
+  while (i < a.length) out.push({ kind: "del", text: a[i++]! });
+  while (j < b.length) out.push({ kind: "add", text: b[j++]! });
+  return out;
+}
+
+export function totalChanges(c: ReviewChangeCounts): number {
+  return c.added + c.changed + c.removed + c.moved;
+}
+
+export const SECTION_LABELS: Record<ReviewSection, string> = {
+  interface: "Public interface",
+  "data-model": "Data model",
+  behaviors: "Tests",
+  dependencies: "Dependencies",
+  internals: "Internals",
+};
+
+export const SECTION_ORDER: ReviewSection[] = ["interface", "data-model", "behaviors", "dependencies", "internals"];
+
+export const CHANGE_ORDER: ReviewItem["change"][] = ["added", "changed", "moved", "removed"];
+
+export const KIND_LABELS: Record<ReviewItem["kind"], string> = {
+  export: "symbol",
+  cli: "command",
+  route: "route",
+  schema: "schema",
+  table: "table",
+  column: "column",
+  migration: "migration",
+  test: "test",
+  dependency: "dependency",
+};
+
+/** The side to describe an item by: head, or base when removed. */
+export function primarySide(item: ReviewItem): ReviewItemSide {
+  return (item.after ?? item.before)!;
+}
+
+/** The text compared for an item's contract. */
+export function contractText(side: ReviewItemSide | null): string {
+  if (!side) return "";
+  return formatContract(side.body ?? side.title);
+}
