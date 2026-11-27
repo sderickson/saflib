@@ -5,12 +5,11 @@
  * Pure apart from the `readTexts` callback (YAML and SQL bodies).
  */
 import { createHash } from "node:crypto";
-import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import type { FileSpecialty } from "@saflib/imports";
 import { isScaffoldTemplatePath, isTestSourcePath } from "../classify.ts";
 import { linkTestSubjects } from "../link-test-subjects.ts";
 import type { AnalyzedExport, AnalyzedTestCase } from "../analyze-commit.ts";
-import { buildSpecInventoryFromFiles } from "../spec-inventory-build.ts";
+import { specItems } from "./spec-items.ts";
 import { reExportedNames, resolvePublicSurface } from "./public-surface.ts";
 import type { ReviewItemKind, ReviewItemSide, ReviewSection } from "./types.ts";
 
@@ -260,54 +259,28 @@ export function buildSide(input: SideInput): Candidate[] {
 
   if (yamlFiles.length) {
     const byRel = new Map(yamlFiles.map((p) => [rel(p), texts.get(p) ?? ""]));
-    const inventory = buildSpecInventoryFromFiles(byRel);
-    const parsed = new Map<string, unknown>();
-    const parse = (relPath: string) => {
-      if (!parsed.has(relPath)) {
-        try {
-          parsed.set(relPath, parseYaml(byRel.get(relPath) ?? ""));
-        } catch {
-          parsed.set(relPath, null);
-        }
-      }
-      return parsed.get(relPath) as Record<string, unknown> | null;
-    };
-    for (const entity of inventory.entities) {
-      for (const op of entity.operations) {
-        const doc = parse(op.yaml_path);
-        const node = doc && typeof doc === "object" ? doc[op.operation_id] : undefined;
-        const body = node ? stringifyYaml(node) : (byRel.get(op.yaml_path) ?? "");
-        const title = `${op.method.toUpperCase()} ${op.path}`;
-        out.push({
-          kind: "route",
-          section: "interface",
-          name: title,
-          primary: `route:${pkg}:${title}`,
-          fallback: `route:${pkg}:${op.operation_id}`,
-          side: side({
-            file_path: directory ? `${directory}/${op.yaml_path}` : op.yaml_path,
-            title: `${title} · ${op.operation_id}`,
-            body: cap(body),
-            doc: op.summary,
-          }),
-        });
-      }
-      if (entity.schema) {
-        const s = entity.schema;
-        out.push({
-          kind: "schema",
-          section: "data-model",
-          name: s.name,
-          primary: `schema:${pkg}:${s.name}`,
-          fallback: `schema:${pkg}:${s.yaml_path}`,
-          side: side({
-            file_path: directory ? `${directory}/${s.yaml_path}` : s.yaml_path,
-            title: s.name,
-            body: cap(byRel.get(s.yaml_path) ?? ""),
-            doc: s.description,
-          }),
-        });
-      }
+    const { routes, schemas } = specItems(byRel);
+    const repoPath = (p: string) => (directory ? `${directory}/${p}` : p);
+    for (const r of routes) {
+      const title = `${r.method} ${r.path}`;
+      out.push({
+        kind: "route",
+        section: "interface",
+        name: title,
+        primary: `route:${pkg}:${title}`,
+        fallback: `route:${pkg}:${r.operation_id}`,
+        side: side({ file_path: repoPath(r.yaml_path), title: r.operation_id, body: cap(r.body), doc: r.summary }),
+      });
+    }
+    for (const sc of schemas) {
+      out.push({
+        kind: "schema",
+        section: "data-model",
+        name: sc.name,
+        primary: `schema:${pkg}:${sc.name}`,
+        fallback: `schema:${pkg}:${sc.yaml_path}`,
+        side: side({ file_path: repoPath(sc.yaml_path), title: sc.name, body: cap(sc.body), doc: sc.description }),
+      });
     }
   }
 
