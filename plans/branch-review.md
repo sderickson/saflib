@@ -17,7 +17,7 @@ Notes from building it:
   layout), not from the Checkout's spec inventory.
 - Generated reference docs (`docs/ref/`) are listed but left out of line
   totals.
-- Timing on this branch (66 packages changed): about 2.7 s cold (parsing
+- Timing on this branch (66 packages changed): 3–6 s cold (parsing
   changed packages at both commits), 30 ms cached; unchanged packages are
   never assembled.
 
