@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startFakeKratosAdmin, type FakeKratosAdmin } from "../testing/index.ts";
+import { startFakeKratosAdmin, type FakeKratosAdmin, type FakeKratosIdentity, type FakeKratosSession } from "../testing/index.ts";
 import express from "express";
 import request from "supertest";
 import { createErrorMiddleware } from "@saflib/express";
@@ -18,7 +18,7 @@ const ADA = "00000000-0000-4000-8000-000000000001";
 const GRACE = "00000000-0000-4000-8000-000000000002";
 const GONE = "00000000-0000-4000-8000-000000000009";
 
-const identities = [
+const identities: FakeKratosIdentity[] = [
   {
     id: ADA,
     state: "active",
@@ -37,7 +37,7 @@ const identities = [
   },
 ];
 
-const sessions = [
+const sessions: FakeKratosSession[] = [
   { identity: { id: ADA }, authenticated_at: "2026-11-20T10:00:00Z", active: true },
   { identity: { id: ADA }, authenticated_at: "2026-11-24T10:00:00Z", active: true },
 ];
