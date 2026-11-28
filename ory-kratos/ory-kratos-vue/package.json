@@ -19,11 +19,22 @@
   },
   "sideEffects": false,
   "exports": {
-    ".": "./index.ts",
+    "./pages/*.vue": "./pages/*.vue",
+    "./components/*.vue": "./components/*.vue",
+    "./lib/*": "./lib/*.ts",
     "./mdi-icons": "./mdi-icons.ts",
     "./strings": "./strings.ts"
   },
   "imports": {
-    "#i18n.ts": "./i18n.ts"
+    "#i18n.ts": "./i18n.ts",
+    "#internal/*": "./internal/*",
+    "#pages/*": "./pages/*",
+    "#components/*": "./components/*",
+    "#lib/*": "./lib/*",
+    "#strings.ts": "./strings.ts",
+    "#test-app.ts": "./test-app.ts"
+  },
+  "saf": {
+    "kind": "vue"
   }
 }

@@ -5,8 +5,7 @@
   "type": "module",
   "main": "./index.ts",
   "exports": {
-    ".": "./index.ts",
-    "./pages/*": "./pages/*",
+    "./pages/*.vue": "./pages/*.vue",
     "./mdi-icons": "./mdi-icons.ts",
     "./strings": "./strings.ts"
   },
@@ -33,6 +32,12 @@
   },
   "sideEffects": false,
   "imports": {
-    "#i18n.ts": "./i18n.ts"
+    "#i18n.ts": "./i18n.ts",
+    "#internal/*": "./internal/*",
+    "#pages/*": "./pages/*",
+    "#test-app.ts": "./test-app.ts"
+  },
+  "saf": {
+    "kind": "vue"
   }
 }

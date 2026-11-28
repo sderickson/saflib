@@ -6,8 +6,8 @@
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";
-import { jobsLoaderKey, useJobsLoader } from "./Jobs.loader.ts";
-import { jobs as strings } from "./Jobs.strings.ts";
+import { jobsLoaderKey, useJobsLoader } from "#internal/pages/Jobs.loader.ts";
+import { jobs as strings } from "#internal/pages/Jobs.strings.ts";
 
 useAsyncPageDocumentTitle(strings.documentTitle);
 
@@ -16,5 +16,5 @@ provide(jobsLoaderKey, loader);
 
 const asyncLoader = () => ({ jobsQuery: loader.jobsQuery });
 
-const JobsPage = defineAsyncComponent(() => import("./JobsPage.vue"));
+const JobsPage = defineAsyncComponent(() => import("#internal/pages/JobsPage.vue"));
 </script>

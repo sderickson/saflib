@@ -20,11 +20,17 @@
   },
   "sideEffects": false,
   "exports": {
-    ".": "./index.ts",
+    "./pages/*.vue": "./pages/*.vue",
     "./mdi-icons": "./mdi-icons.ts",
     "./strings": "./strings.ts"
   },
   "imports": {
-    "#i18n.ts": "./i18n.ts"
+    "#i18n.ts": "./i18n.ts",
+    "#internal/*": "./internal/*",
+    "#pages/*": "./pages/*",
+    "#test-app.ts": "./test-app.ts"
+  },
+  "saf": {
+    "kind": "vue"
   }
 }

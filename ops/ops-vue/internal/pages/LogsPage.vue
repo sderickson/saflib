@@ -136,7 +136,7 @@
 import { useReverseT } from "#i18n.ts";
 import { computed, reactive, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { UserPicker } from "@saflib/ory-kratos-vue";
+import UserPicker from "@saflib/ory-kratos-vue/components/UserPicker.vue";
 import { AdminPageTitle, AdminToolbar, ContentWidth, ShortId } from "@saflib/vue/components";
 import { idColor } from "@saflib/vue";
 import { useLogsPageLoader } from "./Logs.loader.ts";

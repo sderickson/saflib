@@ -31,7 +31,7 @@
  */
 import { computed, ref, watch } from "vue";
 import UserRef from "./UserRef.vue";
-import { useIdentity, useListIdentities } from "../requests/identities.ts";
+import { useIdentity, useListIdentities } from "#internal/requests/identities.ts";
 
 const props = withDefaults(defineProps<{ modelValue?: string | null; label?: string }>(), { label: "User" });
 const emit = defineEmits<{ "update:modelValue": [id: string | null] }>();

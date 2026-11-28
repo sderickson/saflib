@@ -4,8 +4,8 @@ import { stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
 import { h } from "vue";
 import UserRef from "./UserRef.vue";
-import { resetIdentityLoaderForTests } from "../requests/identities.ts";
-import { mountTestApp } from "../test-app.ts";
+import { resetIdentityLoaderForTests } from "#internal/requests/identities.ts";
+import { mountTestApp } from "#test-app.ts";
 
 const ADA = "00000000-0000-4000-8000-000000000001";
 const GONE = "00000000-0000-4000-8000-000000000002";

@@ -11,7 +11,8 @@ import {
 } from "@saflib/base-clients-common/fixtures";
 import { adminLinks } from "@saflib/base-links";
 import { home as homeStrings } from "#pages/home/Home.strings.ts";
-import { users_page as usersStrings } from "@saflib/ory-kratos-vue";
+import { ory_kratos_vue_strings } from "@saflib/ory-kratos-vue/strings";
+const usersStrings = ory_kratos_vue_strings.users_page;
 
 type AdminNavigationFixtures = {
   baseApp: BaseFixture;

@@ -78,10 +78,10 @@ import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { ShortId } from "@saflib/vue/components";
 import { idTint } from "@saflib/vue";
-import { useIdentity } from "../requests/identities.ts";
-import { getUserLinks } from "../lib/user-links.ts";
-import { initialsFor } from "../lib/initials.ts";
-import { user_ref as strings } from "./UserRef.strings.ts";
+import { useIdentity } from "#internal/requests/identities.ts";
+import { getUserLinks } from "#lib/user-links.ts";
+import { initialsFor } from "#internal/lib/initials.ts";
+import { user_ref as strings } from "#internal/components/UserRef.strings.ts";
 
 const { t } = useReverseT();
 

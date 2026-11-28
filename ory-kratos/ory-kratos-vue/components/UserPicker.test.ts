@@ -3,7 +3,7 @@ import { stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
 import { http, HttpResponse } from "msw";
 import UserPicker from "./UserPicker.vue";
-import { mountTestApp } from "../test-app.ts";
+import { mountTestApp } from "#test-app.ts";
 
 const API = "http://api.localhost:3000";
 const ID = "3feea557-9bc0-475f-8130-a51c35fa4c91";

@@ -16,8 +16,8 @@ import { useAsyncPageDocumentTitle } from "@saflib/vue";
 import {
   cronJobsLoaderKey,
   useCronJobsLoader,
-} from "./CronJobs.loader.ts";
-import { cron_jobs as strings } from "./CronJobs.strings.ts";
+} from "#internal/pages/CronJobs.loader.ts";
+import { cron_jobs as strings } from "#internal/pages/CronJobs.strings.ts";
 
 useAsyncPageDocumentTitle(strings.documentTitle);
 
@@ -29,6 +29,6 @@ const { updateMutation } = loader;
 const errorComponent = useAsyncPageErrorComponent();
 
 const CronJobsPage = defineAsyncComponent(
-  () => import("./CronJobsPage.vue"),
+  () => import("#internal/pages/CronJobsPage.vue"),
 );
 </script>
