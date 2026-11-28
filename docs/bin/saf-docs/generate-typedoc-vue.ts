@@ -157,8 +157,10 @@ export function cleanupEmittedDeclarationArtifacts(packageDir: string): number {
   const outDir = getDeclarationOutDir(packageDir);
   if (existsSync(outDir)) {
     removed += countFilesInDir(outDir);
-    rmSync(outDir, { recursive: true, force: true });
   }
+  // The build info goes too: left behind, `tsc -b` would think the deleted
+  // declarations are still current and dependents would fail (TS6305).
+  clearVueDeclarationCache(packageDir);
   removed += removeEmittedDeclarationsInTree(packageDir);
   return removed;
 }
