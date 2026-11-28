@@ -1013,6 +1013,8 @@ export interface components {
             violations: number;
             /** @description Where the branch's docs fall short, for the package and per public symbol. */
             doc_findings: string[];
+            /** @description Packages outside the template, whether base depends on it (directly or through others); null for base's own. */
+            used_by_base: boolean | null;
         };
         /** @description One side (base or head) of a branch review item. */
         "review-item-side": {
@@ -1078,6 +1080,8 @@ export interface components {
                 in_base: boolean;
                 /** @description Files that use it, directly or not. */
                 files: number;
+                /** @description Whether base depends on its package at all. */
+                package_used_by_base: boolean;
             };
         };
         /** @description What a branch added, changed, removed and moved, per package, against its fork point. */

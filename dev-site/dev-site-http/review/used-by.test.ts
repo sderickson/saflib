@@ -14,9 +14,9 @@ describe("buildUsageIndex", () => {
     ["lib/db/queries/get.ts", src(["getBackup", "unused"])],
     ["lib/db/index.ts", src([], [{ specifier: "./queries/get.ts", names: ["getBackup", "unused"] }], [{ specifier: "./queries/get.ts", names: null }])],
     ["lib/vue/BackupsPage.vue", src(["default"], [{ specifier: "@x/db", names: ["getBackup"] }])],
-    // The wrapper loads the page with import(), which facts don't record.
-    ["lib/vue/BackupsAsync.vue", src(["default"])],
-    ["base/product/clients/admin/router.ts", src(["router"], [{ specifier: "@x/vue/BackupsAsync.vue", names: ["default"] }])],
+    // The folder's only wrapper loads the page with import(), which facts don't record.
+    ["lib/vue/BackupsListAsync.vue", src(["default"])],
+    ["base/product/clients/admin/router.ts", src(["router"], [{ specifier: "@x/vue/BackupsListAsync.vue", names: ["default"] }])],
     ["lib/db/bin/backups.ts", src([], [{ specifier: "../queries/get.ts", names: ["getBackup"] }])],
   ]);
   const index = buildUsageIndex(

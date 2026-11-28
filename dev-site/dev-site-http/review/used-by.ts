@@ -142,11 +142,21 @@ export function buildUsageIndex(packages: UsagePackage[], facts: Map<string, Fil
 
   // An Async wrapper loads its page with a dynamic import(), which the facts
   // don't record; SAF pages pair `XAsync.vue` with `XPage.vue` in one folder.
+  // Names usually match (`BackupsAsync`/`BackupsPage`); otherwise a folder's
+  // only Async wrapper loads its page (`AuditLogsAsync`/`AuditLogPage`).
+  const asyncByDir = new Map<string, string[]>();
+  for (const file of files) {
+    const m = /^(.*\/)?[^/]+Async\.vue$/.exec(file);
+    if (m) asyncByDir.set(m[1] ?? "", [...(asyncByDir.get(m[1] ?? "") ?? []), file]);
+  }
   for (const file of files) {
     const m = /^(.*\/)?([^/]+)Page\.vue$/.exec(file);
     if (!m) continue;
-    const wrapper = `${m[1] ?? ""}${m[2]}Async.vue`;
-    if (files.has(wrapper)) addEdge(file, wrapper, ["default"]);
+    const dir = m[1] ?? "";
+    const named = `${dir}${m[2]}Async.vue`;
+    const wrappers = asyncByDir.get(dir) ?? [];
+    const wrapper = files.has(named) ? named : wrappers.length === 1 ? wrappers[0] : undefined;
+    if (wrapper) addEdge(file, wrapper, ["default"]);
   }
 
   const cache = new Map<string, Usage>();

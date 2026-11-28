@@ -193,6 +193,22 @@ export async function buildBranchReview(
     }
   }
 
+  // Packages base depends on, directly or through others (runtime dependencies).
+  const headManifests = manifests[1]!.result!;
+  const manifestByName = new Map(headManifests.map((m) => [m.package_name, m]));
+  const baseDeps = new Set<string>();
+  const stack = headManifests.filter((m) => m.directory === "base" || m.directory.startsWith("base/")).map((m) => m.package_name);
+  while (stack.length) {
+    const n = stack.pop()!;
+    for (const d of Object.keys(manifestByName.get(n)?.json.dependencies ?? {})) {
+      if (manifestByName.has(d) && !baseDeps.has(d)) {
+        baseDeps.add(d);
+        stack.push(d);
+      }
+    }
+  }
+  const inBaseDir = (dir: string) => dir === "base" || dir.startsWith("base/");
+
   // Files and lines, from one numstat.
   const numstat = diffNumstat(repo_root, base.hash, head.hash);
   if (numstat.error) return { error: numstat.error };
@@ -255,6 +271,7 @@ export async function buildBranchReview(
         removed_lines: files.reduce((s, f) => s + (f.generated ? 0 : (f.removed_lines ?? 0)), 0),
       },
       violations: graph.edges.filter((e) => e.from === name && e.violation).length,
+      used_by_base: inBaseDir(m.directory) || !a ? null : baseDeps.has(name),
       doc_findings: [
         ...(docFindingsByPackage.get(name) ?? []),
         ...items.filter((i) => i.doc_findings?.length).map((i) => `${i.name}: ${i.doc_findings!.join("; ")}`),
@@ -290,7 +307,16 @@ export async function buildBranchReview(
   for (const it of allItems) {
     if (it.kind !== "export" || !it.after?.file_path || it.after.kind === "table") continue;
     const name = it.id.slice(it.id.lastIndexOf(":") + 1);
-    it.used_by = usage.usageOf(it.after.file_path, name);
+    const pkgDir = afterPkgs.get(it.package_name)?.manifest.directory ?? "";
+    it.used_by = { ...usage.usageOf(it.after.file_path, name), package_used_by_base: inBaseDir(pkgDir) || baseDeps.has(it.package_name) };
+  }
+  // Types are used through inference, rarely imported by name: one counts as
+  // used by base when another export from its file is.
+  const fileInBase = new Set(allItems.filter((i) => i.used_by?.in_base).map((i) => i.after!.file_path));
+  for (const it of allItems) {
+    if (it.used_by && !it.used_by.in_base && (it.after?.kind === "type" || it.after?.kind === "interface") && fileInBase.has(it.after.file_path)) {
+      it.used_by.in_base = true;
+    }
   }
   const branchCommits = listBranchCommits(repo_root, base.hash, head.hash);
   if (branchCommits.error) return { error: branchCommits.error };

@@ -141,6 +141,7 @@ const USE_ICONS = { page: "mdi-file-document-outline", route: "mdi-api", job: "m
 const notInBase = computed(
   () =>
     props.item.used_by &&
+    props.item.used_by.package_used_by_base &&
     !props.item.used_by.in_base &&
     props.item.section === "interface" &&
     props.item.change !== "removed" &&

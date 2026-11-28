@@ -43,7 +43,7 @@ properties:
   used_by:
     type: object
     description: Exports at head, where they're used (pages, API handlers, jobs, CLI commands), and whether the template (base) reaches them.
-    required: [ entries, in_base, files ]
+    required: [ entries, in_base, files, package_used_by_base ]
     properties:
       entries:
         type: array
@@ -56,4 +56,5 @@ properties:
             file_path: { type: string }
       in_base: { type: boolean }
       files: { type: integer, description: "Files that use it, directly or not." }
+      package_used_by_base: { type: boolean, description: "Whether base depends on its package at all." }
 required: [ id, kind, section, package_name, name, change, changed, before, after ]

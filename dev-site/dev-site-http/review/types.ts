@@ -74,6 +74,8 @@ export interface ReviewItem {
     entries: Array<{ kind: "page" | "route" | "job" | "cli"; label: string; file_path: string }>;
     in_base: boolean;
     files: number;
+    /** Whether base depends on this package at all (else the package, not each export, is unused). */
+    package_used_by_base: boolean;
   };
 }
 
@@ -113,6 +115,8 @@ export interface ReviewPackage {
   counts: Record<"interface" | "data_model" | "docs" | "internals" | "behaviors" | "dependencies", ReviewChangeCounts>;
   /** Doc gaps: per symbol (see ReviewItem.doc_findings) and for the package. */
   doc_findings: string[];
+  /** Packages outside the template: whether base depends on it (directly or through others). Null for base's own. */
+  used_by_base: boolean | null;
   files: { changed: number; added_lines: number; removed_lines: number };
   violations: number;
 }

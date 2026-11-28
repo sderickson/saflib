@@ -3279,6 +3279,13 @@
               "type": "string"
             },
             "description": "Where the branch's docs fall short, for the package and per public symbol."
+          },
+          "used_by_base": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Packages outside the template, whether base depends on it (directly or through others); null for base's own."
           }
         },
         "required": [
@@ -3290,7 +3297,8 @@
           "counts",
           "files",
           "violations",
-          "doc_findings"
+          "doc_findings",
+          "used_by_base"
         ]
       },
       "review-item-side": {
@@ -3515,7 +3523,8 @@
             "required": [
               "entries",
               "in_base",
-              "files"
+              "files",
+              "package_used_by_base"
             ],
             "properties": {
               "entries": {
@@ -3552,6 +3561,10 @@
               "files": {
                 "type": "integer",
                 "description": "Files that use it, directly or not."
+              },
+              "package_used_by_base": {
+                "type": "boolean",
+                "description": "Whether base depends on its package at all."
               }
             }
           }

@@ -28,6 +28,7 @@
           <span class="review-summary__name">{{ item.package_name }}</span>
           <ChangeChip v-if="item.change !== 'changed'" :change="item.change" />
           <span class="review-summary__kind">{{ item.kind }}</span>
+          <span v-if="item.used_by_base === false" class="review-summary__gaps" title="The template (base) doesn't depend on this package">not used by base</span>
         </div>
       </template>
       <template #item.interface="{ item }"><ReviewCounts :counts="item.counts.interface" /></template>
