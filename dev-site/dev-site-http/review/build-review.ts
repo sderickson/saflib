@@ -421,8 +421,10 @@ export async function buildBranchReview(
     if ((it.after?.kind === "type" || it.after?.kind === "interface") && fileUsedOutside.has(it.after.file_path)) continue;
     const m = afterPkgs.get(it.package_name)?.manifest;
     if (!m || UNUSED_EXEMPT_KINDS.has(m.kind ?? "")) continue;
+    // No longer exported at head (made internal), or part of a component (its props).
     const entries = it.after?.entry_points ?? [];
-    if (entries.length && entries.every((e) => /test|fixture|workflow|vitest|eslint|tsconfig|playwright/i.test(e))) continue;
+    if (!entries.length || ["prop", "emit", "model", "slot"].includes(it.after?.kind ?? "")) continue;
+    if (entries.every((e) => /test|fixture|workflow|vitest|eslint|tsconfig|playwright/i.test(e))) continue;
     it.used_by.unused_outside = true;
   }
   const rows = [...packages.values()].map((p) => p.package);
