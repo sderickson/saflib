@@ -17,6 +17,7 @@ import { attachCommits, listBranchCommits } from "./commits.ts";
 import { detectMoves, diffPackage } from "./diff.ts";
 import { buildSide, fingerprint, type Candidate } from "./side.ts";
 import { buildUsageIndex } from "./used-by.ts";
+import { applyDocFindings } from "./doc-findings.ts";
 import type {
   BranchReview,
   BranchReviewPackage,
@@ -96,6 +97,7 @@ function contentHash(files: Map<string, string>): string {
 const SECTION_KEYS = {
   interface: "interface",
   "data-model": "data_model",
+  docs: "docs",
   internals: "internals",
   behaviors: "behaviors",
   dependencies: "dependencies",
@@ -165,10 +167,15 @@ export async function buildBranchReview(
   };
 
   const itemsByPackage = new Map<string, ReviewItem[]>();
+  const headDocsByPackage = new Map<string, Candidate[]>();
   for (const name of changed) {
-    itemsByPackage.set(name, diffPackage(name, candidatesFor(beforePkgs.get(name)), candidatesFor(afterPkgs.get(name))));
+    const after = candidatesFor(afterPkgs.get(name));
+    headDocsByPackage.set(name, after.filter((c) => c.kind === "doc"));
+    itemsByPackage.set(name, diffPackage(name, candidatesFor(beforePkgs.get(name)), after));
   }
   detectMoves([...itemsByPackage.values()].flat());
+  const docFindingsByPackage = new Map<string, string[]>();
+  for (const [name, items] of itemsByPackage) docFindingsByPackage.set(name, applyDocFindings(items, headDocsByPackage.get(name) ?? []));
 
   // Layer rules at head, for new dependency edges and per-package counts.
   const graph = buildPackageGraph(manifests[1]!.result!, {
@@ -228,6 +235,7 @@ export async function buildBranchReview(
     const countsBySection = {
       interface: emptyCounts(),
       data_model: emptyCounts(),
+      docs: emptyCounts(),
       internals: emptyCounts(),
       behaviors: emptyCounts(),
       dependencies: emptyCounts(),
@@ -247,6 +255,10 @@ export async function buildBranchReview(
         removed_lines: files.reduce((s, f) => s + (f.generated ? 0 : (f.removed_lines ?? 0)), 0),
       },
       violations: graph.edges.filter((e) => e.from === name && e.violation).length,
+      doc_findings: [
+        ...(docFindingsByPackage.get(name) ?? []),
+        ...items.filter((i) => i.doc_findings?.length).map((i) => `${i.name}: ${i.doc_findings!.join("; ")}`),
+      ],
     };
     packages.set(name, { package: row, items: sortItems(items), files });
   }

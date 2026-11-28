@@ -68,6 +68,12 @@ function side(
 const MAX_BODY = 20_000;
 const cap = (text: string) => (text.length > MAX_BODY ? `${text.slice(0, MAX_BODY)}\n…` : text);
 
+/** Written docs: a README or markdown under `docs/`, not the generated reference (`docs/ref/`). */
+export function isDocPath(relPath: string): boolean {
+  if (/^docs\/ref\//.test(relPath)) return false;
+  return /^README\.md$/i.test(relPath) || /^docs\/.+\.md$/.test(relPath);
+}
+
 function baseName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
@@ -237,13 +243,25 @@ export function buildSide(input: SideInput): Candidate[] {
     });
   }
 
-  // Texts: migrations and, for spec packages, YAML.
+  // Texts: docs, migrations and, for spec packages, YAML.
+  const docFiles = [...input.files.keys()].filter((p) => isDocPath(rel(p)));
   const migrations = [...input.files.keys()].filter((p) => /\/migrations\/[^/]+\.sql$/.test(`/${rel(p)}`));
   const openapi = directory ? `${directory}/openapi.yaml` : "openapi.yaml";
   const yamlFiles = input.files.has(openapi)
     ? [...input.files.keys()].filter((p) => /\.ya?ml$/.test(p) && !rel(p).startsWith("dist/"))
     : [];
-  const texts = input.readTexts([...migrations, ...yamlFiles]);
+  const texts = input.readTexts([...docFiles, ...migrations, ...yamlFiles]);
+
+  for (const path of docFiles) {
+    out.push({
+      kind: "doc",
+      section: "docs",
+      name: rel(path),
+      primary: `doc:${pkg}:${rel(path)}`,
+      fallback: `doc:${pkg}:${rel(path)}`,
+      side: side({ file_path: path, title: rel(path), body: cap(texts.get(path) ?? "") }),
+    });
+  }
 
   for (const path of migrations) {
     const sql = texts.get(path) ?? "";

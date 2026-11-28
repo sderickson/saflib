@@ -8,6 +8,9 @@
         <span v-if="row" class="text-caption text-medium-emphasis">{{ row.kind }} · {{ row.directory }}</span>
       </div>
       <p v-if="row?.description" class="review-package__desc">{{ row.description }}</p>
+      <ul v-if="packageDocFindings.length" class="review-package__doc-findings" data-test="package-doc-findings">
+        <li v-for="f in packageDocFindings" :key="f">{{ f }}</li>
+      </ul>
       <div class="review-package__links">
         <router-link :to="checkoutLink">Internals in Checkout</router-link>
         <span v-if="row" class="text-caption text-medium-emphasis">
@@ -167,12 +170,15 @@ const sections = computed(() => {
 });
 
 // Interface and data model open by default; the rest on demand.
-const open = reactive(new Set<string>(["interface", "data-model"]));
+const open = reactive(new Set<string>(["interface", "data-model", "docs"]));
 const isOpen = (s: string) => open.has(s);
 const toggle = (s: string) => (open.has(s) ? open.delete(s) : open.add(s));
 const openFiles = reactive(new Set<string>());
 const toggleFile = (p: string) => (openFiles.has(p) ? openFiles.delete(p) : openFiles.add(p));
 const fileChange = (s: string) => (s === "added" ? "added" : s === "removed" ? "removed" : s === "renamed" ? "moved" : "modified");
+
+/** Package-level doc gaps (per-symbol ones show on their items). */
+const packageDocFindings = computed(() => (props.row?.doc_findings ?? []).filter((f) => !f.includes(": ") || f.startsWith("No written docs")));
 
 const checkoutLink = computed(() => ({ path: "/checkout", query: { package: props.packageName, compare: props.baseRef } }));
 
@@ -210,6 +216,11 @@ watch(
   margin: 4px 0 0;
   font-size: 0.875rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-package__doc-findings {
+  margin: 6px 0 0 18px;
+  font-size: 0.85rem;
+  color: rgb(var(--v-theme-warning));
 }
 .review-package__links {
   display: flex;

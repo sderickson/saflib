@@ -14,10 +14,11 @@ export type ReviewItemKind =
   | "column"
   | "migration"
   | "test"
-  | "dependency";
+  | "dependency"
+  | "doc";
 
 /** Where an item shows on a package page. */
-export type ReviewSection = "interface" | "data-model" | "internals" | "behaviors" | "dependencies";
+export type ReviewSection = "interface" | "data-model" | "docs" | "internals" | "behaviors" | "dependencies";
 
 /** One side (base or head) of an item. */
 export interface ReviewItemSide {
@@ -66,6 +67,8 @@ export interface ReviewItem {
   violation?: string;
   /** Hashes of the branch commits that changed it, oldest first. */
   commits?: string[];
+  /** Public symbols: where its docs fall short (no doc comment; docs mention it but weren't updated). */
+  doc_findings?: string[];
   /** Exports at head: where it's used (pages, API handlers, jobs, CLI), and whether base reaches it. */
   used_by?: {
     entries: Array<{ kind: "page" | "route" | "job" | "cli"; label: string; file_path: string }>;
@@ -107,7 +110,9 @@ export interface ReviewPackage {
   kind: string;
   description: string | null;
   change: "added" | "removed" | "changed";
-  counts: Record<"interface" | "data_model" | "internals" | "behaviors" | "dependencies", ReviewChangeCounts>;
+  counts: Record<"interface" | "data_model" | "docs" | "internals" | "behaviors" | "dependencies", ReviewChangeCounts>;
+  /** Doc gaps: per symbol (see ReviewItem.doc_findings) and for the package. */
+  doc_findings: string[];
   files: { changed: number; added_lines: number; removed_lines: number };
   violations: number;
 }

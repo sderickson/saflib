@@ -3228,6 +3228,9 @@
               "data_model": {
                 "$ref": "#/components/schemas/review-change-counts"
               },
+              "docs": {
+                "$ref": "#/components/schemas/review-change-counts"
+              },
               "internals": {
                 "$ref": "#/components/schemas/review-change-counts"
               },
@@ -3241,6 +3244,7 @@
             "required": [
               "interface",
               "data_model",
+              "docs",
               "internals",
               "behaviors",
               "dependencies"
@@ -3268,6 +3272,13 @@
           "violations": {
             "type": "integer",
             "description": "Layer rule breaks from this package at head."
+          },
+          "doc_findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where the branch's docs fall short, for the package and per public symbol."
           }
         },
         "required": [
@@ -3278,7 +3289,8 @@
           "change",
           "counts",
           "files",
-          "violations"
+          "violations",
+          "doc_findings"
         ]
       },
       "review-item-side": {
@@ -3406,7 +3418,8 @@
               "column",
               "migration",
               "test",
-              "dependency"
+              "dependency",
+              "doc"
             ]
           },
           "section": {
@@ -3414,6 +3427,7 @@
             "enum": [
               "interface",
               "data-model",
+              "docs",
               "internals",
               "behaviors",
               "dependencies"
@@ -3487,6 +3501,13 @@
               "type": "string"
             },
             "description": "Hashes of the branch commits that changed it, oldest first."
+          },
+          "doc_findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Public symbols, where its docs fall short (no doc comment; docs mention it but weren't updated)."
           },
           "used_by": {
             "type": "object",

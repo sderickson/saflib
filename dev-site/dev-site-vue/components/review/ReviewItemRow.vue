@@ -10,6 +10,7 @@
       <span v-if="item.moved_from" class="review-item__moved">from {{ item.moved_from }}</span>
       <span v-if="item.moved_to" class="review-item__moved">to {{ item.moved_to }}</span>
       <v-icon v-if="item.violation" icon="mdi-alert" color="error" size="16" :title="item.violation" />
+      <span v-if="item.doc_findings?.length" class="review-item__not-base" :title="item.doc_findings.join('\n')">docs</span>
       <span v-if="notInBase" class="review-item__not-base" title="Public, but nothing in the template (base) uses it">not used by base</span>
       <span v-if="testDelta" class="review-item__tests" :title="'Tests covering it'">{{ testDelta }}</span>
       <span class="review-item__where">{{ where }}</span>
@@ -17,6 +18,9 @@
 
     <div v-if="open" class="review-item__body">
       <p v-if="item.violation" class="review-item__violation">{{ item.violation }}</p>
+      <ul v-if="item.doc_findings?.length" class="review-item__findings">
+        <li v-for="f in item.doc_findings" :key="f">{{ f }}</li>
+      </ul>
 
       <div v-if="docBefore || docAfter" class="review-item__block">
         <div class="review-item__label">Doc</div>
@@ -24,7 +28,15 @@
         <p v-else class="review-item__doc">{{ docAfter || docBefore }}</p>
       </div>
 
-      <div v-if="contractBefore || contractAfter" class="review-item__block">
+      <div v-if="item.kind === 'doc'" class="review-item__block">
+        <div class="review-item__label">
+          Markdown
+          <v-btn size="x-small" variant="text" class="ms-2" @click="rendered = !rendered">{{ rendered ? "Show changes" : "Show rendered" }}</v-btn>
+        </div>
+        <div v-if="rendered" class="review-item__rendered"><ReviewMarkdown :source="item.after?.body ?? item.before?.body ?? ''" /></div>
+        <ReviewTextDiff v-else :before="item.before?.body ?? ''" :after="item.after?.body ?? ''" />
+      </div>
+      <div v-else-if="contractBefore || contractAfter" class="review-item__block">
         <div class="review-item__label">{{ contractLabel }}</div>
         <ReviewTextDiff
           v-if="item.change === 'changed' || item.change === 'moved'"
@@ -101,6 +113,7 @@ import { computed, inject, ref, watch, type ComputedRef } from "vue";
 import ChangeChip from "../ChangeChip.vue";
 import ReviewTextDiff from "./ReviewTextDiff.vue";
 import ReviewCodeDiff from "./ReviewCodeDiff.vue";
+import ReviewMarkdown from "./ReviewMarkdown.vue";
 import { COMMIT_CONTEXT_KEY, KIND_LABELS, contractText, primarySide, type CommitContext, type ReviewItem } from "../../review-format.ts";
 
 const props = defineProps<{
@@ -121,6 +134,8 @@ watch(
   },
 );
 const showCode = ref(false);
+/** Doc pages: the diff by default; the rendered page on request. */
+const rendered = ref(false);
 const USE_ICONS = { page: "mdi-file-document-outline", route: "mdi-api", job: "mdi-play", cli: "mdi-console" } as const;
 /** Public saflib code (outside base) that the template never reaches: missing from base, or speculative. */
 const notInBase = computed(
@@ -316,6 +331,18 @@ async function copyId() {
 }
 .review-item__behavior--unchanged {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-item__findings {
+  margin: 4px 0 0 18px;
+  font-size: 0.82rem;
+  color: rgb(var(--v-theme-warning));
+}
+.review-item__rendered {
+  padding: 8px 12px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 6px;
+  max-height: 60vh;
+  overflow: auto;
 }
 .review-item__not-base {
   flex-shrink: 0;

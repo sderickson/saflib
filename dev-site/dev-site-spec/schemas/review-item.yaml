@@ -6,10 +6,10 @@ properties:
   id: { type: string, example: "export:@saflib/ops-http:runBackup" }
   kind:
     type: string
-    enum: [ export, cli, route, schema, table, column, migration, test, dependency ]
+    enum: [ export, cli, route, schema, table, column, migration, test, dependency, doc ]
   section:
     type: string
-    enum: [ interface, data-model, internals, behaviors, dependencies ]
+    enum: [ interface, data-model, docs, internals, behaviors, dependencies ]
   package_name: { type: string }
   name: { type: string }
   change: { type: string, enum: [ added, removed, changed, moved ] }
@@ -36,6 +36,10 @@ properties:
     type: array
     items: { type: string }
     description: Hashes of the branch commits that changed it, oldest first.
+  doc_findings:
+    type: array
+    items: { type: string }
+    description: Public symbols, where its docs fall short (no doc comment; docs mention it but weren't updated).
   used_by:
     type: object
     description: Exports at head, where they're used (pages, API handlers, jobs, CLI commands), and whether the template (base) reaches them.

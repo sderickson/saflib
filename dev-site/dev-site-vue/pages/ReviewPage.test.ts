@@ -17,9 +17,10 @@ const row = {
   kind: "lib",
   description: "Adds numbers",
   change: "changed" as const,
-  counts: { interface: counts({ changed: 1 }), data_model: counts(), internals: counts(), behaviors: counts({ added: 1 }), dependencies: counts() },
+  counts: { interface: counts({ changed: 1 }), data_model: counts(), docs: counts(), internals: counts(), behaviors: counts({ added: 1 }), dependencies: counts() },
   files: { changed: 2, added_lines: 5, removed_lines: 1 },
   violations: 0,
+  doc_findings: [],
 };
 const side = (title: string) => ({ file_path: "a/lib.ts", line: 2, end_line: 2, title, body: title, doc: "Adds.", kind: "function", entry_points: ["."], fingerprint: title });
 

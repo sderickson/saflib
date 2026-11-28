@@ -11,10 +11,11 @@ properties:
     properties:
       interface: { $ref: "./review-change-counts.yaml" }
       data_model: { $ref: "./review-change-counts.yaml" }
+      docs: { $ref: "./review-change-counts.yaml" }
       internals: { $ref: "./review-change-counts.yaml" }
       behaviors: { $ref: "./review-change-counts.yaml" }
       dependencies: { $ref: "./review-change-counts.yaml" }
-    required: [ interface, data_model, internals, behaviors, dependencies ]
+    required: [ interface, data_model, docs, internals, behaviors, dependencies ]
   files:
     type: object
     properties:
@@ -23,4 +24,8 @@ properties:
       removed_lines: { type: integer }
     required: [ changed, added_lines, removed_lines ]
   violations: { type: integer, description: "Layer rule breaks from this package at head." }
-required: [ package_name, directory, kind, description, change, counts, files, violations ]
+  doc_findings:
+    type: array
+    items: { type: string }
+    description: Where the branch's docs fall short, for the package and per public symbol.
+required: [ package_name, directory, kind, description, change, counts, files, violations, doc_findings ]

@@ -107,12 +107,13 @@ export function totalChanges(c: ReviewChangeCounts): number {
 export const SECTION_LABELS: Record<ReviewSection, string> = {
   interface: "Public interface",
   "data-model": "Data model",
+  docs: "Docs",
   behaviors: "Tests",
   dependencies: "Dependencies",
   internals: "Internals",
 };
 
-export const SECTION_ORDER: ReviewSection[] = ["interface", "data-model", "behaviors", "dependencies", "internals"];
+export const SECTION_ORDER: ReviewSection[] = ["interface", "data-model", "docs", "behaviors", "dependencies", "internals"];
 
 export const CHANGE_ORDER: ReviewItem["change"][] = ["added", "changed", "moved", "removed"];
 
@@ -126,6 +127,7 @@ export const KIND_LABELS: Record<ReviewItem["kind"], string> = {
   migration: "migration",
   test: "test",
   dependency: "dependency",
+  doc: "doc",
 };
 
 /** The side to describe an item by: head, or base when removed. */

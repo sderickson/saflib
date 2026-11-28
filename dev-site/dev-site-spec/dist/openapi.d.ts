@@ -999,6 +999,7 @@ export interface components {
             counts: {
                 interface: components["schemas"]["review-change-counts"];
                 data_model: components["schemas"]["review-change-counts"];
+                docs: components["schemas"]["review-change-counts"];
                 internals: components["schemas"]["review-change-counts"];
                 behaviors: components["schemas"]["review-change-counts"];
                 dependencies: components["schemas"]["review-change-counts"];
@@ -1010,6 +1011,8 @@ export interface components {
             };
             /** @description Layer rule breaks from this package at head. */
             violations: number;
+            /** @description Where the branch's docs fall short, for the package and per public symbol. */
+            doc_findings: string[];
         };
         /** @description One side (base or head) of a branch review item. */
         "review-item-side": {
@@ -1042,9 +1045,9 @@ export interface components {
             /** @example export:@saflib/ops-http:runBackup */
             id: string;
             /** @enum {string} */
-            kind: "export" | "cli" | "route" | "schema" | "table" | "column" | "migration" | "test" | "dependency";
+            kind: "export" | "cli" | "route" | "schema" | "table" | "column" | "migration" | "test" | "dependency" | "doc";
             /** @enum {string} */
-            section: "interface" | "data-model" | "internals" | "behaviors" | "dependencies";
+            section: "interface" | "data-model" | "docs" | "internals" | "behaviors" | "dependencies";
             package_name: string;
             name: string;
             /** @enum {string} */
@@ -1062,6 +1065,8 @@ export interface components {
             violation?: string;
             /** @description Hashes of the branch commits that changed it, oldest first. */
             commits?: string[];
+            /** @description Public symbols, where its docs fall short (no doc comment; docs mention it but weren't updated). */
+            doc_findings?: string[];
             /** @description Exports at head, where they're used (pages, API handlers, jobs, CLI commands), and whether the template (base) reaches them. */
             used_by?: {
                 entries: {
