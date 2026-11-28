@@ -44,4 +44,4 @@
 
 ### specialtyByPath
 
-> **specialtyByPath**: `Map`\<`string`, [`FileSpecialty`](../type-aliases/FileSpecialty.md)>\>
+> **specialtyByPath**: `Map`\<`string`, [`FileSpecialty`](../type-aliases/FileSpecialty.md)\>

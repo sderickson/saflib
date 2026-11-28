@@ -18,11 +18,10 @@
 | [FileExportFact](interfaces/FileExportFact.md)                           | -                                                                                                                   |
 | [FileFact](interfaces/FileFact.md)                                       | Content-addressed parse result for one file. `contentKey` is a git blob hash (Spec) or content hash (workdir / CI). |
 | [FileImportFact](interfaces/FileImportFact.md)                           | -                                                                                                                   |
+| [FileReExportFact](interfaces/FileReExportFact.md)                       | One `export … from` (analyzer v12+); `names` null for `export *`.                                                   |
 | [FileTableColumnFact](interfaces/FileTableColumnFact.md)                 | -                                                                                                                   |
 | [FileTableFact](interfaces/FileTableFact.md)                             | -                                                                                                                   |
 | [FileTestCaseFact](interfaces/FileTestCaseFact.md)                       | -                                                                                                                   |
-| [PackageDetailForIssues](interfaces/PackageDetailForIssues.md)           | -                                                                                                                   |
-| [PackageIssue](interfaces/PackageIssue.md)                               | -                                                                                                                   |
 | [WorkdirAnalyzeOptions](interfaces/WorkdirAnalyzeOptions.md)             | -                                                                                                                   |
 | [WorkdirAnalyzeResult](interfaces/WorkdirAnalyzeResult.md)               | -                                                                                                                   |
 | [WorkdirGraphContext](interfaces/WorkdirGraphContext.md)                 | -                                                                                                                   |
@@ -30,11 +29,9 @@
 
 ## Type Aliases
 
-| Type Alias                                           | Description                                                                                                                                                                                                                    |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [FileSpecialty](type-aliases/FileSpecialty.md)       | Discriminated specialty for one file. `exports` and `imports` are on every kind; kind-only props are `testCases` (test) and `tables` (sql-table). `localExportUsages` is optional for older blob_facts rows (pre analyzer v8). |
-| [PackageIssueKind](type-aliases/PackageIssueKind.md) | -                                                                                                                                                                                                                              |
-| [UsedBy](type-aliases/UsedBy.md)                     | -                                                                                                                                                                                                                              |
+| Type Alias                                     | Description                                                                                                                                                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [FileSpecialty](type-aliases/FileSpecialty.md) | Discriminated specialty for one file. `exports` and `imports` are on every kind; kind-only props are `testCases` (test) and `tables` (sql-table). `localExportUsages` is optional for older blob_facts rows (pre analyzer v8). |
 
 ## Variables
 
@@ -51,7 +48,6 @@
 | [analyzeWorkdirPackages](functions/analyzeWorkdirPackages.md)                     | Analyze one or more packages from the working tree.                                                                                                     |
 | [buildFileSpecialty](functions/buildFileSpecialty.md)                             | Build FileSpecialty from source text via @saflib/parser extractors.                                                                                     |
 | [buildWorkdirGraphContext](functions/buildWorkdirGraphContext.md)                 | Walk the tree once and build import/export specialties for graph analysis.                                                                              |
-| [collectPackageIssues](functions/collectPackageIssues.md)                         | Graph-derived issues: dead exports/queries (plus merged layoutIssues). Same-file-only exports are not reported — self-use is enough to clear dead-code. |
 | [collectPublicExportPathsFromTree](functions/collectPublicExportPathsFromTree.md) | Repo-relative paths that are public `package.json` export targets, derived from a commit tree (no filesystem).                                          |
 | [countSourceLines](functions/countSourceLines.md)                                 | -                                                                                                                                                       |
 | [createTreeResolveImportTarget](functions/createTreeResolveImportTarget.md)       | Resolve import specifiers to repo-relative paths using a commit tree (no FS). Handles `#` import maps, relative imports, and workspace package exports. |
@@ -65,6 +61,7 @@
 | [specialtyExports](functions/specialtyExports.md)                                 | -                                                                                                                                                       |
 | [specialtyImports](functions/specialtyImports.md)                                 | -                                                                                                                                                       |
 | [specialtyLocalExportUsages](functions/specialtyLocalExportUsages.md)             | -                                                                                                                                                       |
+| [specialtyReExports](functions/specialtyReExports.md)                             | -                                                                                                                                                       |
 | [specialtyTables](functions/specialtyTables.md)                                   | -                                                                                                                                                       |
 | [specialtyTestCases](functions/specialtyTestCases.md)                             | -                                                                                                                                                       |
 
@@ -127,6 +124,12 @@ Re-exports [CheckSnapshotOptions](../src/snapshot/snapshot/interfaces/CheckSnaps
 ### CheckSnapshotResult
 
 Re-exports [CheckSnapshotResult](../src/snapshot/snapshot/interfaces/CheckSnapshotResult.md)
+
+---
+
+### collectPackageIssues
+
+Re-exports [collectPackageIssues](../src/issues/package-issues/functions/collectPackageIssues.md)
 
 ---
 
@@ -280,6 +283,12 @@ Re-exports [moduleTargetFromImport](../src/graph/import-resolution/functions/mod
 
 ---
 
+### PackageDetailForIssues
+
+Re-exports [PackageDetailForIssues](../src/issues/package-issues/interfaces/PackageDetailForIssues.md)
+
+---
+
 ### PackageIndex
 
 Re-exports [PackageIndex](../src/types/type-aliases/PackageIndex.md)
@@ -289,6 +298,18 @@ Re-exports [PackageIndex](../src/types/type-aliases/PackageIndex.md)
 ### PackageInfo
 
 Re-exports [PackageInfo](../src/types/interfaces/PackageInfo.md)
+
+---
+
+### PackageIssue
+
+Re-exports [PackageIssue](../src/issues/package-issues/interfaces/PackageIssue.md)
+
+---
+
+### PackageIssueKind
+
+Re-exports [PackageIssueKind](../src/issues/package-issues/type-aliases/PackageIssueKind.md)
 
 ---
 
@@ -391,6 +412,12 @@ Re-exports [SnapshotTypecheck](../src/snapshot/snapshot/interfaces/SnapshotTypec
 ### stripTsExt
 
 Re-exports [stripTsExt](../src/graph/import-resolution/functions/stripTsExt.md)
+
+---
+
+### UsedBy
+
+Re-exports [UsedBy](../src/issues/package-issues/type-aliases/UsedBy.md)
 
 ---
 

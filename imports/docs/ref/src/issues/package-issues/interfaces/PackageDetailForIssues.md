@@ -1,4 +1,4 @@
-[**@saflib/imports**](../../index.md)
+[**@saflib/imports**](../../../../index.md)
 
 ---
 
@@ -8,7 +8,7 @@
 
 ### dbInventory?
 
-> `optional` **dbInventory**: `object`
+> `optional` **dbInventory?**: `object`
 
 #### entities
 
@@ -18,13 +18,13 @@
 
 ### directory?
 
-> `optional` **directory**: `string`
+> `optional` **directory?**: `string`
 
 ---
 
 ### exports?
 
-> `optional` **exports**: `object`[]
+> `optional` **exports?**: `object`[]
 
 #### filePath
 
@@ -40,13 +40,13 @@
 
 #### usedBy?
 
-> `optional` **usedBy**: `null` \| [`UsedBy`](../type-aliases/UsedBy.md)[]
+> `optional` **usedBy?**: [`UsedBy`](../type-aliases/UsedBy.md)[] \| `null`
 
 ---
 
 ### layoutIssues?
 
-> `optional` **layoutIssues**: [`PackageIssue`](PackageIssue.md)[]
+> `optional` **layoutIssues?**: [`PackageIssue`](PackageIssue.md)[]
 
 Layout / oversized findings (e.g. from `checkPackageLayout`).
 Merged into the returned list so Spec UI and `--workdir` CLI share one collector.
@@ -61,13 +61,13 @@ Merged into the returned list so Spec UI and `--workdir` CLI share one collector
 
 ### productRoot?
 
-> `optional` **productRoot**: `string`
+> `optional` **productRoot?**: `string`
 
 ---
 
 ### publicExportFilePaths?
 
-> `optional` **publicExportFilePaths**: `string`[]
+> `optional` **publicExportFilePaths?**: `string`[]
 
 Repo-relative files that `package.json` `exports` (SPA `main.ts`,
 `./test-app`, …). Skipped for dead-code — they are public API.

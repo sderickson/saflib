@@ -6,16 +6,16 @@
 
 ## Indexable
 
-\[`key`: `string`\]: `unknown`
+> \[`key`: `string`\]: `unknown`
 
 ## Properties
 
 ### files?
 
-> `optional` **files**: `string`[]
+> `optional` **files?**: `string`[]
 
 ---
 
 ### references?
 
-> `optional` **references**: [`TsconfigReference`](TsconfigReference.md)[]
+> `optional` **references?**: [`TsconfigReference`](TsconfigReference.md)[]

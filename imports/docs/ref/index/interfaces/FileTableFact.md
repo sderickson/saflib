@@ -14,13 +14,25 @@
 
 ### docstring
 
-> **docstring**: `null` \| `string`
+> **docstring**: `string` \| `null`
+
+---
+
+### endLine?
+
+> `optional` **endLine?**: `number`
 
 ---
 
 ### exportName
 
 > **exportName**: `string`
+
+---
+
+### line?
+
+> `optional` **line?**: `number`
 
 ---
 

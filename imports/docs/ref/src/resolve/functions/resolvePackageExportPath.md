@@ -4,7 +4,7 @@
 
 # Function: resolvePackageExportPath()
 
-> **resolvePackageExportPath**(`pkg`, `subpath`): `null` \| `string`
+> **resolvePackageExportPath**(`pkg`, `subpath`): `string` \| `null`
 
 Resolve a package export subpath to an absolute file path (no extension probing).
 
@@ -17,4 +17,4 @@ Resolve a package export subpath to an absolute file path (no extension probing)
 
 ## Returns
 
-`null` \| `string`
+`string` \| `null`

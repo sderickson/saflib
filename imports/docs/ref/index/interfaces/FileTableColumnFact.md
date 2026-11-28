@@ -6,9 +6,17 @@
 
 ## Properties
 
+### definition?
+
+> `optional` **definition?**: `string`
+
+Builder chain, e.g. `text("id").primaryKey()` (analyzer v12+).
+
+---
+
 ### docstring
 
-> **docstring**: `null` \| `string`
+> **docstring**: `string` \| `null`
 
 ---
 

@@ -11,9 +11,9 @@ Also records same-file self-usages from [UsedByImporterUnit.localExportUsages](U
 
 ## Properties
 
-### resolveImportTarget()?
+### resolveImportTarget?
 
-> `optional` **resolveImportTarget**: (`importerPath`, `specifier`) => `null` \| `string`
+> `optional` **resolveImportTarget?**: (`importerPath`, `specifier`) => `string` \| `null`
 
 Resolve an import to the repo-relative path of the target module file.
 Used for workspace package exports and `#` import maps where
@@ -28,4 +28,4 @@ Used for workspace package exports and `#` import maps where
 
 #### Returns
 
-`null` \| `string`
+`string` \| `null`

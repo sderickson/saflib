@@ -4,7 +4,7 @@
 
 # Function: analyzeWorkdirPackages()
 
-> **analyzeWorkdirPackages**(`options`): `Promise`\<[`WorkdirAnalyzeResult`](../interfaces/WorkdirAnalyzeResult.md)>\>
+> **analyzeWorkdirPackages**(`options`): `Promise`\<[`WorkdirAnalyzeResult`](../interfaces/WorkdirAnalyzeResult.md)\>
 
 Analyze one or more packages from the working tree.
 

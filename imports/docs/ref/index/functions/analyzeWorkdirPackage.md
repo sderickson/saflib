@@ -4,7 +4,7 @@
 
 # Function: analyzeWorkdirPackage()
 
-> **analyzeWorkdirPackage**(`options`): `Promise`\<`null` \| [`WorkdirPackageAnalyzeResult`](../interfaces/WorkdirPackageAnalyzeResult.md)>\>
+> **analyzeWorkdirPackage**(`options`): `Promise`\<[`WorkdirPackageAnalyzeResult`](../interfaces/WorkdirPackageAnalyzeResult.md) \| `null`\>
 
 Analyze a single package from the working tree.
 
@@ -16,4 +16,4 @@ Analyze a single package from the working tree.
 
 ## Returns
 
-`Promise`\<`null` \| [`WorkdirPackageAnalyzeResult`](../interfaces/WorkdirPackageAnalyzeResult.md)\>
+`Promise`\<[`WorkdirPackageAnalyzeResult`](../interfaces/WorkdirPackageAnalyzeResult.md) \| `null`\>

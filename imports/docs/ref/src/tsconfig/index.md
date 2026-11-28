@@ -85,12 +85,6 @@ Re-exports [isInternalReference](tsconfig-io/functions/isInternalReference.md)
 
 ---
 
-### isWorkflowTemplatePackage
-
-Re-exports [isWorkflowTemplatePackage](generate/functions/isWorkflowTemplatePackage.md)
-
----
-
 ### mergePackageReferences
 
 Re-exports [mergePackageReferences](tsconfig-io/functions/mergePackageReferences.md)

@@ -1,10 +1,10 @@
-[**@saflib/imports**](../../index.md)
+[**@saflib/imports**](../../../../index.md)
 
 ---
 
 # Function: collectPackageIssues()
 
-> **collectPackageIssues**(`detail`, `options`): [`PackageIssue`](../interfaces/PackageIssue.md)[]
+> **collectPackageIssues**(`detail`, `options?`): [`PackageIssue`](../interfaces/PackageIssue.md)[]
 
 Graph-derived issues: dead exports/queries (plus merged layoutIssues).
 Same-file-only exports are not reported — self-use is enough to clear dead-code.
@@ -14,7 +14,7 @@ Same-file-only exports are not reported — self-use is enough to clear dead-cod
 | Parameter                   | Type                                                                |
 | --------------------------- | ------------------------------------------------------------------- |
 | `detail`                    | [`PackageDetailForIssues`](../interfaces/PackageDetailForIssues.md) |
-| `options`                   | \{ `packageDirectory?`: `string`; `productRoot?`: `string`; \}      |
+| `options?`                  | \{ `packageDirectory?`: `string`; `productRoot?`: `string`; \}      |
 | `options.packageDirectory?` | `string`                                                            |
 | `options.productRoot?`      | `string`                                                            |
 

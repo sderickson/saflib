@@ -8,7 +8,7 @@
 
 ### includeExportsCheck?
 
-> `optional` **includeExportsCheck**: `boolean`
+> `optional` **includeExportsCheck?**: `boolean`
 
 Include `checkExports` diffs as layout issues (default false).
 
@@ -16,7 +16,7 @@ Include `checkExports` diffs as layout issues (default false).
 
 ### includeLayout?
 
-> `optional` **includeLayout**: `boolean`
+> `optional` **includeLayout?**: `boolean`
 
 Include `checkPackageLayout` findings (default true).
 
@@ -32,7 +32,7 @@ Absolute monorepo root.
 
 ### packageNameMatch?
 
-> `optional` **packageNameMatch**: `string`
+> `optional` **packageNameMatch?**: `string`
 
 When set, analyze every workspace package whose name contains this
 substring (applied after `packageNames`, if any).
@@ -41,7 +41,7 @@ substring (applied after `packageNames`, if any).
 
 ### packageNames?
 
-> `optional` **packageNames**: `string`[]
+> `optional` **packageNames?**: `string`[]
 
 Analyze only these workspace package names (empty = none).
 
@@ -49,6 +49,6 @@ Analyze only these workspace package names (empty = none).
 
 ### productRoot?
 
-> `optional` **productRoot**: `string`
+> `optional` **productRoot?**: `string`
 
 Repo-relative prefix limiting the file walk (e.g. `saflib/base`).

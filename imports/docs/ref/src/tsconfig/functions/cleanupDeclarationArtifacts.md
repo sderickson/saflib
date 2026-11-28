@@ -4,7 +4,7 @@
 
 # Function: cleanupDeclarationArtifacts()
 
-> **cleanupDeclarationArtifacts**(`options`): [`CleanupDeclarationArtifactsResult`](../interfaces/CleanupDeclarationArtifactsResult.md)
+> **cleanupDeclarationArtifacts**(`options?`): [`CleanupDeclarationArtifactsResult`](../interfaces/CleanupDeclarationArtifactsResult.md)
 
 Remove co-located TypeScript declaration emit artifacts.
 
@@ -13,9 +13,9 @@ are stale noise (often left when `rootDir` was missing).
 
 ## Parameters
 
-| Parameter | Type                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------- |
-| `options` | [`CleanupDeclarationArtifactsOptions`](../interfaces/CleanupDeclarationArtifactsOptions.md) |
+| Parameter  | Type                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| `options?` | [`CleanupDeclarationArtifactsOptions`](../interfaces/CleanupDeclarationArtifactsOptions.md) |
 
 ## Returns
 

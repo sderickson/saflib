@@ -10,7 +10,7 @@ Frontend bundle snapshot — measured or blocked.
 
 ### chunks?
 
-> `optional` **chunks**: `object`[]
+> `optional` **chunks?**: `object`[]
 
 #### bytes
 
@@ -22,51 +22,51 @@ Frontend bundle snapshot — measured or blocked.
 
 #### gzipBytes?
 
-> `optional` **gzipBytes**: `number`
+> `optional` **gzipBytes?**: `number`
 
 ---
 
 ### command?
 
-> `optional` **command**: `string`
+> `optional` **command?**: `string`
 
 ---
 
 ### fallback?
 
-> `optional` **fallback**: `string`
+> `optional` **fallback?**: `string`
 
 ---
 
 ### note?
 
-> `optional` **note**: `string`
+> `optional` **note?**: `string`
 
 ---
 
 ### preSideEffects?
 
-> `optional` **preSideEffects**: `object`
+> `optional` **preSideEffects?**: `object`
 
 #### note?
 
-> `optional` **note**: `string`
+> `optional` **note?**: `string`
 
 #### spas?
 
-> `optional` **spas**: `Record`\<`string`, [`SpaBundleSnapshot`](SpaBundleSnapshot.md)>\>
+> `optional` **spas?**: `Record`\<`string`, [`SpaBundleSnapshot`](SpaBundleSnapshot.md)\>
 
 ---
 
 ### reason?
 
-> `optional` **reason**: `string`
+> `optional` **reason?**: `string`
 
 ---
 
 ### spas?
 
-> `optional` **spas**: `Record`\<`string`, [`SpaBundleSnapshot`](SpaBundleSnapshot.md)>\>
+> `optional` **spas?**: `Record`\<`string`, [`SpaBundleSnapshot`](SpaBundleSnapshot.md)\>
 
 ---
 

@@ -4,15 +4,15 @@
 
 # Function: detectCycles()
 
-> **detectCycles**(`options`): `object`
+> **detectCycles**(`options?`): `object`
 
 Detect circular dependencies among first-party modules via DFS back-edges.
 
 ## Parameters
 
-| Parameter | Type                                                          |
-| --------- | ------------------------------------------------------------- |
-| `options` | [`DetectCyclesOptions`](../interfaces/DetectCyclesOptions.md) |
+| Parameter  | Type                                                          |
+| ---------- | ------------------------------------------------------------- |
+| `options?` | [`DetectCyclesOptions`](../interfaces/DetectCyclesOptions.md) |
 
 ## Returns
 
@@ -24,4 +24,4 @@ Detect circular dependencies among first-party modules via DFS back-edges.
 
 ### error?
 
-> `optional` **error**: `string`
+> `optional` **error?**: `string`

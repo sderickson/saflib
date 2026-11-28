@@ -4,7 +4,7 @@
 
 # Function: analyzePackageFromWorkdirContext()
 
-> **analyzePackageFromWorkdirContext**(`ctx`, `target`, `options`): [`WorkdirPackageAnalyzeResult`](../interfaces/WorkdirPackageAnalyzeResult.md)
+> **analyzePackageFromWorkdirContext**(`ctx`, `target`, `options?`): [`WorkdirPackageAnalyzeResult`](../interfaces/WorkdirPackageAnalyzeResult.md)
 
 Analyze one package from a pre-built [WorkdirGraphContext](../interfaces/WorkdirGraphContext.md).
 
@@ -17,7 +17,7 @@ Analyze one package from a pre-built [WorkdirGraphContext](../interfaces/Workdir
 | `target.directory`   | `string`                                                                                                                  |
 | `target.packageDir`  | `string`                                                                                                                  |
 | `target.packageName` | `string`                                                                                                                  |
-| `options`            | `Pick`\<[`WorkdirAnalyzeOptions`](../interfaces/WorkdirAnalyzeOptions.md), `"includeLayout"` \| `"includeExportsCheck"`\> |
+| `options?`           | `Pick`\<[`WorkdirAnalyzeOptions`](../interfaces/WorkdirAnalyzeOptions.md), `"includeLayout"` \| `"includeExportsCheck"`\> |
 
 ## Returns
 

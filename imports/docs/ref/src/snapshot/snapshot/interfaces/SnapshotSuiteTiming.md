@@ -10,7 +10,7 @@ Suite wall / collect timings.
 
 ### collectCpuMs?
 
-> `optional` **collectCpuMs**: `number`
+> `optional` **collectCpuMs?**: `number`
 
 ---
 

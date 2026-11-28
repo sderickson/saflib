@@ -6,9 +6,9 @@
 
 ## Properties
 
-### onProgress()?
+### onProgress?
 
-> `optional` **onProgress**: (`msg`) => `void`
+> `optional` **onProgress?**: (`msg`) => `void`
 
 Progress callback (e.g. CLI logging).
 
@@ -34,7 +34,7 @@ Absolute path to write the snapshot JSON.
 
 ### root?
 
-> `optional` **root**: `string`
+> `optional` **root?**: `string`
 
 Monorepo root; auto-detected from cwd when omitted.
 
@@ -42,7 +42,7 @@ Monorepo root; auto-detected from cwd when omitted.
 
 ### skipBundles?
 
-> `optional` **skipBundles**: `boolean`
+> `optional` **skipBundles?**: `boolean`
 
 Skip frontend bundle measurement.
 
@@ -50,6 +50,6 @@ Skip frontend bundle measurement.
 
 ### skipTimings?
 
-> `optional` **skipTimings**: `boolean`
+> `optional` **skipTimings?**: `boolean`
 
 Skip suite / typecheck shell timings.

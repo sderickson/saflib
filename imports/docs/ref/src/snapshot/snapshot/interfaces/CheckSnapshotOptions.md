@@ -16,7 +16,7 @@ Path to committed snapshot JSON.
 
 ### mode?
 
-> `optional` **mode**: `"warn"` \| `"error"`
+> `optional` **mode?**: `"warn"` \| `"error"`
 
 `error` exits non-zero on regressions (shell/route timing warn-only for routes).
 
@@ -24,15 +24,15 @@ Path to committed snapshot JSON.
 
 ### moduleThreshold?
 
-> `optional` **moduleThreshold**: `number`
+> `optional` **moduleThreshold?**: `number`
 
 Module-count regression threshold (default 0.05 = 5%).
 
 ---
 
-### onProgress()?
+### onProgress?
 
-> `optional` **onProgress**: (`msg`) => `void`
+> `optional` **onProgress?**: (`msg`) => `void`
 
 #### Parameters
 
@@ -48,7 +48,7 @@ Module-count regression threshold (default 0.05 = 5%).
 
 ### root?
 
-> `optional` **root**: `string`
+> `optional` **root?**: `string`
 
 Monorepo root; auto-detected from cwd when omitted.
 
@@ -56,6 +56,6 @@ Monorepo root; auto-detected from cwd when omitted.
 
 ### timingThreshold?
 
-> `optional` **timingThreshold**: `number`
+> `optional` **timingThreshold?**: `number`
 
 Timing regression threshold (default 0.10 = 10%).
