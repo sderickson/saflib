@@ -1,0 +1,33 @@
+# saf-dev-site
+
+```
+Usage: saf-dev-site [options] [command]
+
+Prepare and run local dev-site docker compose stacks. Run from a product dev/
+directory (e.g. my-product/dev).
+
+Options:
+  -h, --help                   display help for command
+
+Commands:
+  prepare [options]            Write dev-site.env and agent credential files for
+                               docker compose (run from <product>/dev).
+  sync-node-modules [options]  Refresh named node_modules volumes when
+                               saf-docker install stages change (wraps
+                               saf-docker sync-node-modules).
+  compose [options]            Run docker compose for the dev stack (prepares
+                               env files first unless --no-prepare).
+  volume                       Copy dev data between host folders and the
+                               stack's named volumes. Stop the stack first so
+                               SQLite files are consistent.
+  review                       Work with the dev site's branch review.
+  help [command]               display help for command
+```
+
+## Subcommands
+
+- [prepare](./saf-dev-site/prepare.md)
+- [sync-node-modules](./saf-dev-site/sync-node-modules.md)
+- [compose](./saf-dev-site/compose.md)
+- [volume](./saf-dev-site/volume.md)
+- [review](./saf-dev-site/review.md)
