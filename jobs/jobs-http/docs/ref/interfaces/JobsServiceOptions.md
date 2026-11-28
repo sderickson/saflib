@@ -10,7 +10,7 @@ Options passed when starting the jobs service / creating its surfaces.
 
 ### apiSpec
 
-> **apiSpec**: `OpenApiDocument`
+> **apiSpec**: `OpenApiDocument` \| `OpenApiDocument`[]
 
 Bundled product OpenAPI document used to resolve operation_id → method/path
 and to validate `background` tags / known ids at startup.
@@ -19,7 +19,7 @@ and to validate `background` tags / known ids at startup.
 
 ### dbKey?
 
-> `optional` **dbKey**: `symbol`
+> `optional` **dbKey?**: `symbol`
 
 Key for an already-connected jobs DB. Prefer this when sharing a connection
 (e.g. admin router + runtime in one process).
@@ -28,7 +28,7 @@ Key for an already-connected jobs DB. Prefer this when sharing a connection
 
 ### dbOptions?
 
-> `optional` **dbOptions**: `DbOptions`
+> `optional` **dbOptions?**: `DbOptions`
 
 Options to connect the jobs DB when `dbKey` is not provided.
 
@@ -36,7 +36,7 @@ Options to connect the jobs DB when `dbKey` is not provided.
 
 ### operationConfig?
 
-> `optional` **operationConfig**: [`JobOperationConfigMap`](../type-aliases/JobOperationConfigMap.md)
+> `optional` **operationConfig?**: [`JobOperationConfigMap`](../type-aliases/JobOperationConfigMap.md)
 
 Optional per-target overrides (timeout, maxAttempts).
 

@@ -11,7 +11,7 @@ from `src/constants.ts`.
 
 ### maxAttempts?
 
-> `optional` **maxAttempts**: `number`
+> `optional` **maxAttempts?**: `number`
 
 Max delivery attempts before `dead` / exhausted.
 
@@ -19,6 +19,6 @@ Max delivery attempts before `dead` / exhausted.
 
 ### timeoutMs?
 
-> `optional` **timeoutMs**: `number`
+> `optional` **timeoutMs?**: `number`
 
 Per-attempt delivery timeout; must not exceed `TIMEOUT_CEILING_MS`.

@@ -6,9 +6,9 @@
 
 ## Properties
 
-### stop()
+### stop
 
-> **stop**: () => `Promise`\<`void`>\>
+> **stop**: () => `Promise`\<`void`\>
 
 Stop polling, wait for in-flight work, close the internal caller.
 
@@ -18,7 +18,7 @@ Stop polling, wait for in-flight work, close the internal caller.
 
 ---
 
-### wake()
+### wake
 
 > **wake**: () => `void`
 

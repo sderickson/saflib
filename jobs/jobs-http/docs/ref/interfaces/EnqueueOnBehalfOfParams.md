@@ -14,140 +14,150 @@
 
 > **authority**: \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \} \| \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \} \| \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
 
-#### Type declaration
+#### Union Members
+
+##### Type Literal
 
 \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \}
 
-#### kind
+##### kind
 
 > **kind**: `"request"`
 
-##### Example
+###### Example
 
 ```ts
 request
 @enum {string}
 ```
 
-#### request\_id
+##### request\_id
 
 > **request\_id**: `string`
 
-##### Description
+###### Description
 
 Originating request id (e.g. X-Request-ID).
 
-##### Example
+###### Example
 
 ```ts
 r - abc123;
 ```
 
-#### user\_id
+##### user\_id
 
 > **user\_id**: `string`
 
-##### Description
+###### Description
 
 User who made the originating request.
 
-##### Example
+###### Example
 
 ```ts
 Us7k_pQ2;
 ```
 
+---
+
+##### Type Literal
+
 \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \}
 
-#### kind
+##### kind
 
 > **kind**: `"resource"`
 
-##### Example
+###### Example
 
 ```ts
 resource
 @enum {string}
 ```
 
-#### resource\_id
+##### resource\_id
 
 > **resource\_id**: `string`
 
-##### Description
+###### Description
 
 Short id of the resource row that authorized the chain.
 
-##### Example
+###### Example
 
 ```ts
 Ch7k_mN2;
 ```
 
-#### resource\_kind
+##### resource\_kind
 
 > **resource\_kind**: `string`
 
-##### Description
+###### Description
 
 Product-specific resource type for `resource_id` (e.g. `channel_subscription`, `importer`). Tells consumers which table or domain object to resolve.
 
-##### Example
+###### Example
 
 ```ts
 channel_subscription;
 ```
 
-#### user\_id
+##### user\_id
 
 > **user\_id**: `string`
 
-##### Description
+###### Description
 
 Owner of the resource whose authority is used.
 
-##### Example
+###### Example
 
 ```ts
 Us7k_pQ2;
 ```
 
+---
+
+##### Type Literal
+
 \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
 
-#### cron\_job\_name
+##### cron\_job\_name
 
 > **cron\_job\_name**: `string`
 
-##### Description
+###### Description
 
 Name of the cron job that enqueued this chain.
 
-##### Example
+###### Example
 
 ```ts
 recoverySweep;
 ```
 
-#### kind
+##### kind
 
 > **kind**: `"cron"`
 
-##### Example
+###### Example
 
 ```ts
 cron
 @enum {string}
 ```
 
-#### user\_id
+##### user\_id
 
 > **user\_id**: `string`
 
-##### Description
+###### Description
 
 Admin who enabled the cron job (`enabled_by`).
 
-##### Example
+###### Example
 
 ```ts
 Us7k_pQ2;
@@ -157,7 +167,7 @@ Us7k_pQ2;
 
 ### concurrency\_key?
 
-> `optional` **concurrency\_key**: `null` \| `string`
+> `optional` **concurrency\_key?**: `string` \| `null`
 
 #### Inherited from
 
@@ -167,7 +177,7 @@ Us7k_pQ2;
 
 ### dedupe\_key?
 
-> `optional` **dedupe\_key**: `null` \| `string`
+> `optional` **dedupe\_key?**: `string` \| `null`
 
 #### Inherited from
 
@@ -177,7 +187,7 @@ Us7k_pQ2;
 
 ### delay\_ms?
 
-> `optional` **delay\_ms**: `number`
+> `optional` **delay\_ms?**: `number`
 
 #### Inherited from
 
@@ -197,7 +207,7 @@ Us7k_pQ2;
 
 ### priority?
 
-> `optional` **priority**: `number`
+> `optional` **priority?**: `number`
 
 #### Inherited from
 
@@ -207,11 +217,11 @@ Us7k_pQ2;
 
 ### request?
 
-> `optional` **request**: `object`
+> `optional` **request?**: `object`
 
 #### body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ##### Description
 
@@ -219,7 +229,7 @@ JSON request body for the target operation, when any.
 
 #### path\_params?
 
-> `optional` **path\_params**: `object`
+> `optional` **path\_params?**: `object`
 
 ##### Index Signature
 
@@ -231,7 +241,7 @@ Path template substitutions keyed by parameter name.
 
 #### query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ##### Index Signature
 
@@ -249,7 +259,7 @@ Query string parameters keyed by name.
 
 ### run\_at?
 
-> `optional` **run\_at**: `string`
+> `optional` **run\_at?**: `string`
 
 #### Inherited from
 

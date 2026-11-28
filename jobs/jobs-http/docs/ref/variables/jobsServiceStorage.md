@@ -4,4 +4,4 @@
 
 # Variable: jobsServiceStorage
 
-> `const` **jobsServiceStorage**: `AsyncLocalStorage`\<[`JobsServiceContext`](../interfaces/JobsServiceContext.md)>\>
+> `const` **jobsServiceStorage**: `AsyncLocalStorage`\<[`JobsServiceContext`](../interfaces/JobsServiceContext.md)\>

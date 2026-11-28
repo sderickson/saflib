@@ -12,19 +12,19 @@
 
 ### concurrency\_key?
 
-> `optional` **concurrency\_key**: `null` \| `string`
+> `optional` **concurrency\_key?**: `string` \| `null`
 
 ---
 
 ### dedupe\_key?
 
-> `optional` **dedupe\_key**: `null` \| `string`
+> `optional` **dedupe\_key?**: `string` \| `null`
 
 ---
 
 ### delay\_ms?
 
-> `optional` **delay\_ms**: `number`
+> `optional` **delay\_ms?**: `number`
 
 ---
 
@@ -36,17 +36,17 @@
 
 ### priority?
 
-> `optional` **priority**: `number`
+> `optional` **priority?**: `number`
 
 ---
 
 ### request?
 
-> `optional` **request**: `object`
+> `optional` **request?**: `object`
 
 #### body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ##### Description
 
@@ -54,7 +54,7 @@ JSON request body for the target operation, when any.
 
 #### path\_params?
 
-> `optional` **path\_params**: `object`
+> `optional` **path\_params?**: `object`
 
 ##### Index Signature
 
@@ -66,7 +66,7 @@ Path template substitutions keyed by parameter name.
 
 #### query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ##### Index Signature
 
@@ -80,4 +80,4 @@ Query string parameters keyed by name.
 
 ### run\_at?
 
-> `optional` **run\_at**: `string`
+> `optional` **run\_at?**: `string`
