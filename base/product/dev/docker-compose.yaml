@@ -73,7 +73,7 @@ services:
     # Same env defaults the deploy image applies (see its Dockerfile).
     entrypoint: ["sh", "/app/base/product/deploy/scripts/apply-env-defaults.sh"]
     environment:
-      - SAF_ENV_DEFAULTS=/app/base/product/deploy/env.defaults
+      - SAF_ENV_DEFAULTS=/app/base/product/service/monolith/env.defaults
       - KRATOS_SQLITE_PATH=/kratos-data/db.sqlite
     # Restarts when any file it imports changes (service code and saflib alike).
     command:

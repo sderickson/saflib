@@ -7,7 +7,7 @@ COPY ./base/platform/kratos/courier-body.jsonnet \
      ./base/platform/kratos/kratos-action-body.jsonnet \
      ./base/platform/kratos/kratos.yml \
      /etc/config/kratos/
-COPY ./base/platform/kratos/env.defaults /etc/kratos/env.defaults
+COPY ./base/platform/builds/kratos/env.defaults /etc/kratos/env.defaults
 COPY ./base/platform/scripts/apply-env-defaults.sh /usr/local/bin/apply-env-defaults.sh
 RUN chmod +x /usr/local/bin/apply-env-defaults.sh \
     && chown -R 10000:10000 /etc/config/kratos /etc/kratos

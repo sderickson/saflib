@@ -11,8 +11,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 
 WORKDIR /app/base/product/service/monolith
 
-# Env defaults from the product's own deploy (deploy/env.defaults).
-COPY ./base/product/deploy/env.defaults /etc/__product-name__/env.defaults
+# Committed env defaults, kept beside this build (service/monolith/env.defaults).
+COPY ./base/product/service/monolith/env.defaults /etc/__product-name__/env.defaults
 COPY ./base/product/deploy/scripts/apply-env-defaults.sh /usr/local/bin/apply-env-defaults.sh
 RUN chmod +x /usr/local/bin/apply-env-defaults.sh
 
