@@ -153,7 +153,7 @@ Product events (sign-ups, key actions) are rows in the logs DB, kept 180
 days, and counted in Prometheus by name.
 
 - `POST /ops/logs/query` with `{"sql": "…"}` (needs `ops:query`) runs one
-  read-only statement over the logs DB: the `product_events` view (`ts` in
+  read-only statement over the logs DB: the `product_event` view (`ts` in
   ms, `event`, `user_id`, `request_id`, `fields` with the properties),
   `log_entries` and `log_templates`. At most 1,000 rows and 5 seconds.
 - `saf_product_events_total{event}` in PromQL gives the long view, e.g.
@@ -162,7 +162,7 @@ days, and counted in Prometheus by name.
 ```sql
 -- Events in the last 7 days, with distinct users
 SELECT event, count(*) AS n, count(DISTINCT user_id) AS users
-FROM product_events
+FROM product_event
 WHERE ts > (strftime('%s', 'now') - 7 * 86400) * 1000
 GROUP BY event ORDER BY n DESC
 ```

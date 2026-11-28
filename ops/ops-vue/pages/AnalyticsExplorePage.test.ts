@@ -29,7 +29,7 @@ describe("AnalyticsExploreAsync", () => {
 
     await wrapper.findAll("[data-test=analytics-saved-query]")[0]!.trigger("click");
     await vi.waitFor(() => expect(wrapper.findAll("[data-test=analytics-row]")).toHaveLength(2));
-    expect(router.currentRoute.value.query.q).toContain("FROM product_events");
+    expect(router.currentRoute.value.query.q).toContain("FROM product_event");
     expect(wrapper.find("[data-test=analytics-result]").text()).toContain("2 rows");
     expect(wrapper.findAll("[data-test=analytics-row]")[1]!.text()).toContain("—");
 

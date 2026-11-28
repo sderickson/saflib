@@ -91,7 +91,7 @@ export abstract class AnalyticsServiceBase implements AnalyticsService {
     countProductEvent(event.event);
     const { log } = getSafReporters();
     // `product_event` puts the line in the logs DB's event column (and the
-    // product_events view), where it's kept longer than other lines.
+    // product_event view), where it's kept longer than other lines.
     log.info(`Product event: ${event.event}`, {
       product_event: event.event,
       distinct_id: distinctId,

@@ -164,7 +164,7 @@ describe("persistent log transport", () => {
     child("r1").info("ordinary line");
     transport.flush();
     const c = logsDbManager.get(dbKey)!.$client;
-    const rows = c.prepare(`SELECT event, fields, request_id FROM product_events`).all();
+    const rows = c.prepare(`SELECT event, fields, request_id FROM product_event`).all();
     expect(rows).toEqual([{ event: "matter.created", fields: '{"matter_type":"estate"}', request_id: "r1" }]);
     const all = c.prepare(`SELECT COUNT(*) AS n FROM log_entries`).get() as { n: number };
     expect(all.n).toBe(2);

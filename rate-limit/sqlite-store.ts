@@ -17,7 +17,7 @@ function open(path: string): Database.Database {
     db.pragma("journal_mode = WAL");
     db.pragma("busy_timeout = 2000");
     db.pragma("synchronous = NORMAL");
-    db.exec(`CREATE TABLE IF NOT EXISTS rate_limit_windows (
+    db.exec(`CREATE TABLE IF NOT EXISTS rate_limit_window (
       name TEXT NOT NULL,
       key TEXT NOT NULL,
       window_start INTEGER NOT NULL,
@@ -36,12 +36,12 @@ function open(path: string): Database.Database {
 export function createSqliteStore(options: SqliteStoreOptions): RateLimitStore {
   const db = open(options.path);
   const inc = db.prepare(
-    `INSERT INTO rate_limit_windows (name, key, window_start, count) VALUES (?, ?, ?, 1)
+    `INSERT INTO rate_limit_window (name, key, window_start, count) VALUES (?, ?, ?, 1)
      ON CONFLICT (name, key, window_start) DO UPDATE SET count = count + 1
      RETURNING count`,
   );
-  const get = db.prepare(`SELECT count FROM rate_limit_windows WHERE name = ? AND key = ? AND window_start = ?`);
-  const prune = db.prepare(`DELETE FROM rate_limit_windows WHERE name = ? AND window_start < ?`);
+  const get = db.prepare(`SELECT count FROM rate_limit_window WHERE name = ? AND key = ? AND window_start = ?`);
+  const prune = db.prepare(`DELETE FROM rate_limit_window WHERE name = ? AND window_start < ?`);
   return {
     increment(key, windowStart) {
       return (inc.get(options.name, key, windowStart) as { count: number }).count;

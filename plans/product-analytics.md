@@ -32,7 +32,7 @@ detail, and how often things happen over the long run. Growth tooling
    `fields`. Events stay interleaved with the request's other lines.
    - Retention by kind: events 180 days (`eventMaxAgeDays`), logs 14,
      per-request lines 7. The size cap prunes ordinary lines before events.
-   - A view: `product_events (ts, event, user_id, request_id, fields)`.
+   - A view: `product_event (ts, event, user_id, request_id, fields)`.
    - Consent rules as today: users who haven't agreed get a random id per
      event, and device identifiers are stripped.
 2. **Prometheus:** `saf_product_events_total{event}`. The only label is the
@@ -89,7 +89,7 @@ written to the audit log.
 ## Phases
 
 1. `@saflib/rate-limit`; move the ops-token limiter onto it.
-2. `event` column, per-kind retention and the `product_events` view;
+2. `event` column, per-kind retention and the `product_event` view;
    `capture` writes it. Prometheus counter.
 3. `POST /product-events`; browser events go through it.
 4. `POST /ops/logs/query` with its guard rails; Analytics page (Explore,

@@ -9,7 +9,7 @@ export const ops_analytics = {
     `${n.toLocaleString()}${truncated ? "+" : ""} ${n === 1 && !truncated ? "row" : "rows"} · ${ms} ms${truncated ? " · showing the first 1,000" : ""}`,
   empty_result: "No rows.",
   schema_help:
-    "Tables: product_events (ts, event, user_id, request_id, context_kind, context_id, fields), log_entries (every log line; event is set on product events), log_templates. ts is milliseconds since the epoch; properties are in fields: json_extract(fields, '$.key').",
+    "Tables: product_event (ts, event, user_id, request_id, context_kind, context_id, fields), log_entries (every log line; event is set on product events), log_templates. ts is milliseconds since the epoch; properties are in fields: json_extract(fields, '$.key').",
   trends_off: "Prometheus isn't running here, so there's no long view. Explore has the last 180 days of events.",
   range: "Range",
   event_col: "Event",

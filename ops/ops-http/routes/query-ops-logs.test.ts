@@ -18,7 +18,7 @@ describe("POST /ops/logs/query", () => {
     const app = createApp({ dbKey, logsDbKey });
     const read = await throwError(createToken(dbKey, { name: "r", scopes: ["ops:read"], createdBy: null }));
     const query = await throwError(createToken(dbKey, { name: "q", scopes: ["ops:query"], createdBy: null }));
-    const body = { sql: "SELECT count(*) AS n FROM product_events" };
+    const body = { sql: "SELECT count(*) AS n FROM product_event" };
 
     await request(app).post("/ops/logs/query").set("authorization", `Bearer ${read.token}`).send(body).expect(403);
     const res = await request(app).post("/ops/logs/query").set("authorization", `Bearer ${query.token}`).send(body).expect(200);
