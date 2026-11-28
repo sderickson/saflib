@@ -26,7 +26,7 @@ When run, the workflow will:
 - Run `npm run generate`
 - Run `npm test -- no-root-response-bodies`
 - Run `npm exec tsc -- --noEmit`
-- ## Audit map (when this route matters)
+- Decide whether **GET /example** needs an entry in the product's audit map, using the criteria below, and add one now if it does. If it doesn't, say so and move on — no further action needed.
 
 ## Help Docs
 

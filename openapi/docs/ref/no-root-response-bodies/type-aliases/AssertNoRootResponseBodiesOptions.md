@@ -10,7 +10,7 @@
 
 ### allow?
 
-> `optional` **allow**: readonly [`RootResponseAllowKey`](RootResponseAllowKey.md)[]
+> `optional` **allow?**: readonly [`RootResponseAllowKey`](RootResponseAllowKey.md)[]
 
 Existing operations that still return a bare business object / array at the
 JSON root. Format: `operationId:statusCode`. Unused entries fail so the

@@ -10,10 +10,10 @@ Enforced by:
   `buildOperationMap` load a document (startup)
 - `assertOpenApiRouteFileTags` in each spec package’s tests
 
-| Tag           | Effect                                  | Enforced by            |
-| ------------- | --------------------------------------- | ---------------------- |
-| `csrf-exempt` | Skip CSRF on unsafe methods             | `@saflib/express` csrf |
-| `background`  | Job queue may invoke this `operationId` | `@saflib/jobs-http`    |
+| Tag                 | Effect                                                                           | Enforced by                   |
+| ------------------- | -------------------------------------------------------------------------------- | ----------------------------- |
+| `csrf-exempt`       | Skip CSRF on unsafe methods                                                      | `@saflib/express` csrf        |
+| `background`        | Job queue may invoke this `operationId`                                          | `@saflib/jobs-http`           |
 | `block-html-exempt` | Skip the global block on HTML in JSON bodies (e.g. markdown that mentions `<T>`) | `@saflib/express` `blockHtml` |
 
 A `block-html-exempt` operation must make sure the HTML it accepts can't run

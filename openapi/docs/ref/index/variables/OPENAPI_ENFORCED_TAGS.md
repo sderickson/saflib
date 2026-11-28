@@ -4,4 +4,4 @@
 
 # Variable: OPENAPI\_ENFORCED\_TAGS
 
-> `const` **OPENAPI\_ENFORCED\_TAGS**: readonly \[`"no-auth"`, `"csrf-exempt"`, `"email-verified"`, `"mfa-required"`, `"site-admin-only"`, `"background"`\]
+> `const` **OPENAPI\_ENFORCED\_TAGS**: readonly \[`"csrf-exempt"`, `"block-html-exempt"`, `"background"`\]

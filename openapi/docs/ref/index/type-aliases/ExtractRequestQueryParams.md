@@ -4,15 +4,15 @@
 
 # Type Alias: ExtractRequestQueryParams\<Ops\>
 
-> **ExtractRequestQueryParams**\<`Ops`> \> = `{ [OpKey in keyof Ops]: Ops[OpKey]["parameters"]["query"] }`
+> **ExtractRequestQueryParams**\<`Ops`\> = `{ [OpKey in keyof Ops]: Ops[OpKey]["parameters"]["query"] }`
 
 Convenience type to lookup the query params by operationId.
 
 ## Type Parameters
 
-| Type Parameter                              |
-| ------------------------------------------- |
-| `Ops` _extends_ `Record`\<`string`, `any`\> |
+| Type Parameter                                                              |
+| --------------------------------------------------------------------------- |
+| <a id="type-parameter-ops"></a> `Ops` _extends_ `Record`\<`string`, `any`\> |
 
 ## Example
 
