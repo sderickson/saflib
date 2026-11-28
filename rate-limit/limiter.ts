@@ -9,6 +9,7 @@ export interface FixedWindowLimiter {
   retryAfterSeconds(key: string): number;
 }
 
+/** How many hits a key may make per window, and where counts live. */
 export interface FixedWindowLimiterOptions {
   limit: number;
   windowMs: number;

@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import type { RateLimitStore } from "./store.ts";
 
+/** Where a SQLite-backed limiter keeps its counts. */
 export interface SqliteStoreOptions {
   /** SQLite file. Put it on the shared data volume so every process (and blue/green) shares counts. */
   path: string;
