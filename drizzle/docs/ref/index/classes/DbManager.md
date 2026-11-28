@@ -14,16 +14,16 @@ queries can use.
 
 ## Type Parameters
 
-| Type Parameter                                      |
-| --------------------------------------------------- |
-| `S` _extends_ [`Schema`](../type-aliases/Schema.md) |
-| `C` _extends_ `Config`                              |
+| Type Parameter                                                                    |
+| --------------------------------------------------------------------------------- |
+| <a id="type-parameter-s"></a> `S` _extends_ [`Schema`](../type-aliases/Schema.md) |
+| <a id="type-parameter-c"></a> `C` _extends_ `Config`                              |
 
 ## Constructors
 
 ### Constructor
 
-> **new DbManager**\<`S`, `C`>\>(`schema`, `c`, `rootUrl`, `options?`): `DbManager`\<`S`, `C`>\>
+> **new DbManager**\<`S`, `C`\>(`schema`, `c`, `rootUrl`, `options?`): `DbManager`\<`S`, `C`\>
 
 #### Parameters
 
@@ -64,7 +64,7 @@ rotation so the process keeps the same key while replacing the file.
 
 ### backupTo()
 
-> **backupTo**(`key`, `destinationPath`): `Promise`\<`void`>\>
+> **backupTo**(`key`, `destinationPath`): `Promise`\<`void`\>
 
 Online SQLite backup of the database registered under `key` to `destinationPath`.
 Uses better-sqlite3's `db.backup()` (SQLite Online Backup API), so the
@@ -128,7 +128,7 @@ If onDisk is a string, the database will be created at the given (absolute) path
 
 ### createBackup()
 
-> **createBackup**(`key`): `Promise`\<`undefined` \| `Readable`>\>
+> **createBackup**(`key`): `Promise`\<`Readable` \| `undefined`\>
 
 Creates a backup of the database file and returns a readable stream with automatic cleanup.
 The backup file is created in the same directory as the original database file
@@ -143,7 +143,7 @@ file when it's closed or garbage collected.
 
 #### Returns
 
-`Promise`\<`undefined` \| `Readable`\>
+`Promise`\<`Readable` \| `undefined`\>
 
 ---
 
@@ -165,7 +165,7 @@ file when it's closed or garbage collected.
 
 ### get()
 
-> **get**(`key`): `undefined` \| [`DbConnection`](../type-aliases/DbConnection.md)\<`S`>\>
+> **get**(`key`): [`DbConnection`](../type-aliases/DbConnection.md)\<`S`\> \| `undefined`
 
 #### Parameters
 
@@ -175,13 +175,13 @@ file when it's closed or garbage collected.
 
 #### Returns
 
-`undefined` \| [`DbConnection`](../type-aliases/DbConnection.md)\<`S`\>
+[`DbConnection`](../type-aliases/DbConnection.md)\<`S`\> \| `undefined`
 
 ---
 
 ### getDbPath()
 
-> **getDbPath**(`key`): `undefined` \| `string`
+> **getDbPath**(`key`): `string` \| `undefined`
 
 SQLite path for the key, or `:memory:`, or `undefined` if unknown.
 
@@ -193,7 +193,7 @@ SQLite path for the key, or `:memory:`, or `undefined` if unknown.
 
 #### Returns
 
-`undefined` \| `string`
+`string` \| `undefined`
 
 ---
 
@@ -203,12 +203,12 @@ SQLite path for the key, or `:memory:`, or `undefined` if unknown.
 
 #### Returns
 
-##### attachConnection()
+##### attachConnection
 
 > **attachConnection**: (`key`, `sqlitePath`, `options?`) => `void`
 
 Open an on-disk SQLite file and register it under an existing [DbKey](../type-aliases/DbKey.md)
-(after [disconnect](#publicinterface-1) removed the prior connection). Used for audit seal
+(after disconnect removed the prior connection). Used for audit seal
 rotation so the process keeps the same key while replacing the file.
 
 ###### Parameters
@@ -223,9 +223,9 @@ rotation so the process keeps the same key while replacing the file.
 
 `void`
 
-##### backupTo()
+##### backupTo
 
-> **backupTo**: (`key`, `destinationPath`) => `Promise`\<`void`>\>
+> **backupTo**: (`key`, `destinationPath`) => `Promise`\<`void`\>
 
 Online SQLite backup of the database registered under `key` to `destinationPath`.
 Uses better-sqlite3's `db.backup()` (SQLite Online Backup API), so the
@@ -244,7 +244,7 @@ The destination file is overwritten if it exists. Parent directory must exist.
 
 `Promise`\<`void`\>
 
-##### clearAllTablesForTests()
+##### clearAllTablesForTests
 
 > **clearAllTablesForTests**: (`key`) => `void`
 
@@ -262,7 +262,7 @@ in-memory connection per file (`beforeAll` connect + `beforeEach` reset).
 
 `void`
 
-##### connect()
+##### connect
 
 > **connect**: (`options?`) => `symbol`
 
@@ -281,9 +281,9 @@ If onDisk is a string, the database will be created at the given (absolute) path
 
 `symbol`
 
-##### createBackup()
+##### createBackup
 
-> **createBackup**: (`key`) => `Promise`\<`undefined` \| `Readable`>\>
+> **createBackup**: (`key`) => `Promise`\<`Readable` \| `undefined`\>
 
 Creates a backup of the database file and returns a readable stream with automatic cleanup.
 The backup file is created in the same directory as the original database file
@@ -298,9 +298,9 @@ file when it's closed or garbage collected.
 
 ###### Returns
 
-`Promise`\<`undefined` \| `Readable`\>
+`Promise`\<`Readable` \| `undefined`\>
 
-##### disconnect()
+##### disconnect
 
 > **disconnect**: (`key`) => `boolean`
 
@@ -314,9 +314,9 @@ file when it's closed or garbage collected.
 
 `boolean`
 
-##### getDbPath()
+##### getDbPath
 
-> **getDbPath**: (`key`) => `undefined` \| `string`
+> **getDbPath**: (`key`) => `string` \| `undefined`
 
 SQLite path for the key, or `:memory:`, or `undefined` if unknown.
 
@@ -328,11 +328,11 @@ SQLite path for the key, or `:memory:`, or `undefined` if unknown.
 
 ###### Returns
 
-`undefined` \| `string`
+`string` \| `undefined`
 
-##### restore()
+##### restore
 
-> **restore**: (`key`, `stream`) => `Promise`\<`void`>\>
+> **restore**: (`key`, `stream`) => `Promise`\<`void`\>
 
 ###### Parameters
 
@@ -345,7 +345,7 @@ SQLite path for the key, or `:memory:`, or `undefined` if unknown.
 
 `Promise`\<`void`\>
 
-##### walCheckpointTruncate()
+##### walCheckpointTruncate
 
 > **walCheckpointTruncate**: (`key`) => `void`
 
@@ -365,7 +365,7 @@ Flush WAL pages into the main db file and reset the WAL (SQLite backup-safe).
 
 ### restore()
 
-> **restore**(`key`, `stream`): `Promise`\<`void`>\>
+> **restore**(`key`, `stream`): `Promise`\<`void`\>
 
 #### Parameters
 

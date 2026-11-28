@@ -10,7 +10,7 @@ When a "connection" is created, these parameters are provided.
 
 ### onDisk?
 
-> `optional` **onDisk**: `string` \| `boolean`
+> `optional` **onDisk?**: `string` \| `boolean`
 
 By default, the database will be created in memory. If onDisk is true, the
 database will be created on disk, in a "data" folder, with the name of the
@@ -21,7 +21,7 @@ the given (absolute) path.
 
 ### overrideTestDefault?
 
-> `optional` **overrideTestDefault**: `boolean`
+> `optional` **overrideTestDefault?**: `boolean`
 
 During tests, onDisk is ignored and the database will be created in memory.
 If you need to override this behavior, set this to true.
@@ -30,7 +30,7 @@ If you need to override this behavior, set this to true.
 
 ### pragmas?
 
-> `optional` **pragmas**: `Record`\<`string`, `string` \| `number`>\>
+> `optional` **pragmas?**: `Record`\<`string`, `string` \| `number`\>
 
 Optional SQLite pragmas applied immediately after the database connection
 is opened, before migrations run. Values are stringified and passed to
@@ -42,7 +42,7 @@ Example: `{ journal_mode: "WAL", synchronous: "FULL" }`.
 
 ### readonly?
 
-> `optional` **readonly**: `boolean`
+> `optional` **readonly?**: `boolean`
 
 Open the SQLite file with `SQLITE_OPEN_READONLY` (better-sqlite3
 `readonly: true`, `fileMustExist: true`). Implies [skipMigrations](#skipmigrations).
@@ -52,7 +52,7 @@ In-memory DBs cannot be readonly.
 
 ### skipMigrations?
 
-> `optional` **skipMigrations**: `boolean`
+> `optional` **skipMigrations?**: `boolean`
 
 If true, skip running drizzle migrations on connect/attach. Use for
 read-only or verify-only opens of an existing on-disk SQLite file (e.g.

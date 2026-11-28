@@ -12,11 +12,11 @@ Prefer [createOnDiskDbKeyAccessor](createOnDiskDbKeyAccessor.md) when you also n
 
 ## Parameters
 
-| Parameter    | Type                       |
-| ------------ | -------------------------- |
-| `packageUrl` | `string`                   |
-| `filePrefix` | `string`                   |
-| `dataDir?`   | `string` \| () => `string` |
+| Parameter    | Type                         |
+| ------------ | ---------------------------- |
+| `packageUrl` | `string`                     |
+| `filePrefix` | `string`                     |
+| `dataDir?`   | `string` \| (() => `string`) |
 
 ## Returns
 

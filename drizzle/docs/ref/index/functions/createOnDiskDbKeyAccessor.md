@@ -20,7 +20,7 @@ Creates the parent `data/` directory outside tests, then calls `connect({ onDisk
 
 `object`
 
-### getDbKey()
+### getDbKey
 
 > **getDbKey**: () => `symbol`
 
@@ -28,7 +28,7 @@ Creates the parent `data/` directory outside tests, then calls `connect({ onDisk
 
 `symbol`
 
-### getSqlitePath()
+### getSqlitePath
 
 > **getSqlitePath**: () => `string`
 

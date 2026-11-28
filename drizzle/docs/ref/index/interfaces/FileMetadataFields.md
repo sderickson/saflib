@@ -37,7 +37,7 @@ export interface MyFileEntity extends FileMetadataFields {
 
 ### md5\_hash
 
-> **md5\_hash**: `null` \| `string`
+> **md5\_hash**: `string` \| `null`
 
 ---
 

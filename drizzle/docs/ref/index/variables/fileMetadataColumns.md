@@ -11,27 +11,27 @@ Use these columns when your table stores metadata about a file (blob_name, file_
 Timestamps (`created_at` / `updated_at`) are not included — declare them on each table so
 non-file tables and file tables share the same timestamp pattern.
 
-## Type declaration
+## Type Declaration
 
 ### blob\_name
 
-> `readonly` **blob\_name**: `NotNull`\<`SQLiteTextBuilderInitial`\<`"blob_name"`, \[`string`, `...string[]`\], `undefined` \| `number`>>\>\>
+> `readonly` **blob\_name**: `NotNull`\<`SQLiteTextBuilderInitial`\<`"blob_name"`, \[`string`, `...string[]`\], `number` \| `undefined`\>\>
 
 ### file\_original\_name
 
-> `readonly` **file\_original\_name**: `NotNull`\<`SQLiteTextBuilderInitial`\<`"file_original_name"`, \[`string`, `...string[]`\], `undefined` \| `number`>>\>\>
+> `readonly` **file\_original\_name**: `NotNull`\<`SQLiteTextBuilderInitial`\<`"file_original_name"`, \[`string`, `...string[]`\], `number` \| `undefined`\>\>
 
 ### md5\_hash
 
-> `readonly` **md5\_hash**: `SQLiteTextBuilderInitial`\<`"md5_hash"`, \[`string`, `...string[]`\], `undefined` \| `number`>\>
+> `readonly` **md5\_hash**: `SQLiteTextBuilderInitial`\<`"md5_hash"`, \[`string`, `...string[]`\], `number` \| `undefined`\>
 
 ### mimetype
 
-> `readonly` **mimetype**: `NotNull`\<`SQLiteTextBuilderInitial`\<`"mimetype"`, \[`string`, `...string[]`\], `undefined` \| `number`>>\>\>
+> `readonly` **mimetype**: `NotNull`\<`SQLiteTextBuilderInitial`\<`"mimetype"`, \[`string`, `...string[]`\], `number` \| `undefined`\>\>
 
 ### size
 
-> `readonly` **size**: `NotNull`\<`SQLiteIntegerBuilderInitial`\<`"size"`>>\>\>
+> `readonly` **size**: `NotNull`\<`SQLiteIntegerBuilderInitial`\<`"size"`\>\>
 
 ## Example
 
