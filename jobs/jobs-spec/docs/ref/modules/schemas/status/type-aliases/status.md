@@ -4,4 +4,4 @@
 
 # Type Alias: status
 
-> **status** = `components`\[`"schemas"`\]\[`"status"`\]
+> **status** = [`components`](../../../operations/cancelJob/interfaces/components.md)\[`"schemas"`\]\[`"status"`\]

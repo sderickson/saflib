@@ -4,4 +4,4 @@
 
 # Type Alias: operation\_id
 
-> **operation\_id** = `components`\[`"schemas"`\]\[`"operation_id"`\]
+> **operation\_id** = [`components`](../../../operations/cancelJob/interfaces/components.md)\[`"schemas"`\]\[`"operation_id"`\]
