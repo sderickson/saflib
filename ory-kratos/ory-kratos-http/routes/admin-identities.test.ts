@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { startFakeKratosAdmin, type FakeKratosAdmin } from "../testing/index.ts";
 import express from "express";
 import request from "supertest";
 import { createErrorMiddleware } from "@saflib/express";
@@ -41,30 +42,6 @@ const sessions = [
   { identity: { id: ADA }, authenticated_at: "2026-11-24T10:00:00Z", active: true },
 ];
 
-/** A fake Kratos admin API, routed by path. */
-function fakeKratos(url: string) {
-  const u = new URL(url);
-  const json = (body: unknown, status = 200) => ({
-    ok: status < 400,
-    status,
-    json: async () => body,
-    headers: new Headers(),
-  });
-  if (u.pathname === "/admin/identities") {
-    const ids = u.searchParams.getAll("ids");
-    return json(ids.length ? identities.filter((i) => ids.includes(i.id)) : identities);
-  }
-  if (u.pathname === "/admin/sessions") return json(sessions);
-  const one = u.pathname.match(/^\/admin\/identities\/([^/]+)$/);
-  if (one) {
-    const found = identities.find((i) => i.id === one[1]);
-    return found ? json(found) : json({ error: "not found" }, 404);
-  }
-  const sess = u.pathname.match(/^\/admin\/identities\/([^/]+)\/sessions$/);
-  if (sess) return json(sessions.filter((s) => s.identity.id === sess[1]));
-  return json([], 404);
-}
-
 const profiles: KratosAdminRouterOptions = {
   resolveProfiles: async () => ({ [ADA]: { name: "Ada Lovelace", org: "Analytical", role: "owner" } }),
 };
@@ -78,12 +55,13 @@ function makeApp(options: KratosAdminRouterOptions = {}) {
 }
 
 describe("identity admin routes", () => {
-  beforeEach(() => {
-    vi.stubEnv("KRATOS_ADMIN_API_URL", "http://kratos.test");
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => fakeKratos(url)));
+  let kratos: FakeKratosAdmin;
+  beforeEach(async () => {
+    kratos = await startFakeKratosAdmin({ identities, sessions });
+    vi.stubEnv("KRATOS_ADMIN_API_URL", kratos.url);
   });
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  afterEach(async () => {
+    await kratos.stop().catch(() => {});
     vi.unstubAllEnvs();
   });
 
@@ -169,7 +147,7 @@ describe("identity admin routes", () => {
   });
 
   it("returns 502 when Kratos is unreachable", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    await kratos.stop();
     await request(makeApp())
       .post("/admin/identities/lookup")
       .set(siteAdminHeaders)
