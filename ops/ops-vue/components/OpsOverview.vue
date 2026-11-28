@@ -1,15 +1,15 @@
 <template>
   <ContentWidth variant="full">
     <div class="d-flex flex-wrap align-baseline justify-space-between ga-2 mb-4">
-      <h1 class="text-h4">{{ strings.title }}</h1>
+      <h1 class="text-h4">{{ t(strings.title) }}</h1>
       <div class="d-flex align-center ga-3 text-body-2 text-medium-emphasis">
-        <span v-if="digest">{{ strings.checked }} {{ formatClock(digest.generated_at) }}</span>
+        <span v-if="digest">{{ t(strings.checked) }} {{ formatClock(digest.generated_at) }}</span>
         <v-btn
           icon="mdi-refresh"
           variant="text"
           size="small"
-          :title="strings.refresh"
-          :aria-label="strings.refresh"
+          :title="t(strings.refresh)"
+          :aria-label="t(strings.refresh)"
           :loading="query.isFetching.value"
           @click="query.refetch()"
         />
@@ -25,7 +25,7 @@
       <section class="mb-6" :aria-label="graphsTitle">
         <div class="d-flex justify-space-between align-baseline mb-2">
           <h2 class="overview-heading">{{ graphsTitle }}</h2>
-          <router-link v-if="links.metrics && metricsOn" :to="links.metrics" class="text-body-2">{{ strings.open_metrics }}</router-link>
+          <router-link v-if="links.metrics && metricsOn" :to="links.metrics" class="text-body-2">{{ t(strings.open_metrics) }}</router-link>
         </div>
         <div v-if="metricsOn" class="overview-graphs">
           <v-card v-for="g in graphs" :key="g.title" class="pa-3">
@@ -76,7 +76,7 @@
 
       <div class="overview-footer d-flex flex-wrap align-center justify-space-between ga-3">
         <span class="text-body-2 text-medium-emphasis d-flex flex-wrap align-center ga-2">
-          {{ strings.builds }}:
+          {{ t(strings.builds) }}:
           <template v-for="c in [build.root, build.saflib]" :key="c.label">
             <span>
               {{ c.label }}
@@ -85,13 +85,14 @@
             </span>
           </template>
         </span>
-        <router-link v-if="links.diagnostics" :to="links.diagnostics" class="text-body-2">{{ strings.self_test }}</router-link>
+        <router-link v-if="links.diagnostics" :to="links.diagnostics" class="text-body-2">{{ t(strings.self_test) }}</router-link>
       </div>
     </template>
   </ContentWidth>
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { useRouter, type RouteLocationRaw } from "vue-router";
 import { AdminPanel, ContentWidth } from "@saflib/vue/components";
@@ -101,6 +102,8 @@ import { useOpsDigest } from "../requests/queries.ts";
 import OpsSparkChart from "./OpsSparkChart.vue";
 import { getBuildCommits, type BuildRepoUrls } from "./build-info.ts";
 import { ops_overview as strings } from "./OpsOverview.strings.ts";
+
+const { t } = useReverseT();
 
 const props = withDefaults(
   defineProps<{
@@ -120,9 +123,9 @@ const GRAPH_MEMORY = 'process_resident_memory_bytes{saf_app!="host"}';
 
 // Over the last day, interactive (hover for each point's time and value).
 const graphs = [
-  { title: strings.requests, query: GRAPH_REQUESTS, unit: "count" as const },
-  { title: strings.p95, query: GRAPH_P95, unit: "seconds" as const },
-  { title: strings.memory, query: GRAPH_MEMORY, unit: "bytes" as const },
+  { title: t(strings.requests), query: GRAPH_REQUESTS, unit: "count" as const },
+  { title: t(strings.p95), query: GRAPH_P95, unit: "seconds" as const },
+  { title: t(strings.memory), query: GRAPH_MEMORY, unit: "bytes" as const },
 ];
 
 const query = useOpsDigest();
@@ -151,17 +154,17 @@ const linkFor = (key: string): RouteLocationRaw | undefined => {
 const groups = computed(() => {
   const tiles = digest.value?.tiles ?? [];
   return [
-    { key: "system", label: strings.system, tiles: tiles.filter((t) => t.group === "system") },
-    { key: "traffic", label: strings.traffic, tiles: tiles.filter((t) => t.group === "traffic") },
-    { key: "customers", label: strings.customers, tiles: tiles.filter((t) => t.group === "customers") },
+    { key: "system", label: t(strings.system), tiles: tiles.filter((t) => t.group === "system") },
+    { key: "traffic", label: t(strings.traffic), tiles: tiles.filter((t) => t.group === "traffic") },
+    { key: "customers", label: t(strings.customers), tiles: tiles.filter((t) => t.group === "customers") },
   ].filter((g) => g.tiles.length > 0);
 });
 
 const metricsOn = computed(() => !!digest.value?.metrics && !digest.value.metrics.error);
 const graphsTitle = computed(() =>
   metricsOn.value || !digest.value
-    ? strings.last_24h
-    : strings.since_start(formatClock(digest.value.process.started_at)),
+    ? t(strings.last_24h)
+    : t(strings.since_start, { time: formatClock(digest.value.process.started_at) }),
 );
 
 const formatBytes = (n: number | null) => (n == null ? "—" : `${Math.round(n / 1024 / 1024)} MB`);
@@ -169,9 +172,9 @@ const sinceStart = computed(() => {
   const p = digest.value?.process;
   if (!p) return [];
   return [
-    { label: strings.requests, value: p.requests_total.toLocaleString(), note: strings.since_start_note },
-    { label: strings.p95, value: p.p95_upper_ms == null ? "—" : `≤ ${p.p95_upper_ms} ms`, note: strings.p95_note },
-    { label: strings.memory, value: formatBytes(p.rss_bytes), note: strings.right_now },
+    { label: t(strings.requests), value: p.requests_total.toLocaleString(), note: t(strings.since_start_note) },
+    { label: t(strings.p95), value: p.p95_upper_ms == null ? "—" : `≤ ${p.p95_upper_ms} ms`, note: t(strings.p95_note) },
+    { label: t(strings.memory), value: formatBytes(p.rss_bytes), note: t(strings.right_now) },
   ];
 });
 

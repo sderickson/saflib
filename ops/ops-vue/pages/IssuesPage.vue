@@ -1,28 +1,28 @@
 <template>
   <ContentWidth variant="full">
-    <AdminPageTitle class="mb-2">{{ strings.title }}</AdminPageTitle>
+    <AdminPageTitle class="mb-2">{{ t(strings.title) }}</AdminPageTitle>
 
     <AdminSubTabs>
     <v-tabs :model-value="tab" class="mb-4" density="compact" @update:model-value="goToTab">
-      <v-tab value="active" data-test="issues-tab-active">{{ strings.tabActive }}</v-tab>
-      <v-tab value="resolved" data-test="issues-tab-resolved">{{ strings.tabResolved }}</v-tab>
-      <v-tab value="ignored" data-test="issues-tab-ignored">{{ strings.tabIgnored }}</v-tab>
+      <v-tab value="active" data-test="issues-tab-active">{{ t(strings.tabActive) }}</v-tab>
+      <v-tab value="resolved" data-test="issues-tab-resolved">{{ t(strings.tabResolved) }}</v-tab>
+      <v-tab value="ignored" data-test="issues-tab-ignored">{{ t(strings.tabIgnored) }}</v-tab>
     </v-tabs>
     </AdminSubTabs>
 
     <div v-if="selected.length" class="d-flex flex-wrap align-center ga-2 mb-2" data-test="issues-bulk">
-      <span class="text-body-2">{{ strings.selected(selected.length) }}</span>
+      <span class="text-body-2">{{ t(strings.selected, { count: selected.length }) }}</span>
       <template v-if="tab === 'active'">
         <v-btn size="small" color="primary" variant="flat" prepend-icon="mdi-check" :loading="bulkPending" data-test="issues-bulk-resolve" @click="bulk('resolve')">
-          {{ strings.resolve }}
+          {{ t(strings.resolve) }}
         </v-btn>
-        <v-btn size="small" variant="outlined" :loading="bulkPending" @click="bulk('ignore', 7)">{{ strings.ignoreWeek }}</v-btn>
-        <v-btn size="small" variant="outlined" :loading="bulkPending" @click="bulk('ignore')">{{ strings.ignoreForever }}</v-btn>
+        <v-btn size="small" variant="outlined" :loading="bulkPending" @click="bulk('ignore', 7)">{{ t(strings.ignoreWeek) }}</v-btn>
+        <v-btn size="small" variant="outlined" :loading="bulkPending" @click="bulk('ignore')">{{ t(strings.ignoreForever) }}</v-btn>
       </template>
       <v-btn v-else size="small" variant="outlined" prepend-icon="mdi-restore" :loading="bulkPending" data-test="issues-bulk-reopen" @click="bulk('reopen')">
-        {{ strings.reopen }}
+        {{ t(strings.reopen) }}
       </v-btn>
-      <v-btn size="small" variant="text" @click="selected = []">{{ strings.clear }}</v-btn>
+      <v-btn size="small" variant="text" @click="selected = []">{{ t(strings.clear) }}</v-btn>
     </div>
 
     <v-table v-if="issues.length > 0" class="issues-table">
@@ -32,14 +32,14 @@
             <v-checkbox-btn
               :model-value="allSelected"
               :indeterminate="selected.length > 0 && !allSelected"
-              :aria-label="strings.selectAll"
+              :aria-label="t(strings.selectAll)"
               density="compact"
               @update:model-value="toggleAll"
             />
           </th>
-          <th>{{ strings.cols.issue }}</th>
-          <th class="text-right saf-admin-hide-xs">{{ strings.cols.events }}</th>
-          <th class="saf-admin-hide-xs">{{ strings.cols.lastSeen }}</th>
+          <th>{{ t(strings.cols.issue) }}</th>
+          <th class="text-right saf-admin-hide-xs">{{ t(strings.cols.events) }}</th>
+          <th class="saf-admin-hide-xs">{{ t(strings.cols.lastSeen) }}</th>
           <th aria-hidden="true" />
         </tr>
       </thead>
@@ -47,7 +47,7 @@
         <template v-for="issue in issues" :key="issue.id">
           <tr class="issues-row" :class="{ 'issues-row--open': openId === issue.id }" data-test="issue-row">
             <td class="issues-table__check">
-              <v-checkbox-btn v-model="selected" :value="issue.id" :aria-label="strings.select" density="compact" />
+              <v-checkbox-btn v-model="selected" :value="issue.id" :aria-label="t(strings.select)" density="compact" />
             </td>
             <td>
               <button type="button" class="issues-row__title" :aria-expanded="openId === issue.id" @click="toggle(issue.id)">
@@ -57,7 +57,7 @@
                 <span class="issue-title">{{ issue.untrusted.title }}</span>
               </button>
               <div class="text-caption text-medium-emphasis saf-admin-only-xs">
-                {{ issue.count.toLocaleString() }} {{ strings.times }} · {{ formatTime(issue.last_seen) }}
+                {{ issue.count.toLocaleString() }} {{ t(strings.times) }} · {{ formatTime(issue.last_seen) }}
               </div>
             </td>
             <td class="text-right text-no-wrap saf-admin-hide-xs">{{ issue.count.toLocaleString() }}</td>
@@ -71,15 +71,15 @@
               <div class="issue-detail">
                 <section class="issue-detail__facts">
                   <dl class="issue-facts">
-                    <dt>{{ strings.firstSeen }}</dt>
+                    <dt>{{ t(strings.firstSeen) }}</dt>
                     <dd>{{ formatTime(issue.first_seen) }}</dd>
-                    <dt>{{ strings.lastSeen }}</dt>
+                    <dt>{{ t(strings.lastSeen) }}</dt>
                     <dd>{{ formatTime(issue.last_seen) }}</dd>
-                    <dt>{{ strings.where }}</dt>
+                    <dt>{{ t(strings.where) }}</dt>
                     <dd>{{ issue.kind }} · {{ issue.service_name ?? "?" }}{{ issue.operation_name ? ` · ${issue.operation_name}` : "" }}</dd>
-                    <dt>{{ strings.version }}</dt>
+                    <dt>{{ t(strings.version) }}</dt>
                     <dd><code>{{ shortVersion(issue.last_seen_version) }}</code></dd>
-                    <dt>{{ strings.status }}</dt>
+                    <dt>{{ t(strings.status) }}</dt>
                     <dd>
                       {{ issue.status }}
                       <span v-if="issue.status_changed_by" class="text-medium-emphasis">
@@ -87,36 +87,36 @@
                       </span>
                     </dd>
                   </dl>
-                  <v-text-field v-model="note" :placeholder="strings.noteLabel" class="mt-3 mb-2" />
+                  <v-text-field v-model="note" :placeholder="t(strings.noteLabel)" class="mt-3 mb-2" />
                   <div class="d-flex flex-wrap ga-2">
                     <template v-if="issue.status === 'open' || issue.status === 'regressed'">
                       <v-btn color="primary" variant="flat" :loading="triage.isPending.value" data-test="issue-resolve" @click="act('resolve', issue.id)">
-                        {{ strings.resolve }}
+                        {{ t(strings.resolve) }}
                       </v-btn>
-                      <v-btn variant="outlined" :loading="triage.isPending.value" @click="act('ignore', issue.id, 7)">{{ strings.ignoreWeek }}</v-btn>
-                      <v-btn variant="outlined" :loading="triage.isPending.value" @click="act('ignore', issue.id)">{{ strings.ignoreForever }}</v-btn>
+                      <v-btn variant="outlined" :loading="triage.isPending.value" @click="act('ignore', issue.id, 7)">{{ t(strings.ignoreWeek) }}</v-btn>
+                      <v-btn variant="outlined" :loading="triage.isPending.value" @click="act('ignore', issue.id)">{{ t(strings.ignoreForever) }}</v-btn>
                     </template>
-                    <v-btn v-else variant="outlined" :loading="triage.isPending.value" data-test="issue-reopen" @click="act('reopen', issue.id)">{{ strings.reopen }}</v-btn>
+                    <v-btn v-else variant="outlined" :loading="triage.isPending.value" data-test="issue-reopen" @click="act('reopen', issue.id)">{{ t(strings.reopen) }}</v-btn>
                   </div>
                 </section>
 
                 <section class="issue-detail__occurrence" data-test="issue-occurrence">
                   <div class="d-flex align-center justify-space-between mb-2">
                     <span class="text-body-2 font-weight-medium">
-                      <template v-if="occurrences.length">{{ strings.occurrenceOf(occIndex + 1, occurrences.length) }}</template>
-                      <template v-else>{{ strings.occurrences }}</template>
+                      <template v-if="occurrences.length">{{ t(strings.occurrenceOf, { index: occIndex + 1, count: occurrences.length }) }}</template>
+                      <template v-else>{{ t(strings.occurrences) }}</template>
                     </span>
                     <div v-if="occurrences.length > 1">
-                      <v-btn icon="mdi-chevron-left" size="small" variant="text" :disabled="occIndex === 0" :aria-label="strings.newer" data-test="occurrence-newer" @click="occIndex--" />
-                      <v-btn icon="mdi-chevron-right" size="small" variant="text" :disabled="occIndex >= occurrences.length - 1" :aria-label="strings.older" data-test="occurrence-older" @click="occIndex++" />
+                      <v-btn icon="mdi-chevron-left" size="small" variant="text" :disabled="occIndex === 0" :aria-label="t(strings.newer)" data-test="occurrence-newer" @click="occIndex--" />
+                      <v-btn icon="mdi-chevron-right" size="small" variant="text" :disabled="occIndex >= occurrences.length - 1" :aria-label="t(strings.older)" data-test="occurrence-older" @click="occIndex++" />
                     </div>
                   </div>
                   <v-progress-linear v-if="occurrencesQuery.isPending.value" indeterminate />
-                  <p v-else-if="!occurrence" class="text-body-2 text-medium-emphasis">{{ strings.noOccurrences }}</p>
+                  <p v-else-if="!occurrence" class="text-body-2 text-medium-emphasis">{{ t(strings.noOccurrences) }}</p>
                   <template v-else>
                     <div class="text-caption text-medium-emphasis mb-2">
                       {{ formatTime(occurrence.ts) }}
-                      <span v-if="occurrence.request_id"> · {{ strings.request }} <ShortId :id="occurrence.request_id" prefix="r" /></span>
+                      <span v-if="occurrence.request_id"> · {{ t(strings.request) }} <ShortId :id="occurrence.request_id" prefix="r" /></span>
                       <span v-if="occurrence.version"> · <code>{{ shortVersion(occurrence.version) }}</code></span>
                     </div>
                     <div class="occurrence-text mb-2">{{ occurrence.untrusted.message }}</div>
@@ -130,17 +130,20 @@
         </template>
       </tbody>
     </v-table>
-    <p v-else class="saf-admin-empty">{{ strings.empty }}</p>
+    <p v-else class="saf-admin-empty">{{ t(strings.empty) }}</p>
   </ContentWidth>
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { AdminPageTitle, ContentWidth, ShortId, AdminSubTabs } from "@saflib/vue/components";
 import { useIssuesPageLoader, type IssueTab } from "./Issues.loader.ts";
 import { ops_issues as strings } from "./Issues.strings.ts";
 import { useListOpsIssueOccurrences, useTriageOpsIssue } from "../requests/queries.ts";
+
+const { t } = useReverseT();
 
 const { tab, issuesQuery } = useIssuesPageLoader();
 const issues = computed(() => issuesQuery.data.value?.issues ?? []);

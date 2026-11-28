@@ -1,17 +1,17 @@
 <template>
   <ContentWidth variant="full">
-    <AdminPageTitle class="mb-4">{{ strings.health_page_title }}</AdminPageTitle>
+    <AdminPageTitle class="mb-4">{{ t(strings.health_page_title) }}</AdminPageTitle>
     <AdminPanel data-test="diagnostics-health">
       <template #title>
-        <h2>{{ strings.health_title }}</h2>
+        <h2>{{ t(strings.health_title) }}</h2>
       </template>
       <template #actions>
         <v-btn
           icon="mdi-refresh"
           variant="text"
           size="small"
-          :title="strings.health_recheck"
-          :aria-label="strings.health_recheck"
+          :title="t(strings.health_recheck)"
+          :aria-label="t(strings.health_recheck)"
           :loading="health.isFetching.value"
           @click="health.refetch()"
         />
@@ -20,8 +20,8 @@
         <thead>
           <tr>
             <th style="width: 40px" aria-hidden="true" />
-            <th>{{ strings.health_cols.check }}</th>
-            <th>{{ strings.health_cols.reading }}</th>
+            <th>{{ t(strings.health_cols.check) }}</th>
+            <th>{{ t(strings.health_cols.reading) }}</th>
           </tr>
         </thead>
         <tbody>
@@ -38,10 +38,13 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { useHealthPageLoader } from "./Health.loader.ts";
 import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
 import StatusIcon from "../components/StatusIcon.vue";
 import { ops_diagnostics as strings } from "./Diagnostics.strings.ts";
+
+const { t } = useReverseT();
 
 const { health } = useHealthPageLoader();
 </script>

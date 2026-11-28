@@ -1,6 +1,6 @@
 <template>
   <ContentWidth variant="full">
-    <AdminPageTitle class="mb-4">{{ strings.build }}</AdminPageTitle>
+    <AdminPageTitle class="mb-4">{{ t(strings.build) }}</AdminPageTitle>
     <AdminPanel padded class="diagnostics-build">
       <dl class="build-grid">
         <template v-for="c in [build.root, build.saflib]" :key="c.label">
@@ -10,22 +10,22 @@
             <code v-else>{{ c.sha }}</code>
           </dd>
         </template>
-        <dt>{{ strings.build_rows.started }}</dt>
+        <dt>{{ t(strings.build_rows.started) }}</dt>
         <dd>{{ startedAt }}</dd>
-        <dt>{{ strings.build_rows.env }}</dt>
+        <dt>{{ t(strings.build_rows.env) }}</dt>
         <dd>{{ deployment }}</dd>
       </dl>
     </AdminPanel>
 
-    <AdminPanel :title="strings.deploys_title" class="mt-4" data-test="deploy-history">
-      <p v-if="!deploys.length" class="text-body-2 text-medium-emphasis pa-4 ma-0">{{ strings.no_deploys }}</p>
+    <AdminPanel :title="t(strings.deploys_title)" class="mt-4" data-test="deploy-history">
+      <p v-if="!deploys.length" class="text-body-2 text-medium-emphasis pa-4 ma-0">{{ t(strings.no_deploys) }}</p>
       <v-table v-else>
         <thead>
           <tr>
-            <th>{{ strings.deploy_cols.when }}</th>
-            <th>{{ strings.deploy_cols.commit }}</th>
-            <th>{{ strings.deploy_cols.changes }}</th>
-            <th class="saf-admin-hide-xs">{{ strings.deploy_cols.service }}</th>
+            <th>{{ t(strings.deploy_cols.when) }}</th>
+            <th>{{ t(strings.deploy_cols.commit) }}</th>
+            <th>{{ t(strings.deploy_cols.changes) }}</th>
+            <th class="saf-admin-hide-xs">{{ t(strings.deploy_cols.service) }}</th>
           </tr>
         </thead>
         <tbody>
@@ -36,9 +36,9 @@
               <code v-else>{{ short(d.root) || "—" }}</code>
             </td>
             <td class="text-no-wrap">
-              <a v-if="d.rootChanges" :href="d.rootChanges" target="_blank" rel="noopener noreferrer" data-test="deploy-root-changes">{{ strings.app_changes }}</a>
+              <a v-if="d.rootChanges" :href="d.rootChanges" target="_blank" rel="noopener noreferrer" data-test="deploy-root-changes">{{ t(strings.app_changes) }}</a>
               <span v-if="d.rootChanges && d.saflibChanges" class="text-medium-emphasis"> · </span>
-              <a v-if="d.saflibChanges" :href="d.saflibChanges" target="_blank" rel="noopener noreferrer">{{ strings.saflib_changes }}</a>
+              <a v-if="d.saflibChanges" :href="d.saflibChanges" target="_blank" rel="noopener noreferrer">{{ t(strings.saflib_changes) }}</a>
               <span v-if="!d.rootChanges && !d.saflibChanges" class="text-medium-emphasis">—</span>
             </td>
             <td class="text-medium-emphasis saf-admin-hide-xs">{{ d.service_name }}</td>
@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { useBuildPageLoader } from "./Build.loader.ts";
 import { computed } from "vue";
 import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
@@ -57,6 +58,8 @@ import { formatShortDateTime, getDeploymentName } from "@saflib/vue";
 import { useOpsDigest } from "../requests/queries.ts";
 import { commitHref, compareHref, DEFAULT_SAFLIB_REPO_URL, getBuildCommits, type BuildRepoUrls } from "../components/build-info.ts";
 import { ops_diagnostics as strings } from "./Diagnostics.strings.ts";
+
+const { t } = useReverseT();
 
 const props = defineProps<{ repos?: BuildRepoUrls }>();
 

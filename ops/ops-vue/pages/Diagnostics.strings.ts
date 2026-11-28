@@ -2,7 +2,8 @@ export const ops_diagnostics = {
   documentTitle: "Self-test",
   title: "Self-test",
   clear: "Clear test signals",
-  cleared: (n: number) => `Resolved ${n} test ${n === 1 ? "issue" : "issues"}`,
+  cleared_one: "Resolved 1 test issue",
+  cleared_many: "Resolved {count} test issues",
   run_all: "Run all checks",
   last_run: "Last run",
   no_run: "No checks run yet",
@@ -11,7 +12,7 @@ export const ops_diagnostics = {
   skipped: "skipped",
   missing: "missing",
   waiting: "waiting",
-  run_one: (label: string) => `Run ${label}`,
+  run_one: "Run {label}",
   columns: { check: "Check", side: "Side", what: "What it does", dest: "Should land in", result: "Result" },
   side: { client: "Client", server: "Server" } as Record<string, string>,
   result: {
@@ -23,8 +24,8 @@ export const ops_diagnostics = {
   } as Record<string, string>,
   // Server clocks can be slightly behind the browser's, so very fast
   // signals just say "Landed".
-  landed_in: (ms: number) =>
-    ms <= 0 ? "Landed" : `Landed in ${ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`}`,
+  landed_now: "Landed",
+  landed_in: "Landed in {time}",
   view_in: {
     issues: "View in Issues",
     logs: "View in Server logs",
@@ -46,10 +47,10 @@ export const ops_diagnostics = {
   health_cols: { check: "Check", reading: "Reading" },
   build_rows: { root: "root", saflib: "saflib", started: "Server started", env: "Env" },
   metrics_title: "/metrics",
-  metrics_sub: (time: string, n: number) => `this process, since ${time} · ${n} metrics`,
+  metrics_sub: "this process, since {time} · {count} metrics",
   metrics_filter: "Filter, e.g. db_query",
   view_raw: "View raw",
   view_table: "View table",
   metric_cols: { metric: "Metric", distribution: "Distribution", summary: "Summary" },
-  series: (n: number) => `${n} series`,
+  series: "{count} series",
 };

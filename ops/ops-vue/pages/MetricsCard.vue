@@ -2,9 +2,9 @@
   <AdminPanel data-test="diagnostics-metrics">
     <template #title>
       <h2>
-        <code>{{ strings.metrics_title }}</code>
+        <code>{{ t(strings.metrics_title) }}</code>
         <span v-if="data" class="text-body-2 text-medium-emphasis">
-          · {{ strings.metrics_sub(formatClock(data.started_at), data.metrics.length) }}
+          · {{ t(strings.metrics_sub, { time: formatClock(data.started_at), count: data.metrics.length }) }}
         </span>
       </h2>
     </template>
@@ -12,28 +12,28 @@
         <v-text-field
           v-if="!raw"
           v-model="filter"
-          :placeholder="strings.metrics_filter"
+          :placeholder="t(strings.metrics_filter)"
           prepend-inner-icon="mdi-magnify"
           clearable
           style="min-width: 240px"
         />
-        <v-btn variant="text" size="small" @click="raw = !raw">{{ raw ? strings.view_table : strings.view_raw }}</v-btn>
+        <v-btn variant="text" size="small" @click="raw = !raw">{{ raw ? t(strings.view_table) : t(strings.view_raw) }}</v-btn>
     </template>
     <v-progress-linear v-if="query.isPending.value" indeterminate />
     <pre v-if="raw && data?.raw" class="metrics-raw">{{ data.raw }}</pre>
     <v-table v-else-if="data" density="compact" class="metrics-table">
       <thead>
         <tr>
-          <th>{{ strings.metric_cols.metric }}</th>
-          <th>{{ strings.metric_cols.distribution }}</th>
-          <th class="saf-admin-hide-xs">{{ strings.metric_cols.summary }}</th>
+          <th>{{ t(strings.metric_cols.metric) }}</th>
+          <th>{{ t(strings.metric_cols.distribution) }}</th>
+          <th class="saf-admin-hide-xs">{{ t(strings.metric_cols.summary) }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="m in rows" :key="m.name" data-test="metric-row">
           <td>
             <code class="text-body-2">{{ m.name }}</code>
-            <div class="text-caption text-medium-emphasis">{{ m.type }} · {{ strings.series(m.series) }}</div>
+            <div class="text-caption text-medium-emphasis">{{ m.type }} · {{ t(strings.series, { count: m.series }) }}</div>
           </td>
           <td>
             <div v-if="m.histogram" class="metrics-bars" role="img" :aria-label="`${m.name} buckets`">
@@ -66,11 +66,14 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed, ref } from "vue";
 import { AdminPanel } from "@saflib/vue/components";
 import { useOpsDiagnosticMetrics } from "../requests/queries.ts";
 import { formatMetricValue } from "./metric-format.ts";
 import { ops_diagnostics as strings } from "./Diagnostics.strings.ts";
+
+const { t } = useReverseT();
 
 const raw = ref(false);
 const filter = ref("");

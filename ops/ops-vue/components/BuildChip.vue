@@ -15,7 +15,7 @@
       </v-chip>
     </template>
     <div class="text-caption">
-      <div class="font-weight-medium">{{ strings.tooltip }}</div>
+      <div class="font-weight-medium">{{ t(strings.tooltip) }}</div>
       <div v-for="c in [build.root, build.saflib]" :key="c.label">
         {{ c.label }}: <code>{{ c.shortSha }}</code>
       </div>
@@ -24,9 +24,12 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { build_chip as strings } from "./BuildChip.strings.ts";
 import { getBuildCommits, getDeploymentLabel, type BuildRepoUrls } from "./build-info.ts";
+
+const { t } = useReverseT();
 
 const props = defineProps<{
   /** Repo URLs for commit links. saflib defaults to its public repo. */

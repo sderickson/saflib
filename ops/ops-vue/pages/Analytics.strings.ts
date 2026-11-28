@@ -5,8 +5,9 @@ export const ops_analytics = {
   run: "Run",
   run_hint: "⌘/Ctrl + Enter",
   saved: "Saved queries",
-  rows: (n: number, truncated: boolean, ms: number) =>
-    `${n.toLocaleString()}${truncated ? "+" : ""} ${n === 1 && !truncated ? "row" : "rows"} · ${ms} ms${truncated ? " · showing the first 1,000" : ""}`,
+  rows_one: "1 row · {ms} ms",
+  rows_many: "{count} rows · {ms} ms",
+  rows_truncated: "{count}+ rows · {ms} ms · showing the first 1,000",
   empty_result: "No rows.",
   schema_help:
     "Tables: product_event (ts, event, user_id, request_id, context_kind, context_id, fields), log_entries (every log line; event is set on product events), log_templates. ts is milliseconds since the epoch; properties are in fields: json_extract(fields, '$.key').",

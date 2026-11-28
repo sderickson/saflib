@@ -1,11 +1,11 @@
 <template>
   <ContentWidth variant="full">
-    <AdminPageTitle class="mb-2">{{ strings.title }}</AdminPageTitle>
+    <AdminPageTitle class="mb-2">{{ t(strings.title) }}</AdminPageTitle>
 
     <AdminSubTabs>
     <v-tabs :model-value="tab" class="mb-4" density="compact" @update:model-value="goToTab">
-      <v-tab value="firing" data-test="alerts-tab-firing">{{ strings.tabFiring }}</v-tab>
-      <v-tab value="recent" data-test="alerts-tab-recent">{{ strings.tabRecent }}</v-tab>
+      <v-tab value="firing" data-test="alerts-tab-firing">{{ t(strings.tabFiring) }}</v-tab>
+      <v-tab value="recent" data-test="alerts-tab-recent">{{ t(strings.tabRecent) }}</v-tab>
     </v-tabs>
     </AdminSubTabs>
 
@@ -14,7 +14,7 @@
         <tr v-for="a in alerts" :key="a.id" data-test="alert-row">
           <td>
             <v-chip :color="a.status === 'resolved' ? 'success' : severityColor(a.severity)" size="x-small">
-              {{ a.status === "resolved" ? strings.resolved : (a.severity ?? "firing") }}
+              {{ a.status === "resolved" ? t(strings.resolved) : (a.severity ?? "firing") }}
             </v-chip>
           </td>
           <td>
@@ -24,15 +24,15 @@
             <div class="text-caption text-medium-emphasis">{{ labelText(a.labels) }}</div>
           </td>
           <td class="text-caption text-no-wrap saf-admin-hide-xs">
-            {{ strings.started }} {{ formatTime(a.starts_at) }}
-            <div v-if="a.ends_at">{{ strings.ended }} {{ formatTime(a.ends_at) }}</div>
+            {{ t(strings.started) }} {{ formatTime(a.starts_at) }}
+            <div v-if="a.ends_at">{{ t(strings.ended) }} {{ formatTime(a.ends_at) }}</div>
           </td>
           <td class="text-no-wrap">
             <div v-if="a.resolved_by" class="text-caption text-medium-emphasis" data-test="alert-resolved-by">
-              {{ strings.resolvedBy }} {{ a.resolved_by }}
+              {{ t(strings.resolvedBy) }} {{ a.resolved_by }}
             </div>
             <div v-if="a.acked_at" class="text-caption text-medium-emphasis">
-              {{ strings.acked }} ({{ a.acked_by }})
+              {{ t(strings.acked) }} ({{ a.acked_by }})
             </div>
             <!-- Fixed slots: acknowledge, resolve. -->
             <div v-if="a.status === 'firing'" class="saf-admin-actions">
@@ -41,8 +41,8 @@
                 size="small"
                 variant="text"
                 color="primary"
-                :title="strings.ack"
-                :aria-label="strings.ack"
+                :title="t(strings.ack)"
+                :aria-label="t(strings.ack)"
                 :class="{ 'saf-admin-action--off': !!a.acked_at }"
                 :disabled="!!a.acked_at"
                 :loading="ack.isPending.value"
@@ -53,8 +53,8 @@
                 icon="mdi-check-circle-outline"
                 size="small"
                 variant="text"
-                :title="strings.resolve"
-                :aria-label="strings.resolve"
+                :title="t(strings.resolve)"
+                :aria-label="t(strings.resolve)"
                 :loading="resolve.isPending.value"
                 data-test="alert-resolve"
                 @click="resolveAlert(a.id)"
@@ -64,17 +64,20 @@
         </tr>
       </tbody>
     </v-table>
-    <p v-else class="saf-admin-empty">{{ strings.empty }}</p>
+    <p v-else class="saf-admin-empty">{{ t(strings.empty) }}</p>
   </ContentWidth>
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { AdminPageTitle, ContentWidth, AdminSubTabs } from "@saflib/vue/components";
 import { useAlertsPageLoader } from "./Alerts.loader.ts";
 import { ops_alerts as strings } from "./Alerts.strings.ts";
 import { useAckOpsAlert, useResolveOpsAlert } from "../requests/queries.ts";
+
+const { t } = useReverseT();
 
 const { tab, alertsQuery } = useAlertsPageLoader();
 const alerts = computed(() => alertsQuery.data.value?.alerts ?? []);

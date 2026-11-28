@@ -1,10 +1,10 @@
 <template>
   <ContentWidth variant="full">
     <div class="d-flex align-center mb-2">
-      <AdminPageTitle>{{ strings.title }}</AdminPageTitle>
+      <AdminPageTitle>{{ t(strings.title) }}</AdminPageTitle>
       <v-spacer />
       <v-btn color="primary" data-test="create-token" @click="openCreate">
-        {{ strings.create }}
+        {{ t(strings.create) }}
       </v-btn>
     </div>
 
@@ -16,10 +16,10 @@
       class="mb-2"
     >
       <v-chip value="active" size="small" variant="outlined" data-test="filter-active">
-        {{ strings.filterActive }} ({{ activeCount }})
+        {{ t(strings.filterActive) }} ({{ activeCount }})
       </v-chip>
       <v-chip value="all" size="small" variant="outlined" data-test="filter-all">
-        {{ strings.filterAll }} ({{ tokens.length }})
+        {{ t(strings.filterAll) }} ({{ tokens.length }})
       </v-chip>
     </v-chip-group>
 
@@ -40,15 +40,15 @@
           size="x-small"
           variant="outlined"
           class="ml-1"
-          :title="strings.exchangedHint"
+          :title="t(strings.exchangedHint)"
           data-test="token-exchanged"
         >
-          {{ strings.exchanged }}
+          {{ t(strings.exchanged) }}
         </v-chip>
       </template>
       <template #[`item.lifetime`]="{ item }">
-        <span class="d-inline-flex align-center ga-1 text-no-wrap" :title="strings.lifetimeHint" data-test="token-lifetime">
-          <v-icon v-if="!item.expires_at" icon="mdi-infinity" size="18" :aria-label="strings.noExpiry" />
+        <span class="d-inline-flex align-center ga-1 text-no-wrap" :title="t(strings.lifetimeHint)" data-test="token-lifetime">
+          <v-icon v-if="!item.expires_at" icon="mdi-infinity" size="18" :aria-label="t(strings.noExpiry)" />
           <template v-else>{{ tokenLifetime(item.created_at, item.expires_at) }}</template>
         </span>
       </template>
@@ -58,10 +58,10 @@
         </v-chip>
       </template>
       <template #[`item.last_used_at`]="{ item }">
-        {{ item.last_used_at ? formatShortDateTime(item.last_used_at) : strings.never }}
+        {{ item.last_used_at ? formatShortDateTime(item.last_used_at) : t(strings.never) }}
       </template>
       <template #[`item.expires_at`]="{ item }">
-        {{ item.expires_at ? formatShortDateTime(item.expires_at) : strings.never }}
+        {{ item.expires_at ? formatShortDateTime(item.expires_at) : t(strings.never) }}
       </template>
       <template #[`item.actions`]="{ item }">
         <div class="saf-admin-actions">
@@ -70,8 +70,8 @@
             size="small"
             color="error"
             variant="text"
-            :title="strings.revoke"
-            :aria-label="`${strings.revoke} ${item.name}`"
+            :title="t(strings.revoke)"
+            :aria-label="`${t(strings.revoke)} ${item.name}`"
             :class="{ 'saf-admin-action--off': stateOf(item) !== 'active' }"
             :loading="revokingId === item.id"
             :disabled="revokingId !== null || stateOf(item) !== 'active'"
@@ -80,19 +80,19 @@
           />
         </div>
       </template>
-      <template #no-data>{{ strings.noActive }}</template>
+      <template #no-data>{{ t(strings.noActive) }}</template>
       <template #bottom></template>
     </v-data-table>
-    <p v-else class="saf-admin-empty">{{ strings.empty }}</p>
+    <p v-else class="saf-admin-empty">{{ t(strings.empty) }}</p>
 
     <v-dialog v-model="createOpen" max-width="560">
       <v-card v-if="!createdSecret">
-        <v-card-title>{{ strings.createTitle }}</v-card-title>
+        <v-card-title>{{ t(strings.createTitle) }}</v-card-title>
         <v-card-text>
           <v-text-field
             v-model="form.name"
-            :label="strings.nameLabel"
-            :hint="strings.nameHint"
+            :label="t(strings.nameLabel)"
+            :hint="t(strings.nameHint)"
             persistent-hint
             maxlength="100"
             data-test="token-name"
@@ -100,21 +100,21 @@
           <v-select
             v-model="form.scopes"
             :items="scopeOptions"
-            :label="strings.scopesLabel"
+            :label="t(strings.scopesLabel)"
             multiple
             chips
             class="mt-4"
           />
           <v-text-field
             v-model="form.expiresInDays"
-            :label="strings.expiresLabel"
+            :label="t(strings.expiresLabel)"
             type="number"
             min="1"
           />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn @click="createOpen = false">{{ strings.cancel }}</v-btn>
+          <v-btn @click="createOpen = false">{{ t(strings.cancel) }}</v-btn>
           <v-btn
             color="primary"
             :disabled="!canSubmit"
@@ -122,15 +122,15 @@
             data-test="submit-token"
             @click="submit"
           >
-            {{ strings.submit }}
+            {{ t(strings.submit) }}
           </v-btn>
         </v-card-actions>
       </v-card>
       <v-card v-else>
-        <v-card-title>{{ strings.secretTitle }}</v-card-title>
+        <v-card-title>{{ t(strings.secretTitle) }}</v-card-title>
         <v-card-text>
           <v-alert type="warning" variant="tonal" class="mb-4">
-            {{ strings.secretWarning }}
+            {{ t(strings.secretWarning) }}
           </v-alert>
           <code class="d-block pa-2 bg-grey-lighten-4" data-test="token-secret">{{
             createdSecret
@@ -139,7 +139,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn color="primary" data-test="secret-done" @click="closeSecret">
-            {{ strings.done }}
+            {{ t(strings.done) }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -148,12 +148,15 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed, reactive, ref } from "vue";
 import { AdminPageTitle, ContentWidth } from "@saflib/vue/components";
 import { formatShortDateTime } from "@saflib/vue";
 import type { OpsTokenResponse } from "@saflib/ops-spec";
 import { useOpsTokensPageLoader } from "./OpsTokens.loader.ts";
 import { ops_tokens as strings } from "./OpsTokens.strings.ts";
+
+const { t } = useReverseT();
 
 type Scope = OpsTokenResponse["scopes"][number];
 const scopeOptions: Scope[] = ["ops:read", "ops:triage", "ops:alerts-ingest", "ops:exchange", "ops:query"];

@@ -1,13 +1,13 @@
 <template>
   <ContentWidth variant="full">
     <div class="d-flex flex-wrap align-center justify-space-between ga-4 mb-2">
-      <AdminPageTitle>{{ strings.title }}</AdminPageTitle>
+      <AdminPageTitle>{{ t(strings.title) }}</AdminPageTitle>
       <div class="d-flex ga-2 ms-auto">
         <v-btn variant="text" :loading="clear.isPending.value" data-test="diagnostics-clear" @click="onClear">
-          {{ strings.clear }}
+          {{ t(strings.clear) }}
         </v-btn>
         <v-btn color="primary" variant="flat" :disabled="!probes.length" data-test="diagnostics-run-all" @click="run.runAll(probes)">
-          {{ strings.run_all }}
+          {{ t(strings.run_all) }}
         </v-btn>
       </div>
     </div>
@@ -17,29 +17,29 @@
       <template #title>
         <h2 class="text-subtitle-1 font-weight-medium">
           <template v-if="run.startedAt.value">
-            {{ strings.last_run }} · {{ formatClock(run.startedAt.value.toISOString()) }}
-            <span class="text-body-2 text-medium-emphasis">· {{ strings.tag }} <code>diag:{{ run.runId.value }}</code></span>
+            {{ t(strings.last_run) }} · {{ formatClock(run.startedAt.value.toISOString()) }}
+            <span class="text-body-2 text-medium-emphasis">· {{ t(strings.tag) }} <code>diag:{{ run.runId.value }}</code></span>
           </template>
-          <template v-else>{{ strings.no_run }}</template>
+          <template v-else>{{ t(strings.no_run) }}</template>
         </h2>
       </template>
       <template v-if="run.startedAt.value" #actions>
         <div class="d-flex ga-2" data-test="diagnostics-counts">
-          <v-chip size="small" variant="tonal" color="success">{{ run.counts.value.landed }} {{ strings.landed }}</v-chip>
-          <v-chip size="small" variant="tonal">{{ run.counts.value.skipped }} {{ strings.skipped }}</v-chip>
+          <v-chip size="small" variant="tonal" color="success">{{ run.counts.value.landed }} {{ t(strings.landed) }}</v-chip>
+          <v-chip size="small" variant="tonal">{{ run.counts.value.skipped }} {{ t(strings.skipped) }}</v-chip>
           <v-chip size="small" variant="tonal" :color="run.counts.value.missing ? 'error' : undefined">
-            {{ run.counts.value.missing }} {{ strings.missing }}
+            {{ run.counts.value.missing }} {{ t(strings.missing) }}
           </v-chip>
-          <v-chip v-if="run.counts.value.waiting" size="small" variant="tonal">{{ run.counts.value.waiting }} {{ strings.waiting }}</v-chip>
+          <v-chip v-if="run.counts.value.waiting" size="small" variant="tonal">{{ run.counts.value.waiting }} {{ t(strings.waiting) }}</v-chip>
         </div>
       </template>
       <v-table density="compact">
         <thead>
           <tr>
             <th aria-hidden="true" style="width: 48px" />
-            <th>{{ strings.columns.check }}</th>
-            <th class="saf-admin-hide-xs">{{ strings.columns.dest }}</th>
-            <th>{{ strings.columns.result }}</th>
+            <th>{{ t(strings.columns.check) }}</th>
+            <th class="saf-admin-hide-xs">{{ t(strings.columns.dest) }}</th>
+            <th>{{ t(strings.columns.result) }}</th>
           </tr>
         </thead>
         <tbody>
@@ -51,21 +51,21 @@
                 variant="text"
                 color="primary"
                 :disabled="!!p.skip_reason"
-                :aria-label="strings.run_one(p.label)"
+                :aria-label="t(strings.run_one, { label: p.label })"
                 :data-test="`run-${p.id}`"
                 @click="run.fire(p)"
               />
             </td>
             <td class="text-body-2 font-weight-medium">
               <!-- What it does, and whether it runs in the browser or on the server, on hover. -->
-              <span :title="`${p.what} (${strings.side[p.side].toLowerCase()})`">{{ p.label }}</span>
+              <span :title="`${p.what} (${t(strings.side[p.side]).toLowerCase()})`">{{ p.label }}</span>
             </td>
             <td class="text-body-2 saf-admin-hide-xs">{{ p.destination }}</td>
             <td class="text-body-2" :data-test="`result-${p.id}`">
               <span class="d-inline-flex align-center ga-2">
                 <span class="result-dot" :class="`result-dot--${tone(p)}`" aria-hidden="true" />
                 <span>{{ resultText(p) }}</span>
-                <router-link v-if="resultLink(p)" :to="resultLink(p)!">{{ strings.view_in[p.link] }}</router-link>
+                <router-link v-if="resultLink(p)" :to="resultLink(p)!">{{ t(strings.view_in[p.link]) }}</router-link>
               </span>
             </td>
           </tr>
@@ -80,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { useDiagnosticsPageLoader } from "./Diagnostics.loader.ts";
 import { computed, onUnmounted, ref } from "vue";
 import type { RouteLocationRaw } from "vue-router";
@@ -88,6 +89,8 @@ import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components
 import { showInfo } from "@saflib/vue";
 import { useClearOpsDiagnostics } from "../requests/queries.ts";
 import { useDiagnosticRun } from "./diagnostic-run.ts";
+
+const { t } = useReverseT();
 
 import DiagnosticThrower from "./DiagnosticThrower.vue";
 import { ops_diagnostics as strings } from "./Diagnostics.strings.ts";
@@ -114,7 +117,7 @@ onUnmounted(run.stop);
 
 async function onClear() {
   const { resolved_issues } = await clear.mutateAsync();
-  showInfo(strings.cleared(resolved_issues));
+  showInfo(resolved_issues === 1 ? t(strings.cleared_one) : t(strings.cleared_many, { count: resolved_issues }));
 }
 
 const stateOf = (p: OpsDiagnosticProbe) => run.states[p.id];
@@ -129,10 +132,14 @@ const tone = (p: OpsDiagnosticProbe) => {
 const resultText = (p: OpsDiagnosticProbe) => {
   if (p.skip_reason) return `Skipped: ${p.skip_reason}`;
   const s = stateOf(p);
-  if (!s) return strings.result.idle;
-  if (s.status === "landed") return strings.landed_in(s.landedMs ?? 0);
-  if (s.status === "error") return `${strings.result.error}: ${s.error}`;
-  return strings.result[s.status] ?? s.status;
+  if (!s) return t(strings.result.idle);
+  if (s.status === "landed") {
+    const ms = s.landedMs ?? 0;
+    // Server clocks can be slightly behind the browser's, so very fast signals just say "Landed".
+    return ms <= 0 ? t(strings.landed_now) : t(strings.landed_in, { time: ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s` });
+  }
+  if (s.status === "error") return `${t(strings.result.error)}: ${s.error}`;
+  return t(strings.result[s.status] ?? s.status);
 };
 const resultLink = (p: OpsDiagnosticProbe): RouteLocationRaw | undefined => {
   const s = stateOf(p);

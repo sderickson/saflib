@@ -6,7 +6,7 @@ export const ops_overview = {
   traffic: "Traffic",
   customers: "Customers",
   last_24h: "Last 24 hours",
-  since_start: (time: string) => `Since server start · ${time} · from /metrics`,
+  since_start: "Since server start · {time} · from /metrics",
   open_metrics: "Open metrics",
   requests: "Requests",
   p95: "p95 latency",

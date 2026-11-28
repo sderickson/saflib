@@ -15,7 +15,7 @@
       </div>
       <v-textarea
         v-model="draft"
-        :label="strings.sql_label"
+        :label="t(strings.sql_label)"
         class="analytics-sql"
         rows="5"
         auto-grow
@@ -28,11 +28,11 @@
       />
       <div class="d-flex align-center ga-3 mt-3">
         <v-btn color="primary" variant="flat" :loading="query.isFetching.value" data-test="analytics-run" @click="run">
-          {{ strings.run }}
+          {{ t(strings.run) }}
         </v-btn>
-        <span class="text-caption text-medium-emphasis">{{ strings.run_hint }}</span>
+        <span class="text-caption text-medium-emphasis">{{ t(strings.run_hint) }}</span>
       </div>
-      <p class="text-caption text-medium-emphasis mt-3 mb-0">{{ strings.schema_help }}</p>
+      <p class="text-caption text-medium-emphasis mt-3 mb-0">{{ t(strings.schema_help) }}</p>
     </AdminPanel>
 
     <v-alert v-if="query.error.value" type="error" variant="tonal" density="compact" class="mb-4" data-test="analytics-error">
@@ -41,9 +41,9 @@
 
     <AdminPanel v-if="result" data-test="analytics-result">
       <div class="text-caption text-medium-emphasis px-4 pt-3">
-        {{ strings.rows(result.rows.length, result.truncated, result.duration_ms) }}
+        {{ rowsSummary(result.rows.length, result.truncated, result.duration_ms) }}
       </div>
-      <p v-if="!result.rows.length" class="saf-admin-empty pa-4 ma-0">{{ strings.empty_result }}</p>
+      <p v-if="!result.rows.length" class="saf-admin-empty pa-4 ma-0">{{ t(strings.empty_result) }}</p>
       <div v-else class="analytics-table-wrap">
         <v-table density="compact">
           <thead>
@@ -66,12 +66,17 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { AdminPanel, ContentWidth } from "@saflib/vue/components";
 import { useOpsLogsQuery } from "../requests/queries.ts";
 import { savedAnalyticsQueries } from "./analytics-queries.ts";
 import { ops_analytics as strings } from "./Analytics.strings.ts";
+
+const { t } = useReverseT();
+const rowsSummary = (n: number, truncated: boolean, ms: number) =>
+  t(truncated ? strings.rows_truncated : n === 1 ? strings.rows_one : strings.rows_many, { count: n.toLocaleString(), ms });
 
 const route = useRoute();
 const router = useRouter();

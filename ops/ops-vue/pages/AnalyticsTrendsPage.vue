@@ -1,24 +1,24 @@
 <template>
   <ContentWidth variant="full">
     <v-alert v-if="metricsOff" type="info" variant="tonal" density="compact" class="mb-4" data-test="trends-off">
-      {{ strings.trends_off }}
+      {{ t(strings.trends_off) }}
     </v-alert>
     <template v-else>
       <div class="d-flex align-center ga-2 mb-4">
-        <span class="text-body-2 text-medium-emphasis">{{ strings.range }}</span>
+        <span class="text-body-2 text-medium-emphasis">{{ t(strings.range) }}</span>
         <v-chip-group v-model="days" mandatory selected-class="text-primary" data-test="trends-range">
           <v-chip v-for="d in [7, 30, 90]" :key="d" :value="d" size="small" variant="outlined">{{ d }}d</v-chip>
         </v-chip-group>
       </div>
       <AdminPanel>
         <v-progress-linear v-if="totals.isPending.value" indeterminate />
-        <p v-else-if="!events.length" class="saf-admin-empty pa-4 ma-0">{{ strings.no_events }}</p>
+        <p v-else-if="!events.length" class="saf-admin-empty pa-4 ma-0">{{ t(strings.no_events) }}</p>
         <v-table v-else>
           <thead>
             <tr>
-              <th>{{ strings.event_col }}</th>
-              <th class="text-end">{{ strings.total_col }}</th>
-              <th class="trends-spark-col saf-admin-hide-xs">{{ strings.trend_col }}</th>
+              <th>{{ t(strings.event_col) }}</th>
+              <th class="text-end">{{ t(strings.total_col) }}</th>
+              <th class="trends-spark-col saf-admin-hide-xs">{{ t(strings.trend_col) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -37,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { useAnalyticsTrendsPageLoader } from "./AnalyticsTrends.loader.ts";
 import { computed, ref } from "vue";
 import { AdminPanel, ContentWidth } from "@saflib/vue/components";
@@ -44,6 +45,8 @@ import { useOpsMetricsInstant } from "../requests/queries.ts";
 import OpsSparkChart from "../components/OpsSparkChart.vue";
 import { compactNumber } from "../components/compact-number.ts";
 import { ops_analytics as strings } from "./Analytics.strings.ts";
+
+const { t } = useReverseT();
 
 const { digest } = useAnalyticsTrendsPageLoader();
 const metricsOff = computed(() => {

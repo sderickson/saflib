@@ -1,27 +1,27 @@
 <template>
   <ContentWidth variant="full">
-    <AdminPageTitle class="mb-1">{{ strings.title }}</AdminPageTitle>
+    <AdminPageTitle class="mb-1">{{ t(strings.title) }}</AdminPageTitle>
 
-    <AdminToolbar :label="strings.title" :active-filters="activeFilterCount">
+    <AdminToolbar :label="t(strings.title)" :active-filters="activeFilterCount">
       <v-text-field
         v-model="draft.q"
-        :placeholder="strings.searchLabel"
+        :placeholder="t(strings.searchLabel)"
         prepend-inner-icon="mdi-magnify"
         clearable
         data-test="logs-q"
       />
       <template #actions>
-        <v-btn-toggle v-model="view" mandatory density="compact" variant="text" :aria-label="strings.view_label">
-          <v-btn value="request" icon="mdi-format-list-group" size="small" :title="strings.by_request" :aria-label="strings.by_request" data-test="logs-view-request" />
-          <v-btn value="chrono" icon="mdi-sort-clock-descending" size="small" :title="strings.chronological" :aria-label="strings.chronological" data-test="logs-view-chrono" />
+        <v-btn-toggle v-model="view" mandatory density="compact" variant="text" :aria-label="t(strings.view_label)">
+          <v-btn value="request" icon="mdi-format-list-group" size="small" :title="t(strings.by_request)" :aria-label="t(strings.by_request)" data-test="logs-view-request" />
+          <v-btn value="chrono" icon="mdi-sort-clock-descending" size="small" :title="t(strings.chronological)" :aria-label="t(strings.chronological)" data-test="logs-view-chrono" />
         </v-btn-toggle>
         <v-btn
           icon="mdi-access-point"
           size="small"
           variant="text"
           :color="live ? 'success' : undefined"
-          :title="live ? strings.live_on : strings.live_off"
-          :aria-label="strings.live"
+          :title="live ? t(strings.live_on) : t(strings.live_off)"
+          :aria-label="t(strings.live)"
           :aria-pressed="live"
           data-test="logs-live"
           @click="live = !live"
@@ -30,16 +30,16 @@
           icon="mdi-refresh"
           variant="text"
           size="small"
-          :title="strings.refresh"
-          :aria-label="strings.refresh"
+          :title="t(strings.refresh)"
+          :aria-label="t(strings.refresh)"
           :loading="activeQuery.isFetching.value && !live"
           @click="activeQuery.refetch()"
         />
       </template>
       <template #filters>
-        <v-select v-model="level" :items="levelOptions" :label="strings.levelLabel" />
-        <UserPicker :model-value="draft.user || null" :label="strings.userLabel" @update:model-value="(id) => (draft.user = id ?? '')" />
-        <v-text-field v-model="draft.id" :label="strings.idLabel" clearable data-test="logs-id" />
+        <v-select v-model="level" :items="levelOptions" :label="t(strings.levelLabel)" />
+        <UserPicker :model-value="draft.user || null" :label="t(strings.userLabel)" @update:model-value="(id) => (draft.user = id ?? '')" />
+        <v-text-field v-model="draft.id" :label="t(strings.idLabel)" clearable data-test="logs-id" />
       </template>
     </AdminToolbar>
 
@@ -54,11 +54,11 @@
         <thead class="saf-admin-hide-xs">
           <tr>
             <th aria-hidden="true" class="saf-admin-hide-xs" />
-            <th>{{ strings.columns.time }}</th>
-            <th>{{ strings.columns.who }}</th>
-            <th>{{ strings.columns.status }}</th>
-            <th>{{ strings.columns.group }}</th>
-            <th class="saf-admin-hide-xs">{{ strings.columns.duration }}</th>
+            <th>{{ t(strings.columns.time) }}</th>
+            <th>{{ t(strings.columns.who) }}</th>
+            <th>{{ t(strings.columns.status) }}</th>
+            <th>{{ t(strings.columns.group) }}</th>
+            <th class="saf-admin-hide-xs">{{ t(strings.columns.duration) }}</th>
           </tr>
         </thead>
         <tbody>
@@ -75,11 +75,11 @@
         <thead>
           <tr>
             <th aria-hidden="true" class="logs-bar-col" />
-            <th>{{ strings.columns.time }}</th>
-            <th>{{ strings.columns.level }}</th>
-            <th class="saf-admin-hide-xs">{{ strings.columns.id }}</th>
-            <th class="saf-admin-hide-xs">{{ strings.columns.operation }}</th>
-            <th class="logs-message-col">{{ strings.columns.message }}</th>
+            <th>{{ t(strings.columns.time) }}</th>
+            <th>{{ t(strings.columns.level) }}</th>
+            <th class="saf-admin-hide-xs">{{ t(strings.columns.id) }}</th>
+            <th class="saf-admin-hide-xs">{{ t(strings.columns.operation) }}</th>
+            <th class="logs-message-col">{{ t(strings.columns.message) }}</th>
           </tr>
         </thead>
         <tbody>
@@ -108,7 +108,7 @@
               <!-- Untrusted text: plain interpolation only (escaped), never v-html. -->
               {{ line.untrusted.message }}
               <v-chip v-if="line.redactions > 0" size="x-small" color="warning" class="ms-1">
-                {{ line.redactions }} {{ strings.redacted }}
+                {{ line.redactions }} {{ t(strings.redacted) }}
               </v-chip>
               <LogLineFields :fields="line.untrusted.fields" />
             </td>
@@ -116,7 +116,7 @@
         </tbody>
       </v-table>
 
-      <p v-if="isEmpty" class="text-body-2 text-medium-emphasis pa-4 mb-0">{{ strings.empty }}</p>
+      <p v-if="isEmpty" class="text-body-2 text-medium-emphasis pa-4 mb-0">{{ t(strings.empty) }}</p>
       <div v-if="activeQuery.hasNextPage.value" class="pa-3">
         <v-btn
           variant="text"
@@ -124,15 +124,16 @@
           data-test="logs-more"
           @click="activeQuery.fetchNextPage()"
         >
-          {{ strings.loadMore }}
+          {{ t(strings.loadMore) }}
         </v-btn>
       </div>
     </v-card>
-    <p v-if="view === 'chrono'" class="text-caption text-medium-emphasis mt-2">{{ strings.chrono_hint }}</p>
+    <p v-if="view === 'chrono'" class="text-caption text-medium-emphasis mt-2">{{ t(strings.chrono_hint) }}</p>
   </ContentWidth>
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed, reactive, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { UserPicker } from "@saflib/ory-kratos-vue";
@@ -144,6 +145,8 @@ import LogGroupRow from "./LogGroupRow.vue";
 import LogLineFields from "./LogLineFields.vue";
 import { contextPrefix, formatTime, levelColor, formatClock } from "./log-format.ts";
 import type { AdminLogFilters } from "../requests/queries.ts";
+
+const { t } = useReverseT();
 
 const route = useRoute();
 const router = useRouter();
@@ -166,9 +169,9 @@ const level = computed({
   set: (v) => setParams({ level: v === "any" ? undefined : v }),
 });
 const levelOptions = [
-  { title: strings.anyLevel, value: "any" },
-  { title: strings.warnUp, value: "warn" },
-  { title: strings.errorsOnly, value: "error" },
+  { title: t(strings.anyLevel), value: "any" },
+  { title: t(strings.warnUp), value: "warn" },
+  { title: t(strings.errorsOnly), value: "error" },
 ];
 
 // Filters behind the toolbar's filter button (search stays in the row).

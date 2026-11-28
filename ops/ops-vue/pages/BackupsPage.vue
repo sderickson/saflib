@@ -1,8 +1,8 @@
 <template>
   <ContentWidth variant="full">
-    <AdminPageTitle class="mb-4">{{ strings.page_title }}</AdminPageTitle>
+    <AdminPageTitle class="mb-4">{{ t(strings.page_title) }}</AdminPageTitle>
     <v-alert v-if="data && !data.configured" type="warning" variant="tonal" density="compact" data-test="backups-off">
-      {{ strings.not_configured }}
+      {{ t(strings.not_configured) }}
     </v-alert>
     <template v-else-if="data">
       <div class="d-flex align-center ga-3 mb-4 flex-wrap">
@@ -10,7 +10,7 @@
         <span class="text-subtitle-1 font-weight-medium backups-month">{{ monthLabel }}</span>
         <v-btn icon="mdi-chevron-right" size="small" variant="text" :aria-label="'Next month'" @click="shiftMonth(1)" />
         <v-spacer />
-        <span class="text-caption text-medium-emphasis">{{ strings.retention(data.retention_days) }}</span>
+        <span class="text-caption text-medium-emphasis">{{ data.retention_days ? t(strings.retention, { days: data.retention_days }) : "" }}</span>
         <v-btn
           color="primary"
           variant="flat"
@@ -20,14 +20,14 @@
           data-test="backups-run"
           @click="run.mutate()"
         >
-          {{ strings.back_up_now }}
+          {{ t(strings.back_up_now) }}
         </v-btn>
       </div>
 
       <div class="backups-layout">
         <AdminPanel padded class="backups-calendar" data-test="backups-calendar">
           <div class="backups-grid">
-            <div v-for="w in strings.weekdays" :key="w" class="backups-weekday">{{ w }}</div>
+            <div v-for="w in t(strings.weekdays)" :key="w" class="backups-weekday">{{ w }}</div>
             <div v-for="n in leadingBlanks" :key="`b${n}`" />
             <button
               v-for="d in monthDays"
@@ -43,36 +43,36 @@
             </button>
           </div>
           <div class="backups-legend">
-            <span v-for="(label, tone) in strings.legend" :key="tone"><span class="backups-day__dot" :class="`backups-dot--${tone}`" /> {{ label }}</span>
+            <span v-for="(label, tone) in t(strings.legend)" :key="tone"><span class="backups-day__dot" :class="`backups-dot--${tone}`" /> {{ label }}</span>
           </div>
         </AdminPanel>
 
         <AdminPanel class="backups-runs" data-test="backups-runs">
           <div v-if="selectedDay" class="d-flex align-center ga-2 px-4 pt-3 text-body-2 text-medium-emphasis">
-            {{ strings.showing_day(selectedLabel) }}
-            <v-btn size="x-small" variant="text" @click="selectedDay = null">{{ strings.show_all }}</v-btn>
+            {{ t(strings.showing_day, { day: selectedLabel }) }}
+            <v-btn size="x-small" variant="text" @click="selectedDay = null">{{ t(strings.show_all) }}</v-btn>
           </div>
           <p v-if="!shownRuns.length" class="saf-admin-empty pa-4 ma-0">
-            {{ selectedDay ? strings.no_backups_day : strings.no_backups }}
+            {{ selectedDay ? t(strings.no_backups_day) : t(strings.no_backups) }}
           </p>
           <v-table v-else density="compact" hover>
             <thead>
               <tr>
-                <th>{{ strings.cols.when }}</th>
-                <th>{{ strings.cols.kind }}</th>
-                <th>{{ strings.cols.verified }}</th>
-                <th class="text-end">{{ strings.cols.databases }}</th>
-                <th class="text-end">{{ strings.cols.size }}</th>
-                <th class="text-end saf-admin-hide-xs">{{ strings.cols.rows }}</th>
+                <th>{{ t(strings.cols.when) }}</th>
+                <th>{{ t(strings.cols.kind) }}</th>
+                <th>{{ t(strings.cols.verified) }}</th>
+                <th class="text-end">{{ t(strings.cols.databases) }}</th>
+                <th class="text-end">{{ t(strings.cols.size) }}</th>
+                <th class="text-end saf-admin-hide-xs">{{ t(strings.cols.rows) }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="r in shownRuns" :key="r.key" class="backups-run" data-test="backups-run" @click="openRun = r">
                 <td class="text-no-wrap">{{ formatShortDateTime(r.started_at) }}</td>
-                <td>{{ strings.tags[r.tag] ?? r.tag }}</td>
-                <td class="text-no-wrap" :title="strings.run_state_hints[runState(r)]">
+                <td>{{ t(strings.tags[r.tag] ?? r.tag) }}</td>
+                <td class="text-no-wrap" :title="t(strings.run_state_hints[runState(r)])">
                   <StatusIcon :tone="stateTone(runState(r))" size="16" />
-                  <span class="ms-1">{{ strings.run_states[runState(r)] }}</span>
+                  <span class="ms-1">{{ t(strings.run_states[runState(r)]) }}</span>
                 </td>
                 <td class="text-end">{{ r.backups.length }}</td>
                 <td class="text-end text-no-wrap">{{ bytes(r.size_bytes) }}</td>
@@ -87,7 +87,7 @@
     <v-dialog :model-value="!!openRun" max-width="960" scrollable @update:model-value="(v: boolean) => !v && (openRun = null)">
       <v-card v-if="openRun" height="min(85vh, 900px)" data-test="backups-dialog">
         <v-card-title class="text-subtitle-1">
-          {{ strings.dialog_title(strings.tags[openRun.tag] ?? openRun.tag, formatShortDateTime(openRun.started_at)) }}
+          {{ t(strings.dialog_title, { kind: t(strings.tags[openRun.tag] ?? openRun.tag), when: formatShortDateTime(openRun.started_at) }) }}
         </v-card-title>
         <v-tabs v-model="openDb" density="compact" show-arrows class="flex-0-0">
           <v-tab v-for="b in openRun.backups" :key="b.id" :value="b.id" data-test="backups-db-tab">
@@ -101,11 +101,11 @@
             <li v-if="openBackup.error">{{ openBackup.error }}</li>
           </ul>
           <dl class="backups-facts" data-test="backups-facts">
-            <dt>{{ strings.size }}</dt>
+            <dt>{{ t(strings.size) }}</dt>
             <dd>{{ bytes(openBackup.size_bytes) }} <span class="text-medium-emphasis">({{ bytes(openBackup.raw_bytes) }} uncompressed)</span></dd>
-            <dt>{{ strings.migration }}</dt>
+            <dt>{{ t(strings.migration) }}</dt>
             <dd class="saf-admin-mono">{{ openBackup.migration ?? "—" }}</dd>
-            <dt>{{ strings.hash }}</dt>
+            <dt>{{ t(strings.hash) }}</dt>
             <dd>
               <button
                 v-if="openBackup.sha256"
@@ -117,32 +117,36 @@
               >
                 {{ openBackup.sha256.slice(0, 12) }}…
                 <v-icon :icon="copied === openBackup.sha256 ? 'mdi-check' : 'mdi-content-copy'" size="14" class="ms-1" />
-                <span v-if="copied === openBackup.sha256" class="text-caption text-medium-emphasis ms-1">{{ strings.copied }}</span>
+                <span v-if="copied === openBackup.sha256" class="text-caption text-medium-emphasis ms-1">{{ t(strings.copied) }}</span>
               </button>
               <span v-else>—</span>
             </dd>
             <dt />
             <dd class="text-medium-emphasis">
-              {{ strings.verified(openBackup.verified_ok, openBackup.verified_at ? formatShortDateTime(openBackup.verified_at) : null) }}
+              {{
+                openBackup.verified_at
+                  ? t(openBackup.verified_ok ? strings.verified_match : strings.verified_mismatch, { at: formatShortDateTime(openBackup.verified_at) })
+                  : t(strings.not_verified)
+              }}
             </dd>
           </dl>
           <v-table v-if="tableRows.length" density="compact" class="mt-4" data-test="backups-tables">
             <thead>
               <tr>
-                <th>{{ strings.table_cols.table }}</th>
-                <th class="text-end">{{ strings.table_cols.rows }}</th>
-                <th class="saf-admin-hide-xs">{{ strings.table_cols.range }}</th>
+                <th>{{ t(strings.table_cols.table) }}</th>
+                <th class="text-end">{{ t(strings.table_cols.rows) }}</th>
+                <th class="saf-admin-hide-xs">{{ t(strings.table_cols.range) }}</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="t in tableRows" :key="t.name" data-test="backups-table-row">
-                <td class="saf-admin-mono">{{ t.name }}</td>
-                <td class="text-end">{{ t.rows.toLocaleString() }}</td>
+              <tr v-for="row in tableRows" :key="row.name" data-test="backups-table-row">
+                <td class="saf-admin-mono">{{ row.name }}</td>
+                <td class="text-end">{{ row.rows.toLocaleString() }}</td>
                 <td class="saf-admin-hide-xs text-no-wrap">
-                  <template v-if="t.range">
-                    {{ t.range.from }}
+                  <template v-if="row.range">
+                    {{ row.range.from }}
                     <v-icon icon="mdi-arrow-right" size="14" class="mx-1 text-medium-emphasis" />
-                    {{ t.range.to }}
+                    {{ row.range.to }}
                   </template>
                   <span v-else class="text-medium-emphasis">—</span>
                 </td>
@@ -152,7 +156,7 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="openRun = null">{{ strings.close }}</v-btn>
+          <v-btn variant="text" @click="openRun = null">{{ t(strings.close) }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -160,6 +164,7 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { useBackupsPageLoader } from "./Backups.loader.ts";
 import { computed, ref, watch } from "vue";
 import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
@@ -170,6 +175,8 @@ import StatusIcon from "../components/StatusIcon.vue";
 import { formatBytes } from "./metric-format.ts";
 import { groupBackupRuns, tableDateRange, type BackupRun } from "./backup-runs.ts";
 import { ops_backups as strings } from "./Backups.strings.ts";
+
+const { t } = useReverseT();
 
 const { backupsQuery: query } = useBackupsPageLoader();
 const run = useRunOpsBackups();

@@ -1,9 +1,9 @@
 <template>
   <ContentWidth variant="full">
-    <AdminPageTitle class="mb-4">{{ strings.title }}</AdminPageTitle>
+    <AdminPageTitle class="mb-4">{{ t(strings.title) }}</AdminPageTitle>
 
     <v-alert v-if="metricsOff" type="info" variant="tonal" density="compact" class="mb-4" data-test="metrics-off">
-      {{ strings.off }}
+      {{ t(strings.off) }}
     </v-alert>
 
     <div class="metrics-layout">
@@ -11,13 +11,13 @@
         v-if="!mdAndUp"
         :model-value="applied.query"
         :items="presetItems"
-        :label="strings.presets"
+        :label="t(strings.presets)"
         class="metrics-preset-select"
         data-test="metric-preset-select"
         @update:model-value="(q) => pickQuery(q)"
       />
-      <AdminPanel v-else class="metrics-presets" :title="strings.presets">
-        <nav :aria-label="strings.presets">
+      <AdminPanel v-else class="metrics-presets" :title="t(strings.presets)">
+        <nav :aria-label="t(strings.presets)">
           <div v-for="group in groups" :key="group.name" class="metrics-presets__group">
             <div class="metrics-presets__label">{{ group.name }}</div>
             <button
@@ -47,16 +47,16 @@
             <v-form class="d-flex align-start ga-2" @submit.prevent="run">
               <v-textarea
                 v-model="draft"
-                :placeholder="strings.queryLabel"
+                :placeholder="t(strings.queryLabel)"
                 rows="1"
                 auto-grow
                 class="promql"
                 data-test="metric-query"
                 @keydown.enter.exact.prevent="run"
               />
-              <v-btn type="submit" color="primary" variant="flat" :disabled="metricsOff" data-test="metric-run">{{ strings.run }}</v-btn>
+              <v-btn type="submit" color="primary" variant="flat" :disabled="metricsOff" data-test="metric-run">{{ t(strings.run) }}</v-btn>
             </v-form>
-            <div v-if="metricsOff" class="metrics-placeholder">{{ strings.graph_off }}</div>
+            <div v-if="metricsOff" class="metrics-placeholder">{{ t(strings.graph_off) }}</div>
             <OpsSparkChart
               v-else-if="applied.query"
               :key="`${applied.query}|${applied.hours}`"
@@ -71,17 +71,17 @@
           </div>
         </AdminPanel>
 
-        <AdminPanel v-if="applied.query" :title="strings.current">
-          <p v-if="metricsOff" class="text-body-2 text-medium-emphasis pa-4 ma-0">{{ strings.values_off }}</p>
+        <AdminPanel v-if="applied.query" :title="t(strings.current)">
+          <p v-if="metricsOff" class="text-body-2 text-medium-emphasis pa-4 ma-0">{{ t(strings.values_off) }}</p>
           <v-alert v-else-if="instant.error.value" type="error" variant="tonal" density="compact" class="ma-3" data-test="metric-error">
             {{ instant.error.value.message }}
           </v-alert>
           <p v-else-if="rows.length === 0 && !instant.isFetching.value" class="text-body-2 text-medium-emphasis pa-4 ma-0">
-            {{ strings.noSeries }}
+            {{ t(strings.noSeries) }}
           </p>
           <v-table v-else>
             <thead>
-              <tr><th>{{ strings.series }}</th><th class="text-right">{{ strings.value }}</th></tr>
+              <tr><th>{{ t(strings.series) }}</th><th class="text-right">{{ t(strings.value) }}</th></tr>
             </thead>
             <tbody>
               <tr v-for="(r, i) in rows" :key="i" data-test="metric-row">
@@ -97,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useDisplay } from "vuetify";
@@ -105,6 +106,8 @@ import OpsSparkChart from "../components/OpsSparkChart.vue";
 import { useOpsDigest, useOpsMetricsInstant } from "../requests/queries.ts";
 import { METRIC_PRESETS, METRIC_RANGES, type MetricPreset } from "./OpsMetrics.presets.ts";
 import { ops_metrics as strings } from "./OpsMetrics.strings.ts";
+
+const { t } = useReverseT();
 
 const route = useRoute();
 const router = useRouter();
