@@ -4,14 +4,14 @@
 
 # Function: wrapSimpleHandler()
 
-> **wrapSimpleHandler**\<`Request`, `Response`>\>(`handler`): (`call`, `callback`) => `Promise`\<`void`>\>
+> **wrapSimpleHandler**\<`Request`, `Response`\>(`handler`): (`call`, `callback`) => `Promise`\<`void`\>
 
 ## Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `Request`      |
-| `Response`     |
+| Type Parameter                                  |
+| ----------------------------------------------- |
+| <a id="type-parameter-request"></a> `Request`   |
+| <a id="type-parameter-response"></a> `Response` |
 
 ## Parameters
 
@@ -21,15 +21,4 @@
 
 ## Returns
 
-> (`call`, `callback`): `Promise`\<`void`>\>
-
-### Parameters
-
-| Parameter  | Type                                       |
-| ---------- | ------------------------------------------ |
-| `call`     | `ServerUnaryCall`\<`Request`, `Response`\> |
-| `callback` | `sendUnaryData`\<`Response`\>              |
-
-### Returns
-
-`Promise`\<`void`\>
+(`call`, `callback`) => `Promise`\<`void`\>

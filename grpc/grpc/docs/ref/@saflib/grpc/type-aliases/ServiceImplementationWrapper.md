@@ -2,7 +2,7 @@
 
 ---
 
-# Type Alias: ServiceImplementationWrapper()
+# Type Alias: ServiceImplementationWrapper
 
 > **ServiceImplementationWrapper** = (`impl`) => `UntypedServiceImplementation`
 

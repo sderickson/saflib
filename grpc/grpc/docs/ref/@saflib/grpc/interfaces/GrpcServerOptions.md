@@ -10,7 +10,7 @@ Options when starting a gRPC server.
 
 ### interceptors?
 
-> `optional` **interceptors**: `ServerInterceptor`[]
+> `optional` **interceptors?**: `ServerInterceptor`[]
 
 ---
 
