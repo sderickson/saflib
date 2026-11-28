@@ -4,7 +4,7 @@
 
 # Function: readBlob()
 
-> **readBlob**(`repoRoot`, `blobHash`): `ReturnsError`\<`string`, [`GitCommandError`](../classes/GitCommandError.md)>\>
+> **readBlob**(`repoRoot`, `blobHash`): `ReturnsError`\<`string`, [`GitCommandError`](../classes/GitCommandError.md)\>
 
 Read a blob's contents by hash without checking anything out.
 Returns the raw file text (git stores blobs without a trailing newline of its

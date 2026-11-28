@@ -4,7 +4,7 @@
 
 # Function: listRefs()
 
-> **listRefs**(`repoRoot`): `ReturnsError`\<[`GitRef`](../interfaces/GitRef.md)[], [`GitCommandError`](../classes/GitCommandError.md)>\>
+> **listRefs**(`repoRoot`): `ReturnsError`\<[`GitRef`](../interfaces/GitRef.md)[], [`GitCommandError`](../classes/GitCommandError.md)\>
 
 List local branch and tag refs via `git for-each-ref`.
 Does not include remote-tracking refs.

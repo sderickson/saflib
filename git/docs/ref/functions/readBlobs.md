@@ -4,7 +4,7 @@
 
 # Function: readBlobs()
 
-> **readBlobs**(`repoRoot`, `blobHashes`): `ReturnsError`\<`Map`\<`string`, `string`>\>, [`GitCommandError`](../classes/GitCommandError.md)>\>
+> **readBlobs**(`repoRoot`, `blobHashes`): `ReturnsError`\<`Map`\<`string`, `string`\>, [`GitCommandError`](../classes/GitCommandError.md)\>
 
 Read many blobs in one `git cat-file --batch` invocation.
 Missing/invalid objects are omitted from the result map (caller treats as miss).
