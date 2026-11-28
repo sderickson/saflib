@@ -12,6 +12,6 @@ Safe to import from Vite client bundles. Never depends on `@sentry/node`.
 
 ### source?
 
-> `optional` **source**: `string`
+> `optional` **source?**: `string`
 
 SPA or client name recorded as `source`.
