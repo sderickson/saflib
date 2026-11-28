@@ -26,7 +26,7 @@
 
 ### rootTag
 
-> **rootTag**: `null` \| `string`
+> **rootTag**: `string` \| `null`
 
 First element tag inside the SFC `<template>` (`v-dialog`, `div`, …).
 

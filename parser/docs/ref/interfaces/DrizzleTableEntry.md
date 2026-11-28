@@ -16,10 +16,16 @@ One drizzle `sqliteTable` / `pgTable` / `mysqlTable` found by [extractDrizzleTab
 
 ### docstring
 
-> **docstring**: `null` \| `string`
+> **docstring**: `string` \| `null`
 
 First prose line of leading JSDoc on the table `const` declaration,
 or `null` when absent.
+
+---
+
+### endLine?
+
+> `optional` **endLine?**: `number`
 
 ---
 
@@ -28,6 +34,14 @@ or `null` when absent.
 > **exportName**: `string`
 
 Binding name of the const (`packageMetricsTable`).
+
+---
+
+### line?
+
+> `optional` **line?**: `number`
+
+1-based first and last line of the table definition.
 
 ---
 
