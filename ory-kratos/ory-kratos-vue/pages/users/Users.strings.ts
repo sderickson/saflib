@@ -11,7 +11,8 @@ export const users_page = {
   none: "—",
   empty: "No one matches that search.",
   load_more: "Load more",
-  matching: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
+  matching_one: "1 person",
+  matching_many: "{count} people",
   detail: {
     label: "Selected user",
     close: "Close",
@@ -31,6 +32,8 @@ export const users_page = {
     activity: "Their activity",
     inactive: "Inactive account",
     load_error: "Couldn't load this user.",
+    audit_log_link: "Audit log for this user",
+    server_logs_link: "Server logs for this user",
   },
   mfa_methods: {
     totp: "Authenticator app",

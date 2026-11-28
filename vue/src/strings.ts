@@ -58,10 +58,13 @@ export const makeReverseTComposable = (strings: I18nMessages) => {
   return {
     stringToKeyMap,
     useReverseT: () => {
-      const { t } = useI18n();
+      const { t, te } = useI18n();
       const lookupTKey = (s: string) => {
         return stringToKeyMap.get(s) ?? s;
       };
+      /** `{name}` placeholders filled in, for strings with no message (see below). */
+      const fill = (s: string, values?: Record<string, unknown>) =>
+        values ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m)) : s;
       // Function overloads to preserve input type
       function wrappedT(s: string): string;
       function wrappedT(s: string, values: Record<string, unknown>): string;
@@ -71,8 +74,11 @@ export const makeReverseTComposable = (strings: I18nMessages) => {
         values?: Record<string, unknown>,
       ): string | I18NObject {
         if (typeof s === "string") {
-          if (!stringToKeyMap.get(s)) return s;
-          const key = lookupTKey(s);
+          const key = stringToKeyMap.get(s);
+          // Not a known string, or the app didn't register this package's
+          // strings (a library component in an SPA that doesn't spread them):
+          // show the string itself rather than its key.
+          if (!key || !te(key)) return fill(s, values);
           return values !== undefined
             ? (t(key, values) as string)
             : (t(key) as string);
@@ -81,10 +87,10 @@ export const makeReverseTComposable = (strings: I18nMessages) => {
       }
       const tObject = (o: I18NObject): I18NObject => {
         return Object.fromEntries(
-          Object.entries(o).map(([key, value]) => [
-            key,
-            stringToKeyMap.get(value) ? t(lookupTKey(value)) : value,
-          ]),
+          Object.entries(o).map(([key, value]) => {
+            const k = stringToKeyMap.get(value);
+            return [key, k && te(k) ? t(k) : value];
+          }),
         );
       };
       return {

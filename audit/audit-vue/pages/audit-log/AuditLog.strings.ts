@@ -23,4 +23,5 @@ export const audit_log = {
   },
   filtered_to: "Showing events by or for",
   clear_user: "Show everyone",
+  actor_for: "for",
 };

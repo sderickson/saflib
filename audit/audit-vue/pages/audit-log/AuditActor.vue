@@ -8,7 +8,7 @@
     </template>
     <span v-else class="text-medium-emphasis">—</span>
     <span v-if="row.on_behalf_of_user_id && row.on_behalf_of_user_id !== row.actor_user_id" class="audit-actor__for">
-      <span class="text-medium-emphasis">for</span>
+      <span class="text-medium-emphasis">{{ t(strings.actor_for) }}</span>
       <UserRef :id="row.on_behalf_of_user_id" variant="avatar" />
     </span>
   </span>
@@ -19,6 +19,10 @@ import { computed } from "vue";
 import type { AuditLog } from "@saflib/audit-spec/types";
 import { ActorChip, UserRef } from "@saflib/ory-kratos-vue";
 import { auditActor } from "./audit-actor.ts";
+import { audit_log as strings } from "./AuditLog.strings.ts";
+import { useReverseT } from "#i18n.ts";
+
+const { t } = useReverseT();
 
 const props = defineProps<{
   row: Pick<AuditLog, "source" | "actor_user_id" | "auth_method" | "on_behalf_of_user_id">;

@@ -1,4 +1,5 @@
 import { mountWithPlugins } from "@saflib/vue/testing";
+import { audit_vue_strings } from "./strings.ts";
 import type { ComponentMountingOptions } from "@vue/test-utils";
 import type { Component } from "vue";
 import { router } from "./pages/test_router.ts";
@@ -7,5 +8,6 @@ export const mountTestApp = <C extends Component>(
   Component: C,
   options: ComponentMountingOptions<C> = {},
 ) => {
-  return mountWithPlugins(Component, options, { router });
+  return mountWithPlugins(Component, options, {
+    i18nMessages: audit_vue_strings, router });
 };

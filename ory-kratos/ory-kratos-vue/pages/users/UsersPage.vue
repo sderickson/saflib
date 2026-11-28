@@ -1,12 +1,12 @@
 <template>
   <ContentWidth variant="full">
-    <h1 class="text-h4 mb-1">{{ strings.title }}</h1>
+    <h1 class="text-h4 mb-1">{{ t(strings.title) }}</h1>
 
     <div class="users-split" :class="{ 'users-split--stacked': stacked }">
-      <section v-show="showList" class="users-list" :aria-label="strings.title">
+      <section v-show="showList" class="users-list" :aria-label="t(strings.title)">
         <v-text-field
           v-model="search"
-          :label="strings.search"
+          :label="t(strings.search)"
           prepend-inner-icon="mdi-magnify"
           density="compact"
           variant="outlined"
@@ -24,10 +24,10 @@
           <v-table density="compact" class="users-table" hover>
             <thead>
               <tr>
-                <th>{{ strings.columns.user }}</th>
+                <th>{{ t(strings.columns.user) }}</th>
                 <template v-if="wideColumns">
-                  <th class="saf-admin-hide-xs">{{ strings.columns.org }}</th>
-                  <th class="text-no-wrap">{{ strings.columns.last_sign_in }}</th>
+                  <th class="saf-admin-hide-xs">{{ t(strings.columns.org) }}</th>
+                  <th class="text-no-wrap">{{ t(strings.columns.last_sign_in) }}</th>
                 </template>
               </tr>
             </thead>
@@ -48,24 +48,24 @@
                     <UserRef :id="u.id" variant="full" />
                     <!-- Admins are pinned to the top of the list. -->
                     <v-chip v-if="u.admin" size="x-small" variant="tonal" color="primary" data-test="users-admin">
-                      {{ strings.admin }}
+                      {{ t(strings.admin) }}
                     </v-chip>
                   </span>
                 </td>
                 <template v-if="wideColumns">
-                  <td class="text-body-2 saf-admin-hide-xs">{{ u.org ?? strings.none }}</td>
+                  <td class="text-body-2 saf-admin-hide-xs">{{ u.org ?? t(strings.none) }}</td>
                   <td class="text-body-2 text-no-wrap">{{ formatRelative(u.last_sign_in_at) }}</td>
                 </template>
               </tr>
               <tr v-if="listQuery.isSuccess.value && users.length === 0">
                 <td :colspan="wideColumns ? 3 : 1" class="text-body-2 text-medium-emphasis py-4">
-                  {{ strings.empty }}
+                  {{ t(strings.empty) }}
                 </td>
               </tr>
             </tbody>
           </v-table>
           <div class="d-flex align-center pa-3 ga-3">
-            <span class="text-caption text-medium-emphasis">{{ strings.matching(total) }}</span>
+            <span class="text-caption text-medium-emphasis">{{ total === 1 ? t(strings.matching_one) : t(strings.matching_many, { count: total }) }}</span>
             <v-spacer />
             <v-btn
               v-if="listQuery.hasNextPage.value"
@@ -73,7 +73,7 @@
               :loading="listQuery.isFetchingNextPage.value"
               @click="listQuery.fetchNextPage()"
             >
-              {{ strings.load_more }}
+              {{ t(strings.load_more) }}
             </v-btn>
           </div>
         </v-card>
@@ -90,6 +90,7 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useDisplay } from "vuetify";
@@ -99,6 +100,8 @@ import UserDetailPanel from "./UserDetailPanel.vue";
 import { useListIdentities } from "../../requests/identities.ts";
 import { formatRelative } from "../../lib/users-page.ts";
 import { users_page as strings } from "./Users.strings.ts";
+
+const { t } = useReverseT();
 
 const route = useRoute();
 const router = useRouter();

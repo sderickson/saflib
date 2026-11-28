@@ -1,5 +1,5 @@
 <template>
-  <div class="saf-admin-toolbar" role="toolbar" :aria-label="label">
+  <div class="saf-admin-toolbar" role="toolbar" :aria-label="t(label)">
     <div class="saf-admin-toolbar__row">
       <div class="saf-admin-toolbar__main">
         <slot />
@@ -12,9 +12,9 @@
           size="small"
           variant="text"
           :color="activeFilters ? 'primary' : undefined"
-          :aria-label="open ? strings.hideFilters : strings.showFilters"
+          :aria-label="open ? t(strings.hide_filters) : t(strings.show_filters)"
           :aria-expanded="open"
-          :title="open ? strings.hideFilters : strings.showFilters"
+          :title="open ? t(strings.hide_filters) : t(strings.show_filters)"
           data-test="toolbar-filters"
           @click="open = !open"
         >
@@ -40,13 +40,16 @@
  * starts open when any are).
  */
 import { ref } from "vue";
+import { useReverseT } from "../i18n.ts";
+import { saflib_vue_component_strings } from "../strings.ts";
+
+const strings = saflib_vue_component_strings.admin_toolbar;
+const { t } = useReverseT();
 
 const props = withDefaults(defineProps<{ label?: string; activeFilters?: number }>(), {
-  label: "Filters",
+  label: saflib_vue_component_strings.admin_toolbar.filters,
   activeFilters: 0,
 });
-
-const strings = { showFilters: "Show filters", hideFilters: "Hide filters" };
 const open = ref(props.activeFilters > 0);
 </script>
 

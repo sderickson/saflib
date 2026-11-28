@@ -18,7 +18,8 @@
     "./tsconfig.node.json": "./tsconfig.node.json",
     "./workflows": "./workflows/index.ts",
     "./vitest-config": "./testing/vitest-config.js",
-    "./mdi-icons": "./mdi-icons.ts"
+    "./mdi-icons": "./mdi-icons.ts",
+    "./component-strings": "./components/strings.ts"
   },
   "scripts": {
     "test": "vitest run",

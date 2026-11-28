@@ -7,7 +7,7 @@
         v-bind="menuProps"
         type="button"
         class="short-id short-id--linked text-no-wrap"
-        :aria-label="`${strings.copy} ${id}`"
+        :aria-label="t(strings.copy_id, { id })"
         data-test="short-id"
         @click.stop="copy"
       >
@@ -19,20 +19,20 @@
       <div class="d-flex align-center ga-2 px-2 pb-1">
         <code class="short-id__full">{{ id }}</code>
         <v-spacer />
-        <v-btn size="x-small" variant="text" @click="copy">{{ copied ? strings.copied : strings.copy }}</v-btn>
+        <v-btn size="x-small" variant="text" @click="copy">{{ copied ? t(strings.copied) : t(strings.copy) }}</v-btn>
       </div>
       <v-list density="compact" class="py-0" bg-color="transparent">
         <v-list-item v-for="l in links" :key="l.label" :to="l.to" :title="l.label" data-test="short-id-link" />
       </v-list>
     </v-card>
   </v-menu>
-  <v-tooltip v-else location="top" :text="copied ? strings.copied : id">
+  <v-tooltip v-else location="top" :text="copied ? t(strings.copied) : id">
     <template #activator="{ props: tooltipProps }">
       <button
         v-bind="tooltipProps"
         type="button"
         class="short-id text-no-wrap"
-        :aria-label="`${strings.copy} ${id}`"
+        :aria-label="t(strings.copy_id, { id })"
         data-test="short-id"
         @click.stop="copy"
       >
@@ -47,6 +47,8 @@
 import { computed, ref } from "vue";
 import { idColor, shortId } from "../src/id-color.ts";
 import { idLinksFor } from "../src/id-links.ts";
+import { useReverseT } from "./i18n.ts";
+import { saflib_vue_component_strings } from "./strings.ts";
 
 const props = defineProps<{
   /** The full id. Hover shows it; click copies it. */
@@ -57,7 +59,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ copied: [id: string] }>();
 
-const strings = { copy: "Copy", copied: "Copied" };
+const strings = saflib_vue_component_strings.short_id;
+const { t } = useReverseT();
 
 const label = computed(() => shortId(props.id, props.prefix));
 const links = computed(() => idLinksFor(props.prefix, props.id));

@@ -1,4 +1,5 @@
 import { mountWithPlugins } from "@saflib/vue/testing";
+import { cron_vue_strings } from "./strings.ts";
 import type { ComponentMountingOptions } from "@vue/test-utils";
 import type { Component } from "vue";
 import { router } from "./pages/test_router.ts";
@@ -8,6 +9,7 @@ export const mountTestApp = <C extends Component>(
   options: ComponentMountingOptions<C> = {},
 ) => {
   return mountWithPlugins(Component, options, {
+    i18nMessages: cron_vue_strings,
     router,
   });
 };

@@ -6,7 +6,7 @@
     <v-avatar :size="avatarSize" class="user-ref__avatar user-ref__avatar--gone" aria-hidden="true">
       <v-icon size="x-small" icon="mdi-account-outline" />
     </v-avatar>
-    <span v-if="variant !== 'avatar'">{{ strings.deleted }}</span>
+    <span v-if="variant !== 'avatar'">{{ t(strings.deleted) }}</span>
     <ShortId :id="id" prefix="u" />
   </span>
 
@@ -53,13 +53,13 @@
       </div>
       <div class="d-flex flex-wrap ga-1 mt-3">
         <v-chip size="x-small" variant="tonal" :color="identity.verified ? 'success' : 'warning'">
-          {{ identity.verified ? strings.verified : strings.unverified }}
+          {{ identity.verified ? t(strings.verified) : t(strings.unverified) }}
         </v-chip>
         <v-chip v-if="identity.state !== 'active'" size="x-small" variant="tonal" color="error">
-          {{ strings.inactive }}
+          {{ t(strings.inactive) }}
         </v-chip>
         <v-chip size="x-small" variant="tonal">
-          {{ strings.created }} {{ formatDate(identity.created_at) }}
+          {{ t(strings.created) }} {{ formatDate(identity.created_at) }}
         </v-chip>
       </div>
       <div class="d-flex align-center ga-2 mt-3">
@@ -74,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { ShortId } from "@saflib/vue/components";
 import { idTint } from "@saflib/vue";
@@ -81,6 +82,8 @@ import { useIdentity } from "../requests/identities.ts";
 import { getUserLinks } from "../lib/user-links.ts";
 import { initialsFor } from "../lib/initials.ts";
 import { user_ref as strings } from "./UserRef.strings.ts";
+
+const { t } = useReverseT();
 
 const props = withDefaults(
   defineProps<{
@@ -110,10 +113,10 @@ const initials = computed(() =>
 const links = computed(() => {
   const l = getUserLinks();
   return [
-    l.user && { label: strings.user_page, to: l.user(props.id) },
-    l.auditLog && { label: strings.audit_log, to: l.auditLog(props.id) },
-    l.serverLogs && { label: strings.server_logs, to: l.serverLogs(props.id) },
-    l.jobs && { label: strings.jobs, to: l.jobs(props.id) },
+    l.user && { label: t(strings.user_page), to: l.user(props.id) },
+    l.auditLog && { label: t(strings.audit_log), to: l.auditLog(props.id) },
+    l.serverLogs && { label: t(strings.server_logs), to: l.serverLogs(props.id) },
+    l.jobs && { label: t(strings.jobs), to: l.jobs(props.id) },
   ].filter((x): x is { label: string; to: string } => !!x);
 });
 

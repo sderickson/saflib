@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { ory_kratos_vue_strings } from "../../strings.ts";
 import { http, HttpResponse } from "msw";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { flushPromises } from "@vue/test-utils";
@@ -61,7 +62,7 @@ describe("UsersPage", () => {
       routes: [{ path: "/users", component: UsersPage }],
     });
     await router.push(path);
-    const wrapper = mountWithPlugins(UsersPage, {}, { router });
+    const wrapper = mountWithPlugins(UsersPage, {}, { router, i18nMessages: ory_kratos_vue_strings });
     return { wrapper, router };
   }
 

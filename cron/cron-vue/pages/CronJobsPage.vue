@@ -1,6 +1,6 @@
 <template>
   <ContentWidth variant="full">
-    <AdminPageTitle class="mb-4">{{ strings.title }}</AdminPageTitle>
+    <AdminPageTitle class="mb-4">{{ t(strings.title) }}</AdminPageTitle>
 
     <v-data-table
       v-if="jobs && jobs.length > 0"
@@ -13,12 +13,12 @@
       <template #[`item.enabled`]="{ item }">
         <v-tooltip v-if="item.enabled && item.enabled_by" location="top">
           <template #activator="{ props: tip }">
-            <v-chip v-bind="tip" color="success" size="small" data-test="cron-status">Enabled</v-chip>
+            <v-chip v-bind="tip" color="success" size="small" data-test="cron-status">{{ t(strings.enabled) }}</v-chip>
           </template>
-          <span>Enabled by <UserRef :id="item.enabled_by" variant="compact" /></span>
+          <span>{{ t(strings.enabled_by) }} <UserRef :id="item.enabled_by" variant="compact" /></span>
         </v-tooltip>
         <v-chip v-else :color="item.enabled ? 'success' : undefined" size="small" data-test="cron-status">
-          {{ item.enabled ? "Enabled" : "Disabled" }}
+          {{ item.enabled ? t(strings.enabled) : t(strings.disabled) }}
         </v-chip>
         <v-chip
           v-if="item.enabled && !item.enabled_by"
@@ -26,7 +26,7 @@
           class="ml-2"
           size="small"
         >
-          Re-enable required
+          {{ t(strings.reenable_required) }}
         </v-chip>
       </template>
 
@@ -35,7 +35,7 @@
           <v-chip :color="statusColor(item.last_run_status)" size="small">{{ item.last_run_status }}</v-chip>
           <span class="text-medium-emphasis">{{ formatShortDateTime(item.last_run_at) }}</span>
         </span>
-        <span v-else class="text-medium-emphasis">Never</span>
+        <span v-else class="text-medium-emphasis">{{ t(strings.never) }}</span>
       </template>
 
       <template #[`item.runs_next_at`]="{ item }">
@@ -58,11 +58,12 @@
 
       <template #bottom></template>
     </v-data-table>
-    <p v-else class="text-body-1">{{ strings.empty }}</p>
+    <p v-else class="text-body-1">{{ t(strings.empty) }}</p>
   </ContentWidth>
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed, ref } from "vue";
 import { AdminPageTitle, ContentWidth } from "@saflib/vue/components";
 import { UserRef } from "@saflib/ory-kratos-vue";
@@ -71,15 +72,17 @@ import { formatShortDateTime } from "@saflib/vue";
 import { useCronJobsPageLoader } from "./CronJobs.loader.ts";
 import { cron_jobs as strings } from "./CronJobs.strings.ts";
 
+const { t } = useReverseT();
+
 const updatingJobId = ref<string | null>(null);
 
 // Who enabled a job is on hover over its status.
 const wide = { headerProps: { class: "saf-admin-hide-xs" }, cellProps: { class: "saf-admin-hide-xs" } };
 const headers = [
-  { title: "Job", key: "job_name", sortable: true },
-  { title: "Status", key: "enabled", sortable: true, ...wide },
-  { title: "Last run", key: "last_run_status", sortable: true },
-  { title: "Next run", key: "runs_next_at", sortable: true, ...wide },
+  { title: t(strings.columns.job), key: "job_name", sortable: true },
+  { title: t(strings.columns.status), key: "enabled", sortable: true, ...wide },
+  { title: t(strings.columns.last_run), key: "last_run_status", sortable: true },
+  { title: t(strings.columns.next_run), key: "runs_next_at", sortable: true, ...wide },
   { title: "", key: "actions", sortable: false, align: "end" as const },
 ];
 
@@ -106,10 +109,10 @@ const formatRunsNext = (item: JobSettings): string => {
     return "—";
   }
   if (item.enabled && !item.enabled_by) {
-    return "Re-enable required";
+    return t(strings.reenable_required);
   }
   if (!item.runs_next_at) {
-    return item.schedule ? "Unknown" : "—";
+    return item.schedule ? t(strings.unknown) : "—";
   }
   return formatShortDateTime(item.runs_next_at);
 };

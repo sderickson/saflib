@@ -1,26 +1,26 @@
 <template>
   <ContentWidth variant="full" class="audit-log-page">
-    <AdminPageTitle class="mb-2">{{ strings.title }}</AdminPageTitle>
+    <AdminPageTitle class="mb-2">{{ t(strings.title) }}</AdminPageTitle>
 
     <p v-if="spanChecked && !spanHead && !spanTail" class="saf-admin-empty mb-4">
-      {{ strings.no_events }}
+      {{ t(strings.no_events) }}
     </p>
 
-    <AdminToolbar :label="strings.title" :active-filters="(fromInput ? 1 : 0) + (userFilter ? 1 : 0)">
+    <AdminToolbar :label="t(strings.title)" :active-filters="(fromInput ? 1 : 0) + (userFilter ? 1 : 0)">
       <v-chip
         v-if="userFilter"
         closable
         variant="outlined"
-        :close-label="strings.clear_user"
+        :close-label="t(strings.clear_user)"
         data-test="audit-user-filter"
         @click:close="clearUserFilter"
       >
-        <span class="text-medium-emphasis me-1">{{ strings.filtered_to }}</span>
+        <span class="text-medium-emphasis me-1">{{ t(strings.filtered_to) }}</span>
         <UserRef :id="userFilter" />
       </v-chip>
       <span v-if="spanHead || spanTail" class="text-body-2 text-medium-emphasis text-truncate">
-        <template v-if="rows.length > 0">{{ strings.loaded }} {{ rows.length }} · </template>
-        {{ strings.stored_span }}
+        <template v-if="rows.length > 0">{{ t(strings.loaded) }} {{ rows.length }} · </template>
+        {{ t(strings.stored_span) }}
         <span class="saf-admin-mono">{{ formatShortDateTime(spanHead) }} → {{ formatShortDateTime(spanTail) }}</span>
       </span>
       <template #actions>
@@ -29,19 +29,19 @@
           icon="mdi-archive-arrow-up-outline"
           size="small"
           variant="text"
-          :title="strings.seal"
-          :aria-label="strings.seal"
+          :title="t(strings.seal)"
+          :aria-label="t(strings.seal)"
           :loading="sealPending"
           :disabled="listLoading || sealPending || loadMorePending"
           @click="onSeal"
         />
       </template>
       <template #filters>
-        <UserPicker :model-value="userFilter ?? null" :label="strings.user_label" @update:model-value="setUserFilter" />
-        <v-text-field v-model="fromInput" :label="strings.from_label" :hint="strings.from_hint" autocomplete="off" />
+        <UserPicker :model-value="userFilter ?? null" :label="t(strings.user_label)" @update:model-value="setUserFilter" />
+        <v-text-field v-model="fromInput" :label="t(strings.from_label)" :hint="t(strings.from_hint)" autocomplete="off" />
         <div>
           <v-btn color="primary" variant="flat" :loading="listLoading" :disabled="listLoading || sealPending" @click="reloadFromStart">
-            {{ strings.apply }}
+            {{ t(strings.apply) }}
           </v-btn>
         </div>
       </template>
@@ -71,13 +71,13 @@
         <tr class="audit-expanded" data-test="audit-expanded">
           <td :colspan="columns.length">
             <dl class="audit-facts">
-              <dt>{{ strings.columns.time }}</dt>
+              <dt>{{ t(strings.columns.time) }}</dt>
               <dd>{{ formatTime(item.ts) }}</dd>
-              <dt>{{ strings.columns.source }}</dt>
+              <dt>{{ t(strings.columns.source) }}</dt>
               <dd>{{ item.source }}</dd>
-              <dt>{{ strings.columns.outcome }}</dt>
+              <dt>{{ t(strings.columns.outcome) }}</dt>
               <dd>{{ item.outcome }}</dd>
-              <dt>{{ strings.columns.request }}</dt>
+              <dt>{{ t(strings.columns.request) }}</dt>
               <dd>
                 <ShortId v-if="item.request_id" :id="item.request_id" prefix="r" />
                 <span v-else class="text-medium-emphasis">—</span>
@@ -107,13 +107,14 @@
         :loading="loadMorePending"
         @click="loadMore"
       >
-        {{ strings.load_more }}
+        {{ t(strings.load_more) }}
       </v-btn>
     </div>
   </ContentWidth>
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import type { AuditLog } from "@saflib/audit-spec/types";
 import { AdminPageTitle, AdminToolbar, ContentWidth, ShortId } from "@saflib/vue/components";
 import AuditActor from "./AuditActor.vue";
@@ -124,6 +125,8 @@ import { formatShortDateTime, showError, showInfo } from "@saflib/vue";
 import { computed, ref } from "vue";
 import { audit_log as strings } from "./AuditLog.strings.ts";
 import { useAuditLogsPageLoader } from "./AuditLog.loader.ts";
+
+const { t } = useReverseT();
 
 withDefaults(
   defineProps<{
@@ -167,11 +170,11 @@ const sealPending = computed(() => sealMutation.isPending.value);
 // Source, request and the full details are in each row's expanded view.
 const wide = { headerProps: { class: "saf-admin-hide-xs" }, cellProps: { class: "saf-admin-hide-xs" } };
 const headers = [
-  { title: strings.columns.time, key: "ts", sortable: false },
-  { title: strings.columns.event, key: "event_type", sortable: false },
-  { title: strings.columns.actor, key: "actor_user_id", sortable: false },
-  { title: strings.columns.resource, key: "resource", sortable: false, ...wide },
-  { title: strings.columns.outcome, key: "outcome", sortable: false, ...wide },
+  { title: t(strings.columns.time), key: "ts", sortable: false },
+  { title: t(strings.columns.event), key: "event_type", sortable: false },
+  { title: t(strings.columns.actor), key: "actor_user_id", sortable: false },
+  { title: t(strings.columns.resource), key: "resource", sortable: false, ...wide },
+  { title: t(strings.columns.outcome), key: "outcome", sortable: false, ...wide },
   { title: "", key: "data-table-expand", sortable: false, align: "end" as const },
 ];
 const expanded = ref<string[]>([]);
