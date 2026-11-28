@@ -71,14 +71,14 @@
           </v-btn>
         </div>
         <div v-if="renderedRefs.has(r.id)" class="review-item__rendered"><ReviewMarkdown :source="r.after?.body ?? r.before?.body ?? ''" /></div>
-        <ReviewTextDiff v-else :before="r.before?.body ?? ''" :after="r.after?.body ?? ''" />
+        <ReviewTextDiff v-else :before="r.before?.body ?? ''" :after="r.after?.body ?? ''" compact />
       </div>
 
       <div v-if="mentionPassages.length" class="review-item__block" data-test="item-doc-mentions">
         <div class="review-item__label">In the docs</div>
         <div v-for="m in mentionPassages" :key="m.doc.id" class="review-item__mention">
           <code class="review-item__doc-path">{{ m.doc.name }}</code>
-          <ReviewTextDiff :before="m.doc.before?.body ?? ''" :after="m.doc.after?.body ?? ''" :focus="symbolKey" />
+          <ReviewTextDiff :before="m.doc.before?.body ?? ''" :after="m.doc.after?.body ?? ''" :anchor="symbolKey" compact />
         </div>
       </div>
 
@@ -174,7 +174,7 @@ const props = defineProps<{
 }>();
 /** The name docs use for it (`BuildChip` for `BuildChip.vue`). */
 const symbolKey = computed(() => props.item.name.replace(/\.vue$/, "").split(" (")[0]!.trim());
-/** Docs that mention it, cut to the changed passages that do (none: not shown). */
+/** Docs whose changes mention it (shown whole, scrolled to the mention). */
 const mentionPassages = computed(() =>
   (props.related?.mentions ?? [])
     .map((doc) => ({ doc }))
@@ -186,8 +186,7 @@ const otherBehaviors = computed(() => {
   const shown = new Set((props.related?.tests ?? []).map((t) => t.name));
   return (props.item.behaviors ?? []).filter((b) => !shown.has(b.name));
 });
-// A new reference page reads better rendered; a changed one, as its diff.
-const renderedRefs = reactive(new Set<string>((props.related?.refs ?? []).filter((r) => r.change === "added").map((r) => r.id)));
+const renderedRefs = reactive(new Set<string>());
 const toggleRendered = (id: string) => (renderedRefs.has(id) ? renderedRefs.delete(id) : renderedRefs.add(id));
 /** Under their parent, a component's members drop the component name ("prop repos"). */
 const displayName = computed(() => (props.child && props.item.name.includes(" › ") ? props.item.name.split(" › ").pop()! : props.item.name));
