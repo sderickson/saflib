@@ -27,6 +27,14 @@
     <v-alert v-else-if="query.isError.value" type="error" variant="tonal">{{ query.error.value?.message }}</v-alert>
 
     <template v-else-if="review">
+      <section v-if="narrative && !packageName" class="review-page__overview">
+        <h2>{{ narrative.title }}</h2>
+        <ReviewMarkdown :source="narrative.overview" />
+      </section>
+      <v-tabs v-if="!packageName" v-model="tab" density="compact" class="mb-3">
+        <v-tab value="features">Features <span class="text-caption ms-1">{{ narrative?.bundles.length ?? 0 }}</span></v-tab>
+        <v-tab value="packages">Packages <span class="text-caption ms-1">{{ review.packages.length }}</span></v-tab>
+      </v-tabs>
       <ReviewPackageView
         v-if="packageName"
         :key="packageName"
@@ -40,6 +48,22 @@
         :focus-item="focusItem"
         @back="selectPackage(null)"
       />
+      <template v-else-if="tab === 'features'">
+        <p v-if="!narrative" class="text-body-2 text-medium-emphasis">
+          No narrative yet. The branch's author writes one with <code>saf-dev-site review narrative</code> (or
+          <code>PUT /api/review/narrative</code>): an overview, then features, fixes and refactorings that claim commits.
+        </p>
+        <ReviewBundleCard
+          v-for="b in bundles"
+          :key="b.slug"
+          :bundle="b"
+          :subdomain="subdomain"
+          :base-ref="baseRef"
+          :head-ref="headRef"
+          :base="review.base.hash"
+          :head="review.head.hash"
+        />
+      </template>
       <template v-else>
         <section class="review-page__block">
           <ReviewSummaryTable :packages="review.packages" @select="selectPackage" />
@@ -54,14 +78,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, provide, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ReviewCounts from "../components/review/ReviewCounts.vue";
 import ReviewSummaryTable from "../components/review/ReviewSummaryTable.vue";
 import ReviewDistribution from "../components/review/ReviewDistribution.vue";
 import ReviewPackageView from "../components/review/ReviewPackageView.vue";
-import { useBranchReview } from "../requests/queries.ts";
-import type { ReviewChangeCounts } from "../review-format.ts";
+import ReviewBundleCard from "../components/review/ReviewBundleCard.vue";
+import ReviewMarkdown from "../components/review/ReviewMarkdown.vue";
+import { useBranchReview, useReviewNarrative } from "../requests/queries.ts";
+import { COMMIT_CONTEXT_KEY, buildCommitContext, type ReviewBundle, type ReviewChangeCounts } from "../review-format.ts";
 
 /**
  * Branch review: what a branch changed since its fork point, from packages
@@ -85,6 +111,23 @@ watch(headRef, (v) => (headInput.value = v));
 
 const query = useBranchReview(props.subdomain, baseRef, headRef);
 const review = computed(() => query.data.value?.review ?? null);
+const narrativeQuery = useReviewNarrative(props.subdomain, baseRef, headRef);
+const narrative = computed(() => narrativeQuery.data.value?.narrative ?? null);
+/** The narrative's bundles, then commits no bundle claims yet. */
+const bundles = computed<ReviewBundle[]>(() => {
+  const list = [...(narrative.value?.bundles ?? [])];
+  const unassigned = narrativeQuery.data.value?.unassigned ?? [];
+  if (unassigned.length) list.push({ slug: "unassigned", kind: "chore", title: "Not in a bundle yet", summary: "", commits: unassigned });
+  return list;
+});
+provide(
+  COMMIT_CONTEXT_KEY,
+  computed(() => buildCommitContext(review.value?.commits ?? [], narrative.value?.bundles ?? [])),
+);
+const tab = computed({
+  get: () => q("tab") ?? (narrative.value ? "features" : "packages"),
+  set: (v: string) => void setQuery({ tab: v }),
+});
 
 const totals = computed(() => {
   const sum = (key: "interface" | "data_model"): ReviewChangeCounts => {
@@ -149,6 +192,15 @@ function applyRefs() {
   flex-wrap: wrap;
   margin: 10px 0 16px;
   font-size: 0.875rem;
+}
+.review-page__overview {
+  margin-bottom: 16px;
+  max-width: 900px;
+}
+.review-page__overview h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0 0 6px;
 }
 .review-page__loading p {
   margin-top: 8px;

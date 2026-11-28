@@ -138,3 +138,29 @@ export function contractText(side: ReviewItemSide | null): string {
   if (!side) return "";
   return formatContract(side.body ?? side.title);
 }
+
+export type ReviewNarrative = NonNullable<DevSiteResponseBody["getReviewNarrative"][200]["narrative"]>;
+export type ReviewBundle = ReviewNarrative["bundles"][number];
+export type ReviewCommit = BranchReview["commits"][number];
+
+/** What items need to show "Changed in": each commit's subject and the bundles that claim it. */
+export interface CommitContext {
+  commits: Map<string, ReviewCommit>;
+  bundlesByCommit: Map<string, ReviewBundle[]>;
+}
+
+/** Provided by the review page as a ComputedRef<CommitContext>. */
+export const COMMIT_CONTEXT_KEY = Symbol("reviewCommitContext");
+
+export function buildCommitContext(commits: ReviewCommit[], bundles: ReviewBundle[]): CommitContext {
+  const bundlesByCommit = new Map<string, ReviewBundle[]>();
+  for (const b of bundles) for (const h of b.commits) bundlesByCommit.set(h, [...(bundlesByCommit.get(h) ?? []), b]);
+  return { commits: new Map(commits.map((c) => [c.hash, c])), bundlesByCommit };
+}
+
+/** Items grouped by package, packages in name order. */
+export function groupByPackage(items: ReviewItem[]): Array<{ package_name: string; items: ReviewItem[] }> {
+  const m = new Map<string, ReviewItem[]>();
+  for (const i of items) m.set(i.package_name, [...(m.get(i.package_name) ?? []), i]);
+  return [...m].sort(([a], [b]) => a.localeCompare(b)).map(([package_name, items]) => ({ package_name, items }));
+}

@@ -52,6 +52,16 @@
         </ul>
       </div>
 
+      <div v-if="changedIn.length" class="review-item__block">
+        <div class="review-item__label">Changed in</div>
+        <ul class="review-item__commits">
+          <li v-for="c in changedIn" :key="c.hash">
+            <code>{{ c.hash.slice(0, 8) }}</code> {{ c.subject }}
+            <span v-for="b in c.bundles" :key="b.slug" class="review-item__bundle">{{ b.title }}</span>
+          </li>
+        </ul>
+      </div>
+
       <div class="review-item__actions">
         <v-btn size="small" variant="text" prepend-icon="mdi-code-tags" @click="showCode = !showCode">
           {{ showCode ? "Hide code" : "Code diff" }}
@@ -73,11 +83,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, inject, ref, watch, type ComputedRef } from "vue";
 import ChangeChip from "../ChangeChip.vue";
 import ReviewTextDiff from "./ReviewTextDiff.vue";
 import ReviewCodeDiff from "./ReviewCodeDiff.vue";
-import { KIND_LABELS, contractText, primarySide, type ReviewItem } from "../../review-format.ts";
+import { COMMIT_CONTEXT_KEY, KIND_LABELS, contractText, primarySide, type CommitContext, type ReviewItem } from "../../review-format.ts";
 
 const props = defineProps<{
   item: ReviewItem;
@@ -97,6 +107,15 @@ watch(
   },
 );
 const showCode = ref(false);
+const commitContext = inject<ComputedRef<CommitContext> | null>(COMMIT_CONTEXT_KEY, null);
+/** The branch commits that changed this item, with the bundles that claim each. */
+const changedIn = computed(() =>
+  (props.item.commits ?? []).map((hash) => ({
+    hash,
+    subject: commitContext?.value.commits.get(hash)?.subject ?? "",
+    bundles: commitContext?.value.bundlesByCommit.get(hash) ?? [],
+  })),
+);
 const copied = ref(false);
 
 const side = computed(() => primarySide(props.item));
@@ -273,6 +292,19 @@ async function copyId() {
 }
 .review-item__behavior--unchanged {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-item__commits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.82rem;
+}
+.review-item__bundle {
+  margin-left: 6px;
+  font-size: 0.7rem;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(var(--v-theme-primary), 0.1);
 }
 .review-item__violation {
   margin: 4px 0 0;
