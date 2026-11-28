@@ -21,11 +21,12 @@
 
 ## Type Aliases
 
-| Type Alias                                                                     | Description |
-| ------------------------------------------------------------------------------ | ----------- |
-| [CapturedAnalyticsCall](type-aliases/CapturedAnalyticsCall.md)                 | -           |
-| [CreateAnalyticsServiceOptions](type-aliases/CreateAnalyticsServiceOptions.md) | -           |
-| [TypedAnalytics](type-aliases/TypedAnalytics.md)                               | -           |
+| Type Alias                                                                     | Description                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [AnalyticsConsentResolver](type-aliases/AnalyticsConsentResolver.md)           | Whether a user has agreed to product analytics. Products whose users opt in (or out) register a resolver; without one, every user counts as consented, which keeps products that don't ask behaving as before. |
+| [CapturedAnalyticsCall](type-aliases/CapturedAnalyticsCall.md)                 | -                                                                                                                                                                                                              |
+| [CreateAnalyticsServiceOptions](type-aliases/CreateAnalyticsServiceOptions.md) | -                                                                                                                                                                                                              |
+| [TypedAnalytics](type-aliases/TypedAnalytics.md)                               | -                                                                                                                                                                                                              |
 
 ## Variables
 
@@ -41,6 +42,8 @@
 | [createAnalyticsService](functions/createAnalyticsService.md)           | Creates an in-memory analytics service. For PostHog, use `@saflib/vendors-posthog`.                                                                                         |
 | [getAnalyticsClient](functions/getAnalyticsClient.md)                   | Returns the client set by [setAnalyticsClient](functions/setAnalyticsClient.md).                                                                                            |
 | [hasAnalyticsClient](functions/hasAnalyticsClient.md)                   | Whether a process-level analytics client has been set.                                                                                                                      |
+| [hasAnalyticsConsent](functions/hasAnalyticsConsent.md)                 | True when there's no resolver, or it says this user agreed.                                                                                                                 |
 | [makeTypedAnalytics](functions/makeTypedAnalytics.md)                   | -                                                                                                                                                                           |
 | [resetAnalyticsForTests](functions/resetAnalyticsForTests.md)           | Test-only: clear the process-level client so configure / set can run again.                                                                                                 |
 | [setAnalyticsClient](functions/setAnalyticsClient.md)                   | Sets the process-level analytics client. Idempotent — subsequent calls are no-ops. Vendor packages (e.g. `@saflib/vendors-posthog`) call this from their configure helpers. |
+| [setAnalyticsConsentResolver](functions/setAnalyticsConsentResolver.md) | Registers the consent check used by `AnalyticsServiceBase.capture`. Later calls replace it.                                                                                 |

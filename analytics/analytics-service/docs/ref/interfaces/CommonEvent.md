@@ -8,19 +8,19 @@
 
 ### client?
 
-> `optional` **client**: `string`
+> `optional` **client?**: `string`
 
 ---
 
 ### component?
 
-> `optional` **component**: `string`
+> `optional` **component?**: `string`
 
 ---
 
 ### context?
 
-> `optional` **context**: `Record`\<`string`, `unknown`>\>
+> `optional` **context?**: `Record`\<`string`, `unknown`\>
 
 ---
 
@@ -32,7 +32,7 @@
 
 ### org?
 
-> `optional` **org**: `string`
+> `optional` **org?**: `string`
 
 Org the user is acting under (ProductEvent envelope). Merged into capture properties.
 
@@ -40,4 +40,4 @@ Org the user is acting under (ProductEvent envelope). Merged into capture proper
 
 ### view?
 
-> `optional` **view**: `string`
+> `optional` **view?**: `string`

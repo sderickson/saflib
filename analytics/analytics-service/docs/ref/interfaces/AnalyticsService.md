@@ -10,7 +10,7 @@ and enriches payloads from SafContext (e.g. HTTP `host`).
 
 ## Properties
 
-### capture()
+### capture
 
 > **capture**: (`event`) => `void`
 
@@ -26,7 +26,25 @@ and enriches payloads from SafContext (e.g. HTTP `host`).
 
 ---
 
-### identify()
+### captureAnonymous
+
+> **captureAnonymous**: (`event`) => `void`
+
+An event from someone not signed in: counted and logged, with a fresh id per event.
+
+#### Parameters
+
+| Parameter | Type                            |
+| --------- | ------------------------------- |
+| `event`   | [`CommonEvent`](CommonEvent.md) |
+
+#### Returns
+
+`void`
+
+---
+
+### identify
 
 > **identify**: (`props`) => `void`
 
@@ -42,9 +60,9 @@ and enriches payloads from SafContext (e.g. HTTP `host`).
 
 ---
 
-### shutdown()
+### shutdown
 
-> **shutdown**: () => `void` \| `Promise`\<`void`>\>
+> **shutdown**: () => `void` \| `Promise`\<`void`\>
 
 #### Returns
 

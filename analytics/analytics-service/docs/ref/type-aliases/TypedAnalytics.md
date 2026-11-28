@@ -4,11 +4,17 @@
 
 # Type Alias: TypedAnalytics\<E\>
 
-> **TypedAnalytics**\<`E`> \> = `Pick`\<[`AnalyticsService`](../interfaces/AnalyticsService.md), `"identify"` \| `"shutdown"`> \> & `object`
+> **TypedAnalytics**\<`E`\> = `Pick`\<[`AnalyticsService`](../interfaces/AnalyticsService.md), `"identify"` \| `"shutdown"`\> & `object`
 
-## Type declaration
+## Type Parameters
 
-### capture()
+| Type Parameter                                                                            |
+| ----------------------------------------------------------------------------------------- |
+| <a id="type-parameter-e"></a> `E` _extends_ [`CommonEvent`](../interfaces/CommonEvent.md) |
+
+## Type Declaration
+
+### capture
 
 > **capture**: (`event`) => `void`
 
@@ -21,9 +27,3 @@
 #### Returns
 
 `void`
-
-## Type Parameters
-
-| Type Parameter                                              |
-| ----------------------------------------------------------- |
-| `E` _extends_ [`CommonEvent`](../interfaces/CommonEvent.md) |
