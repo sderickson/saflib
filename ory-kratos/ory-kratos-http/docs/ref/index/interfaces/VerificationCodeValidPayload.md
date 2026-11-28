@@ -12,7 +12,7 @@
 
 ### expiresInMinutes?
 
-> `optional` **expiresInMinutes**: `number`
+> `optional` **expiresInMinutes?**: `number`
 
 ---
 
@@ -28,7 +28,7 @@
 
 ### templateData
 
-> **templateData**: `Record`\<`string`, `unknown`>\>
+> **templateData**: `Record`\<`string`, `unknown`\>
 
 Original `template_data` from the HTTP courier body.
 
@@ -56,4 +56,4 @@ Original `template_data` from the HTTP courier body.
 
 ### verificationUrl?
 
-> `optional` **verificationUrl**: `string`
+> `optional` **verificationUrl?**: `string`

@@ -20,12 +20,12 @@ A single Kratos webhook delivery, packaged for the application.
 
 #### acceptLanguage?
 
-> `optional` **acceptLanguage**: `string`
+> `optional` **acceptLanguage?**: `string`
 
 #### forwardedFor?
 
-> `optional` **forwardedFor**: `string`
+> `optional` **forwardedFor?**: `string`
 
 #### userAgent?
 
-> `optional` **userAgent**: `string`
+> `optional` **userAgent?**: `string`

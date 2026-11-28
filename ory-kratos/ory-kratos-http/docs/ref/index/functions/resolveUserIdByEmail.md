@@ -4,7 +4,7 @@
 
 # Function: resolveUserIdByEmail()
 
-> **resolveUserIdByEmail**(`email`): `Promise`\<`null` \| `string`>\>
+> **resolveUserIdByEmail**(`email`): `Promise`\<`string` \| `null`\>
 
 Resolves a user's id from the Kratos admin API by email.
 Returns `null` when the lookup fails or no identity matches.
@@ -17,4 +17,4 @@ Returns `null` when the lookup fails or no identity matches.
 
 ## Returns
 
-`Promise`\<`null` \| `string`\>
+`Promise`\<`string` \| `null`\>

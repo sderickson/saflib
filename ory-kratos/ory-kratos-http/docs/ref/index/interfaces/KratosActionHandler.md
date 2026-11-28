@@ -8,9 +8,9 @@ Application-level handler. Called once per accepted webhook delivery.
 
 ## Properties
 
-### onAction()
+### onAction
 
-> **onAction**: (`action`) => `Promise`\<`void`>\>
+> **onAction**: (`action`) => `Promise`\<`void`\>
 
 #### Parameters
 

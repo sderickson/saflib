@@ -4,13 +4,13 @@
 
 # Function: createPostKratosCourierHandler()
 
-> **createPostKratosCourierHandler**(`courierCallbacks`): `RequestHandler`\<`ParamsDictionary`, `any`, `any`, `ParsedQs`, `Record`\<`string`, `any`>>\>\>
+> **createPostKratosCourierHandler**(`courierCallbacks?`): `RequestHandler`\<`ParamsDictionary`, `any`, `any`, `ParsedQs`, `Record`\<`string`, `any`\>\>
 
 ## Parameters
 
-| Parameter          | Type                                                                |
-| ------------------ | ------------------------------------------------------------------- |
-| `courierCallbacks` | [`KratosCourierCallbacks`](../interfaces/KratosCourierCallbacks.md) |
+| Parameter           | Type                                                                |
+| ------------------- | ------------------------------------------------------------------- |
+| `courierCallbacks?` | [`KratosCourierCallbacks`](../interfaces/KratosCourierCallbacks.md) |
 
 ## Returns
 

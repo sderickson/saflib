@@ -4,7 +4,7 @@
 
 # Function: resolveAuthFromIdentityId()
 
-> **resolveAuthFromIdentityId**(`userId`): `Promise`\<`null` \| `Auth`>\>
+> **resolveAuthFromIdentityId**(`userId`): `Promise`\<`Auth` \| `null`\>
 
 Resolve a fresh `Auth` (from `@saflib/node`) for `userId` via the Kratos admin API.
 
@@ -25,4 +25,4 @@ Does **not** set `mfaCompleted` — that comes from the identity assertion
 
 ## Returns
 
-`Promise`\<`null` \| `Auth`\>
+`Promise`\<`Auth` \| `null`\>

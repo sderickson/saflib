@@ -8,13 +8,13 @@
 
 ### actionHandler?
 
-> `optional` **actionHandler**: [`KratosActionHandler`](KratosActionHandler.md)
+> `optional` **actionHandler?**: [`KratosActionHandler`](KratosActionHandler.md)
 
 ---
 
 ### ~~callbacks?~~
 
-> `optional` **callbacks**: [`KratosCourierCallbacks`](KratosCourierCallbacks.md)
+> `optional` **callbacks?**: [`KratosCourierCallbacks`](KratosCourierCallbacks.md)
 
 #### Deprecated
 
@@ -25,4 +25,4 @@ If both are set, `courierCallbacks` wins.
 
 ### courierCallbacks?
 
-> `optional` **courierCallbacks**: [`KratosCourierCallbacks`](KratosCourierCallbacks.md)
+> `optional` **courierCallbacks?**: [`KratosCourierCallbacks`](KratosCourierCallbacks.md)

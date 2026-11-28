@@ -6,7 +6,8 @@
 
 ## Modules
 
-| Module                  | Description |
-| ----------------------- | ----------- |
-| [env](env/index.md)     | -           |
-| [index](index/index.md) | -           |
+| Module                      | Description |
+| --------------------------- | ----------- |
+| [env](env/index.md)         | -           |
+| [index](index/index.md)     | -           |
+| [testing](testing/index.md) | -           |
