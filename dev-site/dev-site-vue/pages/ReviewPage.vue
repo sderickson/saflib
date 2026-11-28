@@ -162,7 +162,13 @@ function applyRefs() {
 
 <style scoped>
 .review-page {
+  /* A fixed width from the viewport: in the main area's column flexbox, auto
+     margins would otherwise size the page to its content, so opening an item
+     with a long line widened everything. Wide content scrolls in its own box. */
+  width: 100%;
   max-width: 1280px;
+  box-sizing: border-box;
+  min-width: 0;
   margin: 0 auto;
   padding: 20px 24px 48px;
 }
