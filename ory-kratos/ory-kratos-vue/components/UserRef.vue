@@ -74,6 +74,14 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * A person, from their Kratos identity id: a tinted avatar with initials and
+ * their name (or email), and a hover card with their details and links to their
+ * pages (set once with `configureUserLinks`). Use it anywhere an admin page
+ * would show a user id. Lookups are batched, so a table of them makes one
+ * request; ids that can't be a person (like `system`) show as a short id, and
+ * deleted identities say so.
+ */
 import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { ShortId } from "@saflib/vue/components";

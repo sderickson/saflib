@@ -9,11 +9,16 @@ export interface UserLinks {
 
 let links: UserLinks = {};
 
-/** Products call this once so UserRef hover cards can link to a person's pages. */
+/**
+ * Call once at admin startup so `UserRef` hover cards link to a person's
+ * pages: their user page, audit log, server logs and the jobs they started.
+ * Links left out aren't shown.
+ */
 export function configureUserLinks(next: UserLinks) {
   links = next;
 }
 
+/** The links `configureUserLinks` set (UserRef's hover card reads them). */
 export function getUserLinks(): UserLinks {
   return links;
 }

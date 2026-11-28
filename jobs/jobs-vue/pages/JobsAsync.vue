@@ -3,6 +3,12 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * The admin background-jobs page: the queue, filterable by status and operation;
+ * each job's attempts, who started it and its chain (show or cancel the whole
+ * chain); and bulk retry or cancel (cancelling a dead job stops it counting as
+ * failed).
+ */
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";

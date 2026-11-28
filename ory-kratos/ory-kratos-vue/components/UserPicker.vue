@@ -5,7 +5,7 @@
     :items="items"
     item-value="id"
     item-title="title"
-    :label="label"
+    :label="label ?? t(strings.label)"
     :loading="list.isFetching.value"
     no-filter
     clearable
@@ -26,14 +26,25 @@
 
 <script setup lang="ts">
 /**
- * Pick a user by name, email or id: the same search as the Users page,
- * a page of matches as you type. v-model is the user's id (or null).
+ * Pick a user by name, email or id: the same search as the Users page, a page of
+ * matches as you type, each shown as a `UserRef`. `v-model` is the user's id (or
+ * null). Use it for "filter by user" on admin pages (the audit log and jobs use
+ * it).
  */
 import { computed, ref, watch } from "vue";
+import { useReverseT } from "#i18n.ts";
 import UserRef from "./UserRef.vue";
+import { user_picker as strings } from "#internal/components/UserPicker.strings.ts";
 import { useIdentity, useListIdentities } from "#internal/requests/identities.ts";
 
-const props = withDefaults(defineProps<{ modelValue?: string | null; label?: string }>(), { label: "User" });
+const { t } = useReverseT();
+
+const props = defineProps<{
+  /** The picked user's Kratos identity id, or null. */
+  modelValue?: string | null;
+  /** The field's label; "User" by default. */
+  label?: string;
+}>();
 const emit = defineEmits<{ "update:modelValue": [id: string | null] }>();
 
 const search = ref("");

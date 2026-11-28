@@ -9,6 +9,10 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * The admin cron page: each scheduled job's status and last and next run, with a
+ * switch to enable or disable it.
+ */
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageErrorComponent } from "@saflib/vue/composables/useAsyncPageErrorComponent";

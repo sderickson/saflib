@@ -10,8 +10,20 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * Who did something when it wasn't a person: a cron job, an ops token, a
+ * webhook, a background job or the system itself. A square icon and a label,
+ * sized to sit where a `UserRef` would (actor columns in the audit log, jobs and
+ * cron runs), so a machine is never mistaken for a person. Use `iconOnly` in
+ * narrow columns.
+ */
+import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
+import { actor_chip as strings } from "#internal/components/ActorChip.strings.ts";
 
+const { t } = useReverseT();
+
+/** The kinds of non-human actor SAF records. */
 export type ActorKind = "cron" | "ops-token" | "webhook" | "system" | "job";
 
 const props = defineProps<{
@@ -25,17 +37,17 @@ const props = defineProps<{
   iconOnly?: boolean;
 }>();
 
-const KINDS: Record<ActorKind, { label: string; icon: string }> = {
-  cron: { label: "cron", icon: "mdi-clock-outline" },
-  "ops-token": { label: "ops token", icon: "mdi-key-variant" },
-  webhook: { label: "webhook", icon: "mdi-webhook" },
-  system: { label: "system", icon: "mdi-cog" },
-  job: { label: "job", icon: "mdi-robot-outline" },
+const ICONS: Record<ActorKind, string> = {
+  cron: "mdi-clock-outline",
+  "ops-token": "mdi-key-variant",
+  webhook: "mdi-webhook",
+  system: "mdi-cog",
+  job: "mdi-robot-outline",
 };
 
-const kindLabel = computed(() => KINDS[props.kind].label);
+const kindLabel = computed(() => t(strings[props.kind]));
 const fullLabel = computed(() => (props.label ? `${kindLabel.value} · ${props.label}` : kindLabel.value));
-const icon = computed(() => KINDS[props.kind].icon);
+const icon = computed(() => ICONS[props.kind]);
 </script>
 
 <style scoped>

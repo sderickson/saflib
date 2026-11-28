@@ -1,7 +1,3 @@
-/**
- * MDI SVG paths used by `@saflib/ory-kratos-vue` (UserRef, ActorChip).
- * Host clients merge this map into their Vuetify SVG iconset.
- */
 import {
   mdiAccountOutline,
   mdiClockOutline,
@@ -13,6 +9,10 @@ import {
   mdiWebhook,
 } from "@mdi/js";
 
+/**
+ * MDI SVG paths used by `@saflib/ory-kratos-vue` (UserRef, ActorChip).
+ * Host clients merge this map into their Vuetify SVG iconset.
+ */
 export const oryKratosVueMdiIconPaths: Record<string, string> = {
   "mdi-account-outline": mdiAccountOutline,
   "mdi-clock-outline": mdiClockOutline,

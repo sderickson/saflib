@@ -7,6 +7,12 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * The admin audit log: what people and agents did (changes, sign-ins, ops API
+ * calls), newest first, filterable by user and start time, with actors shown as
+ * people. With `sealEnabled`, a button seals the current audit database and
+ * ships it to the archive bucket.
+ */
 import { computed, defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";
@@ -15,7 +21,7 @@ import { audit_log as strings } from "#internal/pages/audit-log/AuditLog.strings
 
 const props = withDefaults(
   defineProps<{
-    description?: string;
+    /** Show the "Seal & ship archive" button (needs the audit seal route on the server). */
     sealEnabled?: boolean;
   }>(),
   {
@@ -31,7 +37,6 @@ provide(auditLogsLoaderKey, loader);
 const asyncLoader = () => ({ auditLogsQuery: loader.auditLogsQuery });
 
 const pageProps = computed(() => ({
-  description: props.description,
   sealEnabled: props.sealEnabled,
 }));
 
