@@ -18,6 +18,9 @@
       >internal only</span>
       <span v-else-if="notInBase" class="review-item__not-base" title="Public, but nothing in the template (base) uses it">not used by base</span>
       <span v-if="testDelta" class="review-item__tests" :title="'Tests covering it'">{{ testDelta }}</span>
+      <span v-if="relatedDocCount" class="review-item__tests" title="Docs about it that changed: its reference page, and passages that mention it">
+        docs {{ relatedDocCount }}
+      </span>
       <span class="review-item__where">{{ where }}</span>
     </button>
 
@@ -60,10 +63,38 @@
         </span>
       </div>
 
-      <div v-if="item.behaviors?.length" class="review-item__block">
+      <div v-for="r in related?.refs ?? []" :key="r.id" class="review-item__block" data-test="item-reference">
+        <div class="review-item__label">
+          Reference <code class="review-item__doc-path">{{ r.name }}</code>
+          <v-btn size="x-small" variant="text" class="ms-2" @click="toggleRendered(r.id)">
+            {{ renderedRefs.has(r.id) ? "Show changes" : "Show rendered" }}
+          </v-btn>
+        </div>
+        <div v-if="renderedRefs.has(r.id)" class="review-item__rendered"><ReviewMarkdown :source="r.after?.body ?? r.before?.body ?? ''" /></div>
+        <ReviewTextDiff v-else :before="r.before?.body ?? ''" :after="r.after?.body ?? ''" />
+      </div>
+
+      <div v-if="mentionPassages.length" class="review-item__block" data-test="item-doc-mentions">
+        <div class="review-item__label">In the docs</div>
+        <div v-for="m in mentionPassages" :key="m.doc.id" class="review-item__mention">
+          <code class="review-item__doc-path">{{ m.doc.name }}</code>
+          <ReviewTextDiff :before="m.doc.before?.body ?? ''" :after="m.doc.after?.body ?? ''" :focus="symbolKey" />
+        </div>
+      </div>
+
+      <div v-if="related?.tests.length || otherBehaviors.length" class="review-item__block" data-test="item-tests">
         <div class="review-item__label">Tests</div>
-        <ul class="review-item__behaviors">
-          <li v-for="b in item.behaviors" :key="b.name" :class="`review-item__behavior--${b.change}`">
+        <ReviewItemRow
+          v-for="t in related?.tests ?? []"
+          :key="t.id"
+          :item="t"
+          :subdomain="subdomain"
+          :base="base"
+          :head="head"
+          child
+        />
+        <ul v-if="otherBehaviors.length" class="review-item__behaviors">
+          <li v-for="b in otherBehaviors" :key="b.name" :class="`review-item__behavior--${b.change}`">
             <span class="review-item__behavior-sign">{{ b.change === "added" ? "+" : b.change === "removed" ? "−" : "·" }}</span>
             {{ b.name }}
           </li>
@@ -114,12 +145,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref, watch, type ComputedRef } from "vue";
+import { computed, inject, reactive, ref, watch, type ComputedRef } from "vue";
 import ChangeChip from "../ChangeChip.vue";
 import ReviewTextDiff from "./ReviewTextDiff.vue";
 import ReviewCodeDiff from "./ReviewCodeDiff.vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
-import { COMMIT_CONTEXT_KEY, KIND_LABELS, contractText, primarySide, type CommitContext, type ReviewItem } from "../../review-format.ts";
+import {
+  COMMIT_CONTEXT_KEY,
+  KIND_LABELS,
+  contractText,
+  focusDiff,
+  lineDiff,
+  primarySide,
+  type CommitContext,
+  type ReviewItem,
+} from "../../review-format.ts";
 
 const props = defineProps<{
   item: ReviewItem;
@@ -129,7 +169,25 @@ const props = defineProps<{
   initiallyOpen?: boolean;
   /** Rendered under a parent (a column under its table). */
   child?: boolean;
+  /** What's about this symbol: its changed tests, reference page and docs that mention it. */
+  related?: { tests: ReviewItem[]; refs: ReviewItem[]; mentions: ReviewItem[] };
 }>();
+/** The name docs use for it (`BuildChip` for `BuildChip.vue`). */
+const symbolKey = computed(() => props.item.name.replace(/\.vue$/, "").split(" (")[0]!.trim());
+/** Docs that mention it, cut to the changed passages that do (none: not shown). */
+const mentionPassages = computed(() =>
+  (props.related?.mentions ?? [])
+    .map((doc) => ({ doc }))
+    .filter(({ doc }) => focusDiff(lineDiff(doc.before?.body ?? "", doc.after?.body ?? ""), symbolKey.value).length > 0),
+);
+const relatedDocCount = computed(() => (props.related?.refs.length ?? 0) + mentionPassages.value.length);
+/** Unchanged tests (no item of their own) still covering it, by name. */
+const otherBehaviors = computed(() => {
+  const shown = new Set((props.related?.tests ?? []).map((t) => t.name));
+  return (props.item.behaviors ?? []).filter((b) => !shown.has(b.name));
+});
+const renderedRefs = reactive(new Set<string>());
+const toggleRendered = (id: string) => (renderedRefs.has(id) ? renderedRefs.delete(id) : renderedRefs.add(id));
 /** Under their parent, a component's members drop the component name ("prop repos"). */
 const displayName = computed(() => (props.child && props.item.name.includes(" › ") ? props.item.name.split(" › ").pop()! : props.item.name));
 
@@ -223,6 +281,14 @@ async function copyId() {
 <style scoped>
 .review-item {
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.review-item__doc-path {
+  font-size: 0.75rem;
+  margin-left: 4px;
+  text-transform: none;
+}
+.review-item__mention + .review-item__mention {
+  margin-top: 8px;
 }
 .review-item--child .review-item__head {
   padding-left: 32px;

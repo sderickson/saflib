@@ -52,6 +52,42 @@ const pkg: ReviewPackage = {
         before: side("(a: number): number"),
         after: side("(a: number, b: number): number"),
         behaviors: [{ name: "add > adds two", change: "added", file_path: "a/lib.test.ts", line: 3 }],
+        doc_mentions: ["doc:@fixture/a:docs/01-overview.md"],
+      },
+      {
+        id: "test:@fixture/a:add > adds two",
+        kind: "test",
+        section: "behaviors",
+        package_name: "@fixture/a",
+        name: "add > adds two",
+        change: "added",
+        changed: [],
+        before: null,
+        after: { ...side("add > adds two"), file_path: "a/lib.test.ts" },
+        covers: "export:@fixture/a:add",
+      },
+      {
+        id: "doc:@fixture/a:docs/ref/functions/add.md",
+        kind: "doc",
+        section: "docs",
+        package_name: "@fixture/a",
+        name: "docs/ref/functions/add.md",
+        change: "changed",
+        changed: ["contract"],
+        before: { ...side(""), kind: "generated", body: "# add\n\n(a)" },
+        after: { ...side(""), kind: "generated", body: "# add\n\n(a, b)" },
+        covers: "export:@fixture/a:add",
+      },
+      {
+        id: "doc:@fixture/a:docs/01-overview.md",
+        kind: "doc",
+        section: "docs",
+        package_name: "@fixture/a",
+        name: "docs/01-overview.md",
+        change: "changed",
+        changed: ["contract"],
+        before: { ...side(""), kind: "written", body: "# A\n\nCall `add(a)`." },
+        after: { ...side(""), kind: "written", body: "# A\n\nCall `add(a, b)`." },
       },
     ],
     files: [{ path: "a/lib.ts", status: "modified", added_lines: 5, removed_lines: 1 }],
@@ -74,7 +110,14 @@ describe("ReviewPage", () => {
     await router.push("/review?package=@fixture/a&item=export:@fixture/a:add");
     await vi.waitFor(() => expect(wrapper.text()).toContain("Public interface"));
     await vi.waitFor(() => expect(wrapper.text()).toContain("(a: number, b: number): number"));
-    expect(wrapper.text()).toContain("add > adds two");
     expect(wrapper.text()).toContain("public via .");
+    // The symbol carries its test, reference page and the doc passage that mentions it.
+    const item = wrapper.find('[data-item-id="export:@fixture/a:add"]');
+    expect(item.find('[data-test="item-tests"]').text()).toContain("add > adds two");
+    expect(item.find('[data-test="item-reference"]').text()).toContain("(a, b)");
+    expect(item.find('[data-test="item-doc-mentions"]').text()).toContain("Call `add(a, b)`.");
+    // So Tests has nothing left, and the written doc is in the Overview too.
+    expect(wrapper.find('[data-section="behaviors"]').exists()).toBe(false);
+    expect(wrapper.find('[data-section="docs"]').text()).toContain("docs/01-overview.md");
   });
 });

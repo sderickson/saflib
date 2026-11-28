@@ -55,7 +55,8 @@
                 :base="base"
                 :head="head"
                 :child="row.child"
-                :initially-open="row.item.id === focusItem"
+                :related="relatedOf(row.item)"
+                :initially-open="row.item.id === focusItem || row.item.id === focusOwner"
               />
             </template>
           </div>
@@ -211,8 +212,26 @@ function docHeading(i: ReviewItem, group: number): string | null {
   return i.kind === "doc" ? "This package's docs" : null;
 }
 
+// Tests and reference pages about one symbol show inside it, as do the
+// passages of written docs that mention it.
+const itemsById = computed(() => new Map((data.value?.items ?? []).map((i) => [i.id, i])));
+const isCovered = (i: ReviewItem) => !!i.covers && itemsById.value.has(i.covers);
+const coveredBy = computed(() => {
+  const m = new Map<string, ReviewItem[]>();
+  for (const i of data.value?.items ?? []) if (isCovered(i)) m.set(i.covers!, [...(m.get(i.covers!) ?? []), i]);
+  return m;
+});
+function relatedOf(item: ReviewItem) {
+  const covered = coveredBy.value.get(item.id) ?? [];
+  const mentions = (item.doc_mentions ?? []).map((id) => itemsById.value.get(id)).filter((d): d is ReviewItem => !!d);
+  if (!covered.length && !mentions.length) return undefined;
+  return { tests: covered.filter((i) => i.kind === "test"), refs: covered.filter((i) => i.kind === "doc"), mentions };
+}
+/** A focused item shown inside a symbol opens that symbol. */
+const focusOwner = computed(() => (props.focusItem ? itemsById.value.get(props.focusItem)?.covers ?? null : null));
+
 const sections = computed(() => {
-  const items = data.value?.items ?? [];
+  const items = (data.value?.items ?? []).filter((i) => !isCovered(i));
   return SECTION_ORDER.map((section) => {
     const inSection = items.filter((i) => i.section === section);
     const counts: ReviewChangeCounts = { added: 0, changed: 0, removed: 0, moved: 0 };
@@ -227,7 +246,7 @@ const sections = computed(() => {
   }).filter((s) => s.groups.length > 0);
 });
 
-// Interface and data model open by default; the rest on demand.
+// The overview, interface and data model open by default; the rest on demand.
 const open = reactive(new Set<string>(["interface", "data-model", "docs"]));
 const isOpen = (s: string) => open.has(s);
 const toggle = (s: string) => (open.has(s) ? open.delete(s) : open.add(s));
@@ -245,11 +264,12 @@ watch(
   () => [props.focusItem, data.value] as const,
   async ([id, d]) => {
     if (!id || !d) return;
-    const item = d.items.find((i) => i.id === id);
+    const found = d.items.find((i) => i.id === id);
+    const item = found?.covers ? (d.items.find((i) => i.id === found.covers) ?? found) : found;
     if (!item) return;
     open.add(item.section as ReviewSection);
     await nextTick();
-    document.querySelector(`[data-item-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" });
+    document.querySelector(`[data-item-id="${CSS.escape(item.id)}"]`)?.scrollIntoView({ block: "center" });
   },
   { immediate: true },
 );

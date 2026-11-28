@@ -30,7 +30,12 @@ properties:
   behaviors:
     type: array
     items: { $ref: "./review-behavior.yaml" }
-  parent: { type: string, description: "Columns: the table's item id." }
+  parent: { type: string, description: "Columns: the table's item id; a component's props: the component's." }
+  covers: { type: string, description: "Tests and generated reference pages: the id of the symbol they're about (the review shows them inside it)." }
+  doc_mentions:
+    type: array
+    items: { type: string }
+    description: "Symbols: ids of changed written docs that mention it."
   violation: { type: string, description: "Dependencies: the layer rule it breaks at head." }
   commits:
     type: array

@@ -61,8 +61,12 @@ export interface ReviewItem {
   moved_to?: string;
   /** Exports: the tests that cover it at either side. */
   behaviors?: ReviewBehavior[];
-  /** Columns: the table's item id. */
+  /** Columns: the table's item id; a component's props: the component's. */
   parent?: string;
+  /** Tests and generated reference pages: the symbol they're about (shown inside it). */
+  covers?: string;
+  /** Symbols: changed written docs that mention it (their passages show inside it). */
+  doc_mentions?: string[];
   /** Dependencies: the layer rule it breaks at head. */
   violation?: string;
   /** Hashes of the branch commits that changed it, oldest first. */

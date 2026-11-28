@@ -9,12 +9,20 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { lineDiff, type TextDiffLine } from "../../review-format.ts";
+import { focusDiff, lineDiff, type FocusedDiffLine } from "../../review-format.ts";
 
 /** Before/after text as a line diff; pass only `after` (or `before`) to show an addition (removal). */
-const props = defineProps<{ before?: string | null; after?: string | null }>();
-const lines = computed<TextDiffLine[]>(() => lineDiff(props.before ?? "", props.after ?? ""));
-const sign = (k: TextDiffLine["kind"]) => (k === "add" ? "+" : k === "del" ? "−" : " ");
+const props = defineProps<{
+  before?: string | null;
+  after?: string | null;
+  /** Show only the changed passages that mention this (see focusDiff). */
+  focus?: string;
+}>();
+const lines = computed<FocusedDiffLine[]>(() => {
+  const all = lineDiff(props.before ?? "", props.after ?? "");
+  return props.focus ? focusDiff(all, props.focus) : all;
+});
+const sign = (k: FocusedDiffLine["kind"]) => (k === "add" ? "+" : k === "del" ? "−" : " ");
 </script>
 
 <style scoped>
@@ -42,6 +50,9 @@ const sign = (k: TextDiffLine["kind"]) => (k === "add" ? "+" : k === "del" ? "�
 }
 .review-text-diff__line--add {
   background: rgba(var(--v-theme-success), 0.12);
+}
+.review-text-diff__line--gap {
+  color: rgba(var(--v-theme-on-surface), 0.45);
 }
 .review-text-diff__line--del {
   background: rgba(var(--v-theme-error), 0.1);

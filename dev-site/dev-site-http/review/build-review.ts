@@ -17,6 +17,7 @@ import { attachCommits, listBranchCommits } from "./commits.ts";
 import { detectMoves, diffPackage } from "./diff.ts";
 import { buildSide, fingerprint, type Candidate } from "./side.ts";
 import { buildUsageIndex } from "./used-by.ts";
+import { linkRelated } from "./related.ts";
 
 /** Package kinds nothing imports by design (apps, test packages): no unused-export findings. */
 const UNUSED_EXEMPT_KINDS = new Set(["app", "http-app", "spa", "test", "other"]);
@@ -431,6 +432,8 @@ export async function buildBranchReview(
     if (entries.every((e) => /test|fixture|workflow|vitest|eslint|tsconfig|playwright/i.test(e))) continue;
     it.used_by.unused_outside = true;
   }
+  // Tests and docs about one symbol show inside it.
+  for (const items of itemsByPackage.values()) linkRelated(items);
   const rows = [...packages.values()].map((p) => p.package);
   const review: BranchReview = {
     base,

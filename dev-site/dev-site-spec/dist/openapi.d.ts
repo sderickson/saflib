@@ -1064,8 +1064,12 @@ export interface components {
             moved_from?: string;
             moved_to?: string;
             behaviors?: components["schemas"]["review-behavior"][];
-            /** @description Columns: the table's item id. */
+            /** @description Columns: the table's item id; a component's props: the component's. */
             parent?: string;
+            /** @description Tests and generated reference pages: the id of the symbol they're about (the review shows them inside it). */
+            covers?: string;
+            /** @description Symbols: ids of changed written docs that mention it. */
+            doc_mentions?: string[];
             /** @description Dependencies: the layer rule it breaks at head. */
             violation?: string;
             /** @description Hashes of the branch commits that changed it, oldest first. */

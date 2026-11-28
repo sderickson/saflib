@@ -65,6 +65,37 @@ export function formatContract(text: string | null | undefined): string {
 }
 
 export type TextDiffLine = { kind: "add" | "del" | "ctx"; text: string };
+/** A diff line, or a gap marker between the passages `focusDiff` kept. */
+export type FocusedDiffLine = TextDiffLine | { kind: "gap"; text: string };
+
+/**
+ * The changed passages of a diff that mention `term`: each run of changed
+ * lines with `context` lines around it, kept when any of its lines mention
+ * the term. Empty when no changed passage does.
+ */
+export function focusDiff(lines: TextDiffLine[], term: string, context = 3): FocusedDiffLine[] {
+  const hunks: Array<[number, number]> = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i]!.kind === "ctx") continue;
+    const start = Math.max(0, i - context);
+    let end = i;
+    while (end + 1 < lines.length && (lines[end + 1]!.kind !== "ctx" || lines.slice(end + 1, end + 1 + context * 2).some((l) => l.kind !== "ctx"))) end++;
+    const last = Math.min(lines.length - 1, end + context);
+    hunks.push([start, last]);
+    i = last;
+  }
+  const out: FocusedDiffLine[] = [];
+  let lastEnd = -1;
+  for (const [a, b] of hunks) {
+    const hunk = lines.slice(a, b + 1);
+    if (!hunk.some((l) => l.text.includes(term))) continue;
+    if (out.length || a > 0) out.push({ kind: "gap", text: "…" });
+    out.push(...hunk);
+    lastEnd = b;
+  }
+  if (out.length && lastEnd < lines.length - 1) out.push({ kind: "gap", text: "…" });
+  return out;
+}
 
 const MAX_LCS = 1_000_000;
 
@@ -104,16 +135,21 @@ export function totalChanges(c: ReviewChangeCounts): number {
   return c.added + c.changed + c.removed + c.moved;
 }
 
+/**
+ * A package page reads symbol by symbol: each symbol shows its own tests,
+ * reference page and doc passages, so Docs (now "Overview": the package's
+ * guides) and Tests ("Other tests") keep only what isn't about one symbol.
+ */
 export const SECTION_LABELS: Record<ReviewSection, string> = {
   interface: "Public interface",
   "data-model": "Data model",
-  docs: "Docs",
-  behaviors: "Tests",
+  docs: "Overview",
+  behaviors: "Other tests",
   dependencies: "Dependencies",
   internals: "Internals",
 };
 
-export const SECTION_ORDER: ReviewSection[] = ["interface", "data-model", "docs", "behaviors", "dependencies", "internals"];
+export const SECTION_ORDER: ReviewSection[] = ["docs", "interface", "data-model", "internals", "dependencies", "behaviors"];
 
 export const CHANGE_ORDER: ReviewItem["change"][] = ["added", "changed", "moved", "removed"];
 
