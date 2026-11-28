@@ -32,6 +32,8 @@ putReviewNarrative:
   summary: Write the branch's review narrative
   operationId: putReviewNarrative
   x-public: true
+  # Markdown mentions code like `<T>` and `<anonymous>`; the page escapes raw HTML when rendering.
+  tags: [ block-html-exempt ]
   description: >
     Replace the narrative with `markdown` in the authoring format (see
     `dev-site-http/review/narrative-format.ts`). Commit prefixes must name

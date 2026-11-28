@@ -5,11 +5,16 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { marked } from "marked";
+import { Marked } from "marked";
 
-/** Markdown written by the branch's author (local tool; same rendering as Plans and Docs). */
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Raw HTML in the markdown shows as text: narratives mention `<T>`-style code, and nothing here should run. */
+const md = new Marked({ renderer: { html: ({ text }) => escapeHtml(text) } });
+
+/** Markdown written by the branch's author. */
 const props = defineProps<{ source: string }>();
-const html = computed(() => marked.parse(props.source ?? "", { async: false }) as string);
+const html = computed(() => md.parse(props.source ?? "", { async: false }) as string);
 </script>
 
 <style scoped>

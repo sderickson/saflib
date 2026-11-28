@@ -9,7 +9,10 @@ function siteUrl(options: { url?: string }): string {
 async function call(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
   const res = await fetch(url, { ...init, headers: { "content-type": "application/json", "x-requested-with": "XMLHttpRequest", ...init?.headers } });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) throw new Error(typeof body.message === "string" ? body.message : `${res.status} from ${url}`);
+  if (!res.ok) {
+    const reason = typeof body.message === "string" ? body.message : typeof body.error === "string" ? body.error : "";
+    throw new Error(`${res.status} from ${url}${reason ? `: ${reason}` : ""}`);
+  }
   return body;
 }
 

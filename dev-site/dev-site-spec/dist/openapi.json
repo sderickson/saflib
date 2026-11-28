@@ -1238,6 +1238,9 @@
         "summary": "Write the branch's review narrative",
         "operationId": "putReviewNarrative",
         "x-public": true,
+        "tags": [
+          "block-html-exempt"
+        ],
         "description": "Replace the narrative with `markdown` in the authoring format (see `dev-site-http/review/narrative-format.ts`). Commit prefixes must name commits on the branch.\n",
         "requestBody": {
           "required": true,
