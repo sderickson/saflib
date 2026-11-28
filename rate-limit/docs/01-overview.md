@@ -5,12 +5,18 @@ key is over its limit. It's what the ops API uses to slow down token guessing,
 and what `POST /product-events` uses to keep anonymous traffic in check.
 
 ```ts
-import { createFixedWindowLimiter, createSqliteStore } from "@saflib/rate-limit";
+import {
+  createFixedWindowLimiter,
+  createSqliteStore,
+} from "@saflib/rate-limit";
 
 const perIp = createFixedWindowLimiter({
   limit: 60,
   windowMs: 60_000,
-  store: createSqliteStore({ path: "/data/rate-limit.sqlite", name: "product-events:ip" }),
+  store: createSqliteStore({
+    path: "/data/rate-limit.sqlite",
+    name: "product-events:ip",
+  }),
 });
 
 if (!perIp.hit(req.ip)) {
