@@ -18,7 +18,7 @@ export interface AuditDiagnosticProbe {
   find: (ctx: { runId: string; since: Date }) => Promise<{ at: Date; ref: Ref } | null>;
 }
 
-export const DIAGNOSTICS_AUDIT_EVENT = "diagnostics.test";
+const DIAGNOSTICS_AUDIT_EVENT = "diagnostics.test";
 
 /**
  * Diagnostics probe: appends a `diagnostics.test` audit event by the admin

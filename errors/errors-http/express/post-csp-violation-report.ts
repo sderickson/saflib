@@ -85,7 +85,7 @@ export function describeCspViolation(report: unknown): { message: string; finger
  * Reports from the Vue devtools panel (`/__devtools__/`, a dev-server page
  * that loads plugin logos from other hosts) aren't the app's violations.
  */
-export function isDevToolsReport(report: unknown): boolean {
+function isDevToolsReport(report: unknown): boolean {
   const doc = str(report, "document-uri", "documentURL", "documentUri");
   if (!doc) return false;
   try {
