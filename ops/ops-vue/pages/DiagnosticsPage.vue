@@ -33,7 +33,6 @@
           <v-chip v-if="run.counts.value.waiting" size="small" variant="tonal">{{ run.counts.value.waiting }} {{ strings.waiting }}</v-chip>
         </div>
       </template>
-      <v-progress-linear v-if="list.isPending.value" indeterminate />
       <v-table density="compact">
         <thead>
           <tr>
@@ -81,12 +80,13 @@
 </template>
 
 <script setup lang="ts">
+import { useDiagnosticsPageLoader } from "./Diagnostics.loader.ts";
 import { computed, onUnmounted, ref } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import type { OpsDiagnosticProbe } from "@saflib/ops-spec";
 import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
 import { showInfo } from "@saflib/vue";
-import { useClearOpsDiagnostics, useOpsDiagnostics } from "../requests/queries.ts";
+import { useClearOpsDiagnostics } from "../requests/queries.ts";
 import { useDiagnosticRun } from "./diagnostic-run.ts";
 
 import DiagnosticThrower from "./DiagnosticThrower.vue";
@@ -100,7 +100,7 @@ const props = withDefaults(
   { links: () => ({}) },
 );
 
-const list = useOpsDiagnostics();
+const { list } = useDiagnosticsPageLoader();
 const probes = computed(() => list.data.value?.probes ?? []);
 const clear = useClearOpsDiagnostics();
 

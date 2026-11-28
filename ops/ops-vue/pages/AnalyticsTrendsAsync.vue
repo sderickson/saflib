@@ -1,13 +1,19 @@
 <template>
-  <AnalyticsTrendsPage />
+  <AsyncPage :loader="asyncLoader" :page-component="AnalyticsTrendsPage" />
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from "vue";
+import { defineAsyncComponent, provide } from "vue";
+import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import { analyticsTrendsLoaderKey, useAnalyticsTrendsLoader } from "./AnalyticsTrends.loader.ts";
 import { ops_analytics as strings } from "./Analytics.strings.ts";
 
 useAsyncPageDocumentTitle(strings.trends_title);
+
+const loader = useAnalyticsTrendsLoader();
+provide(analyticsTrendsLoaderKey, loader);
+const asyncLoader = () => ({ digest: loader.digest });
 
 const AnalyticsTrendsPage = defineAsyncComponent(() => import("./AnalyticsTrendsPage.vue"));
 </script>

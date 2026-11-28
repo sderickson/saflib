@@ -1,8 +1,7 @@
 <template>
   <ContentWidth variant="full">
     <AdminPageTitle class="mb-4">{{ strings.page_title }}</AdminPageTitle>
-    <v-progress-linear v-if="query.isPending.value" indeterminate />
-    <v-alert v-else-if="data && !data.configured" type="warning" variant="tonal" density="compact" data-test="backups-off">
+    <v-alert v-if="data && !data.configured" type="warning" variant="tonal" density="compact" data-test="backups-off">
       {{ strings.not_configured }}
     </v-alert>
     <template v-else-if="data">
@@ -161,17 +160,18 @@
 </template>
 
 <script setup lang="ts">
+import { useBackupsPageLoader } from "./Backups.loader.ts";
 import { computed, ref, watch } from "vue";
 import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
 import { formatShortDate, formatShortDateTime } from "@saflib/vue";
 import type { OpsBackupResponse } from "@saflib/ops-spec";
-import { useOpsBackups, useRunOpsBackups } from "../requests/queries.ts";
+import { useRunOpsBackups } from "../requests/queries.ts";
 import StatusIcon from "../components/StatusIcon.vue";
 import { formatBytes } from "./metric-format.ts";
 import { groupBackupRuns, tableDateRange, type BackupRun } from "./backup-runs.ts";
 import { ops_backups as strings } from "./Backups.strings.ts";
 
-const query = useOpsBackups();
+const { backupsQuery: query } = useBackupsPageLoader();
 const run = useRunOpsBackups();
 const data = computed(() => query.data.value);
 const backups = computed(() => data.value?.backups ?? []);

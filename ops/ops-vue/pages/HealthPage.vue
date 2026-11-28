@@ -16,8 +16,7 @@
           @click="health.refetch()"
         />
       </template>
-      <v-progress-linear v-if="health.isPending.value" indeterminate />
-      <v-table v-else-if="health.data.value">
+      <v-table v-if="health.data.value">
         <thead>
           <tr>
             <th style="width: 40px" aria-hidden="true" />
@@ -39,10 +38,10 @@
 </template>
 
 <script setup lang="ts">
+import { useHealthPageLoader } from "./Health.loader.ts";
 import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
-import { useOpsHealth } from "../requests/queries.ts";
 import StatusIcon from "../components/StatusIcon.vue";
 import { ops_diagnostics as strings } from "./Diagnostics.strings.ts";
 
-const health = useOpsHealth();
+const { health } = useHealthPageLoader();
 </script>

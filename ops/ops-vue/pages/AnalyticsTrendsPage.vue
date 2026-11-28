@@ -37,14 +37,15 @@
 </template>
 
 <script setup lang="ts">
+import { useAnalyticsTrendsPageLoader } from "./AnalyticsTrends.loader.ts";
 import { computed, ref } from "vue";
 import { AdminPanel, ContentWidth } from "@saflib/vue/components";
-import { useOpsDigest, useOpsMetricsInstant } from "../requests/queries.ts";
+import { useOpsMetricsInstant } from "../requests/queries.ts";
 import OpsSparkChart from "../components/OpsSparkChart.vue";
 import { compactNumber } from "../components/compact-number.ts";
 import { ops_analytics as strings } from "./Analytics.strings.ts";
 
-const digest = useOpsDigest();
+const { digest } = useAnalyticsTrendsPageLoader();
 const metricsOff = computed(() => {
   const d = digest.data.value?.digest;
   return !!d && !d.metrics;

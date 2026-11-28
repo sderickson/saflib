@@ -18,8 +18,7 @@
     </AdminPanel>
 
     <AdminPanel :title="strings.deploys_title" class="mt-4" data-test="deploy-history">
-      <v-progress-linear v-if="deploysQuery.isPending.value" indeterminate />
-      <p v-else-if="!deploys.length" class="text-body-2 text-medium-emphasis pa-4 ma-0">{{ strings.no_deploys }}</p>
+      <p v-if="!deploys.length" class="text-body-2 text-medium-emphasis pa-4 ma-0">{{ strings.no_deploys }}</p>
       <v-table v-else>
         <thead>
           <tr>
@@ -51,10 +50,11 @@
 </template>
 
 <script setup lang="ts">
+import { useBuildPageLoader } from "./Build.loader.ts";
 import { computed } from "vue";
 import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
 import { formatShortDateTime, getDeploymentName } from "@saflib/vue";
-import { useOpsDeploys, useOpsDigest } from "../requests/queries.ts";
+import { useOpsDigest } from "../requests/queries.ts";
 import { commitHref, compareHref, DEFAULT_SAFLIB_REPO_URL, getBuildCommits, type BuildRepoUrls } from "../components/build-info.ts";
 import { ops_diagnostics as strings } from "./Diagnostics.strings.ts";
 
@@ -64,7 +64,7 @@ const build = computed(() => getBuildCommits(props.repos));
 const deployment = getDeploymentName() ?? "unknown";
 const digest = useOpsDigest();
 // Deploy history: each deploy's commits and what changed since the one before.
-const deploysQuery = useOpsDeploys(30);
+const { deploysQuery } = useBuildPageLoader();
 const deploys = computed(() => {
   const list = deploysQuery.data.value?.deploys ?? [];
   return list.map((d, i) => {
