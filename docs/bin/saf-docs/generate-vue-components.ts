@@ -1,3 +1,4 @@
+import { importSpecifierFor, publicVueComponentFiles } from "./public-entries.ts";
 import type {
   ComponentMeta,
   EventMeta,
@@ -23,7 +24,7 @@ import {
 
 export interface GenerateVueComponentDocsOptions {
   packageDir: string;
-  packageJson: { scripts?: Record<string, string> };
+  packageJson: { name?: string; scripts?: Record<string, string> };
 }
 
 export interface DefinedModel {
@@ -100,12 +101,10 @@ export function renderComponentMarkdown(
   componentName: string,
   sourcePath: string,
   sourceDescription = "",
+  pkg: { name?: string; importSpecifier?: string | null } = {},
 ): string {
   const lines: string[] = [
-    `**@saflib/vue**`,
-    "",
-    "---",
-    "",
+    ...(pkg.name ? [`**${pkg.name}**`, "", "---", ""] : []),
     `# ${componentName}`,
     "",
   ];
@@ -115,6 +114,9 @@ export function renderComponentMarkdown(
     lines.push(description, "");
   }
 
+  if (pkg.importSpecifier) {
+    lines.push("```ts", `import ${componentName} from "${pkg.importSpecifier}";`, "```", "");
+  }
   lines.push(`Source: \`${sourcePath}\``, "");
 
   const models = findDefinedModels(meta);
@@ -227,6 +229,7 @@ function walkVueFiles(dir: string, out: string[]): void {
   }
 }
 
+/** Every component under `components/` and `pages/`, exported or not. */
 export function discoverVueComponentFiles(packageDir: string): string[] {
   const files: string[] = [];
   for (const dirName of ["components", "pages"]) {
@@ -252,12 +255,10 @@ export function cleanStaleTypedocComponentDirs(componentsRefDir: string): void {
 
 export function renderComponentsIndex(
   components: { name: string; description: string }[],
+  packageName?: string,
 ): string {
   const lines = [
-    "**@saflib/vue**",
-    "",
-    "---",
-    "",
+    ...(packageName ? [`**${packageName}**`, "", "---", ""] : []),
     "# Components",
     "",
     "| Component | Description |",
@@ -325,7 +326,8 @@ export function generateVueComponentDocs(
     return;
   }
 
-  const componentFiles = discoverVueComponentFiles(packageDir);
+  // Only components consumers can import get a page.
+  const componentFiles = publicVueComponentFiles(packageDir);
   if (!componentFiles.length) {
     return;
   }
@@ -349,6 +351,10 @@ export function generateVueComponentDocs(
       componentName,
       sourcePath,
       sourceDescription,
+      {
+        name: packageJson.name,
+        importSpecifier: packageJson.name ? importSpecifierFor(packageDir, packageJson.name, sourcePath) : null,
+      },
     );
     const outputPath = join(componentsRefDir, `${componentName}.md`);
     writeFileSync(outputPath, markdown);
@@ -361,6 +367,6 @@ export function generateVueComponentDocs(
 
   writeFileSync(
     join(componentsRefDir, "index.md"),
-    renderComponentsIndex(indexEntries),
+    renderComponentsIndex(indexEntries, packageJson.name),
   );
 }

@@ -1,3 +1,4 @@
+import { publicSourceFiles } from "./public-entries.ts";
 import { execSync } from "node:child_process";
 import {
   existsSync,
@@ -238,13 +239,25 @@ export function emitVueDeclarations(
   }
 }
 
+/**
+ * TypeDoc entry points for a Vue package: the emitted declarations of the
+ * TypeScript modules its exports reach (components get their own pages from
+ * vue-component-meta). Packages whose exports reach no module fall back to
+ * the conventional entry files.
+ */
 export function buildVueTypedocEntryPoints(
   packageDir: string,
   outDir: string,
 ): string[] {
   const rel = (path: string) => `./${relative(packageDir, path)}`;
-  const entryPoints: string[] = [];
+  const fromExports = publicSourceFiles(packageDir)
+    .filter((p) => /\.tsx?$/.test(p) && !p.startsWith("workflows/"))
+    .map((p) => join(outDir, p.replace(/\.tsx?$/, ".d.ts")))
+    .filter((p) => existsSync(p))
+    .map(rel);
+  if (fromExports.length) return [...new Set(fromExports)].sort();
 
+  const entryPoints: string[] = [];
   for (const indexPath of [
     join(outDir, "src/index.d.ts"),
     join(outDir, "testing/index.d.ts"),
@@ -254,27 +267,5 @@ export function buildVueTypedocEntryPoints(
       entryPoints.push(rel(indexPath));
     }
   }
-
-  const composablesDir = join(outDir, "composables");
-  if (existsSync(composablesDir)) {
-    for (const file of readdirSync(composablesDir)) {
-      if (file.endsWith(".d.ts")) {
-        entryPoints.push(rel(join(composablesDir, file)));
-      }
-    }
-  }
-
-  for (const dirName of ["lib"]) {
-    const dir = join(outDir, dirName);
-    if (!existsSync(dir)) {
-      continue;
-    }
-    for (const file of readdirSync(dir)) {
-      if (file.endsWith(".d.ts")) {
-        entryPoints.push(rel(join(dir, file)));
-      }
-    }
-  }
-
   return [...new Set(entryPoints)].sort();
 }
