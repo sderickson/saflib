@@ -2,7 +2,7 @@
 
 ---
 
-# Type Alias: ErrorCollector()
+# Type Alias: ErrorCollector
 
 > **ErrorCollector** = (`param`) => `void`
 

@@ -59,7 +59,7 @@ The root domain of the deployment, e.g. 'saf.com'.
 
 ### LOG\_LEVEL?
 
-> `optional` **LOG\_LEVEL**: `"error"` \| `"warn"` \| `"info"` \| `"verbose"` \| `"debug"` \| `"silly"`
+> `optional` **LOG\_LEVEL?**: `"error"` \| `"warn"` \| `"info"` \| `"verbose"` \| `"debug"` \| `"silly"`
 
 Minimum Winston log level for console output (error, warn, info, verbose, debug, silly). HTTP access lines via Morgan are unaffected.
 
@@ -91,7 +91,7 @@ The protocol of the deployment, e.g. 'https'
 
 ### SAF\_INTERNAL\_ASSERTION\_KEYS?
 
-> `optional` **SAF\_INTERNAL\_ASSERTION\_KEYS**: `string`
+> `optional` **SAF\_INTERNAL\_ASSERTION\_KEYS?**: `string`
 
 HMAC keys for signing/verifying internal identity assertions. Format: keyId:base64secret[,keyId:base64secret]. Sign with the first entry; verify against all (rotation = prepend a new key). Sentinel `mock` (e.g. Infisical mock placeholder) expands to a fixed local key. Optional — only required in environments that use the internal request channel.
 

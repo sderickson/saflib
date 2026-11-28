@@ -12,7 +12,7 @@ Fixed 3-char HTTP status for access-log alignment.
 
 | Parameter | Type                    |
 | --------- | ----------------------- |
-| `status`  | `undefined` \| `number` |
+| `status`  | `number` \| `undefined` |
 
 ## Returns
 

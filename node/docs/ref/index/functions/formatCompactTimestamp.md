@@ -4,7 +4,7 @@
 
 # Function: formatCompactTimestamp()
 
-> **formatCompactTimestamp**(`date`): `string`
+> **formatCompactTimestamp**(`date?`): `string`
 
 Shared compact log timestamp: `MM-DD HH:mm` (UTC when TZ=UTC).
 
@@ -12,7 +12,7 @@ Shared compact log timestamp: `MM-DD HH:mm` (UTC when TZ=UTC).
 
 | Parameter | Type   |
 | --------- | ------ |
-| `date`    | `Date` |
+| `date?`   | `Date` |
 
 ## Returns
 

@@ -16,7 +16,15 @@ Parameters provided to error collectors.
 
 ### extra
 
-> **extra**: `Record`\<`string`, `unknown`>\>
+> **extra**: `Record`\<`string`, `unknown`\>
+
+---
+
+### fingerprint?
+
+> `optional` **fingerprint?**: `string`
+
+See [ErrorReportOptions.fingerprint](ErrorReportOptions.md#fingerprint).
 
 ---
 
@@ -28,13 +36,13 @@ Parameters provided to error collectors.
 
 ### tags
 
-> **tags**: `Record`\<`string`, `string` \| `undefined`>\>
+> **tags**: `Record`\<`string`, `string` \| `undefined`\>
 
 ---
 
 ### user?
 
-> `optional` **user**: `object`
+> `optional` **user?**: `object`
 
 #### id
 
@@ -42,4 +50,4 @@ Parameters provided to error collectors.
 
 #### ip\_address?
 
-> `optional` **ip\_address**: `string`
+> `optional` **ip\_address?**: `string`

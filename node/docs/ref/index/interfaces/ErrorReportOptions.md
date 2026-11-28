@@ -18,10 +18,20 @@ Mainly missing fields that are or should be handled automatically (such as in de
 
 ### extra?
 
-> `optional` **extra**: `Record`\<`string`, `unknown`>\>
+> `optional` **extra?**: `Record`\<`string`, `unknown`\>
+
+---
+
+### fingerprint?
+
+> `optional` **fingerprint?**: `string`
+
+Groups reports into one issue regardless of message or stack, e.g.
+`jobs.dead:sendEmail`. Without it, issue trackers group by stack (or,
+for warnings without a useful stack, by message shape).
 
 ---
 
 ### level?
 
-> `optional` **level**: [`ErrorLevels`](../type-aliases/ErrorLevels.md)
+> `optional` **level?**: [`ErrorLevels`](../type-aliases/ErrorLevels.md)
