@@ -20,29 +20,31 @@ To run this workflow automatically, tell the agent to:
 
 When run, the workflow will:
 
-- Add foo/** and deploy workspaces in package.json
+- Add foo/** and deploy workspaces, and scope saf-imports boundaries to the product, in package.json
 - Run `npm exec prettier -- package.json --write`
-- Upsert 380 templates.
-- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning workflows/strip-stub-tsconfig-refs.ts foo`
-- Upsert 422 templates.
-- Upsert 435 templates.
-- Rewrite base/product/dev compose volumes for product monorepo layout
-- Run `mv deploy/remote-assets/env.foo.secrets deploy/remote-assets/.env.foo.secrets`
+- Upsert 419 templates.
+- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning ../product-workflows/strip-stub-tsconfig-refs.ts foo`
+- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning ../product-workflows/fix-product-relative-paths.ts foo 0`
+- Upsert 456 templates.
+- Upsert 469 templates.
+- Rewrite base/product/dev compose for product monorepo layout
+- Rewrite base/product/dev dev-site compose for product monorepo layout
+- Run `mv foo/deploy/remote-assets/env.foo.secrets foo/deploy/remote-assets/.env.foo.secrets`
 - Change working directory to ../..
 - Run `npm exec saf-monorepo -- lock-prune --yes --root .`
 - Run `npm install`
-- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning saflib/product/workflows/regenerate-product-env.ts saflib/product/foo`
+- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning saflib/product-workflows/regenerate-product-env.ts saflib/product/foo`
 - Change working directory to saflib/product/foo/dev
 - Run `touch ./.env`
 - Change working directory to ../..
 - Run `npm exec saf-imports tsconfig generate -- --write`
-- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning workflows/reset-product-db-migrations.ts foo/service/db`
+- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning ../product-workflows/reset-product-db-migrations.ts foo/service/db`
 - Change working directory to foo/service/db
 - Run `npm run generate`
 - Change working directory to ../../../../..
 - Run `npm exec saf-monorepo -- lock-prune --yes --root .`
 - Run `npm install`
-- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning saflib/product/workflows/generate-product-specs.ts saflib/product/foo`
+- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning saflib/product-workflows/generate-product-specs.ts saflib/product/foo`
 - Change working directory to saflib/product/deploy
 - Run `npm run regen-kratos-secrets`
 - Run `npm run generate`
