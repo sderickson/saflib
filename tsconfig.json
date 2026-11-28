@@ -362,6 +362,9 @@
       "path": "./ops/ops-http"
     },
     {
+      "path": "./ops/ops-objects"
+    },
+    {
       "path": "./ops/ops-spec"
     },
     {
