@@ -12,7 +12,7 @@ const apply = (db: Database.Database, tag: string) => {
 };
 
 describe("0011 singular table names", () => {
-  it("copies every row from the old plural tables and leaves them in place for the previous release", () => {
+  it("copies every row from the old plural tables, then drops them", () => {
     const db = new Database(":memory:");
     const before = journal.entries.filter((e) => e.idx < 11);
     for (const e of before) apply(db, e.tag);
@@ -25,6 +25,6 @@ describe("0011 singular table names", () => {
     expect(db.prepare("SELECT id, scopes FROM ops_token").all()).toEqual([{ id: "t1", scopes: '["ops:read"]' }]);
     expect(db.prepare("SELECT id, new_build, released_at FROM ops_boot").all()).toEqual([{ id: "b1", new_build: 1, released_at: 5 }]);
     expect(db.prepare("SELECT id, stats FROM ops_backup").all()).toEqual([{ id: "k1", stats: '{"tables":{}}' }]);
-    expect(db.prepare("SELECT count(*) AS n FROM ops_tokens").get()).toEqual({ n: 1 });
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'ops_tokens'").get()).toBeUndefined();
   });
 });

@@ -1,6 +1,7 @@
--- Singular table names (SAF's convention). Compatible: the new tables are
--- created and filled from the old ones, which stay until a later release
--- drops them (the previous release still reads and writes them).
+-- Singular table names (SAF's convention): the new tables are created and
+-- filled from the old ones, which are then dropped.
+-- saf: contract (ops telemetry and tokens; writes the previous release makes
+-- during a blue-green switch are lost, which is acceptable for this data)
 CREATE TABLE `ops_alert` (
 	`id` text PRIMARY KEY NOT NULL,
 	`fingerprint` text NOT NULL,
@@ -97,4 +98,10 @@ INSERT INTO `ops_backup` (`id`, `database`, `tag`, `claim_key`, `started_at`, `f
 INSERT INTO `ops_boot` (`id`, `service_name`, `started_at`, `color`, `build_ref`, `image`, `input_hash`, `commit_root`, `commit_saflib`, `dirty`, `built_at`, `node_version`, `released_at`, `release_commit_root`, `release_commit_saflib`, `release_assets_hash`, `new_build`) SELECT `id`, `service_name`, `started_at`, `color`, `build_ref`, `image`, `input_hash`, `commit_root`, `commit_saflib`, `dirty`, `built_at`, `node_version`, `released_at`, `release_commit_root`, `release_commit_saflib`, `release_assets_hash`, `new_build` FROM `ops_boots`;--> statement-breakpoint
 INSERT INTO `ops_dependency_check` (`id`, `checked_at`, `lockfile_hash`, `report`) SELECT `id`, `checked_at`, `lockfile_hash`, `report` FROM `ops_dependency_checks`;--> statement-breakpoint
 INSERT INTO `ops_graph_key` (`id`, `secret`, `created_at`, `revoked_at`) SELECT `id`, `secret`, `created_at`, `revoked_at` FROM `ops_graph_keys`;--> statement-breakpoint
-INSERT INTO `ops_token` (`id`, `name`, `token_prefix`, `token_hash`, `scopes`, `created_by`, `created_at`, `expires_at`, `last_used_at`, `revoked_at`, `exchanged_from`) SELECT `id`, `name`, `token_prefix`, `token_hash`, `scopes`, `created_by`, `created_at`, `expires_at`, `last_used_at`, `revoked_at`, `exchanged_from` FROM `ops_tokens`;
+INSERT INTO `ops_token` (`id`, `name`, `token_prefix`, `token_hash`, `scopes`, `created_by`, `created_at`, `expires_at`, `last_used_at`, `revoked_at`, `exchanged_from`) SELECT `id`, `name`, `token_prefix`, `token_hash`, `scopes`, `created_by`, `created_at`, `expires_at`, `last_used_at`, `revoked_at`, `exchanged_from` FROM `ops_tokens`;--> statement-breakpoint
+DROP TABLE `ops_alerts`;--> statement-breakpoint
+DROP TABLE `ops_backups`;--> statement-breakpoint
+DROP TABLE `ops_boots`;--> statement-breakpoint
+DROP TABLE `ops_dependency_checks`;--> statement-breakpoint
+DROP TABLE `ops_graph_keys`;--> statement-breakpoint
+DROP TABLE `ops_tokens`;

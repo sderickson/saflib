@@ -17,6 +17,8 @@ function open(path: string): Database.Database {
     db.pragma("journal_mode = WAL");
     db.pragma("busy_timeout = 2000");
     db.pragma("synchronous = NORMAL");
+    // The table was plural before; its counters only last a window, so drop it.
+    db.exec(`DROP TABLE IF EXISTS rate_limit_windows`);
     db.exec(`CREATE TABLE IF NOT EXISTS rate_limit_window (
       name TEXT NOT NULL,
       key TEXT NOT NULL,
