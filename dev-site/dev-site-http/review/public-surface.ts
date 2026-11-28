@@ -69,8 +69,8 @@ export function packageEntries(
   directory: string,
   json: { exports?: unknown; main?: unknown },
   files: ReadonlySet<string>,
-): Array<{ key: string; file_path: string }> {
-  const out: Array<{ key: string; file_path: string }> = [];
+): Array<{ key: string; file_path: string; subpath?: string }> {
+  const out: Array<{ key: string; file_path: string; subpath?: string }> = [];
   const exp = json.exports;
   const pairs: Array<[string, unknown]> =
     typeof exp === "string"
@@ -87,7 +87,8 @@ export function packageEntries(
       const [pre, post] = join(directory, target).split("*") as [string, string];
       for (const f of files) {
         if (f.startsWith(pre) && f.endsWith(post ?? "") && f.length > pre.length + (post ?? "").length) {
-          out.push({ key, file_path: f });
+          // The concrete import subpath this file answers (`./queries/x` for `./queries/*`).
+          out.push({ key, file_path: f, subpath: key.replace("*", f.slice(pre.length, f.length - (post ?? "").length)) });
         }
       }
       continue;

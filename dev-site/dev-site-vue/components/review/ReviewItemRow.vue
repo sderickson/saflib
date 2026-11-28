@@ -10,6 +10,7 @@
       <span v-if="item.moved_from" class="review-item__moved">from {{ item.moved_from }}</span>
       <span v-if="item.moved_to" class="review-item__moved">to {{ item.moved_to }}</span>
       <v-icon v-if="item.violation" icon="mdi-alert" color="error" size="16" :title="item.violation" />
+      <span v-if="notInBase" class="review-item__not-base" title="Public, but nothing in the template (base) uses it">not used by base</span>
       <span v-if="testDelta" class="review-item__tests" :title="'Tests covering it'">{{ testDelta }}</span>
       <span class="review-item__where">{{ where }}</span>
     </button>
@@ -50,6 +51,19 @@
             {{ b.name }}
           </li>
         </ul>
+      </div>
+
+      <div v-if="item.used_by" class="review-item__block">
+        <div class="review-item__label">Used by</div>
+        <p v-if="!item.used_by.entries.length && !item.used_by.files" class="review-item__doc text-medium-emphasis">Nothing imports it.</p>
+        <template v-else>
+          <span v-for="e in item.used_by.entries" :key="e.file_path" class="review-item__use" :title="e.file_path">
+            <v-icon :icon="USE_ICONS[e.kind]" size="14" /> {{ e.label }}
+          </span>
+          <span class="text-caption text-medium-emphasis">
+            {{ item.used_by.files }} file{{ item.used_by.files === 1 ? "" : "s" }}{{ item.used_by.in_base ? ", including the template" : "" }}
+          </span>
+        </template>
       </div>
 
       <div v-if="changedIn.length" class="review-item__block">
@@ -107,6 +121,16 @@ watch(
   },
 );
 const showCode = ref(false);
+const USE_ICONS = { page: "mdi-file-document-outline", route: "mdi-api", job: "mdi-play", cli: "mdi-console" } as const;
+/** Public saflib code (outside base) that the template never reaches: missing from base, or speculative. */
+const notInBase = computed(
+  () =>
+    props.item.used_by &&
+    !props.item.used_by.in_base &&
+    props.item.section === "interface" &&
+    props.item.change !== "removed" &&
+    !(props.item.after?.file_path ?? "").startsWith("base/"),
+);
 const commitContext = inject<ComputedRef<CommitContext> | null>(COMMIT_CONTEXT_KEY, null);
 /** The branch commits that changed this item, with the bundles that claim each. */
 const changedIn = computed(() =>
@@ -292,6 +316,20 @@ async function copyId() {
 }
 .review-item__behavior--unchanged {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-item__not-base {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(var(--v-theme-warning), 0.15);
+}
+.review-item__use {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0 10px 2px 0;
+  font-size: 0.8rem;
 }
 .review-item__commits {
   list-style: none;

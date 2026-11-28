@@ -3487,6 +3487,52 @@
               "type": "string"
             },
             "description": "Hashes of the branch commits that changed it, oldest first."
+          },
+          "used_by": {
+            "type": "object",
+            "description": "Exports at head, where they're used (pages, API handlers, jobs, CLI commands), and whether the template (base) reaches them.",
+            "required": [
+              "entries",
+              "in_base",
+              "files"
+            ],
+            "properties": {
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "label",
+                    "file_path"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "page",
+                        "route",
+                        "job",
+                        "cli"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "file_path": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "in_base": {
+                "type": "boolean"
+              },
+              "files": {
+                "type": "integer",
+                "description": "Files that use it, directly or not."
+              }
+            }
           }
         },
         "required": [

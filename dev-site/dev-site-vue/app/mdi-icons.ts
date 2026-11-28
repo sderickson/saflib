@@ -3,6 +3,7 @@
  * Webfont CSS is unreliable in SPAs; use the SVG iconset instead.
  */
 import {
+  mdiConsole,
   mdiAlert,
   mdiApi,
   mdiArrowDown,
@@ -54,6 +55,7 @@ import {
 } from "@mdi/js";
 
 export const mdiIconPaths: Record<string, string> = {
+  "mdi-console": mdiConsole,
   "mdi-alert": mdiAlert,
   "mdi-api": mdiApi,
   "mdi-arrow-down": mdiArrowDown,

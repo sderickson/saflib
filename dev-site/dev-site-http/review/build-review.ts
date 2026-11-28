@@ -16,6 +16,7 @@ import { loadPackageManifests, type PackageManifest } from "../package-manifests
 import { attachCommits, listBranchCommits } from "./commits.ts";
 import { detectMoves, diffPackage } from "./diff.ts";
 import { buildSide, fingerprint, type Candidate } from "./side.ts";
+import { buildUsageIndex } from "./used-by.ts";
 import type {
   BranchReview,
   BranchReviewPackage,
@@ -251,6 +252,34 @@ export async function buildBranchReview(
   }
 
   const allItems = [...itemsByPackage.values()].flat();
+
+  // Where changed exports are used, from every source file at head (facts are cached).
+  const headSources = trees[1]!.result!.filter((e) => isSourcePath(e.path) && !e.path.split("/").some((p) => EXCLUDE_DIRS.has(p)));
+  const headFacts = await ensureBlobFacts(dbKey, repo_root, headSources.map((e) => e.blobHash));
+  if (headFacts.error) return { error: headFacts.error };
+  const specialties = new Map<string, FileSpecialty>();
+  for (const e of headSources) {
+    const f = headFacts.result.get(e.blobHash);
+    if (f) specialties.set(e.path, f.specialty);
+  }
+  const usage = buildUsageIndex(
+    [...afterPkgs.values()].map((p) => {
+      const bin = (p.manifest.json as { bin?: unknown }).bin;
+      const targets = typeof bin === "string" ? [bin] : bin && typeof bin === "object" ? Object.values(bin as Record<string, string>) : [];
+      return {
+        package_name: p.manifest.package_name,
+        directory: p.manifest.directory,
+        json: p.manifest.json as Record<string, unknown>,
+        bins: targets.filter((t): t is string => typeof t === "string").map((t) => (p.manifest.directory ? `${p.manifest.directory}/${t.replace(/^\.\//, "")}` : t)),
+      };
+    }),
+    specialties,
+  );
+  for (const it of allItems) {
+    if (it.kind !== "export" || !it.after?.file_path || it.after.kind === "table") continue;
+    const name = it.id.slice(it.id.lastIndexOf(":") + 1);
+    it.used_by = usage.usageOf(it.after.file_path, name);
+  }
   const branchCommits = listBranchCommits(repo_root, base.hash, head.hash);
   if (branchCommits.error) return { error: branchCommits.error };
   attachCommits(allItems, branchCommits.result);

@@ -66,6 +66,12 @@ export interface ReviewItem {
   violation?: string;
   /** Hashes of the branch commits that changed it, oldest first. */
   commits?: string[];
+  /** Exports at head: where it's used (pages, API handlers, jobs, CLI), and whether base reaches it. */
+  used_by?: {
+    entries: Array<{ kind: "page" | "route" | "job" | "cli"; label: string; file_path: string }>;
+    in_base: boolean;
+    files: number;
+  };
 }
 
 /** One commit on the branch. */

@@ -1062,6 +1062,18 @@ export interface components {
             violation?: string;
             /** @description Hashes of the branch commits that changed it, oldest first. */
             commits?: string[];
+            /** @description Exports at head, where they're used (pages, API handlers, jobs, CLI commands), and whether the template (base) reaches them. */
+            used_by?: {
+                entries: {
+                    /** @enum {string} */
+                    kind: "page" | "route" | "job" | "cli";
+                    label: string;
+                    file_path: string;
+                }[];
+                in_base: boolean;
+                /** @description Files that use it, directly or not. */
+                files: number;
+            };
         };
         /** @description What a branch added, changed, removed and moved, per package, against its fork point. */
         "branch-review": {
