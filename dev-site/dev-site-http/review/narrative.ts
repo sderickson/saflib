@@ -12,8 +12,10 @@ import { getBranchReview, type BuildReviewOptions, type BuiltReview } from "./bu
 import { parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
 
 export class NarrativeProblemsError extends Error {
-  constructor(readonly problems: string[]) {
+  readonly problems: string[];
+  constructor(problems: string[]) {
     super(problems.join("; "));
+    this.problems = problems;
   }
 }
 

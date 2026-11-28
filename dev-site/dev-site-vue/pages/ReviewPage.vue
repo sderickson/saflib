@@ -103,8 +103,14 @@ function setQuery(patch: Record<string, string | null>) {
   router.push({ path: route.path, query: next });
 }
 function selectPackage(name: string | null) {
+  // Back to the list we came from: go back, so its scroll position comes back too.
+  const back = (window.history.state as { back?: string } | null)?.back;
+  if (!name && back && back.startsWith("/review") && !back.includes("package=")) {
+    router.back();
+    return;
+  }
   setQuery({ package: name, item: null });
-  // The app's main area is the scroll container, not the window.
+  // A package page starts at the top (the app's main area is the scroll container).
   document.querySelector(".dev-site-main")?.scrollTo({ top: 0 });
 }
 function applyRefs() {

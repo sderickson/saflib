@@ -9,6 +9,7 @@ import {
   ReviewPage,
 } from "../index.ts";
 import { readDevSiteRuntimeConfig } from "./runtime-config.ts";
+import { installMainScrollMemory } from "./main-scroll.ts";
 
 /** Same-origin API (Vite proxy in dev; Express static+API in built mode). */
 const apiSubdomain = "";
@@ -138,11 +139,6 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
       { path: "/compare", redirect: "/history/compare" },
     ],
   });
-  // The main area (not the window) scrolls; start each new page at the top.
-  router.afterEach((to, from) => {
-    if (to.path !== from.path && typeof document !== "undefined") {
-      document.querySelector(".dev-site-main")?.scrollTo({ top: 0 });
-    }
-  });
+  installMainScrollMemory(router);
   return router;
 }
