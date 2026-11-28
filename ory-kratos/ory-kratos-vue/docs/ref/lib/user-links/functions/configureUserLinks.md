@@ -6,7 +6,9 @@
 
 > **configureUserLinks**(`next`): `void`
 
-Products call this once so UserRef hover cards can link to a person's pages.
+Call once at admin startup so `UserRef` hover cards link to a person's
+pages: their user page, audit log, server logs and the jobs they started.
+Links left out aren't shown.
 
 ## Parameters
 

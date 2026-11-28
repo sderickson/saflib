@@ -4,9 +4,10 @@
 
 # @saflib/jobs-vue
 
-## Variables
+## Modules
 
-| Variable                            | Description |
-| ----------------------------------- | ----------- |
-| [JobsAsync](variables/JobsAsync.md) | -           |
-| [JobsPage](variables/JobsPage.md)   | -           |
+| Module                            | Description                 |
+| --------------------------------- | --------------------------- |
+| [mdi-icons](mdi-icons/index.md)   | -                           |
+| [strings](strings/index.md)       | -                           |
+| [Components](components/index.md) | Vue single-file components. |

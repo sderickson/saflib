@@ -4,9 +4,10 @@
 
 # @saflib/cron-vue
 
-## Variables
+## Modules
 
-| Variable                                    | Description |
-| ------------------------------------------- | ----------- |
-| [CronJobsAsync](variables/CronJobsAsync.md) | -           |
-| [CronJobsPage](variables/CronJobsPage.md)   | -           |
+| Module                            | Description                 |
+| --------------------------------- | --------------------------- |
+| [mdi-icons](mdi-icons/index.md)   | -                           |
+| [strings](strings/index.md)       | -                           |
+| [Components](components/index.md) | Vue single-file components. |

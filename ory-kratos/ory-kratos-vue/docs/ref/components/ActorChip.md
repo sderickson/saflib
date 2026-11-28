@@ -1,8 +1,14 @@
-**@saflib/vue**
+**@saflib/ory-kratos-vue**
 
 ---
 
 # ActorChip
+
+Who did something when it wasn't a person: a cron job, an ops token, a webhook, a background job or the system itself. A square icon and a label, sized to sit where a `UserRef` would (actor columns in the audit log, jobs and cron runs), so a machine is never mistaken for a person. Use `iconOnly` in narrow columns.
+
+```ts
+import ActorChip from "@saflib/ory-kratos-vue/components/ActorChip.vue";
+```
 
 Source: `components/ActorChip.vue`
 

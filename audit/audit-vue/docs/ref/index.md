@@ -4,8 +4,10 @@
 
 # @saflib/audit-vue
 
-## Variables
+## Modules
 
-| Variable                                      | Description |
-| --------------------------------------------- | ----------- |
-| [AuditLogsAsync](variables/AuditLogsAsync.md) | -           |
+| Module                            | Description                 |
+| --------------------------------- | --------------------------- |
+| [mdi-icons](mdi-icons/index.md)   | -                           |
+| [strings](strings/index.md)       | -                           |
+| [Components](components/index.md) | Vue single-file components. |
