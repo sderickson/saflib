@@ -68,10 +68,14 @@ function side(
 const MAX_BODY = 20_000;
 const cap = (text: string) => (text.length > MAX_BODY ? `${text.slice(0, MAX_BODY)}\n…` : text);
 
-/** Written docs: a README or markdown under `docs/`, not the generated reference (`docs/ref/`). */
+/** A package's docs: a README, or markdown under `docs/` (written or generated). */
 export function isDocPath(relPath: string): boolean {
-  if (/^docs\/ref\//.test(relPath)) return false;
   return /^README\.md$/i.test(relPath) || /^docs\/.+\.md$/.test(relPath);
+}
+
+/** Pages `saf-docs generate` writes: the TypeDoc reference, CLI, env and workflow docs. */
+export function isGeneratedDocPath(relPath: string): boolean {
+  return /^docs\/(ref|cli|env|workflows)\//.test(relPath);
 }
 
 function baseName(path: string): string {
@@ -259,7 +263,7 @@ export function buildSide(input: SideInput): Candidate[] {
       name: rel(path),
       primary: `doc:${pkg}:${rel(path)}`,
       fallback: `doc:${pkg}:${rel(path)}`,
-      side: side({ file_path: path, title: rel(path), body: cap(texts.get(path) ?? "") }),
+      side: side({ file_path: path, title: rel(path), body: cap(texts.get(path) ?? ""), kind: isGeneratedDocPath(rel(path)) ? "generated" : "written" }),
     });
   }
 

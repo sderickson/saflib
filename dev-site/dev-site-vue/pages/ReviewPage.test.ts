@@ -21,6 +21,7 @@ const row = {
   files: { changed: 2, added_lines: 5, removed_lines: 1 },
   violations: 0,
   doc_findings: [],
+  symbol_doc_findings: 0,
   used_by_base: true,
 };
 const side = (title: string) => ({ file_path: "a/lib.ts", line: 2, end_line: 2, title, body: title, doc: "Adds.", kind: "function", entry_points: ["."], fingerprint: title });

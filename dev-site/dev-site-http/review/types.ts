@@ -113,8 +113,10 @@ export interface ReviewPackage {
   description: string | null;
   change: "added" | "removed" | "changed";
   counts: Record<"interface" | "data_model" | "docs" | "internals" | "behaviors" | "dependencies", ReviewChangeCounts>;
-  /** Doc gaps: per symbol (see ReviewItem.doc_findings) and for the package. */
+  /** Package-level doc gaps (reference missing or stale, written docs). */
   doc_findings: string[];
+  /** Public symbols with doc findings (see ReviewItem.doc_findings). */
+  symbol_doc_findings: number;
   /** Packages outside the template: whether base depends on it (directly or through others). Null for base's own. */
   used_by_base: boolean | null;
   files: { changed: number; added_lines: number; removed_lines: number };

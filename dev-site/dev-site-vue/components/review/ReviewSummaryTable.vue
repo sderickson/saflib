@@ -35,7 +35,9 @@
       <template #item.data_model="{ item }"><ReviewCounts :counts="item.counts.data_model" /></template>
       <template #item.docs="{ item }">
         <ReviewCounts :counts="item.counts.docs" />
-        <span v-if="item.doc_findings.length" class="review-summary__gaps" :title="item.doc_findings.join('\n')">{{ item.doc_findings.length }} gap{{ item.doc_findings.length === 1 ? "" : "s" }}</span>
+        <span v-if="item.doc_findings.length + item.symbol_doc_findings" class="review-summary__gaps" :title="item.doc_findings.join('\n')">
+          {{ item.doc_findings.length + item.symbol_doc_findings }} gap{{ item.doc_findings.length + item.symbol_doc_findings === 1 ? "" : "s" }}
+        </span>
       </template>
       <template #item.behaviors="{ item }"><ReviewCounts :counts="item.counts.behaviors" /></template>
       <template #item.dependencies="{ item }"><ReviewCounts :counts="item.counts.dependencies" /></template>
@@ -72,7 +74,7 @@ const headers = [
   { title: "Package", key: "package_name", sortable: true },
   { title: "Interface", key: "interface", value: (r: Row) => totalChanges(r.counts.interface), sortable: true },
   { title: "Data model", key: "data_model", value: (r: Row) => totalChanges(r.counts.data_model), sortable: true },
-  { title: "Docs", key: "docs", value: (r: Row) => totalChanges(r.counts.docs) + r.doc_findings.length, sortable: true },
+  { title: "Docs", key: "docs", value: (r: Row) => totalChanges(r.counts.docs) + r.doc_findings.length + r.symbol_doc_findings, sortable: true },
   { title: "Tests", key: "behaviors", value: (r: Row) => totalChanges(r.counts.behaviors), sortable: true },
   { title: "Deps", key: "dependencies", value: (r: Row) => totalChanges(r.counts.dependencies), sortable: true },
   { title: "Internals", key: "internals", value: (r: Row) => totalChanges(r.counts.internals), sortable: true },

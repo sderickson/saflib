@@ -140,8 +140,16 @@ function rowsFor(items: ReviewItem[], all: ReviewItem[]): Row[] {
   for (const i of items) {
     if (i.kind === "column" && i.parent) columnsByTable.set(i.parent, [...(columnsByTable.get(i.parent) ?? []), i]);
   }
+  // Docs: written pages first, then the generated reference under its own heading.
+  const isGenerated = (i: ReviewItem) => i.kind === "doc" && (i.after ?? i.before)?.kind === "generated";
+  items = [...items.filter((i) => !isGenerated(i)), ...items.filter(isGenerated)];
+  let generatedHeading = false;
   for (const i of items) {
     if (i.kind === "column" && i.parent) continue;
+    if (isGenerated(i) && !generatedHeading) {
+      generatedHeading = true;
+      rows.push({ key: `h:generated:${i.id}`, heading: "Generated reference (saf-docs generate)" });
+    }
     rows.push({ key: i.id, item: i });
     if (i.kind === "table") for (const c of columnsByTable.get(i.id) ?? []) rows.push({ key: c.id, item: c, child: true });
   }
@@ -178,7 +186,7 @@ const toggleFile = (p: string) => (openFiles.has(p) ? openFiles.delete(p) : open
 const fileChange = (s: string) => (s === "added" ? "added" : s === "removed" ? "removed" : s === "renamed" ? "moved" : "modified");
 
 /** Package-level doc gaps (per-symbol ones show on their items). */
-const packageDocFindings = computed(() => (props.row?.doc_findings ?? []).filter((f) => !f.includes(": ") || f.startsWith("No written docs")));
+const packageDocFindings = computed(() => props.row?.doc_findings ?? []);
 
 const checkoutLink = computed(() => ({ path: "/checkout", query: { package: props.packageName, compare: props.baseRef } }));
 

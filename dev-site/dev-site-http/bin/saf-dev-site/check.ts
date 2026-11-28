@@ -35,11 +35,15 @@ export const addCheckCommand = (program: Command) => {
         const { review, packages } = r.result;
         console.log(`# ${opts.head} since its fork from ${base} (${review.base.hash.slice(0, 8)}..${review.head.hash.slice(0, 8)}): ${review.packages.length} packages changed`);
 
-        const gaps = review.packages.filter((p) => p.doc_findings.length);
-        console.log(`\n## Docs (${gaps.reduce((n, p) => n + p.doc_findings.length, 0)} gaps in ${gaps.length} packages)`);
+        const gaps = review.packages.filter((p) => p.doc_findings.length || p.symbol_doc_findings);
+        const total = gaps.reduce((n, p) => n + p.doc_findings.length + p.symbol_doc_findings, 0);
+        console.log(`\n## Docs (${total} gaps in ${gaps.length} packages)`);
         for (const p of gaps) {
           console.log(`\n${p.package_name}`);
           for (const f of p.doc_findings) console.log(`  - ${f}`);
+          for (const i of packages.get(p.package_name)?.items ?? []) {
+            if (i.doc_findings?.length) console.log(`  - ${i.name}: ${i.doc_findings.join("; ")}`);
+          }
         }
 
         const unusedPackages = review.packages.filter((p) => p.used_by_base === false);

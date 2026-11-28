@@ -1011,8 +1011,10 @@ export interface components {
             };
             /** @description Layer rule breaks from this package at head. */
             violations: number;
-            /** @description Where the branch's docs fall short, for the package and per public symbol. */
+            /** @description Package-level doc gaps (reference docs missing or older than the last public change; written docs). */
             doc_findings: string[];
+            /** @description Public symbols with doc findings. */
+            symbol_doc_findings: number;
             /** @description Packages outside the template, whether base depends on it (directly or through others); null for base's own. */
             used_by_base: boolean | null;
         };

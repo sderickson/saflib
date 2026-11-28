@@ -27,8 +27,9 @@ properties:
   doc_findings:
     type: array
     items: { type: string }
-    description: Where the branch's docs fall short, for the package and per public symbol.
+    description: Package-level doc gaps (reference docs missing or older than the last public change; written docs).
+  symbol_doc_findings: { type: integer, description: "Public symbols with doc findings." }
   used_by_base:
     type: [ boolean, "null" ]
     description: Packages outside the template, whether base depends on it (directly or through others); null for base's own.
-required: [ package_name, directory, kind, description, change, counts, files, violations, doc_findings, used_by_base ]
+required: [ package_name, directory, kind, description, change, counts, files, violations, doc_findings, symbol_doc_findings, used_by_base ]

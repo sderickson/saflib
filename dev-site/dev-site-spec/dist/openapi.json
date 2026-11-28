@@ -3278,7 +3278,11 @@
             "items": {
               "type": "string"
             },
-            "description": "Where the branch's docs fall short, for the package and per public symbol."
+            "description": "Package-level doc gaps (reference docs missing or older than the last public change; written docs)."
+          },
+          "symbol_doc_findings": {
+            "type": "integer",
+            "description": "Public symbols with doc findings."
           },
           "used_by_base": {
             "type": [
@@ -3298,6 +3302,7 @@
           "files",
           "violations",
           "doc_findings",
+          "symbol_doc_findings",
           "used_by_base"
         ]
       },

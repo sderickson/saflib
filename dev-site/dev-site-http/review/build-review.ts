@@ -232,14 +232,32 @@ export async function buildBranchReview(
     }
     return { ...template, package_name: packageName };
   };
-  const docFindingsByPackage = new Map<string, string[]>();
+  const sharedByPackage = new Map<string, Candidate[]>();
   for (const [name, items] of itemsByPackage) {
     const dir = (afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.directory;
     const shared = featureDocs(dir);
+    sharedByPackage.set(name, shared);
     for (const d of shared) if (changedPaths.has(d.side.file_path!)) items.push(sharedDocItem(d, name));
+  }
+
+  // Which branch commits changed each item (doc findings compare their order).
+  const branchCommits = listBranchCommits(repo_root, base.hash, head.hash);
+  if (branchCommits.error) return { error: branchCommits.error };
+  attachCommits([...itemsByPackage.values()].flat(), branchCommits.result);
+  const commitOrder = new Map(branchCommits.result.map((c, i) => [c.hash, i]));
+  const commitSubject = new Map(branchCommits.result.map((c) => [c.hash, c.subject]));
+
+  const docFindingsByPackage = new Map<string, string[]>();
+  for (const [name, items] of itemsByPackage) {
+    const shared = sharedByPackage.get(name) ?? [];
     docFindingsByPackage.set(
       name,
-      applyDocFindings(items, headDocsByPackage.get(name) ?? [], { docs: shared, changed: new Set(shared.map((d) => d.side.file_path!).filter((p) => changedPaths.has(p))) }),
+      applyDocFindings(items, headDocsByPackage.get(name) ?? [], {
+        shared: { docs: shared, changed: new Set(shared.map((d) => d.side.file_path!).filter((p) => changedPaths.has(p))) },
+        commitOrder,
+        commitSubject,
+        isNewPackage: !beforePkgs.has(name),
+      }),
     );
   }
 
@@ -338,10 +356,8 @@ export async function buildBranchReview(
       },
       violations: graph.edges.filter((e) => e.from === name && e.violation).length,
       used_by_base: inBaseDir(m.directory) || !a ? null : baseDeps.has(name),
-      doc_findings: [
-        ...(docFindingsByPackage.get(name) ?? []),
-        ...items.filter((i) => i.doc_findings?.length).map((i) => `${i.name}: ${i.doc_findings!.join("; ")}`),
-      ],
+      doc_findings: docFindingsByPackage.get(name) ?? [],
+      symbol_doc_findings: items.filter((i) => i.doc_findings?.length).length,
     };
     packages.set(name, { package: row, items: sortItems(items), files });
   }
@@ -384,9 +400,6 @@ export async function buildBranchReview(
       it.used_by.in_base = true;
     }
   }
-  const branchCommits = listBranchCommits(repo_root, base.hash, head.hash);
-  if (branchCommits.error) return { error: branchCommits.error };
-  attachCommits(allItems, branchCommits.result);
   const rows = [...packages.values()].map((p) => p.package);
   const review: BranchReview = {
     base,
