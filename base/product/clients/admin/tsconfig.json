@@ -32,6 +32,9 @@
       "path": "../../../../ory-kratos/ory-kratos-vue"
     },
     {
+      "path": "../../../../vendors/sentry-client"
+    },
+    {
       "path": "../../../../vue"
     },
     {

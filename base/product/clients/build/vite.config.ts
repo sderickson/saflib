@@ -22,6 +22,8 @@ export default mergeConfig(
       "import.meta.env.VITE_DEPLOYMENT_NAME": JSON.stringify(
         typedEnv.DEPLOYMENT_NAME,
       ),
+      // Turns on browser Sentry in every SPA (see createSentryCallback); empty leaves it off.
+      "import.meta.env.VITE_CLIENT_SENTRY_DSN": JSON.stringify(typedEnv.CLIENT_SENTRY_DSN?.trim() ?? ""),
     },
   }),
 );

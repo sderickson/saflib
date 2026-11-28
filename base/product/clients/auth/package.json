@@ -28,6 +28,7 @@
     "@saflib/links": "*",
     "@saflib/ory-kratos-sdk": "*",
     "@saflib/ory-kratos-spa": "*",
+    "@saflib/vendors-sentry-client": "*",
     "@saflib/vue": "*"
   },
   "sideEffects": false,
