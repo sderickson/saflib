@@ -1,7 +1,3 @@
-/**
- * MDI SVG paths used by `@saflib/ops-vue` pages. Host clients merge this map
- * into their Vuetify SVG iconset.
- */
 import {
   mdiAccessPoint,
   mdiAlert,
@@ -27,6 +23,10 @@ import {
   mdiSortClockDescending,
 } from "@mdi/js";
 
+/**
+ * MDI SVG paths used by `@saflib/ops-vue` pages. Host clients merge this map
+ * into their Vuetify SVG iconset.
+ */
 export const opsVueMdiIconPaths: Record<string, string> = {
   "mdi-access-point": mdiAccessPoint,
   "mdi-alert": mdiAlert,

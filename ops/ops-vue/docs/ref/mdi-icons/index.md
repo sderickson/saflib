@@ -6,6 +6,6 @@
 
 ## Variables
 
-| Variable                                              | Description |
-| ----------------------------------------------------- | ----------- |
-| [opsVueMdiIconPaths](variables/opsVueMdiIconPaths.md) | -           |
+| Variable                                              | Description                                                                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [opsVueMdiIconPaths](variables/opsVueMdiIconPaths.md) | MDI SVG paths used by `@saflib/ops-vue` pages. Host clients merge this map into their Vuetify SVG iconset. |

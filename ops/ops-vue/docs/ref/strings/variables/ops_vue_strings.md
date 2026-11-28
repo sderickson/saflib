@@ -6,6 +6,10 @@
 
 > `const` **ops\_vue\_strings**: `object`
 
+All of ops-vue's copy, for translation: SPAs that use these pages spread
+`ops_vue_strings` into their own strings (so the keys match), and the
+pages look strings up through `useReverseT` from `#i18n.ts`.
+
 ## Type Declaration
 
 ### build\_chip

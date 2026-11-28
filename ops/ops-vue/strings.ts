@@ -1,8 +1,3 @@
-/**
- * All of ops-vue's copy, for translation: SPAs that use these pages spread
- * `ops_vue_strings` into their own strings (so the keys match), and the
- * pages look strings up through `useReverseT` from `#i18n.ts`.
- */
 import { build_chip } from "#internal/components/BuildChip.strings.ts";
 import { ops_overview } from "#internal/components/OpsOverview.strings.ts";
 import { health_pill } from "#internal/components/HealthPill.strings.ts";
@@ -17,6 +12,11 @@ import { ops_logs } from "#internal/pages/Logs.strings.ts";
 import { ops_metrics } from "#internal/pages/OpsMetrics.strings.ts";
 import { ops_tokens } from "#internal/pages/OpsTokens.strings.ts";
 
+/**
+ * All of ops-vue's copy, for translation: SPAs that use these pages spread
+ * `ops_vue_strings` into their own strings (so the keys match), and the
+ * pages look strings up through `useReverseT` from `#i18n.ts`.
+ */
 export const ops_vue_strings = {
   build_chip,
   ops_overview,
