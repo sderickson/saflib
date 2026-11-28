@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: makeReverseTComposable()
+# Variable: makeReverseTComposable
 
 > `const` **makeReverseTComposable**: (`strings`) => `object`
 
@@ -22,9 +22,9 @@ For strings with placeholders, use vue-i18n message syntax (`{name}` in the Engl
 
 ### stringToKeyMap
 
-> **stringToKeyMap**: `Map`\<`string` \| `object`, `string`>\>
+> **stringToKeyMap**: `Map`\<`string` \| `object`, `string`\>
 
-### useReverseT()
+### useReverseT
 
 > **useReverseT**: () => `object`
 
@@ -32,7 +32,7 @@ For strings with placeholders, use vue-i18n message syntax (`{name}` in the Engl
 
 `object`
 
-##### lookupTKey()
+##### lookupTKey
 
 > **lookupTKey**: (`s`) => `string`
 
@@ -46,7 +46,7 @@ For strings with placeholders, use vue-i18n message syntax (`{name}` in the Engl
 
 `string`
 
-##### t()
+##### t
 
 > **t**: \{(`s`): `string`; (`s`, `values`): `string`; (`s`): [`I18NObject`](../interfaces/I18NObject.md); \}
 

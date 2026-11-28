@@ -18,7 +18,7 @@ Shared `createTestRouter` / `mountTestApp` pair used by product SPA packages.
 
 `object`
 
-### createTestRouter()
+### createTestRouter
 
 > **createTestRouter**: () => `RouterClassic`
 
@@ -26,9 +26,9 @@ Shared `createTestRouter` / `mountTestApp` pair used by product SPA packages.
 
 `RouterClassic`
 
-### mountTestApp()
+### mountTestApp
 
-> **mountTestApp**: \<`C`>\>(`Component`, `mountOptions?`, `overrides?`) => `VueWrapper`\<`any`, `any`>\>
+> **mountTestApp**: \<`C`\>(`Component`, `mountOptions?`, `overrides?`) => `VueWrapper`\<`any`, `any`\>
 
 #### Type Parameters
 

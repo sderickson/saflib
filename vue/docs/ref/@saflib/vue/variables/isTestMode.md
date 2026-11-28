@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: isTestMode()
+# Variable: isTestMode
 
 > `const` **isTestMode**: () => `boolean`
 

@@ -8,13 +8,13 @@
 
 ### clientName?
 
-> `optional` **clientName**: `string`
+> `optional` **clientName?**: `string`
 
 When set, calls setClientName inside `mountTestApp`.
 
 ---
 
-### createRouter()
+### createRouter
 
 > **createRouter**: (`options?`) => `RouterClassic`
 

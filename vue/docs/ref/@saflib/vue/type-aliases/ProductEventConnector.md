@@ -2,15 +2,15 @@
 
 ---
 
-# Type Alias: ProductEventConnector()\<T\>
+# Type Alias: ProductEventConnector\<T\>
 
-> **ProductEventConnector**\<`T`> \> = (`event`) => `void` \| `Promise`\<`void`>\>
+> **ProductEventConnector**\<`T`\> = (`event`) => `void` \| `Promise`\<`void`\>
 
 ## Type Parameters
 
-| Type Parameter                                              | Default type                                  |
-| ----------------------------------------------------------- | --------------------------------------------- |
-| `T` _extends_ [`ProductEventCommon`](ProductEventCommon.md) | [`ProductEventCommon`](ProductEventCommon.md) |
+| Type Parameter                                                                            | Default type                                  |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------- |
+| <a id="type-parameter-t"></a> `T` _extends_ [`ProductEventCommon`](ProductEventCommon.md) | [`ProductEventCommon`](ProductEventCommon.md) |
 
 ## Parameters
 

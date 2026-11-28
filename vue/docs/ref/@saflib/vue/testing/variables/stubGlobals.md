@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: stubGlobals()
+# Variable: stubGlobals
 
 > `const` **stubGlobals**: () => `void`
 

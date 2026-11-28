@@ -4,7 +4,7 @@
 
 # Function: registerProductEventConnector()
 
-> **registerProductEventConnector**\<`T`>\>(`connector`): `void`
+> **registerProductEventConnector**\<`T`\>(`connector`): `void`
 
 Register an optional sink for [commonEventLogger](../variables/commonEventLogger.md) (PostHog init,
 dev backend ring buffer, etc.). Connectors run after built-in globals
@@ -12,9 +12,9 @@ dev backend ring buffer, etc.). Connectors run after built-in globals
 
 ## Type Parameters
 
-| Type Parameter                                                              |
-| --------------------------------------------------------------------------- |
-| `T` _extends_ [`ProductEventCommon`](../type-aliases/ProductEventCommon.md) |
+| Type Parameter                                                                                            |
+| --------------------------------------------------------------------------------------------------------- |
+| <a id="type-parameter-t"></a> `T` _extends_ [`ProductEventCommon`](../type-aliases/ProductEventCommon.md) |
 
 ## Parameters
 

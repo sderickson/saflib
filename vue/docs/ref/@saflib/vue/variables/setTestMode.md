@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: setTestMode()
+# Variable: setTestMode
 
 > `const` **setTestMode**: (`mode`) => `void`
 

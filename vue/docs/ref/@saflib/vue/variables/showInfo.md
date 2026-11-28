@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: showInfo()
+# Variable: showInfo
 
 > `const` **showInfo**: (`message`) => `void`
 

@@ -18,8 +18,4 @@ Side-effect CSS / font imports stay in the calling `main.ts`.
 
 ## Returns
 
-> (): `void`
-
-### Returns
-
-`void`
+() => `void`

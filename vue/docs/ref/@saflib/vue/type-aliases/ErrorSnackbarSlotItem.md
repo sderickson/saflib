@@ -13,10 +13,10 @@ before render. Vuetify merges in other snackbar props; those are ignored here.
 
 ### action?
 
-> `optional` **action**: [`ErrorSnackbarAction`](ErrorSnackbarAction.md)
+> `optional` **action?**: [`ErrorSnackbarAction`](ErrorSnackbarAction.md)
 
 ---
 
 ### text?
 
-> `optional` **text**: `string`
+> `optional` **text?**: `string`

@@ -8,13 +8,13 @@
 
 ### asyncPageError?
 
-> `optional` **asyncPageError**: `AsyncPageErrorComponent`
+> `optional` **asyncPageError?**: `AsyncPageErrorComponent`
 
 ---
 
-### beforeMount()?
+### beforeMount?
 
-> `optional` **beforeMount**: () => `void`
+> `optional` **beforeMount?**: () => `void`
 
 Runs after client name / title setup, before `createVueApp`.
 
@@ -24,9 +24,9 @@ Runs after client name / title setup, before `createVueApp`.
 
 ---
 
-### callback()?
+### callback?
 
-> `optional` **callback**: (`app`) => `void`
+> `optional` **callback?**: (`app`) => `void`
 
 #### Parameters
 
@@ -48,7 +48,7 @@ Passed to setClientName (e.g. `"app"`, `"admin"`).
 
 ---
 
-### createRouter()
+### createRouter
 
 > **createRouter**: () => `RouterClassic`
 
@@ -72,7 +72,7 @@ Passed to setClientName (e.g. `"app"`, `"admin"`).
 
 ### title?
 
-> `optional` **title**: `string`
+> `optional` **title?**: `string`
 
 When set, updates `document.title` via [configureAppDocumentTitle](../functions/configureAppDocumentTitle.md).
 
@@ -80,4 +80,4 @@ When set, updates `document.title` via [configureAppDocumentTitle](../functions/
 
 ### vuetifyConfig?
 
-> `optional` **vuetifyConfig**: `VuetifyOptions`
+> `optional` **vuetifyConfig?**: `VuetifyOptions`

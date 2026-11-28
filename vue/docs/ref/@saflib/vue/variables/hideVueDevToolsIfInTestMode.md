@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: hideVueDevToolsIfInTestMode()
+# Variable: hideVueDevToolsIfInTestMode
 
 > `const` **hideVueDevToolsIfInTestMode**: () => `void`
 

@@ -13,7 +13,7 @@ Set `document.title` from an Async page shell using strings + optional loader da
 | Parameter   | Type                                                    |
 | ----------- | ------------------------------------------------------- |
 | `pageTitle` | `string`                                                |
-| `detail?`   | `MaybeRefOrGetter`\<`undefined` \| `null` \| `string`\> |
+| `detail?`   | `MaybeRefOrGetter`\<`string` \| `null` \| `undefined`\> |
 | `appTitle?` | `string`                                                |
 
 ## Returns

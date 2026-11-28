@@ -12,7 +12,7 @@ Common fields for all product events.
 
 ### client?
 
-> `optional` **client**: `string`
+> `optional` **client?**: `string`
 
 The frontend client that triggered the event. For web, it should be "web-{spa-name}".
 
@@ -20,7 +20,7 @@ The frontend client that triggered the event. For web, it should be "web-{spa-na
 
 ### component?
 
-> `optional` **component**: `string`
+> `optional` **component?**: `string`
 
 The component that triggered the event. For vue, it should be the component name.
 
@@ -28,7 +28,7 @@ The component that triggered the event. For vue, it should be the component name
 
 ### context?
 
-> `optional` **context**: `Record`\<`string`, `unknown`>\>
+> `optional` **context?**: `Record`\<`string`, `unknown`\>
 
 The context for the event.
 
@@ -44,6 +44,6 @@ The event name.
 
 ### view?
 
-> `optional` **view**: `string`
+> `optional` **view?**: `string`
 
 The page that triggered the event. For vue, it should be the route name provided by vue router.

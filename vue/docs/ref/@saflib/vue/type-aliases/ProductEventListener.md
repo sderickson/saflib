@@ -2,17 +2,17 @@
 
 ---
 
-# Type Alias: ProductEventListener()\<T\>
+# Type Alias: ProductEventListener\<T\>
 
-> **ProductEventListener**\<`T`> \> = (`event`) => `void`
+> **ProductEventListener**\<`T`\> = (`event`) => `void`
 
 A function that receives product events as they're emitted.
 
 ## Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
+| Type Parameter                    |
+| --------------------------------- |
+| <a id="type-parameter-t"></a> `T` |
 
 ## Parameters
 

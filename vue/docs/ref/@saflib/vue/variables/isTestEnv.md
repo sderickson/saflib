@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: isTestEnv()
+# Variable: isTestEnv
 
 > `const` **isTestEnv**: () => `boolean`
 

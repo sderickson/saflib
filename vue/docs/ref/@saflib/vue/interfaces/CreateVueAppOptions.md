@@ -10,15 +10,15 @@ Options for createVueApp.
 
 ### asyncPageError?
 
-> `optional` **asyncPageError**: `AsyncPageErrorComponent`
+> `optional` **asyncPageError?**: `AsyncPageErrorComponent`
 
 Replaces the default AsyncPageError in AsyncPage.
 
 ---
 
-### callback()?
+### callback?
 
-> `optional` **callback**: (`app`) => `void`
+> `optional` **callback?**: (`app`) => `void`
 
 #### Parameters
 
@@ -34,16 +34,25 @@ Replaces the default AsyncPageError in AsyncPage.
 
 ### i18nMessages?
 
-> `optional` **i18nMessages**: [`I18nMessages`](I18nMessages.md)
+> `optional` **i18nMessages?**: [`I18nMessages`](I18nMessages.md)
+
+---
+
+### mfaRequiredHref?
+
+> `optional` **mfaRequiredHref?**: `string`
+
+Where to send someone when a page load fails with `MFA_REQUIRED`.
+The default error alert shows this as a "Set up MFA" link.
 
 ---
 
 ### router?
 
-> `optional` **router**: `RouterClassic`
+> `optional` **router?**: `RouterClassic`
 
 ---
 
 ### vuetifyConfig?
 
-> `optional` **vuetifyConfig**: `VuetifyOptions`
+> `optional` **vuetifyConfig?**: `VuetifyOptions`

@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: getElementByString()
+# Variable: getElementByString
 
 > `const` **getElementByString**: (`wrapper`, `stringObj`) => `ElementWrapper`
 

@@ -10,7 +10,7 @@
 
 | Parameter   | Type                              |
 | ----------- | --------------------------------- |
-| `segment`   | `undefined` \| `null` \| `string` |
+| `segment`   | `string` \| `null` \| `undefined` |
 | `appTitle?` | `string`                          |
 
 ## Returns

@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: isDevelopmentDeployment()
+# Variable: isDevelopmentDeployment
 
 > `const` **isDevelopmentDeployment**: () => `boolean`
 

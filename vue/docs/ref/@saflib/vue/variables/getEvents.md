@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: getEvents()
+# Variable: getEvents
 
 > `const` **getEvents**: () => `string`[]
 

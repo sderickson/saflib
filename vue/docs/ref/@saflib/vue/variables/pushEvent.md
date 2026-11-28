@@ -2,15 +2,15 @@
 
 ---
 
-# Variable: pushEvent()
+# Variable: pushEvent
 
-> `const` **pushEvent**: \<`T`>\>(`event`) => `void`
+> `const` **pushEvent**: \<`T`\>(`event`) => `void`
 
 ## Type Parameters
 
-| Type Parameter                                                              |
-| --------------------------------------------------------------------------- |
-| `T` _extends_ [`ProductEventCommon`](../type-aliases/ProductEventCommon.md) |
+| Type Parameter                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------- |
+| <a id="type-parameter-__typet"></a> `T` _extends_ [`ProductEventCommon`](../type-aliases/ProductEventCommon.md) |
 
 ## Parameters
 

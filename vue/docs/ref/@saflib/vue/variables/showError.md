@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: showError()
+# Variable: showError
 
 > `const` **showError**: (`input`) => `void`
 

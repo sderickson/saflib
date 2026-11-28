@@ -6,18 +6,22 @@
 
 > **ShowErrorInput** = `string` \| \{ `action?`: [`ErrorSnackbarAction`](ErrorSnackbarAction.md); `message`: `string`; \}
 
-## Type declaration
+## Union Members
 
 `string`
 
+---
+
+### Type Literal
+
 \{ `action?`: [`ErrorSnackbarAction`](ErrorSnackbarAction.md); `message`: `string`; \}
 
-### action?
+#### action?
 
-> `optional` **action**: [`ErrorSnackbarAction`](ErrorSnackbarAction.md)
+> `optional` **action?**: [`ErrorSnackbarAction`](ErrorSnackbarAction.md)
 
 Optional button shown on the snackbar (e.g. link to Sentry).
 
-### message
+#### message
 
 > **message**: `string`

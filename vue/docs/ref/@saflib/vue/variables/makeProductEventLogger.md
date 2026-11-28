@@ -2,25 +2,25 @@
 
 ---
 
-# Variable: makeProductEventLogger()
+# Variable: makeProductEventLogger
 
-> `const` **makeProductEventLogger**: \<`T`>\>() => `object`
+> `const` **makeProductEventLogger**: \<`T`\>() => `object`
 
 Create centralized object to emit and listen to product events. Provide a product event type to ensure type safety, produced as part of the API spec.
 
 ## Type Parameters
 
-| Type Parameter                                                              |
-| --------------------------------------------------------------------------- |
-| `T` _extends_ [`ProductEventCommon`](../type-aliases/ProductEventCommon.md) |
+| Type Parameter                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------- |
+| <a id="type-parameter-__typet"></a> `T` _extends_ [`ProductEventCommon`](../type-aliases/ProductEventCommon.md) |
 
 ## Returns
 
 `object`
 
-### emitProductEvent()
+### emitProductEvent
 
-> **emitProductEvent**: (`event`) => `Promise`\<`unknown`>\>
+> **emitProductEvent**: (`event`) => `Promise`\<`unknown`\>
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Create centralized object to emit and listen to product events. Provide a produc
 
 `Promise`\<`unknown`\>
 
-### onProductEvent()
+### onProductEvent
 
 > **onProductEvent**: (`listener`) => `void`
 

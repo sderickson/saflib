@@ -8,4 +8,4 @@ Interface for flat vue-i18n objects, where each key is a string. Used most commo
 
 ## Indexable
 
-\[`key`: `string`\]: `string`
+> \[`key`: `string`\]: `string`

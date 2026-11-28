@@ -4,23 +4,23 @@
 
 # Function: typedCreateHandler()
 
-> **typedCreateHandler**\<`Paths`>\>(): `object`
+> **typedCreateHandler**\<`Paths`\>(): `object`
 
 Use to create a typed helper function for creating typesafe mock API handlers.
 
 ## Type Parameters
 
-| Type Parameter                                |
-| --------------------------------------------- |
-| `Paths` _extends_ `Record`\<`string`, `any`\> |
+| Type Parameter                                                                  |
+| ------------------------------------------------------------------------------- |
+| <a id="type-parameter-paths"></a> `Paths` _extends_ `Record`\<`string`, `any`\> |
 
 ## Returns
 
 `object`
 
-### createHandler()
+### createHandler
 
-> **createHandler**: \<`P`, `V`, `S`>\>(`__namedParameters`) => `HttpHandler`
+> **createHandler**: \<`P`, `V`, `S`\>(`__namedParameters`) => `HttpHandler`
 
 #### Type Parameters
 
@@ -34,8 +34,8 @@ Use to create a typed helper function for creating typesafe mock API handlers.
 
 | Parameter                   | Type                                                                                                                                                                                                                       |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `__namedParameters`         | \{ `handler`: (`request`) => `Promise`\<`undefined` \| `ExtractResponseBody`\<`Paths`\[`P`\]\[`V`\] _extends_ `Record`\<`string`, `any`\> ? `any`\[`any`\] : `never`, `S`\>\>; `path`: `P`; `status`: `S`; `verb`: `V`; \} |
-| `__namedParameters.handler` | (`request`) => `Promise`\<`undefined` \| `ExtractResponseBody`\<`Paths`\[`P`\]\[`V`\] _extends_ `Record`\<`string`, `any`\> ? `any`\[`any`\] : `never`, `S`\>\>                                                            |
+| `__namedParameters`         | \{ `handler`: (`request`) => `Promise`\<`ExtractResponseBody`\<`Paths`\[`P`\]\[`V`\] _extends_ `Record`\<`string`, `any`\> ? `any`\[`any`\] : `never`, `S`\> \| `undefined`\>; `path`: `P`; `status`: `S`; `verb`: `V`; \} |
+| `__namedParameters.handler` | (`request`) => `Promise`\<`ExtractResponseBody`\<`Paths`\[`P`\]\[`V`\] _extends_ `Record`\<`string`, `any`\> ? `any`\[`any`\] : `never`, `S`\> \| `undefined`\>                                                            |
 | `__namedParameters.path`    | `P`                                                                                                                                                                                                                        |
 | `__namedParameters.status`  | `S`                                                                                                                                                                                                                        |
 | `__namedParameters.verb`    | `V`                                                                                                                                                                                                                        |
