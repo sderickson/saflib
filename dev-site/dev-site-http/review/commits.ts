@@ -85,6 +85,7 @@ function needleFor(item: ReviewItem): string | null {
   switch (item.kind) {
     case "migration":
     case "schema":
+    case "doc":
       return null;
     case "column":
       return last.slice(last.indexOf(".") + 1);

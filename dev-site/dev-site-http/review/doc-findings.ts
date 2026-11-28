@@ -32,6 +32,13 @@ export interface DocFindingOptions {
   commitOrder?: Map<string, number>;
   commitSubject?: Map<string, string>;
   isNewPackage?: boolean;
+  /** Removed in the branch: nothing at head to document. */
+  isRemoved?: boolean;
+  /**
+   * A template package (the product template, copied into new products): it
+   * doesn't carry a generated reference, so only doc comments are checked.
+   */
+  isTemplate?: boolean;
 }
 
 const lastIndex = (commits: string[] | undefined, order: Map<string, number>) =>
@@ -59,8 +66,9 @@ export function applyDocFindings(items: ReviewItem[], headDocs: Candidate[], opt
   }
 
   const pkg: string[] = [];
+  if (options.isRemoved) return pkg;
   const changes = publicChanges.filter((i) => i.change !== "moved");
-  if (changes.length) {
+  if (changes.length && !options.isTemplate) {
     if (!hasReference) {
       pkg.push("No reference docs: run `npm exec saf-docs generate` in the package");
     } else {

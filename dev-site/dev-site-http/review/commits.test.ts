@@ -61,4 +61,10 @@ describe("branch commits", () => {
       ["export:a:scopes", ["aaa", "ccc"]],
     ]);
   });
+
+  it("matches a doc page by file alone (its id is a path, not a name in the text)", () => {
+    const doc = { ...item("doc:a:a/lib/limit.ts", "a/lib/limit.ts"), kind: "doc" as const, section: "docs" as const };
+    attachCommits([doc], parseLogPatch(log));
+    expect(doc.commits).toEqual(["aaa", "bbb", "ccc"]);
+  });
 });

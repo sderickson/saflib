@@ -257,6 +257,11 @@ export async function buildBranchReview(
         commitOrder,
         commitSubject,
         isNewPackage: !beforePkgs.has(name),
+        isRemoved: !afterPkgs.has(name),
+        isTemplate: (() => {
+          const d = (afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.directory;
+          return d === "base" || d.startsWith("base/");
+        })(),
       }),
     );
   }

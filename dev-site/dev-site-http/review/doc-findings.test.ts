@@ -53,6 +53,12 @@ describe("doc findings", () => {
     expect(applyDocFindings([], [], { isNewPackage: true })).toEqual(["New package with no written overview (docs/01-overview.md, linking to the reference)"]);
   });
 
+  it("skips the reference for removed and template packages", () => {
+    const items = [exp("runBackup", "added", ["c1"])];
+    expect(applyDocFindings(items, [], { commitOrder: order, isRemoved: true })).toEqual([]);
+    expect(applyDocFindings(items, [], { commitOrder: order, isTemplate: true })).toEqual([]);
+  });
+
   it("matches code mentions, not prose", () => {
     expect(mentions("call `getBackup(id)` first", "getBackup")).toBe(true);
     expect(mentions("get a backup", "getBackup")).toBe(false);
