@@ -100,7 +100,7 @@ const totals = computed(() => {
 function setQuery(patch: Record<string, string | null>) {
   const next: Record<string, string> = {};
   for (const [k, v] of Object.entries({ ...route.query, ...patch })) if (typeof v === "string" && v) next[k] = v;
-  router.push({ path: route.path, query: next });
+  return router.push({ path: route.path, query: next });
 }
 function selectPackage(name: string | null) {
   // Back to the list we came from: go back, so its scroll position comes back too.
@@ -109,9 +109,8 @@ function selectPackage(name: string | null) {
     router.back();
     return;
   }
-  setQuery({ package: name, item: null });
-  // A package page starts at the top (the app's main area is the scroll container).
-  document.querySelector(".dev-site-main")?.scrollTo({ top: 0 });
+  // After navigating, so the list's position is saved first; a package page starts at the top.
+  void setQuery({ package: name, item: null }).then(() => document.querySelector(".dev-site-main")?.scrollTo({ top: 0 }));
 }
 function applyRefs() {
   setQuery({ base: baseInput.value.trim() || null, head: headInput.value.trim() || null, package: null, item: null });
