@@ -1,11 +1,11 @@
 <template>
   <ContentWidth variant="full">
-    <AdminPageTitle class="mb-4">{{ strings.title }}</AdminPageTitle>
+    <AdminPageTitle class="mb-4">{{ t(strings.title) }}</AdminPageTitle>
 
-    <AdminToolbar label="Job filters" :active-filters="activeFilterCount">
+    <AdminToolbar :label="t(strings.filters_label)" :active-filters="activeFilterCount">
       <v-text-field
         v-model="operationIdFilter"
-        placeholder="Filter by operation"
+        :placeholder="t(strings.filter_operation)"
         prepend-inner-icon="mdi-magnify"
         clearable
       />
@@ -13,20 +13,20 @@
         v-if="originalRequestIdFilter"
         closable
         variant="outlined"
-        close-label="Show all requests"
+        :close-label="t(strings.show_all_requests)"
         data-test="jobs-request-filter"
         @click:close="originalRequestIdFilter = ''"
       >
-        <span class="text-medium-emphasis me-1">Request</span>
+        <span class="text-medium-emphasis me-1">{{ t(strings.request) }}</span>
         <ShortId :id="originalRequestIdFilter" prefix="r" />
       </v-chip>
       <template #actions>
-        <v-btn icon="mdi-chevron-left" size="small" variant="text" title="Previous page" aria-label="Previous page" :disabled="offset === 0" @click="prevPage" />
-        <v-btn icon="mdi-chevron-right" size="small" variant="text" title="Next page" aria-label="Next page" :disabled="!hasNextPage" @click="nextPage" />
+        <v-btn icon="mdi-chevron-left" size="small" variant="text" :title="t(strings.previous_page)" :aria-label="t(strings.previous_page)" :disabled="offset === 0" @click="prevPage" />
+        <v-btn icon="mdi-chevron-right" size="small" variant="text" :title="t(strings.next_page)" :aria-label="t(strings.next_page)" :disabled="!hasNextPage" @click="nextPage" />
       </template>
       <template #filters>
-        <v-select v-model="statusFilter" :items="statusOptions" label="Status" clearable />
-        <UserPicker :model-value="userIdFilter || null" label="Started by" @update:model-value="(id) => (userIdFilter = id ?? '')" />
+        <v-select v-model="statusFilter" :items="statusOptions" :label="t(strings.status)" clearable />
+        <UserPicker :model-value="userIdFilter || null" :label="t(strings.started_by)" @update:model-value="(id) => (userIdFilter = id ?? '')" />
       </template>
     </AdminToolbar>
 
@@ -37,11 +37,11 @@
     />
 
     <v-alert v-if="mutationError" type="error" class="mb-4">
-      Error updating job: {{ mutationError.message }}
+      {{ t(strings.update_error, { message: mutationError.message }) }}
     </v-alert>
 
     <div v-if="selected.length" class="jobs-bulk d-flex flex-wrap align-center ga-2 mb-2" data-test="jobs-bulk">
-      <span class="text-body-2">{{ selected.length }} selected</span>
+      <span class="text-body-2">{{ t(strings.selected, { count: selected.length }) }}</span>
       <v-btn
         size="small"
         variant="outlined"
@@ -51,7 +51,7 @@
         data-test="jobs-bulk-retry"
         @click="bulk('retry')"
       >
-        Retry {{ retryable.length }}
+        {{ t(strings.retry_n, { count: retryable.length }) }}
       </v-btn>
       <v-btn
         size="small"
@@ -63,9 +63,9 @@
         data-test="jobs-bulk-cancel"
         @click="bulk('cancel')"
       >
-        Cancel {{ cancellable.length }}
+        {{ t(strings.cancel_n, { count: cancellable.length }) }}
       </v-btn>
-      <v-btn size="small" variant="text" @click="selected = []">Clear</v-btn>
+      <v-btn size="small" variant="text" @click="selected = []">{{ t(strings.clear) }}</v-btn>
     </div>
 
     <v-data-table
@@ -86,7 +86,7 @@
 
       <template #[`item.status`]="{ item }">
         <v-chip :color="statusColor(item.status)" size="small">
-          {{ item.status }}<template v-if="item.status === 'retrying'">&nbsp;{{ item.attempt }}/{{ item.max_attempts }}</template>
+          {{ t(statusLabels[item.status] ?? item.status) }}<template v-if="item.status === 'retrying'">&nbsp;{{ item.attempt }}/{{ item.max_attempts }}</template>
         </v-chip>
       </template>
 
@@ -102,8 +102,8 @@
             size="small"
             variant="text"
             color="primary"
-            title="Retry"
-            :aria-label="`Retry job ${item.id}`"
+            :title="t(strings.retry)"
+            :aria-label="t(strings.retry_job, { id: item.id })"
             :class="{ 'saf-admin-action--off': !canRetry(item.status) }"
             :aria-hidden="!canRetry(item.status)"
             :tabindex="canRetry(item.status) ? 0 : -1"
@@ -116,8 +116,8 @@
             size="small"
             variant="text"
             color="error"
-            title="Cancel"
-            :aria-label="`Cancel job ${item.id}`"
+            :title="t(strings.cancel)"
+            :aria-label="t(strings.cancel_job, { id: item.id })"
             :class="{ 'saf-admin-action--off': !canCancel(item.status) }"
             :aria-hidden="!canCancel(item.status)"
             :tabindex="canCancel(item.status) ? 0 : -1"
@@ -125,13 +125,13 @@
             :disabled="isMutating || !canCancel(item.status)"
             @click="cancelJob(item.id)"
           />
-          <v-btn icon="mdi-eye" size="small" variant="text" :aria-label="`View job ${item.id}`" title="View" @click="selectJob(item.id)" />
+          <v-btn icon="mdi-eye" size="small" variant="text" :aria-label="t(strings.view_job, { id: item.id })" :title="t(strings.view)" @click="selectJob(item.id)" />
         </div>
       </template>
 
       <template #bottom></template>
     </v-data-table>
-    <p v-else-if="!isLoadingJobs" class="text-body-1">No jobs found.</p>
+    <p v-else-if="!isLoadingJobs" class="text-body-1">{{ t(strings.none) }}</p>
 
     <JobDetailDialog
       :job-id="selectedJobId"
@@ -162,7 +162,8 @@ import {
   useCancelJobsByOriginalRequest,
 } from "../requests/queries";
 import { useJobsPageLoader } from "./Jobs.loader.ts";
-import { jobs as strings } from "./Jobs.strings.ts";
+import { job_statuses as statusLabels, jobs as strings } from "./Jobs.strings.ts";
+import { useReverseT } from "#i18n.ts";
 
 const {
   pageSize,
@@ -179,24 +180,24 @@ const routeJob = useRoute()?.query.job;
 const selectedJobId = ref<string | null>(typeof routeJob === "string" ? routeJob : null);
 const actingJobId = ref<string | null>(null);
 
-const statusOptions: Job["status"][] = [
-  "pending",
-  "running",
-  "retrying",
-  "succeeded",
-  "dead",
-  "cancelled",
-];
+const { t } = useReverseT();
+
+const statusOptions = computed(() =>
+  (["pending", "running", "retrying", "succeeded", "dead", "cancelled"] as Job["status"][]).map((value) => ({
+    value,
+    title: t(statusLabels[value] ?? value),
+  })),
+);
 
 // Job id, request and attempts are in the job dialog (View).
 const wide = { headerProps: { class: "saf-admin-hide-xs" }, cellProps: { class: "saf-admin-hide-xs" } };
-const headers = [
-  { title: "Status", key: "status", sortable: true },
-  { title: "Operation", key: "operation_id", sortable: true },
-  { title: "Started by", key: "user_id", sortable: true, ...wide },
-  { title: "Created", key: "created_at", sortable: true, ...wide },
+const headers = computed(() => [
+  { title: t(strings.columns.status), key: "status", sortable: true },
+  { title: t(strings.columns.operation), key: "operation_id", sortable: true },
+  { title: t(strings.columns.started_by), key: "user_id", sortable: true, ...wide },
+  { title: t(strings.columns.created), key: "created_at", sortable: true, ...wide },
   { title: "", key: "actions", sortable: false, align: "end" as const },
-];
+]);
 
 const isLoadingJobs = computed(() => jobsQuery.isLoading.value);
 const jobs = computed(() => jobsQuery.data.value?.jobs ?? []);

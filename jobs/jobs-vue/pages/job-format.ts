@@ -1,4 +1,5 @@
 import type { Job } from "@saflib/jobs-spec";
+import { job_detail } from "./Jobs.strings.ts";
 
 export const statusColor = (status: Job["status"] | null | undefined): string => {
   switch (status) {
@@ -53,8 +54,9 @@ export const prettyBody = (value: unknown): string | null => {
 export const requestParts = (request: Job["request"]): { label: string; text: string }[] => {
   const parts: { label: string; text: string }[] = [];
   const nonEmpty = (v: unknown) => v != null && !(typeof v === "object" && Object.keys(v as object).length === 0);
-  if (nonEmpty(request.path_params)) parts.push({ label: "Path", text: prettyBody(request.path_params)! });
-  if (nonEmpty(request.query)) parts.push({ label: "Query", text: prettyBody(request.query)! });
-  if (nonEmpty(request.body)) parts.push({ label: "Body", text: prettyBody(request.body)! });
+  // Labels are strings entries; the dialog translates them.
+  if (nonEmpty(request.path_params)) parts.push({ label: job_detail.request_parts.path, text: prettyBody(request.path_params)! });
+  if (nonEmpty(request.query)) parts.push({ label: job_detail.request_parts.query, text: prettyBody(request.query)! });
+  if (nonEmpty(request.body)) parts.push({ label: job_detail.request_parts.body, text: prettyBody(request.body)! });
   return parts;
 };

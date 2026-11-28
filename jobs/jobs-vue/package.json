@@ -22,6 +22,10 @@
   "sideEffects": false,
   "exports": {
     ".": "./index.ts",
-    "./mdi-icons": "./mdi-icons.ts"
+    "./mdi-icons": "./mdi-icons.ts",
+    "./strings": "./strings.ts"
+  },
+  "imports": {
+    "#i18n.ts": "./i18n.ts"
   }
 }
