@@ -1,8 +1,12 @@
-**@saflib/vue**
+**@saflib/ops-vue**
 
 ---
 
 # OpsOverview
+
+```ts
+import OpsOverview from "@saflib/ops-vue/components/OpsOverview.vue";
+```
 
 Source: `components/OpsOverview.vue`
 

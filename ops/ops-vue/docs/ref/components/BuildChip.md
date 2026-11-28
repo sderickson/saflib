@@ -1,8 +1,12 @@
-**@saflib/vue**
+**@saflib/ops-vue**
 
 ---
 
 # BuildChip
+
+```ts
+import BuildChip from "@saflib/ops-vue/components/BuildChip.vue";
+```
 
 Source: `components/BuildChip.vue`
 

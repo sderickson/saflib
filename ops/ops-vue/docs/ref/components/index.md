@@ -1,45 +1,25 @@
-**@saflib/vue**
+**@saflib/ops-vue**
 
 ---
 
 # Components
 
-| Component                                         | Description                                                                                                                                                                                                                            |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [BuildChip](BuildChip.md)                         | —                                                                                                                                                                                                                                      |
-| [HealthPill](HealthPill.md)                       | —                                                                                                                                                                                                                                      |
-| [OpsGraph](OpsGraph.md)                           | —                                                                                                                                                                                                                                      |
-| [OpsOverview](OpsOverview.md)                     | —                                                                                                                                                                                                                                      |
-| [OpsSparkChart](OpsSparkChart.md)                 | A metric over time from PromQL. Single-series queries render as an interactive sparkline (hover shows the time and value); anything else falls back to the server-rendered graph image, which stays the format for reports and agents. |
-| [StatusIcon](StatusIcon.md)                       | Green check, neutral dot, yellow warning or red x: the admin's one way to show ok / todo / warn / bad (health checks' `fail` reads as bad).                                                                                            |
-| [TrafficChip](TrafficChip.md)                     | —                                                                                                                                                                                                                                      |
-| [AlertsAsync](AlertsAsync.md)                     | —                                                                                                                                                                                                                                      |
-| [AlertsPage](AlertsPage.md)                       | —                                                                                                                                                                                                                                      |
-| [AnalyticsExploreAsync](AnalyticsExploreAsync.md) | —                                                                                                                                                                                                                                      |
-| [AnalyticsExplorePage](AnalyticsExplorePage.md)   | —                                                                                                                                                                                                                                      |
-| [AnalyticsTrendsAsync](AnalyticsTrendsAsync.md)   | —                                                                                                                                                                                                                                      |
-| [AnalyticsTrendsPage](AnalyticsTrendsPage.md)     | —                                                                                                                                                                                                                                      |
-| [BackupsAsync](BackupsAsync.md)                   | —                                                                                                                                                                                                                                      |
-| [BackupsPage](BackupsPage.md)                     | —                                                                                                                                                                                                                                      |
-| [BuildAsync](BuildAsync.md)                       | —                                                                                                                                                                                                                                      |
-| [BuildPage](BuildPage.md)                         | —                                                                                                                                                                                                                                      |
-| [DependenciesAsync](DependenciesAsync.md)         | —                                                                                                                                                                                                                                      |
-| [DependenciesPage](DependenciesPage.md)           | —                                                                                                                                                                                                                                      |
-| [DiagnosticThrower](DiagnosticThrower.md)         | —                                                                                                                                                                                                                                      |
-| [DiagnosticsAsync](DiagnosticsAsync.md)           | —                                                                                                                                                                                                                                      |
-| [DiagnosticsPage](DiagnosticsPage.md)             | —                                                                                                                                                                                                                                      |
-| [HealthAsync](HealthAsync.md)                     | —                                                                                                                                                                                                                                      |
-| [HealthPage](HealthPage.md)                       | —                                                                                                                                                                                                                                      |
-| [IssuesAsync](IssuesAsync.md)                     | —                                                                                                                                                                                                                                      |
-| [IssuesPage](IssuesPage.md)                       | —                                                                                                                                                                                                                                      |
-| [LogGroupRow](LogGroupRow.md)                     | —                                                                                                                                                                                                                                      |
-| [LogLineFields](LogLineFields.md)                 | —                                                                                                                                                                                                                                      |
-| [LogsAsync](LogsAsync.md)                         | —                                                                                                                                                                                                                                      |
-| [LogsPage](LogsPage.md)                           | —                                                                                                                                                                                                                                      |
-| [MetricsCard](MetricsCard.md)                     | —                                                                                                                                                                                                                                      |
-| [OpsMetricsAsync](OpsMetricsAsync.md)             | —                                                                                                                                                                                                                                      |
-| [OpsMetricsPage](OpsMetricsPage.md)               | —                                                                                                                                                                                                                                      |
-| [OpsTokensAsync](OpsTokensAsync.md)               | —                                                                                                                                                                                                                                      |
-| [OpsTokensPage](OpsTokensPage.md)                 | —                                                                                                                                                                                                                                      |
-| [ProcessMetricsAsync](ProcessMetricsAsync.md)     | —                                                                                                                                                                                                                                      |
-| [ProcessMetricsPage](ProcessMetricsPage.md)       | —                                                                                                                                                                                                                                      |
+| Component                                         | Description |
+| ------------------------------------------------- | ----------- |
+| [BuildChip](BuildChip.md)                         | —           |
+| [HealthPill](HealthPill.md)                       | —           |
+| [OpsOverview](OpsOverview.md)                     | —           |
+| [TrafficChip](TrafficChip.md)                     | —           |
+| [AlertsAsync](AlertsAsync.md)                     | —           |
+| [AnalyticsExploreAsync](AnalyticsExploreAsync.md) | —           |
+| [AnalyticsTrendsAsync](AnalyticsTrendsAsync.md)   | —           |
+| [BackupsAsync](BackupsAsync.md)                   | —           |
+| [BuildAsync](BuildAsync.md)                       | —           |
+| [DependenciesAsync](DependenciesAsync.md)         | —           |
+| [DiagnosticsAsync](DiagnosticsAsync.md)           | —           |
+| [HealthAsync](HealthAsync.md)                     | —           |
+| [IssuesAsync](IssuesAsync.md)                     | —           |
+| [LogsAsync](LogsAsync.md)                         | —           |
+| [OpsMetricsAsync](OpsMetricsAsync.md)             | —           |
+| [OpsTokensAsync](OpsTokensAsync.md)               | —           |
+| [ProcessMetricsAsync](ProcessMetricsAsync.md)     | —           |

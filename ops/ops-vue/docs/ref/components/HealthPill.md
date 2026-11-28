@@ -1,8 +1,12 @@
-**@saflib/vue**
+**@saflib/ops-vue**
 
 ---
 
 # HealthPill
+
+```ts
+import HealthPill from "@saflib/ops-vue/components/HealthPill.vue";
+```
 
 Source: `components/HealthPill.vue`
 
