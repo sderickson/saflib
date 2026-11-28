@@ -2,9 +2,9 @@
 
 ---
 
-# Variable: listRunningJobsJob()
+# Variable: listRunningJobsJob
 
-> `const` **listRunningJobsJob**: (`dbKey`) => `Promise`\<`ReturnsError`\<`RunningJobRow`[], `never`>>\>\>
+> `const` **listRunningJobsJob**: (`dbKey`) => `Promise`\<`ReturnsError`\<`RunningJobRow`[], `never`\>\>
 
 Returns all jobs currently in `running` status (for stall detection).
 

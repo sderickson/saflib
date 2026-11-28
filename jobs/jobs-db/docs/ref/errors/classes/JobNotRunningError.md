@@ -53,7 +53,7 @@ The job exists but is not in `running` status.
 
 ### cause?
 
-> `optional` **cause**: `unknown`
+> `optional` **cause?**: `unknown`
 
 #### Inherited from
 
@@ -83,7 +83,7 @@ The job exists but is not in `running` status.
 
 ### stack?
 
-> `optional` **stack**: `string`
+> `optional` **stack?**: `string`
 
 #### Inherited from
 
@@ -173,6 +173,28 @@ a();
 #### Inherited from
 
 [`JobsDatabaseError`](JobsDatabaseError.md).[`captureStackTrace`](JobsDatabaseError.md#capturestacktrace)
+
+---
+
+### isError()
+
+> `static` **isError**(`error`): `error is Error`
+
+Indicates whether the argument provided is a built-in Error instance or not.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `error`   | `unknown` |
+
+#### Returns
+
+`error is Error`
+
+#### Inherited from
+
+[`JobsDatabaseError`](JobsDatabaseError.md).[`isError`](JobsDatabaseError.md#iserror)
 
 ---
 

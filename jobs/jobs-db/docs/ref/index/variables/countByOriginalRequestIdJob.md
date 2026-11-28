@@ -2,9 +2,9 @@
 
 ---
 
-# Variable: countByOriginalRequestIdJob()
+# Variable: countByOriginalRequestIdJob
 
-> `const` **countByOriginalRequestIdJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`number`, `never`>>\>\>
+> `const` **countByOriginalRequestIdJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`number`, `never`\>\>
 
 Count all jobs sharing an `original_request_id` (spawn-cap / lineage).
 

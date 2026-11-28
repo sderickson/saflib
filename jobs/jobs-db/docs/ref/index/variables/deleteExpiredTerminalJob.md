@@ -2,9 +2,9 @@
 
 ---
 
-# Variable: deleteExpiredTerminalJob()
+# Variable: deleteExpiredTerminalJob
 
-> `const` **deleteExpiredTerminalJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`number`, `never`>>\>\>
+> `const` **deleteExpiredTerminalJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`number`, `never`\>\>
 
 Retention sweep: delete terminal jobs older than `cutoff`. Returns the
 number of rows deleted.
