@@ -38,7 +38,16 @@
           <div v-for="g in s.groups" :key="g.change" class="review-group">
             <div class="review-group__label">{{ g.label }} ({{ g.count }})</div>
             <template v-for="row in g.rows" :key="row.key">
-              <div v-if="row.heading" class="review-group__heading">{{ row.heading }}</div>
+              <button
+                v-if="row.heading && row.expand"
+                type="button"
+                class="review-group__heading review-group__heading--toggle"
+                @click="toggleExpand(row.expand)"
+              >
+                <v-icon :icon="expanded.has(row.expand) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="14" />
+                {{ row.heading }}
+              </button>
+              <div v-else-if="row.heading" class="review-group__heading">{{ row.heading }}</div>
               <ReviewItemRow
                 v-if="row.item"
                 :item="row.item"
@@ -129,8 +138,14 @@ interface Row {
   key: string;
   item?: ReviewItem;
   heading?: string;
+  /** A heading that expands a collapsed run of rows (key into `expanded`). */
+  expand?: string;
   child?: boolean;
 }
+
+// Collapsed runs (the generated reference) the reader opened.
+const expanded = reactive(new Set<string>());
+const toggleExpand = (k: string) => (expanded.has(k) ? expanded.delete(k) : expanded.add(k));
 
 /** Rows for one change group; in the data model, columns sit under their table. */
 function rowsFor(items: ReviewItem[], all: ReviewItem[]): Row[] {
@@ -146,13 +161,22 @@ function rowsFor(items: ReviewItem[], all: ReviewItem[]): Row[] {
     i.kind !== "doc" ? 0 : i.id.startsWith("doc:shared:") ? 1 : (i.after ?? i.before)?.kind === "generated" ? 2 : 0;
   items = [0, 1, 2].flatMap((g) => items.filter((i) => docGroup(i) === g));
   const headed = new Set<string>();
+  const generatedCount = items.filter((i) => docGroup(i) === 2).length;
   for (const i of items) {
     if (i.kind === "column" && i.parent) continue;
-    const heading = docHeading(i, docGroup(i));
+    const group = docGroup(i);
+    const heading = docHeading(i, group);
+    // The generated reference is collapsed: one line, expanded on request.
+    const expand = group === 2 ? `generated:${i.change}` : undefined;
     if (heading && !headed.has(heading)) {
       headed.add(heading);
-      rows.push({ key: `h:${heading}:${i.id}`, heading });
+      rows.push({
+        key: `h:${heading}:${i.id}`,
+        heading: expand ? `${heading}: ${generatedCount} page${generatedCount === 1 ? "" : "s"}` : heading,
+        expand,
+      });
     }
+    if (expand && !expanded.has(expand)) continue;
     rows.push({ key: i.id, item: i });
     if (i.kind === "table") for (const c of columnsByTable.get(i.id) ?? []) rows.push({ key: c.id, item: c, child: true });
   }
@@ -288,6 +312,19 @@ watch(
   padding: 6px 12px 2px 32px;
   font-size: 0.78rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-group__heading--toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding-left: 14px;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-align: left;
 }
 .review-file {
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
