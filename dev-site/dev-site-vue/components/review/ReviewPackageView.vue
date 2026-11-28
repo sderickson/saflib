@@ -147,23 +147,32 @@ interface Row {
 const expanded = reactive(new Set<string>());
 const toggleExpand = (k: string) => (expanded.has(k) ? expanded.delete(k) : expanded.add(k));
 
-/** Rows for one change group; in the data model, columns sit under their table. */
+/** Interface items by kind (components first), then name. */
+const KIND_ORDER = ["component", "function", "class", "const", "variable", "enum", "interface", "type"];
+const kindRank = (i: ReviewItem) => {
+  const k = KIND_ORDER.indexOf((i.after ?? i.before)?.kind ?? "");
+  return k < 0 ? KIND_ORDER.length : k;
+};
+const byKindThenName = (a: ReviewItem, b: ReviewItem) =>
+  a.section === "interface" || a.section === "internals" ? kindRank(a) - kindRank(b) || a.name.localeCompare(b.name) : 0;
+
+/** Rows for one change group; children (a table's columns, a component's props) sit under their parent. */
 function rowsFor(items: ReviewItem[], all: ReviewItem[]): Row[] {
   const rows: Row[] = [];
-  const tables = new Set(items.filter((i) => i.kind === "table").map((i) => i.id));
-  const columnsByTable = new Map<string, ReviewItem[]>();
+  const ids = new Set(items.map((i) => i.id));
+  const childrenOf = new Map<string, ReviewItem[]>();
   for (const i of items) {
-    if (i.kind === "column" && i.parent) columnsByTable.set(i.parent, [...(columnsByTable.get(i.parent) ?? []), i]);
+    if (i.parent) childrenOf.set(i.parent, [...(childrenOf.get(i.parent) ?? []), i]);
   }
   // Docs: the package's own written pages, then shared feature docs, then the
   // generated reference, each under its own heading.
   const docGroup = (i: ReviewItem) =>
     i.kind !== "doc" ? 0 : i.id.startsWith("doc:shared:") ? 1 : (i.after ?? i.before)?.kind === "generated" ? 2 : 0;
-  items = [0, 1, 2].flatMap((g) => items.filter((i) => docGroup(i) === g));
+  items = [0, 1, 2].flatMap((g) => items.filter((i) => docGroup(i) === g).sort(byKindThenName));
   const headed = new Set<string>();
   const generatedCount = items.filter((i) => docGroup(i) === 2).length;
   for (const i of items) {
-    if (i.kind === "column" && i.parent) continue;
+    if (i.parent) continue;
     const group = docGroup(i);
     const heading = docHeading(i, group);
     // The generated reference is collapsed: one line, expanded on request.
@@ -178,14 +187,15 @@ function rowsFor(items: ReviewItem[], all: ReviewItem[]): Row[] {
     }
     if (expand && !expanded.has(expand)) continue;
     rows.push({ key: i.id, item: i });
-    if (i.kind === "table") for (const c of columnsByTable.get(i.id) ?? []) rows.push({ key: c.id, item: c, child: true });
+    for (const c of childrenOf.get(i.id) ?? []) rows.push({ key: c.id, item: c, child: true });
   }
-  // Columns whose table itself is in another group (e.g. a column added to a changed table).
-  for (const [tableId, cols] of columnsByTable) {
-    if (tables.has(tableId)) continue;
-    const table = all.find((i) => i.id === tableId);
-    rows.push({ key: `h:${tableId}`, heading: `in table ${table?.name ?? tableId.split(":").pop()}` });
-    for (const c of cols) rows.push({ key: c.id, item: c, child: true });
+  // Children whose parent is in another group (a column added to a changed table, a prop added to a changed component).
+  for (const [parentId, kids] of childrenOf) {
+    if (ids.has(parentId)) continue;
+    const parent = all.find((i) => i.id === parentId);
+    const label = parent ? (parent.kind === "table" ? `in table ${parent.name}` : `in ${parent.name}`) : `in ${parentId.split(":").pop()}`;
+    rows.push({ key: `h:${parentId}`, heading: label });
+    for (const c of kids) rows.push({ key: c.id, item: c, child: true });
   }
   return rows;
 }
@@ -206,11 +216,13 @@ const sections = computed(() => {
   return SECTION_ORDER.map((section) => {
     const inSection = items.filter((i) => i.section === section);
     const counts: ReviewChangeCounts = { added: 0, changed: 0, removed: 0, moved: 0 };
-    for (const i of inSection) counts[i.change] += 1;
+    // A component's props count as part of the component, not as their own changes.
+    const isMember = (i: ReviewItem) => !!i.parent && ["prop", "emit", "model", "slot"].includes((i.after ?? i.before)?.kind ?? "");
+    for (const i of inSection) if (!isMember(i)) counts[i.change] += 1;
     const groups = CHANGE_ORDER.map((change) => {
       const list = inSection.filter((i) => i.change === change);
-      return { change, label: CHANGE_LABELS[change], count: list.length, rows: rowsFor(list, items) };
-    }).filter((g) => g.count > 0);
+      return { change, label: CHANGE_LABELS[change], count: list.filter((i) => !isMember(i)).length, rows: rowsFor(list, items) };
+    }).filter((g) => g.rows.length > 0);
     return { section, counts, groups };
   }).filter((s) => s.groups.length > 0);
 });

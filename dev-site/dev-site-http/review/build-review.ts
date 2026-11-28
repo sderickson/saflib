@@ -352,6 +352,8 @@ export async function buildBranchReview(
       // The Docs count is the package's own written docs; shared feature docs
       // and the generated reference show in the package view, uncounted.
       if (it.kind === "doc" && (it.id.startsWith("doc:shared:") || (it.after ?? it.before)?.kind === "generated")) continue;
+      // A component's props count as part of the component.
+      if (it.parent && ["prop", "emit", "model", "slot"].includes((it.after ?? it.before)?.kind ?? "")) continue;
       countsBySection[SECTION_KEYS[it.section]][it.change] += 1;
     }
     const description = (m.json as { description?: unknown }).description;
@@ -401,6 +403,8 @@ export async function buildBranchReview(
   );
   for (const it of allItems) {
     if (it.kind !== "export" || !it.after?.file_path || it.after.kind === "table") continue;
+    // A component's props are used wherever the component is; they get no flags of their own.
+    if (["prop", "emit", "model", "slot"].includes(it.after.kind ?? "")) continue;
     const name = it.id.slice(it.id.lastIndexOf(":") + 1);
     const pkgDir = afterPkgs.get(it.package_name)?.manifest.directory ?? "";
     it.used_by = { ...usage.usageOf(it.after.file_path, name), package_used_by_base: inBaseDir(pkgDir) || baseDeps.has(it.package_name), unused_outside: false };

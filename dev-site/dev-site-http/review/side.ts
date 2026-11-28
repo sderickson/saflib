@@ -154,6 +154,8 @@ export function buildSide(input: SideInput): Candidate[] {
         name: display,
         primary: `export:${pkg}:${isVue ? `${rel(file)}:` : ""}${e.name}`,
         fallback: `export:${pkg}:${rel(file)}:${e.name}`,
+        // A component's props, emits and models sit under the component.
+        ...(isVue && e.name !== "default" ? { parent: `export:${pkg}:${rel(file)}:default` } : {}),
         origin: { file, name: e.name },
         side: side({
           file_path: file,

@@ -4,7 +4,7 @@
       <v-icon :icon="open ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" class="review-item__chevron" />
       <ChangeChip :change="item.change === 'changed' ? 'modified' : item.change" />
       <span class="review-item__kind">{{ kindLabel }}</span>
-      <span class="review-item__name">{{ item.name }}</span>
+      <span class="review-item__name">{{ displayName }}</span>
       <span v-if="showTitle" class="review-item__title">{{ side.title }}</span>
       <span v-if="item.changed.length" class="review-item__changed">{{ item.changed.join(", ") }}</span>
       <span v-if="item.moved_from" class="review-item__moved">from {{ item.moved_from }}</span>
@@ -130,6 +130,8 @@ const props = defineProps<{
   /** Rendered under a parent (a column under its table). */
   child?: boolean;
 }>();
+/** Under their parent, a component's members drop the component name ("prop repos"). */
+const displayName = computed(() => (props.child && props.item.name.includes(" › ") ? props.item.name.split(" › ").pop()! : props.item.name));
 
 const open = ref(!!props.initiallyOpen);
 watch(
