@@ -67,7 +67,7 @@ export const addCheckCommand = (program: Command) => {
           .filter((p) => p.items.length);
         console.log(`\n## Exported, but only used inside the package (${unused.reduce((n, p) => n + p.items.length, 0)} in ${unused.length} packages)`);
         console.log("Stop exporting each (move it under internal/), or use it from another package.");
-        for (const p of unused) console.log(`${p.name}: ${p.items.map((i) => i.name).join(", ")}`);
+        for (const p of unused) console.log(`${p.name}: ${[...new Set(p.items.map((i) => i.name))].join(", ")}`);
 
         if (opts.strict && gaps.length) process.exitCode = 1;
       } finally {
