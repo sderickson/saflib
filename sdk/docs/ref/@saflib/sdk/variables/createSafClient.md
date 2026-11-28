@@ -2,15 +2,15 @@
 
 ---
 
-# Variable: createSafClient()
+# Variable: createSafClient
 
-> `const` **createSafClient**: \<`Q`>\>(`serviceSubdomain`) => `ReturnType`\<_typeof_ `createClient`>\>
+> `const` **createSafClient**: \<`Q`\>(`serviceSubdomain`) => `ReturnType`\<_typeof_ `createClient`\>
 
 ## Type Parameters
 
-| Type Parameter         |
-| ---------------------- |
-| `Q` _extends_ `object` |
+| Type Parameter                                             |
+| ---------------------------------------------------------- |
+| <a id="type-parameter-__typeq"></a> `Q` _extends_ `object` |
 
 ## Parameters
 

@@ -42,6 +42,12 @@ Re-exports [createTanstackQueryClient](../@saflib/sdk/variables/createTanstackQu
 
 ---
 
+### CreateTanstackQueryClientOptions
+
+Re-exports [CreateTanstackQueryClientOptions](../@saflib/sdk/interfaces/CreateTanstackQueryClientOptions.md)
+
+---
+
 ### CredentialsEventSource
 
 Re-exports [CredentialsEventSource](../@saflib/sdk/type-aliases/CredentialsEventSource.md)
@@ -75,6 +81,12 @@ Re-exports [getTanstackErrorMessage](../@saflib/sdk/functions/getTanstackErrorMe
 ### handleClientMethod
 
 Re-exports [handleClientMethod](../@saflib/sdk/variables/handleClientMethod.md)
+
+---
+
+### SILENCE\_ERROR\_SNACKBAR
+
+Re-exports [SILENCE_ERROR_SNACKBAR](../@saflib/sdk/variables/SILENCE_ERROR_SNACKBAR.md)
 
 ---
 

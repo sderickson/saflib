@@ -14,9 +14,10 @@ Tanstack Query utilities for Vue.
 
 ## Interfaces
 
-| Interface                                        | Description                         |
-| ------------------------------------------------ | ----------------------------------- |
-| [DownloadOptions](interfaces/DownloadOptions.md) | Options for the download composable |
+| Interface                                                                          | Description                                                                      |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [CreateTanstackQueryClientOptions](interfaces/CreateTanstackQueryClientOptions.md) | Options for [createTanstackQueryClient](variables/createTanstackQueryClient.md). |
+| [DownloadOptions](interfaces/DownloadOptions.md)                                   | Options for the download composable                                              |
 
 ## Type Aliases
 
@@ -36,6 +37,7 @@ Tanstack Query utilities for Vue.
 | [createTanstackQueryClient](variables/createTanstackQueryClient.md)                               | Creates a Tanstack Query client with default timeout and retry settings. It has a staleTime of 10 seconds, so that requests made from different parts of the page during a page load don't trigger multiple requests. It also doesn't retry for status codes that are unlikely to be fixed by retrying, such as 401, 402, 403, 404, 500, and network errors. |
 | [getBaseUrl](variables/getBaseUrl.md)                                                             | -                                                                                                                                                                                                                                                                                                                                                            |
 | [handleClientMethod](variables/handleClientMethod.md)                                             | Wrapper around an openapi-fetch client fetch method to handle errors and return the data in a way that is compatible with Tanstack Query.                                                                                                                                                                                                                    |
+| [SILENCE\_ERROR\_SNACKBAR](variables/SILENCE_ERROR_SNACKBAR.md)                                   | Set `meta: { [SILENCE_ERROR_SNACKBAR]: true }` on a mutation that renders its own error (e.g. inline in a dialog) so the global error handler skips it.                                                                                                                                                                                                      |
 
 ## Functions
 

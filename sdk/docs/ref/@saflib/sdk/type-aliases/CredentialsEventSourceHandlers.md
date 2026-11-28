@@ -15,9 +15,9 @@ fetch like [createSafClient](../variables/createSafClient.md).
 
 ## Properties
 
-### onError()?
+### onError?
 
-> `optional` **onError**: () => `void`
+> `optional` **onError?**: () => `void`
 
 #### Returns
 
@@ -25,7 +25,7 @@ fetch like [createSafClient](../variables/createSafClient.md).
 
 ---
 
-### onEvent()
+### onEvent
 
 > **onEvent**: (`type`, `data`, `eventId?`) => `void`
 
@@ -43,9 +43,9 @@ fetch like [createSafClient](../variables/createSafClient.md).
 
 ---
 
-### onOpen()?
+### onOpen?
 
-> `optional` **onOpen**: () => `void`
+> `optional` **onOpen?**: () => `void`
 
 #### Returns
 
