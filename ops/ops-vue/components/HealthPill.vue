@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
-import { useOpsDigest } from "../requests/queries.ts";
+import { useOpsDigest } from "#internal/requests/queries.ts";
 
 defineProps<{ to?: RouteLocationRaw }>();
 

@@ -4,7 +4,7 @@
 
 <script setup lang="ts">
 import { adminLinks } from "@saflib/base-links";
-import { OpsOverview } from "@saflib/ops-vue";
+import OpsOverview from "@saflib/ops-vue/components/OpsOverview.vue";
 import { useHomeLoader } from "./Home.loader.ts";
 import { adminRepos as repos } from "../../repos.ts";
 

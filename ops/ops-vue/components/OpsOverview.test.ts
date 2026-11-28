@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import OpsOverview from "./OpsOverview.vue";
 import HealthPill from "./HealthPill.vue";
 import TrafficChip from "./TrafficChip.vue";
-import { mountTestApp } from "../test-app.ts";
+import { mountTestApp } from "#test-app.ts";
 
 const API = "http://api.localhost:3000";
 

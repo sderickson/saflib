@@ -13,8 +13,8 @@ import { computed, defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageErrorComponent } from "@saflib/vue/composables/useAsyncPageErrorComponent";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";
-import { opsTokensLoaderKey, useOpsTokensLoader } from "./OpsTokens.loader.ts";
-import { ops_tokens as strings } from "./OpsTokens.strings.ts";
+import { opsTokensLoaderKey, useOpsTokensLoader } from "#internal/pages/OpsTokens.loader.ts";
+import { ops_tokens as strings } from "#internal/pages/OpsTokens.strings.ts";
 
 useAsyncPageDocumentTitle(strings.documentTitle);
 
@@ -27,5 +27,5 @@ const mutationError = computed(
 );
 const errorComponent = useAsyncPageErrorComponent();
 
-const OpsTokensPage = defineAsyncComponent(() => import("./OpsTokensPage.vue"));
+const OpsTokensPage = defineAsyncComponent(() => import("#internal/pages/OpsTokensPage.vue"));
 </script>

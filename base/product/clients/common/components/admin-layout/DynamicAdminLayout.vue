@@ -16,7 +16,7 @@
 import AdminLayout from "./AdminLayout.vue";
 import { events } from "@saflib/vue";
 import { SnackbarQueue } from "@saflib/vue/components";
-import type { BuildRepoUrls } from "@saflib/ops-vue";
+import type { BuildRepoUrls } from "@saflib/ops-vue/types/build-repos";
 import type { AdminNavGroup } from "./admin-nav.ts";
 
 defineProps<{

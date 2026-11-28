@@ -96,12 +96,13 @@ import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { useRouter, type RouteLocationRaw } from "vue-router";
 import { AdminPanel, ContentWidth } from "@saflib/vue/components";
-import StatusIcon from "./StatusIcon.vue";
-import { LEAST_RELIABLE_ENDPOINTS_QUERY, SLOWEST_ENDPOINTS_QUERY } from "../pages/OpsMetrics.presets.ts";
-import { useOpsDigest } from "../requests/queries.ts";
-import OpsSparkChart from "./OpsSparkChart.vue";
-import { getBuildCommits, type BuildRepoUrls } from "./build-info.ts";
-import { ops_overview as strings } from "./OpsOverview.strings.ts";
+import StatusIcon from "#internal/components/StatusIcon.vue";
+import { LEAST_RELIABLE_ENDPOINTS_QUERY, SLOWEST_ENDPOINTS_QUERY } from "#internal/pages/OpsMetrics.presets.ts";
+import { useOpsDigest } from "#internal/requests/queries.ts";
+import OpsSparkChart from "#internal/components/OpsSparkChart.vue";
+import { getBuildCommits } from "#internal/components/build-info.ts";
+import type { BuildRepoUrls } from "#types/build-repos.ts";
+import { ops_overview as strings } from "#internal/components/OpsOverview.strings.ts";
 
 const { t } = useReverseT();
 

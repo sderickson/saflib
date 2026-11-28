@@ -66,6 +66,8 @@ Then `npm run ops-session` once, and `npm run ops -- /ops/digest` for the next h
 
 `@saflib/ops-vue` provides admin pages that call the same `/ops/*` endpoints as agents, authenticated by the admin's session instead of a token: every ops read and triage operation declares `security: [{ ops-token: [...] }, { session: [site-admin] }]`. A request with an `Authorization: Bearer` header is checked as a token (never falling back to the session); any other request needs a site-admin session with MFA. Session requests get CSRF protection; token requests don't need it. Triage and acks from the pages are recorded as `user:<id>`.
 
+Import each from its own module: pages as `@saflib/ops-vue/pages/<Name>Async.vue`, the admin-shell widgets (`OpsOverview`, `HealthPill`, `TrafficChip`, `BuildChip`) as `@saflib/ops-vue/components/<Name>.vue`, and composables from `@saflib/ops-vue/composables/<name>`. Everything else (each page's implementation, loaders, charts) is under `internal/` and isn't exported. Props and types are in the [reference](../ops-vue/docs/ref/index.md).
+
 - `IssuesAsync`: open / resolved / ignored issues (the tab is in `?status=`); expand one for its details and recent occurrences (messages and stacks as plain text), and resolve, ignore (7 days or indefinitely) or reopen it.
 - `AlertsAsync`: firing alerts, or the last 7 days (`?view=recent`); acknowledge, or resolve by hand (`POST /ops/alerts/{id}/resolve`, recorded in `resolved_by`) an alert Alertmanager will never resolve, such as one from a replaced host. If it's still firing, the next delivery sets it firing again.
 - `OpsTokensAsync`: active tokens, or all of them (expired and revoked too); create and revoke.

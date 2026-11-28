@@ -6,8 +6,8 @@
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";
-import { analyticsTrendsLoaderKey, useAnalyticsTrendsLoader } from "./AnalyticsTrends.loader.ts";
-import { ops_analytics as strings } from "./Analytics.strings.ts";
+import { analyticsTrendsLoaderKey, useAnalyticsTrendsLoader } from "#internal/pages/AnalyticsTrends.loader.ts";
+import { ops_analytics as strings } from "#internal/pages/Analytics.strings.ts";
 
 useAsyncPageDocumentTitle(strings.trends_title);
 
@@ -15,5 +15,5 @@ const loader = useAnalyticsTrendsLoader();
 provide(analyticsTrendsLoaderKey, loader);
 const asyncLoader = () => ({ digest: loader.digest });
 
-const AnalyticsTrendsPage = defineAsyncComponent(() => import("./AnalyticsTrendsPage.vue"));
+const AnalyticsTrendsPage = defineAsyncComponent(() => import("#internal/pages/AnalyticsTrendsPage.vue"));
 </script>

@@ -26,8 +26,9 @@
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
-import { build_chip as strings } from "./BuildChip.strings.ts";
-import { getBuildCommits, getDeploymentLabel, type BuildRepoUrls } from "./build-info.ts";
+import { build_chip as strings } from "#internal/components/BuildChip.strings.ts";
+import { getBuildCommits, getDeploymentLabel } from "#internal/components/build-info.ts";
+import type { BuildRepoUrls } from "#types/build-repos.ts";
 
 const { t } = useReverseT();
 

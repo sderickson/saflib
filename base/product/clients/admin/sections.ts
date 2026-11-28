@@ -3,19 +3,17 @@ import { adminSectionPaths, adminSectionRoute, type AdminSectionRouteTab } from 
 import { CronJobsAsync } from "@saflib/cron-vue";
 import { JobsAsync } from "@saflib/jobs-vue";
 import { AuditLogsAsync } from "@saflib/audit-vue";
-import {
-  AlertsAsync,
-  BuildAsync,
-  DependenciesAsync,
-  DiagnosticsAsync,
-  HealthAsync,
-  IssuesAsync,
-  LogsAsync,
-  OpsMetricsAsync,
-  ProcessMetricsAsync,
-  AnalyticsExploreAsync,
-  AnalyticsTrendsAsync,
-} from "@saflib/ops-vue";
+import AlertsAsync from "@saflib/ops-vue/pages/AlertsAsync.vue";
+import BuildAsync from "@saflib/ops-vue/pages/BuildAsync.vue";
+import DependenciesAsync from "@saflib/ops-vue/pages/DependenciesAsync.vue";
+import DiagnosticsAsync from "@saflib/ops-vue/pages/DiagnosticsAsync.vue";
+import HealthAsync from "@saflib/ops-vue/pages/HealthAsync.vue";
+import IssuesAsync from "@saflib/ops-vue/pages/IssuesAsync.vue";
+import LogsAsync from "@saflib/ops-vue/pages/LogsAsync.vue";
+import OpsMetricsAsync from "@saflib/ops-vue/pages/OpsMetricsAsync.vue";
+import ProcessMetricsAsync from "@saflib/ops-vue/pages/ProcessMetricsAsync.vue";
+import AnalyticsExploreAsync from "@saflib/ops-vue/pages/AnalyticsExploreAsync.vue";
+import AnalyticsTrendsAsync from "@saflib/ops-vue/pages/AnalyticsTrendsAsync.vue";
 import { adminRepos } from "./repos.ts";
 
 /**

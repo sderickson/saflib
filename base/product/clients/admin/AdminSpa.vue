@@ -9,7 +9,10 @@ import { configureIdLinks, isDevelopmentDeployment } from "@saflib/vue";
 import { adminRepos as repos } from "./repos.ts";
 import { sectionMatch } from "./sections.ts";
 import { configureUserLinks } from "@saflib/ory-kratos-vue";
-import { HealthPill, TrafficChip, useAdminBadges, useRefreshOpsAfterMutations } from "@saflib/ops-vue";
+import HealthPill from "@saflib/ops-vue/components/HealthPill.vue";
+import TrafficChip from "@saflib/ops-vue/components/TrafficChip.vue";
+import { useAdminBadges } from "@saflib/ops-vue/composables/useAdminBadges";
+import { useRefreshOpsAfterMutations } from "@saflib/ops-vue/composables/useRefreshOpsAfterMutations";
 
 // Counts from the Overview's digest (one cached query).
 const badges = useAdminBadges();

@@ -92,7 +92,8 @@ Client packages follow the same pattern: `acme/clients/app/` → `@acme/acme-app
 
 Each workspace package exposes an **explicit** public surface in `package.json`:
 
-- **`exports`** — subpath map consumers import (`@scope/pkg/handlers/foo`, not package root). Use single-star folder globs (`./handlers/*` → `./handlers/*.ts`) plus explicit entries for allowlisted root files. No package-root catch-all.
+- **`exports`** — subpath map consumers import (`@scope/pkg/handlers/foo`, not package root). Use single-star folder globs (`./handlers/*` → `./handlers/*.ts`) plus explicit entries for allowlisted root files. No package-root catch-all, and no `index.ts` barrel. Vue components keep their extension (`./pages/*.vue` → `./pages/*.vue`, imported as `@scope/pkg/pages/UsersAsync.vue`): TypeScript doesn't resolve an extensionless subpath to a `.vue` file.
+- **Public folders hold only public code.** A glob exposes everything under its folder, subfolders included, so code consumers shouldn't import goes under `internal/` (not exported; reached in the package as `#internal/*`). In a Vue library, `pages/` holds just the `*Async.vue` wrappers apps route to; each page's implementation, loader and strings are under `internal/pages/`.
 - **`imports`** — package-local `#` specifiers mirroring the same folders (`#handlers/*`, `#errors.ts`). Same-package code uses `#…` with file extensions, not `../` climbs into sibling folders.
 - **`saf.kind`** — declares package role (`db`, `http`, `spec`, `spa`, `sdk`, `lib`, `integration`, `test`, …). Layout tooling infers kind from identifier deps when omitted.
 - **`sideEffects`** — `false` unless the package has explicit browser/CSS entry exceptions.

@@ -6,8 +6,8 @@
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";
-import { backupsLoaderKey, useBackupsLoader } from "./Backups.loader.ts";
-import { ops_backups as strings } from "./Backups.strings.ts";
+import { backupsLoaderKey, useBackupsLoader } from "#internal/pages/Backups.loader.ts";
+import { ops_backups as strings } from "#internal/pages/Backups.strings.ts";
 
 useAsyncPageDocumentTitle(strings.page_title);
 
@@ -15,5 +15,5 @@ const loader = useBackupsLoader();
 provide(backupsLoaderKey, loader);
 const asyncLoader = () => ({ backupsQuery: loader.backupsQuery });
 
-const BackupsPage = defineAsyncComponent(() => import("./BackupsPage.vue"));
+const BackupsPage = defineAsyncComponent(() => import("#internal/pages/BackupsPage.vue"));
 </script>

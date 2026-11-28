@@ -6,8 +6,8 @@
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";
-import { logsLoaderKey, useLogsLoader } from "./Logs.loader.ts";
-import { ops_logs as strings } from "./Logs.strings.ts";
+import { logsLoaderKey, useLogsLoader } from "#internal/pages/Logs.loader.ts";
+import { ops_logs as strings } from "#internal/pages/Logs.strings.ts";
 
 useAsyncPageDocumentTitle(strings.documentTitle);
 
@@ -16,5 +16,5 @@ provide(logsLoaderKey, loader);
 
 const asyncLoader = () => ({ groupsQuery: loader.groupsQuery });
 
-const LogsPage = defineAsyncComponent(() => import("./LogsPage.vue"));
+const LogsPage = defineAsyncComponent(() => import("#internal/pages/LogsPage.vue"));
 </script>

@@ -8,8 +8,8 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { useOpsDigest } from "../requests/queries.ts";
-import { compactNumber } from "./compact-number.ts";
+import { useOpsDigest } from "#internal/requests/queries.ts";
+import { compactNumber } from "#internal/components/compact-number.ts";
 
 const query = useOpsDigest();
 const digest = computed(() => query.data.value?.digest);
