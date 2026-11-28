@@ -61,6 +61,14 @@ export const addCheckCommand = (program: Command) => {
           if (items.length) console.log(`${p.package.package_name}: ${items.map((i) => i.name).join(", ")}`);
         }
 
+        // Exports nothing outside their package imports.
+        const unused = [...packages.values()]
+          .map((p) => ({ name: p.package.package_name, items: p.items.filter((i) => i.used_by?.unused_outside) }))
+          .filter((p) => p.items.length);
+        console.log(`\n## Exported, but only used inside the package (${unused.reduce((n, p) => n + p.items.length, 0)} in ${unused.length} packages)`);
+        console.log("Stop exporting each (move it under internal/), or use it from another package.");
+        for (const p of unused) console.log(`${p.name}: ${p.items.map((i) => i.name).join(", ")}`);
+
         if (opts.strict && gaps.length) process.exitCode = 1;
       } finally {
         devSiteDb.disconnect(dbKey);

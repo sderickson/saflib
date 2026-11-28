@@ -24,6 +24,8 @@ export interface Usage {
   in_base: boolean;
   /** Files that use it, directly or not. */
   files: number;
+  /** Non-test files in other packages that import it directly. */
+  external: number;
 }
 
 export interface UsagePackage {
@@ -167,8 +169,12 @@ export function buildUsageIndex(packages: UsagePackage[], facts: Map<string, Fil
       if (hit) return hit;
       const seen = new Set<string>();
       const queue: string[] = [];
+      const home = owner(file)?.package_name;
+      let external = 0;
       for (const e of importers.get(file) ?? []) {
-        if (e.names.has(name) || e.names.has("*")) queue.push(e.file);
+        if (!(e.names.has(name) || e.names.has("*"))) continue;
+        queue.push(e.file);
+        if (owner(e.file)?.package_name !== home) external += 1;
       }
       // Pages and handlers in the same file as the symbol count too.
       const selfKind = entryKind(file, cliFiles);
@@ -183,7 +189,7 @@ export function buildUsageIndex(packages: UsagePackage[], facts: Map<string, Fil
         if (kind && entries.length < MAX_ENTRIES) entries.push({ kind, label: labelFor(f, kind, owner(f)?.package_name), file_path: f });
         for (const e of importers.get(f) ?? []) if (!seen.has(e.file)) queue.push(e.file);
       }
-      const usage = { entries, in_base: inBase, files: seen.size };
+      const usage = { entries, in_base: inBase, files: seen.size, external };
       cache.set(key, usage);
       return usage;
     },

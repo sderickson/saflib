@@ -37,9 +37,12 @@ describe("buildUsageIndex", () => {
       ]),
     );
     expect(u.in_base).toBe(true);
+    // The page imports it from another package; the CLI and entry module are its own.
+    expect(u.external).toBe(1);
   });
 
   it("knows when nothing uses a symbol", () => {
-    expect(index.usageOf("lib/db/queries/get.ts", "unused")).toMatchObject({ entries: [], in_base: false });
+    // Its own entry module re-exports it, but nothing outside the package imports it.
+    expect(index.usageOf("lib/db/queries/get.ts", "unused")).toMatchObject({ entries: [], in_base: false, external: 0 });
   });
 });

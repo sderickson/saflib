@@ -11,7 +11,12 @@
       <span v-if="item.moved_to" class="review-item__moved">to {{ item.moved_to }}</span>
       <v-icon v-if="item.violation" icon="mdi-alert" color="error" size="16" :title="item.violation" />
       <span v-if="item.doc_findings?.length" class="review-item__not-base" :title="item.doc_findings.join('\n')">docs</span>
-      <span v-if="notInBase" class="review-item__not-base" title="Public, but nothing in the template (base) uses it">not used by base</span>
+      <span
+        v-if="item.used_by?.unused_outside"
+        class="review-item__not-base"
+        title="Public, but nothing outside its package imports it: stop exporting it (move it under internal/), or use it"
+      >internal only</span>
+      <span v-else-if="notInBase" class="review-item__not-base" title="Public, but nothing in the template (base) uses it">not used by base</span>
       <span v-if="testDelta" class="review-item__tests" :title="'Tests covering it'">{{ testDelta }}</span>
       <span class="review-item__where">{{ where }}</span>
     </button>

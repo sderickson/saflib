@@ -1085,6 +1085,10 @@ export interface components {
                 files: number;
                 /** @description Whether base depends on its package at all. */
                 package_used_by_base: boolean;
+                /** @description Non-test files in other packages that import it directly. */
+                external: number;
+                /** @description Public, but nothing outside its package imports it: a candidate to stop exporting (move it under internal/). Not set for apps, test helpers or workflow and config entry points. */
+                unused_outside: boolean;
             };
         };
         /** @description What a branch added, changed, removed and moved, per package, against its fork point. */

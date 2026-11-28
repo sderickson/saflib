@@ -76,6 +76,10 @@ export interface ReviewItem {
     files: number;
     /** Whether base depends on this package at all (else the package, not each export, is unused). */
     package_used_by_base: boolean;
+    /** Non-test files in other packages that import it directly (0: only its own package uses it). */
+    external: number;
+    /** Public, but nothing outside its package imports it (see unusedOutside in build-review). */
+    unused_outside: boolean;
   };
 }
 

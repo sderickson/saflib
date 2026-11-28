@@ -17,6 +17,9 @@ import { attachCommits, listBranchCommits } from "./commits.ts";
 import { detectMoves, diffPackage } from "./diff.ts";
 import { buildSide, fingerprint, type Candidate } from "./side.ts";
 import { buildUsageIndex } from "./used-by.ts";
+
+/** Package kinds nothing imports by design (apps, test packages): no unused-export findings. */
+const UNUSED_EXEMPT_KINDS = new Set(["app", "http-app", "spa", "test", "other"]);
 import { applyDocFindings } from "./doc-findings.ts";
 import type {
   BranchReview,
@@ -400,7 +403,7 @@ export async function buildBranchReview(
     if (it.kind !== "export" || !it.after?.file_path || it.after.kind === "table") continue;
     const name = it.id.slice(it.id.lastIndexOf(":") + 1);
     const pkgDir = afterPkgs.get(it.package_name)?.manifest.directory ?? "";
-    it.used_by = { ...usage.usageOf(it.after.file_path, name), package_used_by_base: inBaseDir(pkgDir) || baseDeps.has(it.package_name) };
+    it.used_by = { ...usage.usageOf(it.after.file_path, name), package_used_by_base: inBaseDir(pkgDir) || baseDeps.has(it.package_name), unused_outside: false };
   }
   // Types are used through inference, rarely imported by name: one counts as
   // used by base when another export from its file is.
@@ -409,6 +412,18 @@ export async function buildBranchReview(
     if (it.used_by && !it.used_by.in_base && (it.after?.kind === "type" || it.after?.kind === "interface") && fileInBase.has(it.after.file_path)) {
       it.used_by.in_base = true;
     }
+  }
+  // Exports only their own package uses: candidates to stop exporting. Types
+  // count as used when another export from their file is (inference again).
+  const fileUsedOutside = new Set(allItems.filter((i) => (i.used_by?.external ?? 0) > 0).map((i) => i.after!.file_path));
+  for (const it of allItems) {
+    if (!it.used_by || it.section !== "interface" || it.used_by.external > 0) continue;
+    if ((it.after?.kind === "type" || it.after?.kind === "interface") && fileUsedOutside.has(it.after.file_path)) continue;
+    const m = afterPkgs.get(it.package_name)?.manifest;
+    if (!m || UNUSED_EXEMPT_KINDS.has(m.kind ?? "")) continue;
+    const entries = it.after?.entry_points ?? [];
+    if (entries.length && entries.every((e) => /test|fixture|workflow|vitest|eslint|tsconfig|playwright/i.test(e))) continue;
+    it.used_by.unused_outside = true;
   }
   const rows = [...packages.values()].map((p) => p.package);
   const review: BranchReview = {
