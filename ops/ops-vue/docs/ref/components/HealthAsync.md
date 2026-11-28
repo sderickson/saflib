@@ -4,6 +4,8 @@
 
 # HealthAsync
 
+Every registered health check's latest result, rechecked on demand.
+
 ```ts
 import HealthAsync from "@saflib/ops-vue/pages/HealthAsync.vue";
 ```

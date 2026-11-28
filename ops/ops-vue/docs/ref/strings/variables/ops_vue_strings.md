@@ -32,6 +32,22 @@
 
 > **unknownDeployment**: `string`
 
+### health\_pill
+
+> **health\_pill**: `object`
+
+#### health\_pill.allClear
+
+> **allClear**: `string`
+
+#### health\_pill.needsAttention\_many
+
+> **needsAttention\_many**: `string`
+
+#### health\_pill.needsAttention\_one
+
+> **needsAttention\_one**: `string`
+
 ### ops\_alerts
 
 > **ops\_alerts**: `object`
@@ -1203,3 +1219,23 @@
 #### ops\_tokens.title
 
 > **title**: `string`
+
+### traffic\_chip
+
+> **traffic\_chip**: `object`
+
+#### traffic\_chip.perMinute
+
+> **perMinute**: `string`
+
+#### traffic\_chip.perMinuteTooltip
+
+> **perMinuteTooltip**: `string`
+
+#### traffic\_chip.sinceStart
+
+> **sinceStart**: `string`
+
+#### traffic\_chip.sinceStartTooltip
+
+> **sinceStartTooltip**: `string`
