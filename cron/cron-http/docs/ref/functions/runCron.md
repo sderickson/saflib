@@ -4,7 +4,7 @@
 
 # Function: runCron()
 
-> **runCron**(`options`): `Promise`\<`undefined` \| `CronJob`\<`null`, `null`>\>[]\>
+> **runCron**(`options`): `Promise`\<`CronJob`\<`null`, `null`\>[] \| `undefined`\>
 
 Runs the cron jobs until the process is killed. Returns an array of cron jobs.
 
@@ -16,4 +16,4 @@ Runs the cron jobs until the process is killed. Returns an array of cron jobs.
 
 ## Returns
 
-`Promise`\<`undefined` \| `CronJob`\<`null`, `null`\>[]\>
+`Promise`\<`CronJob`\<`null`, `null`\>[] \| `undefined`\>

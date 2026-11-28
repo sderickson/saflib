@@ -17,7 +17,7 @@ The single job this schedule enqueues.
 
 #### dedupeKey?
 
-> `optional` **dedupeKey**: `string`
+> `optional` **dedupeKey?**: `string`
 
 Defaults to `cron:{jobName}`.
 
@@ -27,11 +27,11 @@ Defaults to `cron:{jobName}`.
 
 #### priority?
 
-> `optional` **priority**: `number`
+> `optional` **priority?**: `number`
 
 #### request?
 
-> `optional` **request**: [`CronJobRequest`](CronJobRequest.md)
+> `optional` **request?**: [`CronJobRequest`](CronJobRequest.md)
 
 Static request: { path_params?, query?, body? }.
 

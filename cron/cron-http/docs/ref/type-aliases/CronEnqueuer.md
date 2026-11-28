@@ -2,9 +2,9 @@
 
 ---
 
-# Type Alias: CronEnqueuer()
+# Type Alias: CronEnqueuer
 
-> **CronEnqueuer** = (`params`) => `Promise`\<[`CronEnqueueResult`](../interfaces/CronEnqueueResult.md) \| `unknown`>\>
+> **CronEnqueuer** = (`params`) => `Promise`\<[`CronEnqueueResult`](../interfaces/CronEnqueueResult.md) \| `unknown`\>
 
 ## Parameters
 

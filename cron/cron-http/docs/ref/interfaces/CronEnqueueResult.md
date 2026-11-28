@@ -8,6 +8,6 @@
 
 ### deduped?
 
-> `optional` **deduped**: `boolean`
+> `optional` **deduped?**: `boolean`
 
 True when a live dedupe-key collision upserted an existing job.

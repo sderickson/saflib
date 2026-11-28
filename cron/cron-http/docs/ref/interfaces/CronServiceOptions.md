@@ -10,7 +10,7 @@ Options to be passed when starting a cron service.
 
 ### dbKey?
 
-> `optional` **dbKey**: `symbol`
+> `optional` **dbKey?**: `symbol`
 
 Key to be used to connect to the cron DB.
 
@@ -18,7 +18,7 @@ Key to be used to connect to the cron DB.
 
 ### dbOptions?
 
-> `optional` **dbOptions**: `DbOptions`
+> `optional` **dbOptions?**: `DbOptions`
 
 Options to be passed to the cron DB, if dbKey is not provided.
 

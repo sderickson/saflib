@@ -11,16 +11,16 @@ Dynamic fan-out belongs in the target handler.
 
 ### body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ---
 
 ### path\_params?
 
-> `optional` **path\_params**: `Record`\<`string`, `unknown`>\>
+> `optional` **path\_params?**: `Record`\<`string`, `unknown`\>
 
 ---
 
 ### query?
 
-> `optional` **query**: `Record`\<`string`, `unknown`>\>
+> `optional` **query?**: `Record`\<`string`, `unknown`\>
