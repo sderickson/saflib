@@ -12,6 +12,10 @@ properties:
     required: [ ref, hash ]
   analyzer_version: { type: string }
   built_ms: { type: integer }
+  commits:
+    type: array
+    description: The branch's commits, oldest first.
+    items: { $ref: "./review-commit.yaml" }
   packages:
     type: array
     items: { $ref: "./review-package.yaml" }
@@ -23,4 +27,4 @@ properties:
       moves: { type: array, items: { $ref: "./review-item.yaml" } }
       dependencies: { type: array, items: { $ref: "./review-item.yaml" } }
     required: [ packages_added, packages_removed, moves, dependencies ]
-required: [ base, head, analyzer_version, built_ms, packages, distribution ]
+required: [ base, head, analyzer_version, built_ms, commits, packages, distribution ]

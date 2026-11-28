@@ -32,4 +32,8 @@ properties:
     items: { $ref: "./review-behavior.yaml" }
   parent: { type: string, description: "Columns: the table's item id." }
   violation: { type: string, description: "Dependencies: the layer rule it breaks at head." }
+  commits:
+    type: array
+    items: { type: string }
+    description: Hashes of the branch commits that changed it, oldest first.
 required: [ id, kind, section, package_name, name, change, changed, before, after ]

@@ -85,6 +85,8 @@ components:
       $ref: "./schemas/review-change-counts.yaml"
     ReviewFile:
       $ref: "./schemas/review-file.yaml"
+    ReviewCommit:
+      $ref: "./schemas/review-commit.yaml"
     CommitSummary:
       $ref: "./schemas/commit-summary.yaml"
     PackageMetrics:

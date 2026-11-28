@@ -29,6 +29,7 @@ const review: Review = {
     head: { ref: "HEAD", hash: "b".repeat(40) },
     analyzer_version: "12",
     built_ms: 12,
+    commits: [{ hash: "c".repeat(40), subject: "Add b to add", authored_at: "2026-11-01T00:00:00Z", files: 2 }],
     packages: [row],
     distribution: { packages_added: [], packages_removed: [], moves: [], dependencies: [] },
   },

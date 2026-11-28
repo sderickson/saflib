@@ -1198,6 +1198,9 @@
       "ReviewFile": {
         "$ref": "#/components/schemas/review-file"
       },
+      "ReviewCommit": {
+        "$ref": "#/components/schemas/review-commit"
+      },
       "CommitSummary": {
         "$ref": "#/components/schemas/commit-summary"
       },
@@ -2913,6 +2916,31 @@
           "applied"
         ]
       },
+      "review-commit": {
+        "type": "object",
+        "description": "One commit on the reviewed branch.",
+        "properties": {
+          "hash": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "authored_at": {
+            "type": "string"
+          },
+          "files": {
+            "type": "integer",
+            "description": "Files it changed."
+          }
+        },
+        "required": [
+          "hash",
+          "subject",
+          "authored_at",
+          "files"
+        ]
+      },
       "review-change-counts": {
         "type": "object",
         "properties": {
@@ -3224,6 +3252,13 @@
           "violation": {
             "type": "string",
             "description": "Dependencies: the layer rule it breaks at head."
+          },
+          "commits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hashes of the branch commits that changed it, oldest first."
           }
         },
         "required": [
@@ -3279,6 +3314,13 @@
           "built_ms": {
             "type": "integer"
           },
+          "commits": {
+            "type": "array",
+            "description": "The branch's commits, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/review-commit"
+            }
+          },
           "packages": {
             "type": "array",
             "items": {
@@ -3326,6 +3368,7 @@
           "head",
           "analyzer_version",
           "built_ms",
+          "commits",
           "packages",
           "distribution"
         ]

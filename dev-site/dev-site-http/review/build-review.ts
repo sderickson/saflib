@@ -13,6 +13,7 @@ import { EXCLUDE_DIRS, isSourcePath } from "../classify.ts";
 import { listTreeCached, readBlobsCached } from "../git-cache.ts";
 import { buildPackageGraph } from "../package-graph.ts";
 import { loadPackageManifests, type PackageManifest } from "../package-manifests.ts";
+import { attachCommits, listBranchCommits } from "./commits.ts";
 import { detectMoves, diffPackage } from "./diff.ts";
 import { buildSide, fingerprint, type Candidate } from "./side.ts";
 import type {
@@ -246,12 +247,16 @@ export async function buildBranchReview(
   }
 
   const allItems = [...itemsByPackage.values()].flat();
+  const branchCommits = listBranchCommits(repo_root, base.hash, head.hash);
+  if (branchCommits.error) return { error: branchCommits.error };
+  attachCommits(allItems, branchCommits.result);
   const rows = [...packages.values()].map((p) => p.package);
   const review: BranchReview = {
     base,
     head,
     analyzer_version: ANALYZER_VERSION,
     built_ms: Date.now() - started,
+    commits: branchCommits.result.map((c) => ({ hash: c.hash, subject: c.subject, authored_at: c.authored_at, files: c.files.length })),
     packages: rows.sort((x, y) => size(y) - size(x) || x.package_name.localeCompare(y.package_name)),
     distribution: {
       packages_added: rows.filter((r) => r.change === "added").map((r) => r.package_name).sort(),

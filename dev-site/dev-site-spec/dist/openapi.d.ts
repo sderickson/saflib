@@ -341,6 +341,7 @@ export interface components {
         ReviewBehavior: components["schemas"]["review-behavior"];
         ReviewChangeCounts: components["schemas"]["review-change-counts"];
         ReviewFile: components["schemas"]["review-file"];
+        ReviewCommit: components["schemas"]["review-commit"];
         CommitSummary: components["schemas"]["commit-summary"];
         PackageMetrics: components["schemas"]["package-metrics"];
         PackageGraph: components["schemas"]["package-graph"];
@@ -927,6 +928,14 @@ export interface components {
                 status: "added" | "modified";
             }[];
         };
+        /** @description One commit on the reviewed branch. */
+        "review-commit": {
+            hash: string;
+            subject: string;
+            authored_at: string;
+            /** @description Files it changed. */
+            files: number;
+        };
         "review-change-counts": {
             added: number;
             changed: number;
@@ -1005,6 +1014,8 @@ export interface components {
             parent?: string;
             /** @description Dependencies: the layer rule it breaks at head. */
             violation?: string;
+            /** @description Hashes of the branch commits that changed it, oldest first. */
+            commits?: string[];
         };
         /** @description What a branch added, changed, removed and moved, per package, against its fork point. */
         "branch-review": {
@@ -1019,6 +1030,8 @@ export interface components {
             };
             analyzer_version: string;
             built_ms: number;
+            /** @description The branch's commits, oldest first. */
+            commits: components["schemas"]["review-commit"][];
             packages: components["schemas"]["review-package"][];
             distribution: {
                 packages_added: string[];

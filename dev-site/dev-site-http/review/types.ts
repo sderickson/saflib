@@ -64,6 +64,17 @@ export interface ReviewItem {
   parent?: string;
   /** Dependencies: the layer rule it breaks at head. */
   violation?: string;
+  /** Hashes of the branch commits that changed it, oldest first. */
+  commits?: string[];
+}
+
+/** One commit on the branch. */
+export interface ReviewCommit {
+  hash: string;
+  subject: string;
+  authored_at: string;
+  /** Files it changed. */
+  files: number;
 }
 
 export interface ReviewChangeCounts {
@@ -105,6 +116,8 @@ export interface BranchReview {
   head: ReviewRef;
   analyzer_version: string;
   built_ms: number;
+  /** The branch's commits, oldest first. */
+  commits: ReviewCommit[];
   packages: ReviewPackage[];
   /** Cross-package view: moves and dependency edges. */
   distribution: {

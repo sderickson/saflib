@@ -1,0 +1,8 @@
+type: object
+description: One commit on the reviewed branch.
+properties:
+  hash: { type: string }
+  subject: { type: string }
+  authored_at: { type: string }
+  files: { type: integer, description: "Files it changed." }
+required: [ hash, subject, authored_at, files ]
