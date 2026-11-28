@@ -7,9 +7,19 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * A small traffic gauge for the admin top bar: user-facing requests per minute
+ * over the last hour (from Prometheus), or this process's total since it
+ * started when Prometheus isn't configured. A tooltip says which. Pairs with
+ * `HealthPill`; hide it on narrow screens (`class="d-none d-md-flex"`).
+ */
+import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { useOpsDigest } from "#internal/requests/queries.ts";
 import { compactNumber } from "#internal/components/compact-number.ts";
+import { traffic_chip as strings } from "#internal/components/TrafficChip.strings.ts";
+
+const { t } = useReverseT();
 
 const query = useOpsDigest();
 const digest = computed(() => query.data.value?.digest);
@@ -24,13 +34,13 @@ const perMinute = computed(() => {
 const label = computed(() => {
   const d = digest.value;
   if (!d) return "";
-  if (d.metrics && !d.metrics.error && perMinute.value !== null) return `${compactNumber(perMinute.value)} req/min`;
-  return `${compactNumber(d.process.requests_total)} requests since start`;
+  if (d.metrics && !d.metrics.error && perMinute.value !== null) return t(strings.perMinute, { count: compactNumber(perMinute.value) });
+  return t(strings.sinceStart, { count: compactNumber(d.process.requests_total) });
 });
 
 const tooltip = computed(() =>
   digest.value?.metrics && !digest.value.metrics.error
-    ? "User-facing requests per minute, last hour (Prometheus)"
-    : `${digest.value?.process.requests_total.toLocaleString() ?? 0} requests since this process started (Prometheus isn't configured here)`,
+    ? t(strings.perMinuteTooltip)
+    : t(strings.sinceStartTooltip, { count: digest.value?.process.requests_total.toLocaleString() ?? "0" }),
 );
 </script>

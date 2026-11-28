@@ -9,6 +9,10 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * Ops API tokens (machine credentials for agents): create one with scopes and an
+ * expiry, list active or all, and revoke.
+ */
 import { computed, defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageErrorComponent } from "@saflib/vue/composables/useAsyncPageErrorComponent";

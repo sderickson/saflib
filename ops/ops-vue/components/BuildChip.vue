@@ -24,6 +24,13 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * Which build is running: the deployment ("prod", "dev", or its name) and the
+ * product's commit, linking to that commit; the tooltip adds saflib's commit.
+ * Put it in the admin layout's app bar so anyone looking at the admin knows
+ * what's deployed. Commit info comes from the build (`getGitHashes`), so it
+ * reads "unknown" in a dev server that wasn't built with it.
+ */
 import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { build_chip as strings } from "#internal/components/BuildChip.strings.ts";
@@ -33,7 +40,7 @@ import type { BuildRepoUrls } from "#types/build-repos.ts";
 const { t } = useReverseT();
 
 const props = defineProps<{
-  /** Repo URLs for commit links. saflib defaults to its public repo. */
+  /** Where each repo's commits live, for the links; saflib defaults to its public repo. */
   repos?: BuildRepoUrls;
 }>();
 

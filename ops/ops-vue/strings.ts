@@ -5,6 +5,8 @@
  */
 import { build_chip } from "#internal/components/BuildChip.strings.ts";
 import { ops_overview } from "#internal/components/OpsOverview.strings.ts";
+import { health_pill } from "#internal/components/HealthPill.strings.ts";
+import { traffic_chip } from "#internal/components/TrafficChip.strings.ts";
 import { ops_alerts } from "#internal/pages/Alerts.strings.ts";
 import { ops_analytics } from "#internal/pages/Analytics.strings.ts";
 import { ops_backups } from "#internal/pages/Backups.strings.ts";
@@ -18,6 +20,8 @@ import { ops_tokens } from "#internal/pages/OpsTokens.strings.ts";
 export const ops_vue_strings = {
   build_chip,
   ops_overview,
+  health_pill,
+  traffic_chip,
   ops_alerts,
   ops_analytics,
   ops_backups,

@@ -3,6 +3,10 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * Backup runs for every database on a calendar, with each run's checks, size and
+ * read-back verification, and the retention policy.
+ */
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";

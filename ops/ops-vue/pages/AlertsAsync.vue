@@ -3,6 +3,11 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * Alertmanager's alerts: firing now, or the last 7 days (`?view=recent`).
+ * Acknowledge one, or resolve by hand one Alertmanager never will (such as from
+ * a replaced host).
+ */
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";

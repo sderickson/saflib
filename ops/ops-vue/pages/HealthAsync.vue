@@ -3,6 +3,9 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * Every registered health check's latest result, rechecked on demand.
+ */
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";

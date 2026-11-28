@@ -3,6 +3,10 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * Server logs grouped by what produced them (a request, job, cron tick or
+ * process); filter to one user or one job.
+ */
 import { defineAsyncComponent, provide } from "vue";
 import { AsyncPage } from "@saflib/vue/components";
 import { useAsyncPageDocumentTitle } from "@saflib/vue";
