@@ -96,13 +96,65 @@ export function extractComponentDescriptionFromSource(
     .join(" ");
 }
 
+/**
+ * Prop types as written in `defineProps<{ ... }>()` (`RouteLocationRaw`, not
+ * the checker's expansion into a library's internal names). Props declared
+ * another way fall back to the checker's type.
+ */
+export function declaredPropTypes(source: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const start = source.search(/defineProps<\s*\{/);
+  if (start < 0) return out;
+  let i = source.indexOf("{", start);
+  let depth = 0;
+  let end = -1;
+  for (let j = i; j < source.length; j++) {
+    const ch = source[j];
+    if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) {
+      end = j;
+      break;
+    }
+  }
+  if (end < 0) return out;
+  const body = source
+    .slice(i + 1, end)
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/[^\n]*/g, "");
+  // Split members at top-level `;`, `,` or newlines.
+  const members: string[] = [];
+  let current = "";
+  depth = 0;
+  for (const ch of body) {
+    if ("{<([".includes(ch)) depth++;
+    else if ("}>)]".includes(ch)) depth--;
+    if (depth === 0 && (ch === ";" || ch === "\n" || ch === ",")) {
+      if (current.trim()) members.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim()) members.push(current.trim());
+  for (const m of members) {
+    const match = /^(?:readonly\s+)?["']?([\w-]+)["']?\??\s*:\s*([\s\S]+)$/.exec(m);
+    if (match) out.set(match[1]!, match[2]!.replace(/\s+/g, " ").trim());
+  }
+  return out;
+}
+
 export function renderComponentMarkdown(
   meta: ComponentMeta,
   componentName: string,
   sourcePath: string,
   sourceDescription = "",
-  pkg: { name?: string; importSpecifier?: string | null } = {},
+  pkg: { name?: string; importSpecifier?: string | null; propTypes?: Map<string, string> } = {},
 ): string {
+  const typeOf = (prop: { name: string; type: string; required: boolean }) => {
+    const declared = pkg.propTypes?.get(prop.name);
+    if (!declared) return prop.type || "—";
+    return prop.required ? declared : `${declared} | undefined`;
+  };
   const lines: string[] = [
     ...(pkg.name ? [`**${pkg.name}**`, "", "---", ""] : []),
     `# ${componentName}`,
@@ -149,7 +201,7 @@ export function renderComponentMarkdown(
         ["Name", "Type", "Default", "Required", "Description"],
         props.map((prop) => [
           prop.name,
-          prop.type || "—",
+          typeOf(prop),
           formatDefault(prop.default),
           prop.required ? "yes" : "no",
           prop.description || "—",
@@ -254,21 +306,29 @@ export function cleanStaleTypedocComponentDirs(componentsRefDir: string): void {
 }
 
 export function renderComponentsIndex(
-  components: { name: string; description: string }[],
+  components: { name: string; description: string; group?: string }[],
   packageName?: string,
 ): string {
   const lines = [
     ...(packageName ? [`**${packageName}**`, "", "---", ""] : []),
     "# Components",
     "",
-    "| Component | Description |",
-    "| --- | --- |",
-    ...components.map(
-      ({ name, description }) =>
-        `| [${name}](${name}.md) | ${escapeTableCell(description || "—")} |`,
-    ),
-    "",
   ];
+  // One table per folder (`components/`, `pages/`), alphabetical within.
+  const groups = new Map<string, typeof components>();
+  for (const c of components) groups.set(c.group ?? "", [...(groups.get(c.group ?? "") ?? []), c]);
+  const multiple = groups.size > 1;
+  for (const [group, list] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+    if (multiple && group) lines.push(`## ${group[0]!.toUpperCase()}${group.slice(1)}`, "");
+    lines.push(
+      "| Component | Description |",
+      "| --- | --- |",
+      ...[...list]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(({ name, description }) => `| [${name}](${name}.md) | ${escapeTableCell(description || "—")} |`),
+      "",
+    );
+  }
   return lines.join("\n");
 }
 
@@ -338,7 +398,7 @@ export function generateVueComponentDocs(
   cleanStaleTypedocComponentDirs(componentsRefDir);
   mkdirSync(componentsRefDir, { recursive: true });
 
-  const indexEntries: { name: string; description: string }[] = [];
+  const indexEntries: { name: string; description: string; group?: string }[] = [];
 
   for (const componentPath of componentFiles) {
     const componentName = basename(componentPath, ".vue");
@@ -354,11 +414,13 @@ export function generateVueComponentDocs(
       {
         name: packageJson.name,
         importSpecifier: packageJson.name ? importSpecifierFor(packageDir, packageJson.name, sourcePath) : null,
+        propTypes: declaredPropTypes(readFileSync(componentPath, "utf-8")),
       },
     );
     const outputPath = join(componentsRefDir, `${componentName}.md`);
     writeFileSync(outputPath, markdown);
     indexEntries.push({
+      group: sourcePath.split("/").length > 1 ? sourcePath.split("/")[0] : "",
       name: componentName,
       description: meta.description?.trim() || sourceDescription,
     });
