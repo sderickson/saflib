@@ -98,3 +98,19 @@ describe("buildPackageGraph descriptions", () => {
     expect(graph.packages[0]!.description).toBe("Drizzle schema");
   });
 });
+
+describe("product roots", () => {
+  it("finds directories with a service/ folder of packages, nearest first", async () => {
+    const { productRootsInTree, productRootOf } = await import("./package-graph.ts");
+    const roots = productRootsInTree([
+      "base/product/service/db/package.json",
+      "base/product/clients/admin/package.json",
+      "ops/ops-http/package.json",
+      "tools/service/package.json",
+      "tools/service/index.ts",
+    ]);
+    expect(roots).toEqual(["base/product"]);
+    expect(productRootOf("base/product/service/db", roots)).toBe("base/product");
+    expect(productRootOf("ops/ops-http", roots)).toBeUndefined();
+  });
+});

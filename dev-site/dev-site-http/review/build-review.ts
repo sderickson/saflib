@@ -11,7 +11,7 @@ import type { ReturnsError } from "@saflib/utils";
 import { ANALYZER_VERSION, ensureBlobFacts } from "../analyze-commit.ts";
 import { EXCLUDE_DIRS, isSourcePath } from "../classify.ts";
 import { listTreeCached, readBlobsCached } from "../git-cache.ts";
-import { buildPackageGraph } from "../package-graph.ts";
+import { buildPackageGraph, productRootsInTree } from "../package-graph.ts";
 import { loadPackageManifests, type PackageManifest } from "../package-manifests.ts";
 import { attachCommits, listBranchCommits } from "./commits.ts";
 import { detectMoves, diffPackage } from "./diff.ts";
@@ -170,7 +170,11 @@ export async function buildBranchReview(
   detectMoves([...itemsByPackage.values()].flat());
 
   // Layer rules at head, for new dependency edges and per-package counts.
-  const graph = buildPackageGraph(manifests[1]!.result!, { hash: head.hash, product_root: productRoot });
+  const graph = buildPackageGraph(manifests[1]!.result!, {
+    hash: head.hash,
+    product_root: productRoot,
+    productRoots: productRootsInTree(trees[1]!.result!.map((e) => e.path)),
+  });
   const violations = new Map<string, string>();
   for (const e of graph.edges) if (e.violation) violations.set(`${e.from}→${e.to}`, e.violation.message);
   for (const items of itemsByPackage.values()) {
