@@ -3229,7 +3229,8 @@
                 "$ref": "#/components/schemas/review-change-counts"
               },
               "docs": {
-                "$ref": "#/components/schemas/review-change-counts"
+                "$ref": "#/components/schemas/review-change-counts",
+                "description": "The package's own written docs (not shared feature docs or the generated reference)."
               },
               "internals": {
                 "$ref": "#/components/schemas/review-change-counts"

@@ -345,7 +345,12 @@ export async function buildBranchReview(
       behaviors: emptyCounts(),
       dependencies: emptyCounts(),
     };
-    for (const it of items) countsBySection[SECTION_KEYS[it.section]][it.change] += 1;
+    for (const it of items) {
+      // The Docs count is the package's own written docs; shared feature docs
+      // and the generated reference show in the package view, uncounted.
+      if (it.kind === "doc" && (it.id.startsWith("doc:shared:") || (it.after ?? it.before)?.kind === "generated")) continue;
+      countsBySection[SECTION_KEYS[it.section]][it.change] += 1;
+    }
     const description = (m.json as { description?: unknown }).description;
     const row: ReviewPackage = {
       package_name: name,

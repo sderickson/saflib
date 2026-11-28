@@ -140,15 +140,18 @@ function rowsFor(items: ReviewItem[], all: ReviewItem[]): Row[] {
   for (const i of items) {
     if (i.kind === "column" && i.parent) columnsByTable.set(i.parent, [...(columnsByTable.get(i.parent) ?? []), i]);
   }
-  // Docs: written pages first, then the generated reference under its own heading.
-  const isGenerated = (i: ReviewItem) => i.kind === "doc" && (i.after ?? i.before)?.kind === "generated";
-  items = [...items.filter((i) => !isGenerated(i)), ...items.filter(isGenerated)];
-  let generatedHeading = false;
+  // Docs: the package's own written pages, then shared feature docs, then the
+  // generated reference, each under its own heading.
+  const docGroup = (i: ReviewItem) =>
+    i.kind !== "doc" ? 0 : i.id.startsWith("doc:shared:") ? 1 : (i.after ?? i.before)?.kind === "generated" ? 2 : 0;
+  items = [0, 1, 2].flatMap((g) => items.filter((i) => docGroup(i) === g));
+  const headed = new Set<string>();
   for (const i of items) {
     if (i.kind === "column" && i.parent) continue;
-    if (isGenerated(i) && !generatedHeading) {
-      generatedHeading = true;
-      rows.push({ key: `h:generated:${i.id}`, heading: "Generated reference (saf-docs generate)" });
+    const heading = docHeading(i, docGroup(i));
+    if (heading && !headed.has(heading)) {
+      headed.add(heading);
+      rows.push({ key: `h:${heading}:${i.id}`, heading });
     }
     rows.push({ key: i.id, item: i });
     if (i.kind === "table") for (const c of columnsByTable.get(i.id) ?? []) rows.push({ key: c.id, item: c, child: true });
@@ -161,6 +164,17 @@ function rowsFor(items: ReviewItem[], all: ReviewItem[]): Row[] {
     for (const c of cols) rows.push({ key: c.id, item: c, child: true });
   }
   return rows;
+}
+
+/** Heading for a doc row: shared feature docs name their folder; the reference is marked generated. */
+function docHeading(i: ReviewItem, group: number): string | null {
+  if (group === 1) {
+    const path = i.name;
+    const dir = path.slice(0, path.lastIndexOf("/") + 1);
+    return `Shared: ${dir} (feature docs, also shown on the feature's other packages)`;
+  }
+  if (group === 2) return "Generated reference (saf-docs generate)";
+  return i.kind === "doc" ? "This package's docs" : null;
 }
 
 const sections = computed(() => {

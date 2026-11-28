@@ -999,6 +999,7 @@ export interface components {
             counts: {
                 interface: components["schemas"]["review-change-counts"];
                 data_model: components["schemas"]["review-change-counts"];
+                /** @description The package's own written docs (not shared feature docs or the generated reference). */
                 docs: components["schemas"]["review-change-counts"];
                 internals: components["schemas"]["review-change-counts"];
                 behaviors: components["schemas"]["review-change-counts"];

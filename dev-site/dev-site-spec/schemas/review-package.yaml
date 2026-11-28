@@ -11,7 +11,7 @@ properties:
     properties:
       interface: { $ref: "./review-change-counts.yaml" }
       data_model: { $ref: "./review-change-counts.yaml" }
-      docs: { $ref: "./review-change-counts.yaml" }
+      docs: { $ref: "./review-change-counts.yaml", description: "The package's own written docs (not shared feature docs or the generated reference)." }
       internals: { $ref: "./review-change-counts.yaml" }
       behaviors: { $ref: "./review-change-counts.yaml" }
       dependencies: { $ref: "./review-change-counts.yaml" }
