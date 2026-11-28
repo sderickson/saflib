@@ -11,7 +11,7 @@ At least one of `port` / `socketPath` is required.
 
 ### port?
 
-> `optional` **port**: `number`
+> `optional` **port?**: `number`
 
 Public TCP listener port.
 
@@ -19,6 +19,6 @@ Public TCP listener port.
 
 ### socketPath?
 
-> `optional` **socketPath**: `string`
+> `optional` **socketPath?**: `string`
 
 Internal unix-socket listener path. Requests are tagged via markInternal.

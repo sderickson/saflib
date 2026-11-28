@@ -10,16 +10,17 @@
 
 > **emitter**: `ChangeEmitter`
 
-Publishes change hints for org SSE subscribers.
+Publishes change hints for channel subscribers.
 
 ---
 
-### getOrgId()
+### getChannelId
 
-> **getOrgId**: (`req`) => `undefined` \| `null` \| `string`
+> **getChannelId**: (`req`) => `string` \| `null` \| `undefined`
 
-Resolve the org channel for this request.
-Return undefined/null/empty to skip publishing.
+Resolve the channel to publish on for this request (the caller
+decides what a channel means and names it accordingly, e.g.
+`"org:<id>"`). Return undefined/null/empty to skip publishing.
 
 #### Parameters
 
@@ -29,12 +30,12 @@ Return undefined/null/empty to skip publishing.
 
 #### Returns
 
-`undefined` \| `null` \| `string`
+`string` \| `null` \| `undefined`
 
 ---
 
 ### skipOperationIds?
 
-> `optional` **skipOperationIds**: `ReadonlySet`\<`string`> \> \| readonly `string`[]
+> `optional` **skipOperationIds?**: readonly `string`[] \| `ReadonlySet`\<`string`\>
 
 operationIds that should never publish (e.g. noisy CSP reports).

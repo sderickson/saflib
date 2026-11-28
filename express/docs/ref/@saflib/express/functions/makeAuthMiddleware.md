@@ -4,13 +4,13 @@
 
 # Function: makeAuthMiddleware()
 
-> **makeAuthMiddleware**(`options`): `Handler`
+> **makeAuthMiddleware**(`options?`): `Handler`
 
 ## Parameters
 
-| Parameter | Type                                                              |
-| --------- | ----------------------------------------------------------------- |
-| `options` | [`AuthMiddlewareOptions`](../interfaces/AuthMiddlewareOptions.md) |
+| Parameter  | Type                                                              |
+| ---------- | ----------------------------------------------------------------- |
+| `options?` | [`AuthMiddlewareOptions`](../interfaces/AuthMiddlewareOptions.md) |
 
 ## Returns
 

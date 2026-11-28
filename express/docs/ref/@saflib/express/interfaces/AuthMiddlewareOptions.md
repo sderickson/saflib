@@ -4,22 +4,22 @@
 
 # Interface: AuthMiddlewareOptions
 
+Session requirements. Routes get these from OpenAPI `security` via the
+built-in `session` resolver (`site-admin`, `email-verified`, `mfa` scopes).
+
 ## Properties
 
-### ~~adminRequired?~~
+### adminRequired?
 
-> `optional` **adminRequired**: `boolean`
+> `optional` **adminRequired?**: `boolean`
 
-#### Deprecated
-
-Prefer the OpenAPI `site-admin-only` tag. Kept for callers that
-do not run OpenAPI validation middleware.
+Require a site admin; implies verified email + MFA.
 
 ---
 
 ### emailVerificationRequired?
 
-> `optional` **emailVerificationRequired**: `boolean`
+> `optional` **emailVerificationRequired?**: `boolean`
 
 When true, respond with 403 unless `auth.emailVerified` is true.
 
@@ -27,7 +27,6 @@ When true, respond with 403 unless `auth.emailVerified` is true.
 
 ### mfaRequired?
 
-> `optional` **mfaRequired**: `boolean`
+> `optional` **mfaRequired?**: `boolean`
 
 When true, respond with 403 unless the session meets MFA (AAL2+).
-Site-admin routes also require MFA via the `site-admin-only` tag.

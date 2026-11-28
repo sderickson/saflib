@@ -4,15 +4,15 @@
 
 # Function: createInternalMiddleware()
 
-> **createInternalMiddleware**(`options`): `Handler`[]
+> **createInternalMiddleware**(`options?`): `Handler`[]
 
 Middleware for internal-only service endpoints.
 
 ## Parameters
 
-| Parameter | Type                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------- |
-| `options` | `Pick`\<[`GlobalMiddlewareOptions`](../interfaces/GlobalMiddlewareOptions.md), `"jsonLimit"`\> |
+| Parameter  | Type                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| `options?` | `Pick`\<[`GlobalMiddlewareOptions`](../interfaces/GlobalMiddlewareOptions.md), `"jsonLimit"`\> |
 
 ## Returns
 

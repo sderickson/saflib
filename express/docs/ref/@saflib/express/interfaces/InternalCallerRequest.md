@@ -12,7 +12,7 @@
 
 #### mfaCompleted?
 
-> `optional` **mfaCompleted**: `boolean`
+> `optional` **mfaCompleted?**: `boolean`
 
 #### userId
 
@@ -22,13 +22,13 @@
 
 ### body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ---
 
 ### claims?
 
-> `optional` **claims**: `Record`\<`string`, `string`>\>
+> `optional` **claims?**: `Record`\<`string`, `string`\>
 
 Extension claims (e.g. jobId, originalRequestId for jobs delivery).
 
@@ -58,18 +58,18 @@ Request path, e.g. `/matters/123`.
 
 ### query?
 
-> `optional` **query**: `Record`\<`string`, `string`>\>
+> `optional` **query?**: `Record`\<`string`, `string`\>
 
 ---
 
 ### requestId?
 
-> `optional` **requestId**: `string`
+> `optional` **requestId?**: `string`
 
 ---
 
 ### signal?
 
-> `optional` **signal**: `AbortSignal`
+> `optional` **signal?**: `AbortSignal`
 
 Optional abort signal (delivery timeout).
