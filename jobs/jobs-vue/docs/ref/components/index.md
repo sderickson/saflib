@@ -4,7 +4,9 @@
 
 # Components
 
-| Component                 | Description |
-| ------------------------- | ----------- |
-| [JobsAsync](JobsAsync.md) | —           |
-| [JobsPage](JobsPage.md)   | —           |
+| Component                             | Description |
+| ------------------------------------- | ----------- |
+| [JobActor](JobActor.md)               | —           |
+| [JobDetailDialog](JobDetailDialog.md) | —           |
+| [JobsAsync](JobsAsync.md)             | —           |
+| [JobsPage](JobsPage.md)               | —           |
