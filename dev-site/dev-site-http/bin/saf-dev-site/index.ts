@@ -7,6 +7,7 @@ import { addScanCommand } from "./scan.ts";
 import { addShowCommand } from "./show.ts";
 import { addDiffCommand } from "./diff.ts";
 import { addIssuesCommand } from "./issues.ts";
+import { addCheckCommand } from "./check.ts";
 // END WORKFLOW AREA
 
 const program = new Command()
@@ -20,6 +21,7 @@ addScanCommand(program);
 addShowCommand(program);
 addDiffCommand(program);
 addIssuesCommand(program);
+addCheckCommand(program);
 // END WORKFLOW AREA
 
 // The DB layer logs through @saflib/node, which needs its own service name
@@ -31,6 +33,6 @@ setupContext(
     serviceName: "saf-dev-site",
   },
   () => {
-    program.parse(process.argv);
+    void program.parseAsync(process.argv);
   },
 );

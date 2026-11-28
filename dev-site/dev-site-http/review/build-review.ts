@@ -174,8 +174,48 @@ export async function buildBranchReview(
     itemsByPackage.set(name, diffPackage(name, candidatesFor(beforePkgs.get(name)), after));
   }
   detectMoves([...itemsByPackage.values()].flat());
+  // Feature docs (`ops/docs/` for `ops/ops-http`): shared by the feature's
+  // packages, outside any one of them.
+  const headTree = trees[1]!.result!;
+  const changedPaths = new Set<string>();
+  const baseTree = new Map(trees[0]!.result!.map((e) => [e.path, e.blobHash]));
+  for (const e of headTree) if (baseTree.get(e.path) !== e.blobHash) changedPaths.add(e.path);
+  const featureDocsCache = new Map<string, Candidate[]>();
+  const featureDocs = (dir: string): Candidate[] => {
+    // Every enclosing folder's docs/ (the feature's, and e.g. base/product/docs for template packages).
+    const ancestors: string[] = [];
+    for (let d = dir; d.includes("/"); ) {
+      d = d.slice(0, d.lastIndexOf("/"));
+      ancestors.push(d);
+    }
+    if (!ancestors.length) return [];
+    const key = ancestors.join("|");
+    const hit = featureDocsCache.get(key);
+    if (hit) return hit;
+    const entries = headTree.filter((e) =>
+      ancestors.some((a) => e.path.startsWith(`${a}/docs/`) && !e.path.startsWith(`${a}/docs/ref/`)) && /\.md$/.test(e.path),
+    );
+    const blobs = readBlobsCached(repo_root, entries.map((e) => e.blobHash));
+    const docs: Candidate[] = entries.map((e) => ({
+      kind: "doc",
+      section: "docs",
+      name: e.path,
+      primary: e.path,
+      fallback: e.path,
+      side: { file_path: e.path, line: null, end_line: null, title: e.path, body: blobs.error ? "" : (blobs.result.get(e.blobHash) ?? ""), doc: null, kind: null, entry_points: [], fingerprint: "" },
+    }));
+    featureDocsCache.set(key, docs);
+    return docs;
+  };
   const docFindingsByPackage = new Map<string, string[]>();
-  for (const [name, items] of itemsByPackage) docFindingsByPackage.set(name, applyDocFindings(items, headDocsByPackage.get(name) ?? []));
+  for (const [name, items] of itemsByPackage) {
+    const dir = (afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.directory;
+    const shared = featureDocs(dir);
+    docFindingsByPackage.set(
+      name,
+      applyDocFindings(items, headDocsByPackage.get(name) ?? [], { docs: shared, changed: new Set(shared.map((d) => d.side.file_path!).filter((p) => changedPaths.has(p))) }),
+    );
+  }
 
   // Layer rules at head, for new dependency edges and per-package counts.
   const graph = buildPackageGraph(manifests[1]!.result!, {

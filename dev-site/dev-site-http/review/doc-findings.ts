@@ -22,13 +22,21 @@ export function mentions(markdown: string, name: string): boolean {
  * Sets `doc_findings` on the package's public export items and returns the
  * package-level findings.
  */
-export function applyDocFindings(items: ReviewItem[], headDocs: Candidate[]): string[] {
-  const changedDocs = new Set(items.filter((i) => i.kind === "doc").map((i) => i.after?.file_path ?? i.before?.file_path));
+export function applyDocFindings(
+  items: ReviewItem[],
+  headDocs: Candidate[],
+  /** Shared docs outside the package (its feature's `docs/`): head texts, and which changed in the branch. */
+  shared: { docs: Candidate[]; changed: Set<string> } = { docs: [], changed: new Set() },
+): string[] {
+  const changedDocs = new Set([...items.filter((i) => i.kind === "doc").map((i) => i.after?.file_path ?? i.before?.file_path), ...shared.changed]);
+  headDocs = [...headDocs, ...shared.docs];
   const publicChanges = items.filter((i) => i.kind === "export" && i.section === "interface" && i.after?.kind !== "table");
   for (const item of publicChanges) {
     const findings: string[] = [];
     const name = symbolName(item);
-    if (item.change !== "removed" && item.change !== "moved" && !item.after?.doc && (item.change === "added" || item.changed.includes("contract"))) {
+    // Vue components and their props document themselves in the SFC, not JSDoc.
+    const sfc = ["component", "prop", "emit", "model"].includes(item.after?.kind ?? "");
+    if (!sfc && item.change !== "removed" && item.change !== "moved" && !item.after?.doc && (item.change === "added" || item.changed.includes("contract"))) {
       findings.push("No doc comment");
     }
     const mentioning = headDocs.filter((d) => mentions(d.side.body ?? "", name));
