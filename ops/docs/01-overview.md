@@ -73,7 +73,7 @@ Then `npm run ops-session` once, and `npm run ops -- /ops/digest` for the next h
 - `LogsAsync`: log search (`/ops/logs`).
 - `OpsTokensAsync`: mint and revoke tokens (`/admin/ops-tokens`, session only).
 - `useOpsAccess(apiSubdomain, enabled)`: whether the signed-in user is a site admin, from the public `GET /ops/access` (which only ever describes the caller). Layouts use it for an "Admin" nav link instead of baking admin emails into client code.
-- `OpsDigestPanel`: the digest for the admin home page (health, traffic vs. the previous day, firing alerts, new and regressed issues, the alerting heartbeat) plus graphs, each a signed graph link minted with `OpsGraph`.
+- `OpsOverview`: the admin Overview page: one attention list, status rows (green, yellow, red, or a neutral to-do) including products' own tile providers, and the last 24 hours as interactive sparklines (or this process's totals when Prometheus is off).
 
 Hub's API routes `/ops/*` around Caddy's `forward_auth`; Express still sees the admin's session because it looks the session up from the Kratos session cookie when the edge didn't stamp the identity header.
 
