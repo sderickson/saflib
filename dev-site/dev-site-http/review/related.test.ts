@@ -18,7 +18,8 @@ describe("linkRelated", () => {
   const ref = item({ id: "doc:p:docs/ref/components/BuildChip.md", kind: "doc", section: "docs", name: "docs/ref/components/BuildChip.md" }, { kind: "generated" });
   const refIndex = item({ id: "doc:p:docs/ref/index.md", kind: "doc", section: "docs", name: "docs/ref/index.md" }, { kind: "generated" });
   const overview = item({ id: "doc:p:docs/01-overview.md", kind: "doc", section: "docs", name: "docs/01-overview.md" }, { kind: "written", body: "Put `BuildChip` in the app bar; see `getBuild()`." });
-  linkRelated([chip, fn, prop, test, otherTest, ref, refIndex, overview]);
+  const removedAlias = item({ id: "export:p:BuildChip", kind: "export", section: "interface", name: "BuildChip", change: "removed", after: null });
+  linkRelated([chip, removedAlias, fn, prop, test, otherTest, ref, refIndex, overview]);
 
   it("puts a symbol's tests and reference page under it", () => {
     expect(test.covers).toBe(chip.id);

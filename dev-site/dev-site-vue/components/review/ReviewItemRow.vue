@@ -186,7 +186,8 @@ const otherBehaviors = computed(() => {
   const shown = new Set((props.related?.tests ?? []).map((t) => t.name));
   return (props.item.behaviors ?? []).filter((b) => !shown.has(b.name));
 });
-const renderedRefs = reactive(new Set<string>());
+// A new reference page reads better rendered; a changed one, as its diff.
+const renderedRefs = reactive(new Set<string>((props.related?.refs ?? []).filter((r) => r.change === "added").map((r) => r.id)));
 const toggleRendered = (id: string) => (renderedRefs.has(id) ? renderedRefs.delete(id) : renderedRefs.add(id));
 /** Under their parent, a component's members drop the component name ("prop repos"). */
 const displayName = computed(() => (props.child && props.item.name.includes(" › ") ? props.item.name.split(" › ").pop()! : props.item.name));

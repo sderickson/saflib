@@ -37,7 +37,8 @@ export function linkRelated(items: ReviewItem[]): void {
   // Generated reference pages: named after the symbol (public ones only).
   const publicByKey = new Map<string, ReviewItem[]>();
   for (const s of symbols) {
-    if (s.section !== "interface") continue;
+    // A reference page describes head, so only symbols that exist there (not a removed re-export of the same name).
+    if (s.section !== "interface" || !s.after) continue;
     const k = symbolKey(s);
     publicByKey.set(k, [...(publicByKey.get(k) ?? []), s]);
   }
