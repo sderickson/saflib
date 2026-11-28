@@ -9,6 +9,7 @@ import Database from "better-sqlite3";
 import type { DbKey } from "@saflib/drizzle";
 import type { ObjectStore } from "@saflib/object-store";
 import {
+  OpsBackupAlreadyClaimedError,
   claimBackup,
   finishBackup,
   getLatestPassedBackup,
@@ -20,7 +21,7 @@ import {
   type OpsBackupTag,
 } from "@saflib/ops-db";
 import { throwError } from "@saflib/utils";
-import { compareStats, inspectSqlite, type TableStats } from "./inspect.ts";
+import { compareStats, inspectSqlite } from "./inspect.ts";
 
 /** A SQLite database to back up. */
 export interface BackupDatabase {
@@ -72,16 +73,19 @@ export async function runBackup(
 ): Promise<OpsBackup | undefined> {
   const now = ctx.now?.() ?? new Date();
   const resolved = resolvePath(database);
-  const claimed = await throwError(
-    claimBackup(ctx.dbKey, {
-      database: database.name,
-      tag,
-      claimKey,
-      now,
-      sourcePath: sourcePath ?? (resolved ? resolve(resolved) : null),
-    }),
-  );
-  if (!claimed) return undefined;
+  const claim = await claimBackup(ctx.dbKey, {
+    database: database.name,
+    tag,
+    claimKey,
+    now,
+    sourcePath: sourcePath ?? (resolved ? resolve(resolved) : null),
+  });
+  if (claim.error) {
+    // Another process (the other color) already has this one.
+    if (claim.error instanceof OpsBackupAlreadyClaimedError) return undefined;
+    throw claim.error satisfies never;
+  }
+  const claimed = claim.result;
 
   const dir = mkdtempSync(join(tmpdir(), "saf-backup-"));
   try {
@@ -101,8 +105,7 @@ export async function runBackup(
     const problems: string[] = [];
     if (inspection.integrity !== "ok") problems.push(`integrity_check: ${inspection.integrity}`);
     const previous = await throwError(getLatestPassedBackup(ctx.dbKey, database.name));
-    const prevTables = previous?.stats ? (JSON.parse(previous.stats) as { tables?: Record<string, TableStats> }).tables : undefined;
-    problems.push(...compareStats(prevTables, inspection.tables, ctx.config.shrinkThreshold));
+    problems.push(...compareStats(previous?.stats?.tables, inspection.tables, ctx.config.shrinkThreshold));
 
     const compressed = `${copy}.zst`;
     const hash = createHash("sha256");
@@ -129,10 +132,10 @@ export async function runBackup(
     return await throwError(
       finishBackup(ctx.dbKey, claimed.id, {
         status: problems.length ? "suspicious" : "ok",
-        sizeBytes: statSync(compressed).size,
-        rawBytes: statSync(copy).size,
+        size_bytes: statSync(compressed).size,
+        raw_bytes: statSync(copy).size,
         sha256,
-        objectKey,
+        object_key: objectKey,
         migration: inspection.migration,
         stats: { tables: inspection.tables },
         problems,

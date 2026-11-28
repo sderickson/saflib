@@ -9,6 +9,9 @@
     },
     {
       "path": "../../utils"
+    },
+    {
+      "path": "../ops-objects"
     }
   ],
   "compilerOptions": {

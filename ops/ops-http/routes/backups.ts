@@ -9,12 +9,11 @@ import { recentBackups, runBackupsMaintenance, runManualBackups } from "../backu
 type BackupResponse = OpsResponseBody["listOpsBackups"][200]["backups"][number];
 
 function toResponse(b: OpsBackup): BackupResponse {
-  const stats = b.stats ? (JSON.parse(b.stats) as { tables?: BackupResponse["tables"] }) : {};
   return {
     id: b.id,
     database: b.database,
-    tag: b.tag as BackupResponse["tag"],
-    status: b.status as BackupResponse["status"],
+    tag: b.tag,
+    status: b.status,
     started_at: b.started_at.toISOString(),
     finished_at: b.finished_at?.toISOString() ?? null,
     size_bytes: b.size_bytes,
@@ -22,8 +21,8 @@ function toResponse(b: OpsBackup): BackupResponse {
     sha256: b.sha256,
     object_key: b.object_key,
     migration: b.migration,
-    tables: stats.tables ?? {},
-    problems: b.problems ? (JSON.parse(b.problems) as string[]) : [],
+    tables: b.stats?.tables ?? {},
+    problems: b.problems ?? [],
     error: b.error,
     verified_at: b.verified_at?.toISOString() ?? null,
     verified_ok: b.verified_ok,

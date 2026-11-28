@@ -1,5 +1,8 @@
 {
   "name": "@saflib/ops-db",
+  "saf": {
+    "kind": "db"
+  },
   "description": "Db and queries for the ops API: machine tokens for agents reading product telemetry.",
   "private": true,
   "type": "module",
@@ -19,8 +22,9 @@
   "dependencies": {
     "@saflib/drizzle": "*",
     "@saflib/env": "*",
-    "drizzle-orm": "^0.45.2",
-    "@saflib/utils": "*"
+    "@saflib/ops-objects": "*",
+    "@saflib/utils": "*",
+    "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
     "@saflib/vitest": "*",

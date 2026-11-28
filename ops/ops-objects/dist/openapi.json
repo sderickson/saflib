@@ -1,0 +1,81 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ops business objects",
+    "version": "1.0.0",
+    "description": "Shapes the ops DB stores and the ops API returns (the API spec aliases these through pkg: refs). No paths: this is not an API.\n"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "BackupTableStats": {
+        "$ref": "#/components/schemas/backup-table-stats"
+      },
+      "BackupTables": {
+        "$ref": "#/components/schemas/backup-tables"
+      },
+      "BackupStats": {
+        "$ref": "#/components/schemas/backup-stats"
+      },
+      "backup-table-stats": {
+        "type": "object",
+        "description": "One table in a backup: its row count, and the earliest and latest `created_at` / `updated_at` values where those columns exist (as stored: epoch numbers or date strings).\n",
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "integer"
+          },
+          "created_min": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          },
+          "created_max": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          },
+          "updated_min": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          },
+          "updated_max": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "backup-tables": {
+        "type": "object",
+        "description": "Per table in a backed-up database, by table name.",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/backup-table-stats"
+        }
+      },
+      "backup-stats": {
+        "type": "object",
+        "description": "What a backup's checks recorded about its database.",
+        "required": [
+          "tables"
+        ],
+        "properties": {
+          "tables": {
+            "$ref": "#/components/schemas/backup-tables"
+          }
+        }
+      }
+    }
+  }
+}

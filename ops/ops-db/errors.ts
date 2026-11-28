@@ -13,3 +13,9 @@ export class OpsTokenAlreadyRevokedError extends OpsDatabaseError {}
 
 /** No alert with that id. */
 export class OpsAlertNotFoundError extends OpsDatabaseError {}
+
+/** No backup with that id. */
+export class OpsBackupNotFoundError extends OpsDatabaseError {}
+
+/** Another process already claimed that backup (same claim key). */
+export class OpsBackupAlreadyClaimedError extends OpsDatabaseError {}

@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import type { OpsBackup } from "@saflib/ops-db";
+import type { OpsBackup, OpsBackupStatus } from "@saflib/ops-db";
 import { summarizeBackups } from "./tile.ts";
 
 const now = new Date("2026-11-27T12:00:00Z");
-const b = (database: string, hoursAgo: number, status: string, extra: Partial<OpsBackup> = {}): OpsBackup => ({
+const b = (database: string, hoursAgo: number, status: OpsBackupStatus, extra: Partial<OpsBackup> = {}): OpsBackup => ({
   id: `${database}-${hoursAgo}`,
   database,
   tag: "daily",

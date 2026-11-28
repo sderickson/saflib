@@ -1224,6 +1224,53 @@
           }
         }
       },
+      "backup-table-stats": {
+        "type": "object",
+        "description": "One table in a backup: its row count, and the earliest and latest `created_at` / `updated_at` values where those columns exist (as stored: epoch numbers or date strings).\n",
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "integer"
+          },
+          "created_min": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          },
+          "created_max": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          },
+          "updated_min": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          },
+          "updated_max": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "backup-tables": {
+        "type": "object",
+        "description": "Per table in a backed-up database, by table name.",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/backup-table-stats"
+        }
+      },
       "ops-backup": {
         "type": "object",
         "description": "One backup of one database.",
@@ -1316,23 +1363,7 @@
             "description": "The database's latest migration when it was backed up."
           },
           "tables": {
-            "type": "object",
-            "description": "Per table, row count and created/updated ranges (where the columns exist).",
-            "additionalProperties": {
-              "type": "object",
-              "required": [
-                "rows"
-              ],
-              "properties": {
-                "rows": {
-                  "type": "integer"
-                },
-                "created_min": {},
-                "created_max": {},
-                "updated_min": {},
-                "updated_max": {}
-              }
-            }
+            "$ref": "#/components/schemas/backup-tables"
           },
           "problems": {
             "type": "array",

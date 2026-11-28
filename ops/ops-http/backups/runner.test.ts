@@ -42,7 +42,7 @@ describe("backups", () => {
     const { ctx, store } = setup();
     const [b] = await runDailyBackups(ctx);
     expect(b).toMatchObject({ status: "ok", database: "main", tag: "daily" });
-    expect(JSON.parse(b!.stats!).tables.users).toEqual({ rows: 50, created_min: 1000, created_max: 1049, updated_min: 2000, updated_max: 2049 });
+    expect(b!.stats!.tables.users).toEqual({ rows: 50, created_min: 1000, created_max: 1049, updated_min: 2000, updated_max: 2049 });
     expect(b!.object_key).toMatch(/^backups\/main\/2026-11-27\/.+-daily\.sqlite\.zst$/);
     expect(store.getFiles().map((f) => f.path)).toEqual([b!.object_key]);
     expect(await runDailyBackups(ctx)).toEqual([]);
@@ -55,7 +55,7 @@ describe("backups", () => {
     setNow("2026-11-27T05:00:00Z");
     const b = await runBackup(ctx, ctx.config.databases[0]!, "manual", "m2");
     expect(b?.status).toBe("suspicious");
-    expect(JSON.parse(b!.problems!)).toEqual(["users: 100 → 50 rows (−50%)"]);
+    expect(b!.problems).toEqual(["users: 100 → 50 rows (−50%)"]);
   });
 
   it("records a failure when the database can't be read", async () => {

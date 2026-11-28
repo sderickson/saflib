@@ -33,17 +33,7 @@ properties:
     type: [ string, "null" ]
     description: The database's latest migration when it was backed up.
   tables:
-    type: object
-    description: Per table, row count and created/updated ranges (where the columns exist).
-    additionalProperties:
-      type: object
-      required: [ rows ]
-      properties:
-        rows: { type: integer }
-        created_min: {}
-        created_max: {}
-        updated_min: {}
-        updated_max: {}
+    $ref: "pkg:@saflib/ops-objects/schemas/backup-tables.yaml"
   problems:
     type: array
     items: { type: string }

@@ -1,5 +1,6 @@
 import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
 import type { Expect, Equal } from "@saflib/drizzle";
+import type { BackupStats } from "@saflib/ops-objects/schemas/BackupStats";
 
 /** Every scope an ops token can hold. */
 /**
@@ -231,8 +232,10 @@ export const opsDependencyChecks = sqliteTable("ops_dependency_checks", {
 
 export type OpsDependencyCheckTest1 = Expect<Equal<OpsDependencyCheck, typeof opsDependencyChecks.$inferSelect>>;
 
-export type OpsBackupTag = "daily" | "deploy" | "pre-migration" | "manual";
-export type OpsBackupStatus = "running" | "ok" | "suspicious" | "failed";
+export const opsBackupTags = ["daily", "deploy", "pre-migration", "manual"] as const;
+export type OpsBackupTag = (typeof opsBackupTags)[number];
+export const opsBackupStatuses = ["running", "ok", "suspicious", "failed"] as const;
+export type OpsBackupStatus = (typeof opsBackupStatuses)[number];
 
 /**
  * One backup of one database: made (VACUUM INTO), checked, compressed and
@@ -242,11 +245,11 @@ export type OpsBackupStatus = "running" | "ok" | "suspicious" | "failed";
 export interface OpsBackup {
   id: string;
   database: string;
-  tag: string;
+  tag: OpsBackupTag;
   claim_key: string;
   started_at: Date;
   finished_at: Date | null;
-  status: string;
+  status: OpsBackupStatus;
   /** Compressed size, as stored. */
   size_bytes: number | null;
   raw_bytes: number | null;
@@ -255,10 +258,10 @@ export interface OpsBackup {
   object_key: string | null;
   /** The database's latest migration at backup time. */
   migration: string | null;
-  /** JSON: per-table row counts and created/updated ranges. */
-  stats: string | null;
-  /** JSON: why the backup is suspicious (or failed checks). */
-  problems: string | null;
+  /** Per-table row counts and created/updated ranges. */
+  stats: BackupStats | null;
+  /** Why the backup is suspicious (or which checks failed). */
+  problems: string[] | null;
   error: string | null;
   /** Last read-back: the stored object downloaded and its hash compared. */
   verified_at: Date | null;
@@ -274,18 +277,18 @@ export const opsBackups = sqliteTable(
   {
     id: text("id").primaryKey(),
     database: text("database").notNull(),
-    tag: text("tag").notNull(),
+    tag: text("tag", { enum: opsBackupTags }).notNull(),
     claim_key: text("claim_key").notNull().unique(),
     started_at: integer("started_at", { mode: "timestamp_ms" }).notNull(),
     finished_at: integer("finished_at", { mode: "timestamp_ms" }),
-    status: text("status").notNull(),
+    status: text("status", { enum: opsBackupStatuses }).notNull(),
     size_bytes: integer("size_bytes"),
     raw_bytes: integer("raw_bytes"),
     sha256: text("sha256"),
     object_key: text("object_key"),
     migration: text("migration"),
-    stats: text("stats"),
-    problems: text("problems"),
+    stats: text("stats", { mode: "json" }).$type<BackupStats>(),
+    problems: text("problems", { mode: "json" }).$type<string[]>(),
     error: text("error"),
     verified_at: integer("verified_at", { mode: "timestamp_ms" }),
     verified_ok: integer("verified_ok", { mode: "boolean" }),

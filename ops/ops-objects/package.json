@@ -1,0 +1,22 @@
+{
+  "name": "@saflib/ops-objects",
+  "saf": {
+    "kind": "objects"
+  },
+  "description": "Ops business objects shared by the ops DB, HTTP and spec packages (e.g. backup table stats), with generated types",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./openapi.yaml": "./openapi.yaml",
+    "./schemas/*": "./dist/schemas/*/index.ts"
+  },
+  "scripts": {
+    "build": "saf-specs generate -f openapi.yaml -o dist",
+    "typecheck": "tsc -b",
+    "generate": "npm exec saf-specs generate"
+  },
+  "dependencies": {
+    "@saflib/openapi": "*"
+  },
+  "sideEffects": false
+}

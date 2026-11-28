@@ -32,6 +32,9 @@
       "path": "../ops-db"
     },
     {
+      "path": "../ops-objects"
+    },
+    {
       "path": "../ops-spec"
     }
   ],

@@ -1,19 +1,15 @@
 import Database from "better-sqlite3";
+import type { BackupTableStats } from "@saflib/ops-objects/schemas/BackupTableStats";
+import type { BackupTables } from "@saflib/ops-objects/schemas/BackupTables";
 
-export interface TableStats {
-  rows: number;
-  created_min?: string | number | null;
-  created_max?: string | number | null;
-  updated_min?: string | number | null;
-  updated_max?: string | number | null;
-}
+type TableStats = BackupTableStats;
 
 export interface SqliteInspection {
   /** `ok`, or SQLite's first complaint. */
   integrity: string;
   /** Latest migration: drizzle's newest hash, or Kratos's newest version. */
   migration: string | null;
-  tables: Record<string, TableStats>;
+  tables: BackupTables;
 }
 
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;

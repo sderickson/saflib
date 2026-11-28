@@ -1,5 +1,8 @@
 {
   "name": "@saflib/ops-spec",
+  "saf": {
+    "kind": "spec"
+  },
   "description": "OpenAPI specification for the ops API (agent-facing telemetry) and ops token admin",
   "private": true,
   "type": "module",
@@ -9,7 +12,8 @@
     "./schemas/*": "./dist/schemas/*/index.ts"
   },
   "dependencies": {
-    "@saflib/openapi": "*"
+    "@saflib/openapi": "*",
+    "@saflib/ops-objects": "*"
   },
   "devDependencies": {
     "@saflib/vitest": "*",

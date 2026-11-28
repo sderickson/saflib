@@ -46,7 +46,8 @@ export async function runBackupsCli(
       return 1;
     }
     const id = positional[0];
-    const backup = id ? await throwError(getBackup(deps.dbKey, id)) : undefined;
+    const found = id ? await getBackup(deps.dbKey, id) : undefined;
+    const backup = found && !found.error ? found.result : undefined;
     if (!backup) {
       out(`No backup ${id ?? "(missing id)"}. Run \`backups list\`.`);
       return 1;
