@@ -49,7 +49,7 @@ export interface OpsToken {
   exchanged_from: string | null;
 }
 
-export const opsTokens = sqliteTable("ops_tokens", {
+export const opsTokens = sqliteTable("ops_token", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   token_prefix: text("token_prefix").notNull(),
@@ -96,7 +96,7 @@ export interface OpsBoot {
   new_build: boolean;
 }
 
-export const opsBoots = sqliteTable("ops_boots", {
+export const opsBoots = sqliteTable("ops_boot", {
   id: text("id").primaryKey(),
   service_name: text("service_name").notNull(),
   // Millisecond resolution: restarts can land within the same second.
@@ -132,7 +132,7 @@ export interface OpsGraphKey {
   revoked_at: Date | null;
 }
 
-export const opsGraphKeys = sqliteTable("ops_graph_keys", {
+export const opsGraphKeys = sqliteTable("ops_graph_key", {
   id: text("id").primaryKey(),
   secret: text("secret").notNull(),
   created_at: integer("created_at", { mode: "timestamp_ms" }).notNull(),
@@ -169,7 +169,7 @@ export interface OpsAlert {
   resolved_by: string | null;
 }
 
-export const opsAlerts = sqliteTable("ops_alerts", {
+export const opsAlerts = sqliteTable("ops_alert", {
   id: text("id").primaryKey(),
   fingerprint: text("fingerprint").notNull().unique(),
   alertname: text("alertname").notNull(),
@@ -223,7 +223,7 @@ export interface OpsDependencyCheck {
   report: string;
 }
 
-export const opsDependencyChecks = sqliteTable("ops_dependency_checks", {
+export const opsDependencyChecks = sqliteTable("ops_dependency_check", {
   id: text("id").primaryKey(),
   checked_at: integer("checked_at", { mode: "timestamp_ms" }).notNull(),
   lockfile_hash: text("lockfile_hash").notNull(),
@@ -273,7 +273,7 @@ export interface OpsBackup {
 }
 
 export const opsBackups = sqliteTable(
-  "ops_backups",
+  "ops_backup",
   {
     id: text("id").primaryKey(),
     database: text("database").notNull(),
@@ -295,7 +295,7 @@ export const opsBackups = sqliteTable(
     deleted_at: integer("deleted_at", { mode: "timestamp_ms" }),
     source_path: text("source_path"),
   },
-  (t) => [index("ops_backups_database_started_idx").on(t.database, t.started_at)],
+  (t) => [index("ops_backup_database_started_idx").on(t.database, t.started_at)],
 );
 
 export type OpsBackupTest1 = Expect<Equal<OpsBackup, typeof opsBackups.$inferSelect>>;
