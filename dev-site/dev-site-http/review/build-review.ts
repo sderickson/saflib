@@ -207,10 +207,36 @@ export async function buildBranchReview(
     featureDocsCache.set(key, docs);
     return docs;
   };
+  // Changed shared doc pages, as items (shown in each package's Docs section).
+  const baseBlobs = new Map(trees[0]!.result!.map((e) => [e.path, e.blobHash]));
+  const sharedItemCache = new Map<string, ReviewItem>();
+  const sharedDocItem = (doc: Candidate, packageName: string): ReviewItem => {
+    const path = doc.side.file_path!;
+    let template = sharedItemCache.get(path);
+    if (!template) {
+      const oldHash = baseBlobs.get(path);
+      const old = oldHash ? readBlobsCached(repo_root, [oldHash]) : undefined;
+      const oldText = old && !old.error ? old.result.get(oldHash!) : undefined;
+      template = {
+        id: `doc:shared:${path}`,
+        kind: "doc",
+        section: "docs",
+        package_name: "",
+        name: path,
+        change: oldText === undefined ? "added" : "changed",
+        changed: oldText === undefined ? [] : ["contract"],
+        before: oldText === undefined ? null : { ...doc.side, body: oldText },
+        after: doc.side,
+      };
+      sharedItemCache.set(path, template);
+    }
+    return { ...template, package_name: packageName };
+  };
   const docFindingsByPackage = new Map<string, string[]>();
   for (const [name, items] of itemsByPackage) {
     const dir = (afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.directory;
     const shared = featureDocs(dir);
+    for (const d of shared) if (changedPaths.has(d.side.file_path!)) items.push(sharedDocItem(d, name));
     docFindingsByPackage.set(
       name,
       applyDocFindings(items, headDocsByPackage.get(name) ?? [], { docs: shared, changed: new Set(shared.map((d) => d.side.file_path!).filter((p) => changedPaths.has(p))) }),
