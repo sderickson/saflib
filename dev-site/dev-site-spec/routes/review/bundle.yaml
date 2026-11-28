@@ -1,0 +1,33 @@
+getReviewBundleItems:
+  summary: Changes made by one bundle
+  operationId: getReviewBundleItems
+  x-public: true
+  description: >
+    Every review item that a bundle's commits touched, across packages. The
+    bundle `unassigned` means commits no bundle claims.
+  parameters:
+    - { name: base, in: query, required: false, schema: { type: string, default: main } }
+    - { name: head, in: query, required: false, schema: { type: string, default: HEAD } }
+    - { name: bundle, in: query, required: true, schema: { type: string } }
+  responses:
+    "200":
+      description: The items.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ items ]
+            properties:
+              items:
+                type: array
+                items: { $ref: "../../schemas/review-item.yaml" }
+    "400":
+      description: Unknown refs.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "404":
+      description: No such bundle.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

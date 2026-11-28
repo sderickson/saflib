@@ -101,6 +101,28 @@ describe("review routes", () => {
     );
   });
 
+  it("stores a narrative, resolves commit prefixes, and serves a bundle's items", async () => {
+    const featureCommit = git(repo, ["rev-parse", "feature"]);
+    const empty = await request(lease.app).get("/api/review/narrative").query({ base: "main", head: "feature" });
+    expect(empty.body).toEqual({ narrative: null, unassigned: [featureCommit] });
+
+    const bad = await request(lease.app)
+      .put("/api/review/narrative")
+      .send({ base: "main", head: "feature", markdown: "# T\n\n## Feature: X\n\nCommits: deadbeef\n" });
+    expect(bad.status).toBe(400);
+    expect(bad.body.message).toContain("deadbeef (in x) isn't a commit on this branch");
+
+    const md = `# Add things\n\nWhy.\n\n## Feature: Things table {#things}\n\nCommits: ${featureCommit.slice(0, 8)}\n\nA table for things.\n`;
+    const put = await request(lease.app).put("/api/review/narrative").send({ base: "main", head: "feature", markdown: md });
+    expect(put.status).toBe(200);
+    expect(put.body.narrative).toMatchObject({ branch: "feature", title: "Add things", bundles: [{ slug: "things", commits: [featureCommit] }] });
+    expect(put.body.unassigned).toEqual([]);
+
+    const items = await request(lease.app).get("/api/review/bundle").query({ base: "main", head: "feature", bundle: "things" });
+    expect(items.body.items.map((i: { id: string }) => i.id)).toEqual(expect.arrayContaining(["table:@fixture/b:things", "export:@fixture/a:add"]));
+    expect((await request(lease.app).get("/api/review/bundle").query({ base: "main", head: "feature", bundle: "nope" })).status).toBe(404);
+  });
+
   it("404s for a package the branch didn't change", async () => {
     const res = await request(lease.app).get("/api/review/package").query({ base: "main", head: "feature", package: "@fixture/root" });
     expect(res.status).toBe(404);

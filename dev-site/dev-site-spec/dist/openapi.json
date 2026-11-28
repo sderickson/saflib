@@ -1161,6 +1161,225 @@
           }
         }
       }
+    },
+    "/api/review/narrative": {
+      "get": {
+        "summary": "The branch's review narrative",
+        "operationId": "getReviewNarrative",
+        "x-public": true,
+        "description": "The overview and bundles written for the branch, plus commits no bundle claims yet.",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "main"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "HEAD"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The narrative (null when none is written yet).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "narrative",
+                    "unassigned"
+                  ],
+                  "properties": {
+                    "narrative": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/review-narrative"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "unassigned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Hashes of branch commits in no bundle."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Write the branch's review narrative",
+        "operationId": "putReviewNarrative",
+        "x-public": true,
+        "description": "Replace the narrative with `markdown` in the authoring format (see `dev-site-http/review/narrative-format.ts`). Commit prefixes must name commits on the branch.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "markdown"
+                ],
+                "properties": {
+                  "markdown": {
+                    "type": "string"
+                  },
+                  "base": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "narrative",
+                    "unassigned"
+                  ],
+                  "properties": {
+                    "narrative": {
+                      "$ref": "#/components/schemas/review-narrative"
+                    },
+                    "unassigned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The markdown has problems (listed in the message), or unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/review/bundle": {
+      "get": {
+        "summary": "Changes made by one bundle",
+        "operationId": "getReviewBundleItems",
+        "x-public": true,
+        "description": "Every review item that a bundle's commits touched, across packages. The bundle `unassigned` means commits no bundle claims.\n",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "main"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "HEAD"
+            }
+          },
+          {
+            "name": "bundle",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/review-item"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bundle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1200,6 +1419,12 @@
       },
       "ReviewCommit": {
         "$ref": "#/components/schemas/review-commit"
+      },
+      "ReviewNarrative": {
+        "$ref": "#/components/schemas/review-narrative"
+      },
+      "ReviewBundle": {
+        "$ref": "#/components/schemas/review-bundle"
       },
       "CommitSummary": {
         "$ref": "#/components/schemas/commit-summary"
@@ -3440,6 +3665,88 @@
           "package",
           "items",
           "files"
+        ]
+      },
+      "review-bundle": {
+        "type": "object",
+        "description": "A group of commits with one purpose (feature, fix, refactoring or upkeep).",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Stable id within the branch."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature",
+              "fix",
+              "refactor",
+              "chore"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Markdown: what it does and why."
+          },
+          "commits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Full commit hashes, oldest first."
+          }
+        },
+        "required": [
+          "slug",
+          "kind",
+          "title",
+          "summary",
+          "commits"
+        ]
+      },
+      "review-narrative": {
+        "type": "object",
+        "description": "The author's account of a branch for review (the PR description), and its bundles.",
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "overview": {
+            "type": "string",
+            "description": "Markdown."
+          },
+          "bundles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-bundle"
+            }
+          },
+          "markdown": {
+            "type": "string",
+            "description": "The whole narrative in its authoring format."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "branch",
+          "base",
+          "title",
+          "overview",
+          "bundles",
+          "markdown",
+          "updated_at"
         ]
       },
       "login": {

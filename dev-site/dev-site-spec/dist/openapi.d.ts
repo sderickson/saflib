@@ -326,6 +326,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/narrative": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The branch's review narrative
+         * @description The overview and bundles written for the branch, plus commits no bundle claims yet.
+         */
+        get: operations["getReviewNarrative"];
+        /**
+         * Write the branch's review narrative
+         * @description Replace the narrative with `markdown` in the authoring format (see `dev-site-http/review/narrative-format.ts`). Commit prefixes must name commits on the branch.
+         */
+        put: operations["putReviewNarrative"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Changes made by one bundle
+         * @description Every review item that a bundle's commits touched, across packages. The bundle `unassigned` means commits no bundle claims.
+         */
+        get: operations["getReviewBundleItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -342,6 +386,8 @@ export interface components {
         ReviewChangeCounts: components["schemas"]["review-change-counts"];
         ReviewFile: components["schemas"]["review-file"];
         ReviewCommit: components["schemas"]["review-commit"];
+        ReviewNarrative: components["schemas"]["review-narrative"];
+        ReviewBundle: components["schemas"]["review-bundle"];
         CommitSummary: components["schemas"]["commit-summary"];
         PackageMetrics: components["schemas"]["package-metrics"];
         PackageGraph: components["schemas"]["package-graph"];
@@ -1057,6 +1103,31 @@ export interface components {
             items: components["schemas"]["review-item"][];
             files: components["schemas"]["review-file"][];
         };
+        /** @description A group of commits with one purpose (feature, fix, refactoring or upkeep). */
+        "review-bundle": {
+            /** @description Stable id within the branch. */
+            slug: string;
+            /** @enum {string} */
+            kind: "feature" | "fix" | "refactor" | "chore";
+            title: string;
+            /** @description Markdown: what it does and why. */
+            summary: string;
+            /** @description Full commit hashes, oldest first. */
+            commits: string[];
+        };
+        /** @description The author's account of a branch for review (the PR description), and its bundles. */
+        "review-narrative": {
+            branch: string;
+            base: string;
+            title: string;
+            /** @description Markdown. */
+            overview: string;
+            bundles: components["schemas"]["review-bundle"][];
+            /** @description The whole narrative in its authoring format. */
+            markdown: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         login: {
             /** @enum {string} */
             event: "login";
@@ -1746,6 +1817,126 @@ export interface operations {
                 };
             };
             /** @description The package didn't change in this review. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    getReviewNarrative: {
+        parameters: {
+            query?: {
+                base?: string;
+                head?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The narrative (null when none is written yet). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        narrative: components["schemas"]["review-narrative"] | null;
+                        /** @description Hashes of branch commits in no bundle. */
+                        unassigned: string[];
+                    };
+                };
+            };
+            /** @description Unknown refs. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    putReviewNarrative: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    markdown: string;
+                    base?: string;
+                    head?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        narrative: components["schemas"]["review-narrative"];
+                        unassigned: string[];
+                    };
+                };
+            };
+            /** @description The markdown has problems (listed in the message), or unknown refs. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    getReviewBundleItems: {
+        parameters: {
+            query: {
+                base?: string;
+                head?: string;
+                bundle: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The items. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["review-item"][];
+                    };
+                };
+            };
+            /** @description Unknown refs. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No such bundle. */
             404: {
                 headers: {
                     [name: string]: unknown;

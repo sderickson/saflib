@@ -56,6 +56,14 @@ paths:
   /api/review/package:
     get:
       $ref: "./routes/review/package.yaml#/getBranchReviewPackage"
+  /api/review/narrative:
+    get:
+      $ref: "./routes/review/narrative.yaml#/getReviewNarrative"
+    put:
+      $ref: "./routes/review/narrative.yaml#/putReviewNarrative"
+  /api/review/bundle:
+    get:
+      $ref: "./routes/review/bundle.yaml#/getReviewBundleItems"
   # END WORKFLOW AREA
 
 components:
@@ -87,6 +95,10 @@ components:
       $ref: "./schemas/review-file.yaml"
     ReviewCommit:
       $ref: "./schemas/review-commit.yaml"
+    ReviewNarrative:
+      $ref: "./schemas/review-narrative.yaml"
+    ReviewBundle:
+      $ref: "./schemas/review-bundle.yaml"
     CommitSummary:
       $ref: "./schemas/commit-summary.yaml"
     PackageMetrics:

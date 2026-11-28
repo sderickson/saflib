@@ -1,0 +1,12 @@
+type: object
+description: A group of commits with one purpose (feature, fix, refactoring or upkeep).
+properties:
+  slug: { type: string, description: "Stable id within the branch." }
+  kind: { type: string, enum: [ feature, fix, refactor, chore ] }
+  title: { type: string }
+  summary: { type: string, description: "Markdown: what it does and why." }
+  commits:
+    type: array
+    items: { type: string }
+    description: Full commit hashes, oldest first.
+required: [ slug, kind, title, summary, commits ]

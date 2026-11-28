@@ -1,0 +1,13 @@
+type: object
+description: The author's account of a branch for review (the PR description), and its bundles.
+properties:
+  branch: { type: string }
+  base: { type: string }
+  title: { type: string }
+  overview: { type: string, description: "Markdown." }
+  bundles:
+    type: array
+    items: { $ref: "./review-bundle.yaml" }
+  markdown: { type: string, description: "The whole narrative in its authoring format." }
+  updated_at: { type: string, format: date-time }
+required: [ branch, base, title, overview, bundles, markdown, updated_at ]
