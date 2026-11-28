@@ -4,14 +4,14 @@
 
 # Function: identifyToPostHog()
 
-> **identifyToPostHog**(`session`, `options`): `void`
+> **identifyToPostHog**(`session`, `options?`): `void`
 
 ## Parameters
 
-| Parameter | Type                       |
-| --------- | -------------------------- |
-| `session` | `Session`                  |
-| `options` | `IdentifyToPostHogOptions` |
+| Parameter  | Type                       |
+| ---------- | -------------------------- |
+| `session`  | `Session`                  |
+| `options?` | `IdentifyToPostHogOptions` |
 
 ## Returns
 
