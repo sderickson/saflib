@@ -9,8 +9,13 @@ import {
 /** saflib's root (this file is saflib/new-workflows/lib/offshoot.ts). */
 const SAFLIB_ROOT = path.resolve(import.meta.dirname, "..", "..");
 
+/** The package layers an offshoot can have, each a sibling folder under `{product}/{offshoot}/`. */
 export type OffshootLayer = "db" | "spec" | "http" | "sdk" | "test";
 
+/**
+ * Names and paths for scaffolding one offshoot layer, from
+ * `resolveOffshootInitContext`. Also the template variables its copy steps use.
+ */
 export type OffshootInitContext = {
   offshootName: string;
   productName: string;

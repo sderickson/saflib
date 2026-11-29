@@ -4,7 +4,7 @@
 
 # Function: isPackageKind()
 
-> **isPackageKind**(`value`): value is "db" \| "http" \| "spec" \| "spa" \| "sdk" \| "lib" \| "integration" \| "other"
+> **isPackageKind**(`value`): value is "app" \| "http-app" \| "http" \| "http-common" \| "domain" \| "integration" \| "db" \| "spec" \| "objects" \| "spa" \| "vue" \| "sdk" \| "sdk-common" \| "lib" \| "test" \| "other"
 
 ## Parameters
 
@@ -14,4 +14,4 @@
 
 ## Returns
 
-value is "db" \| "http" \| "spec" \| "spa" \| "sdk" \| "lib" \| "integration" \| "other"
+value is "app" \| "http-app" \| "http" \| "http-common" \| "domain" \| "integration" \| "db" \| "spec" \| "objects" \| "spa" \| "vue" \| "sdk" \| "sdk-common" \| "lib" \| "test" \| "other"

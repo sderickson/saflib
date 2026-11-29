@@ -1,42 +1,26 @@
 # sdk/add-component
 
-## Source
-
-[add-component.ts](https://github.com/sderickson/saflib/blob/main/sdk/workflows/add-component.ts)
+Create a new component in the SDK package
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff sdk/add-component <path>
+npm exec saf-workflow -- kickoff sdk/add-component --path=<path>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): Path of the new component (e.g., './displays/example-table' or './forms/user-form')
+- `--prompt`: What the component should actually do, e.g. 'a table listing recipes with edit/delete actions'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 4 templates.
-- Update **ExampleTable.vue** to implement the component.
-- Update **ExampleTable.test.ts** to test the component.
-- Run `npm run test`
-- Run `npm run typecheck`
-- Run `npm run typecheck`
-- Run `npm run test`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff sdk/add-component <path>
-
-Create a new component in the SDK package
-
-Arguments:
-  path        Path of the new component (e.g., './displays/example-table' or './forms/user-form')
-              Example: "./displays/example-table"
-
-```
+1. copy
+2. update: vue
+3. update: test
+4. npm run test
+5. npm run typecheck
+6. npm run typecheck
+7. npm run test

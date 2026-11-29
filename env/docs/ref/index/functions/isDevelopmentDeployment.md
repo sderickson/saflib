@@ -4,15 +4,15 @@
 
 # Function: isDevelopmentDeployment()
 
-> **isDevelopmentDeployment**(`deploymentName`): `boolean`
+> **isDevelopmentDeployment**(`deploymentName?`): `boolean`
 
 Whether the deployment is local development (`DEPLOYMENT_NAME=development`).
 
 ## Parameters
 
-| Parameter        | Type                    | Default value              |
-| ---------------- | ----------------------- | -------------------------- |
-| `deploymentName` | `undefined` \| `string` | `typedEnv.DEPLOYMENT_NAME` |
+| Parameter         | Type                    | Default value              |
+| ----------------- | ----------------------- | -------------------------- |
+| `deploymentName?` | `string` \| `undefined` | `typedEnv.DEPLOYMENT_NAME` |
 
 ## Returns
 

@@ -164,7 +164,7 @@ Tests should stick to testing the package, API, or user interface they are targe
 
 - A great deal of peace of mind that the product continues to work as expected even when a great deal has changed.
 - Generated code that is tested is far less likely to need to be reworked when used later in the process.
-- For [automated, agentic workflows](./workflows/docs/01-overview.md), sufficient automated test coverage is required for workflow evals to work.
+- For [automated, agentic workflows](./new-workflows/lib/docs/01-overview.md), sufficient automated test coverage is required for workflow evals to work.
 
 **Example application:**
 
@@ -176,7 +176,7 @@ There needs to be a source of truth for how to do things the right way specific 
 
 - **Reference** documentation should be generated from source, such as through [Typedoc](https://github.com/TypeStrong/typedoc) or [Redoc](https://github.com/Redocly/redoc).
 - **Explanation** docs should live in the package they address, such as in markdown files in a separate `docs/` directory.
-- **How-To Guides** are naturally expressed with [agentic workflows](./workflows/docs/01-overview.md), and human-readable versions should be generated from those.
+- **How-To Guides** are naturally expressed with [agentic workflows](./new-workflows/lib/docs/01-overview.md), and human-readable versions should be generated from those.
 
 **Benefits:**
 
@@ -186,7 +186,7 @@ There needs to be a source of truth for how to do things the right way specific 
 **Example applications:**
 
 - Each package in [the docs](https://docs.saf-demo.online/) has a mix of explanation docs and generated reference docs. Instead of maintaining them separately, how-to guides are effectively generated from workflows such as [this one](./drizzle/docs/workflows/add-query.md).
-- `@saflib/docs` provides a [CLI tool](./docs/docs/cli/saf-docs.md) for generating documentation from code, workflows, and CLI commands. For example, [this workflow](./drizzle/docs/workflows/add-query.md) was generated from [this code](./drizzle/workflows/add-query.ts).
+- `@saflib/docs` provides a [CLI tool](./docs/docs/cli/saf-docs.md) for generating documentation from code, workflows, and CLI commands. For example, [this workflow](./drizzle/docs/workflows/add-query.md) was generated from [this code](./drizzle-workflows/add-query.ts).
 
 ## Be Scalable
 
@@ -227,5 +227,5 @@ So, an agentic framework should include:
 
 **Example application:**
 
-- [@saflib/workflows](./workflows/docs/01-overview.md) is the SAF harness for doing common work quickly and consistently.
+- [@saflib/new-workflows](./new-workflows/lib/docs/01-overview.md) is the SAF harness for doing common work quickly and consistently.
 - [@saflib/dev-site](./dev-site/docs/01-overview.md) shows changes between main and a feature branch, focusing on what changed in data models, API specifications, dependencies, test specifications, and interfaces.

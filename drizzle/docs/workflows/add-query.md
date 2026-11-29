@@ -1,41 +1,25 @@
 # drizzle/add-query
 
-## Source
-
-[add-query.ts](https://github.com/sderickson/saflib/blob/main/drizzle/workflows/add-query.ts)
+Add a new query to a database built off the drizzle-sqlite3 package.
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff drizzle/add-query <path>
+npm exec saf-workflow -- kickoff drizzle/add-query --path=<path>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): Path of the new query (e.g. './queries/contacts/get-by-id.ts')
+- `--prompt`: What the query should actually do, e.g. 'list all users ordered by name'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 4 templates.
-- Implement the new query following the documentation guidelines.
-- Run `npm run typecheck`
-- Implement the generated test file.
-- Run `npm run typecheck`
-- Run `npm run test`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff drizzle/add-query <path>
-
-Add a new query to a database built off the drizzle-sqlite3 package.
-
-Arguments:
-  path        Path of the new query (e.g. 'queries/contacts/get-by-id')
-              Example: "./queries/example/example-query.ts"
-
-```
+1. copy
+2. update: query
+3. npm run typecheck
+4. update: test
+5. npm run typecheck
+6. npm run test

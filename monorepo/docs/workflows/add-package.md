@@ -1,47 +1,30 @@
 # monorepo/add-package
 
-## Source
-
-[add-ts-package.ts](https://github.com/sderickson/saflib/blob/main/monorepo/workflows/add-ts-package.ts)
+Creates a new TypeScript package according to monorepo best practices.
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff monorepo/add-package <name> <path>
+npm exec saf-workflow -- kickoff monorepo/add-package --name=<name> --path=<path>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--name` (required): The desired package name, including scope (e.g., @your-org/package-name)
+- `--path` (required): The RELATIVE path from monorepo root where the package directory (containing package.json) will be created (e.g., my-product/lib/my-lib or saflib/node)
+- `--prompt`: What the package should actually do, e.g. 'shared date-formatting helpers'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 3 templates.
-- Clear template export placeholders in my-product/lib/my-lib/package.json
-- The file 'my-product/lib/my-lib/package.json' has been created. Please update the "description" field and any other fields as needed, such as dependencies on other SAF libraries.
-- Ensure the new package path 'my-product/lib/my-lib' is included in the "workspaces" array in the root `package.json`.
-- Change working directory to my-product/lib/my-lib
-- Run `npm install`
-- Change working directory to
-- Run `npm exec saf-imports tsconfig generate -- --write`
-- Change working directory to my-product/lib/my-lib
-- Run `npm run typecheck`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff monorepo/add-package <name> <path>
-
-Creates a new TypeScript package according to monorepo best practices.
-
-Arguments:
-  name        The desired package name, including scope (e.g., @your-org/package-name)
-              Example: "@example-org/example-package"
-  path        The RELATIVE path from monorepo root where the package directory (containing package.json) will be created (e.g., my-product/lib/my-lib or saflib/node)
-              Example: "my-product/lib/my-lib"
-
-```
+1. copy
+2. transform-file
+3. update
+4. Ensure the new package path 'undefined' is included in the "…
+5. cd
+6. npm install
+7. cd
+8. npm exec saf-imports tsconfig generate -- --write
+9. cd
+10. npm run typecheck

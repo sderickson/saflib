@@ -1,47 +1,31 @@
 # vue/add-spa
 
-## Source
-
-[add-spa.ts](https://github.com/sderickson/saflib/blob/main/vue/workflows/add-spa.ts)
+Create a new SAF-powered frontend SPA using Vue, Vue-Router, and Tanstack Query
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff vue/add-spa <productName> <subdomainName>
+npm exec saf-workflow -- kickoff vue/add-spa --productName=<productName> --subdomainName=<subdomainName>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--productName` (required): Name of the new or existing product (e.g. 'product-name')
+- `--subdomainName` (required): Name of the new subdomain (e.g. 'admin')
 
-When run, the workflow will:
+## Steps
 
-- Upsert 20 templates.
-- Upsert 21 templates.
-- Add admin to CLIENT_SUBDOMAINS in product-name/dev/env.dev
-- Add admin to CLIENT_SUBDOMAINS in product-name/deploy/env.monolith.prod-local
-- Change working directory to product-name/clients/admin
-- Run `npm install`
-- Change working directory to ../build
-- Run `npm install @saflib/product-name-admin-spa`
-- Change working directory to .
-- Run `npm exec saf-imports tsconfig generate -- --write`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff vue/add-spa <productName> <subdomainName>
-
-Create a new SAF-powered frontend SPA using Vue, Vue-Router, and Tanstack Query
-
-Arguments:
-  productName Name of the new or existing product (e.g. 'product-name')
-              Example: "product-name"
-  subdomainNameName of the new subdomain (e.g. 'admin')
-              Example: "admin"
-
-```
+1. copy
+2. copy
+3. copy
+4. copy
+5. transform-file
+6. transform-file
+7. cd
+8. npm install
+9. cd
+10. npm install
+11. cd
+12. npm exec saf-imports tsconfig generate -- --write

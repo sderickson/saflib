@@ -1,45 +1,29 @@
 # express/add-handler
 
-## Source
-
-[add-handler.ts](https://github.com/sderickson/saflib/blob/main/express/workflows/add-handler.ts)
+Add a route handler, group router, slim test, and routers.ts mount. Run openapi/route and saf-specs generate first.
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff express/add-handler <path> [--upload] [--download]
+npm exec saf-workflow -- kickoff express/add-handler --path=<path>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): Path of the new handler (e.g. './handlers/example-subpath/example-handler.ts')
+- `--upload`: Include file upload handling (multipart); shunt file data to a container in the store
+- `--download`: Return binary response (e.g. stream/send file from store or generated content)
+- `--prompt`: What the handler should actually do, e.g. 'list todos ordered by most-recently-updated'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Change working directory to ../common
-- Change working directory to ../express
-- Upsert 5 templates.
-- Implement the example-handler route handler.
-- Update the generated example-handler.test.ts file following the testing guide patterns.
-- Run `npm run typecheck`
-- Run `npm run test`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff express/add-handler <path> [--upload] [--download]
-
-Add a route handler, group router, slim test, and routers.ts mount. Run
-   openapi/route and saf-specs generate first.
-
-Arguments:
-  path        Path of the new handler (e.g. 'handlers/todos/create')
-              Example: "./handlers/example-subpath/example-handler.ts"
-  upload      Include file upload handling (multipart); shunt file data to a container in the store (optional flag)
-  download    Return binary response (e.g. stream/send file from store or generated content) (optional flag)
-
-```
+1. cd ../common
+2. call-workflow
+3. cd .
+4. copy
+5. update: handler
+6. update
+7. npm run typecheck
+8. npm run test

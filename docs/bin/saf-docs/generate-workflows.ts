@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { MonorepoContext } from "@saflib/monorepo/workspace";
 
 export interface GenerateWorkflowDocsOptions {
@@ -7,95 +7,91 @@ export interface GenerateWorkflowDocsOptions {
   monorepoContext: MonorepoContext;
 }
 
+/** One workflow as `saf-workflow list --json` prints it. */
+interface WorkflowListing {
+  id: string;
+  description: string;
+  inputSchema?: {
+    properties: Record<string, { type: string; description?: string }>;
+    required?: string[];
+  };
+  steps: { kind: string; label?: string }[];
+}
+
+/**
+ * Writes `docs/workflows/` for the workflows the package owns (its own, or
+ * its `-workflows` twin's): one page per workflow and an index. Removes the
+ * folder when the package owns none.
+ */
 export function generateWorkflowDocs(options: GenerateWorkflowDocsOptions) {
   const { packageName, monorepoContext } = options;
   const currentDir = monorepoContext.monorepoPackageDirectories[packageName];
-  // Only this package's workflows, one id per line.
-  const workflowList = execSync("npm exec saf-workflow list -- --package-only --ids", {
+  const workflowsDir = `${currentDir}/docs/workflows`;
+  const output = execSync("npm exec saf-workflow -- list --json", {
     cwd: currentDir,
-  });
-  const workflowListString = workflowList.toString();
-  const workflowNames = workflowListString
-    .split("\n")
-    .map((line) => line.trim().split(/\s+/)[0] ?? "")
-    .filter(Boolean);
-  if (workflowNames.length === 0) {
+    stdio: ["ignore", "pipe", "inherit"],
+  }).toString();
+  const workflows = JSON.parse(output) as WorkflowListing[];
+  if (existsSync(workflowsDir)) {
+    rmSync(workflowsDir, { recursive: true });
+  }
+  if (workflows.length === 0) {
     return;
   }
   console.log("\nGenerating workflow docs...");
-  const workflowsDir = `${currentDir}/docs/workflows`;
   mkdirSync(workflowsDir, { recursive: true });
-  for (const file of readdirSync(workflowsDir)) {
-    unlinkSync(`${workflowsDir}/${file}`);
-  }
-  const workflowDocs = workflowNames.map((workflowName) => {
-    const basename = workflowName.split("/").pop();
-    const doc = getWorkflowDoc(workflowName);
-    const filePath = `${workflowsDir}/${basename}.md`;
-    writeFileSync(filePath, doc);
-    return {
-      name: workflowName,
-      path: `./${basename}.md`,
-    };
+  const pages = workflows.map((workflow) => {
+    const basename = workflow.id.split("/").pop();
+    writeFileSync(`${workflowsDir}/${basename}.md`, workflowDoc(workflow));
+    return { id: workflow.id, path: `./${basename}.md` };
   });
 
   const indexDoc = `# Workflow Reference
 
 \`${packageName}\` provides the following automated workflows for packages depending on it:
 
-${workflowDocs.map(({ name, path }) => `- [${name}](${path})`).join("\n")}`;
+${pages.map(({ id, path }) => `- [${id}](${path})`).join("\n")}
+`;
 
   writeFileSync(`${workflowsDir}/index.md`, indexDoc);
   console.log("Finished generating workflow docs at ./docs/workflows");
 }
 
-const getWorkflowDoc = (workflowName: string) => {
-  const workflowHelp = execSync(`npm exec saf-workflow info ${workflowName}`);
-  const command = workflowHelp.toString().split("\n")[0].replace("Usage: ", "");
+function workflowDoc(workflow: WorkflowListing): string {
+  const properties = Object.entries(workflow.inputSchema?.properties ?? {});
+  const required = new Set(workflow.inputSchema?.required ?? []);
+  const args = properties
+    .filter(([name]) => required.has(name))
+    .map(([name]) => ` --${name}=<${name}>`)
+    .join("");
+  const inputs = properties
+    .map(
+      ([name, prop]) =>
+        `- \`--${name}\`${required.has(name) ? " (required)" : ""}${prop.description ? `: ${prop.description}` : ""}`,
+    )
+    .join("\n");
+  const steps = workflow.steps
+    .map((step, i) => `${i + 1}. ${step.label ?? step.kind}`)
+    .join("\n");
 
-  let checklist = "";
-  try {
-    checklist = execSync(
-      `npm exec saf-workflow checklist ${workflowName}`,
-    ).toString();
-  } catch (error) {
-    console.error(`\n\nError getting checklist for ${workflowName}`);
-    process.exit(1);
-  }
+  return `# ${workflow.id}
 
-  const sourceUrl = execSync(`npm exec saf-workflow source ${workflowName}`)
-    .toString()
-    .trim();
-  const sourceName = sourceUrl.split("/").pop();
-
-  return `# ${workflowName}
-
-## Source
-
-[${sourceName}](${sourceUrl})
+${workflow.description}
 
 ## Usage
 
 \`\`\`bash
-${command}
+npm exec saf-workflow -- kickoff ${workflow.id}${args}
 \`\`\`
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then \`npm exec saf-workflow next\` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+${inputs || "None."}
 
-When run, the workflow will:
+## Steps
 
-${checklist.toString()}
-
-## Help Docs
-
-\`\`\`bash
-${workflowHelp.toString()}
-\`\`\`
+${steps}
 `;
-};
+}

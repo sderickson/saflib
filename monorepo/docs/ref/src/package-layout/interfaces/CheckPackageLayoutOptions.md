@@ -8,7 +8,7 @@
 
 ### maxSourceLines?
 
-> `optional` **maxSourceLines**: `number`
+> `optional` **maxSourceLines?**: `number`
 
 ---
 
@@ -22,6 +22,6 @@ Absolute package directory.
 
 ### packageRepoPath?
 
-> `optional` **packageRepoPath**: `string`
+> `optional` **packageRepoPath?**: `string`
 
 Repo-relative package directory for repoPath (optional).

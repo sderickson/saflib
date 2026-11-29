@@ -1,44 +1,26 @@
 # sdk/add-query
 
-## Source
-
-[add-query.ts](https://github.com/sderickson/saflib/blob/main/sdk/workflows/add-query.ts)
+Add a new API query to the SDK
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff sdk/add-query <path> <urlPath> <method>
+npm exec saf-workflow -- kickoff sdk/add-query --path=<path> --urlPath=<urlPath> --method=<method>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): The file path to the template file to be created (e.g., './requests/secrets/list.ts')
+- `--urlPath` (required): The URL path for the API endpoint (e.g., '/secrets' or '/secrets/{id}')
+- `--method` (required): The HTTP method in lowercase (e.g., 'get', 'post', 'put', 'delete')
+- `--prompt`: What the query should actually do, e.g. 'list all secrets ordered by name'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 5 templates.
-- Update **list.ts** to implement the API query.
-- Update **list.fake.ts** to implement the fake handler for testing.
-- Run `npm run typecheck`
-- Run `npm run test`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff sdk/add-query <path> <urlPath> <method>
-
-Add a new API query to the SDK
-
-Arguments:
-  path        The file path to the template file to be created (e.g., './requests/secrets/list.ts')
-              Example: "./requests/secrets/list.ts"
-  urlPath     The URL path for the API endpoint (e.g., '/secrets' or '/secrets/{id}')
-              Example: "/example"
-  method      The HTTP method in lowercase (e.g., 'get', 'post', 'put', 'delete')
-              Example: "get"
-
-```
+1. copy
+2. update: templateFile
+3. Update **undefined.fake.ts** to implement the fake handler f…
+4. npm run typecheck
+5. npm run test

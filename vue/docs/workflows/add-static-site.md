@@ -1,44 +1,29 @@
 # vue/add-static-site
 
-## Source
-
-[add-static-site.ts](https://github.com/sderickson/saflib/blob/main/vue/workflows/add-static-site.ts)
+Create a new SAF-powered static website using VitePress and Vuetify
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff vue/add-static-site <productName> <subdomainName>
+npm exec saf-workflow -- kickoff vue/add-static-site --productName=<productName> --subdomainName=<subdomainName>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--productName` (required): Name of the new or existing product (e.g. 'product-name')
+- `--subdomainName` (required): Name of the new subdomain for the static site (e.g. 'docs')
 
-When run, the workflow will:
+## Steps
 
-- Upsert 15 templates.
-- Upsert 16 templates.
-- Upsert 17 templates.
-- Change working directory to product-name/clients/docs
-- Run `npm install`
-- Change working directory to .
-- Run `npm exec saf-imports tsconfig generate -- --write`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff vue/add-static-site <productName> <subdomainName>
-
-Create a new SAF-powered static website using VitePress and Vuetify
-
-Arguments:
-  productName Name of the new or existing product (e.g. 'product-name')
-              Example: "product-name"
-  subdomainNameName of the new subdomain for the static site (e.g. 'docs')
-              Example: "docs"
-
-```
+1. copy
+2. copy
+3. copy
+4. copy
+5. copy
+6. copy
+7. cd
+8. npm install
+9. cd
+10. npm exec saf-imports tsconfig generate -- --write

@@ -16,4 +16,4 @@ CLI runtime context options.
 
 ### silentLogging?
 
-> `optional` **silentLogging**: `boolean`
+> `optional` **silentLogging?**: `boolean`

@@ -8,4 +8,4 @@ Raw package.json files.
 
 ## Indexable
 
-\[`key`: `string`\]: [`PackageJson`](PackageJson.md)
+> \[`key`: `string`\]: [`PackageJson`](PackageJson.md)

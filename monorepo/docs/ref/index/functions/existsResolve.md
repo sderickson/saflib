@@ -4,7 +4,7 @@
 
 # Function: existsResolve()
 
-> **existsResolve**(`p`): `null` \| `string`
+> **existsResolve**(`p`): `string` \| `null`
 
 Resolve a path candidate with common TS/Vue extensions and index files.
 
@@ -16,4 +16,4 @@ Resolve a path candidate with common TS/Vue extensions and index files.
 
 ## Returns
 
-`null` \| `string`
+`string` \| `null`

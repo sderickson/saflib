@@ -8,4 +8,4 @@ Lists of direct "@saflib/*" dependencies.
 
 ## Indexable
 
-\[`key`: `string`\]: `string`[]
+> \[`key`: `string`\]: `string`[]

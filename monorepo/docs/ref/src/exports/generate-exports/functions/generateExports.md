@@ -21,7 +21,7 @@ Refuses if WORKFLOW AREA markers are present (M0 limitation).
 
 ### error?
 
-> `optional` **error**: `string`
+> `optional` **error?**: `string`
 
 ### exports
 

@@ -1,40 +1,23 @@
 # jobs/init
 
-## Source
-
-[init.ts](https://github.com/sderickson/saflib/blob/main/jobs/jobs-http/workflows/init.ts)
+Ensure the product jobs package exists (http/monolith jobs wiring ships with product/init)
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff jobs/init <parent>
+npm exec saf-workflow -- kickoff jobs/init
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--parent`: Optional path to the product root (default: cwd). Ensures service/jobs exists and weaves jobs into http + monolith.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 6 templates.
-- Change working directory to service/jobs
-- Run `npm install`
-- Verify jobs weave:
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff jobs/init <parent>
-
-Ensure the product jobs package exists (http/monolith jobs wiring ships with
-   product/init)
-
-Arguments:
-  parent      Optional path to the product root (default: cwd). Ensures service/jobs exists and weaves jobs into http + monolith.
-              Example: "."
-
-```
+1. copy
+2. cd
+3. npm install
+4. Verify jobs weave:
+   - Monolith boot order: cron (makeCr…

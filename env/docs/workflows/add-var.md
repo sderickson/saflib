@@ -1,40 +1,23 @@
 # env/add-var
 
-## Source
-
-[add-env-var.ts](https://github.com/sderickson/saflib/blob/main/env/workflows/add-env-var.ts)
+Add a new environment variable to the schema and generate the corresponding TypeScript types
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff env/add-var <name>
+npm exec saf-workflow -- kickoff env/add-var --name=<name>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--name` (required): The name of the environment variable (in all upper case, e.g., 'API_KEY' or 'DATABASE_URL')
+- `--prompt`: What this variable is for, e.g. 'the API key for the Stripe integration'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 1 template.
-- Add the environment variable 'EXAMPLE_ENV_VAR' to the env.schema.json file.
-- Run `npm install @saflib/env`
-- Run `npm exec saf-env generate`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff env/add-var <name>
-
-Add a new environment variable to the schema and generate the corresponding
-   TypeScript types
-
-Arguments:
-  name        The name of the environment variable (in all upper case, e.g., 'API_KEY' or 'DATABASE_URL')
-              Example: "EXAMPLE_ENV_VAR"
-
-```
+1. copy
+2. update: schema
+3. npm install @saflib/env
+4. npm exec saf-env generate

@@ -1,43 +1,27 @@
 # jobs/add-job
 
-## Source
-
-[add-job.ts](https://github.com/sderickson/saflib/blob/main/jobs/jobs-http/workflows/add-job.ts)
+Add a trigger-map edge (and optional cron: key) to the product jobs offshoot
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff jobs/add-job <callerOperationId> <targetOperationId> <cron_job_name>
+npm exec saf-workflow -- kickoff jobs/add-job --callerOperationId=<callerOperationId> --targetOperationId=<targetOperationId>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--callerOperationId` (required): OpenAPI operation_id allowed to enqueue the new background target (trigger-map key)
+- `--targetOperationId` (required): Background operation_id the caller may enqueue (must exist in spec with background tag)
+- `--cronJobName`: Optional cron job name when adding a cron: trigger key (omit for HTTP-only edges)
+- `--prompt`: What the background operation should actually do, e.g. 'resize the uploaded image and store thumbnails'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 1 template.
-- Add trigger-map entries in /jobs.ts:
-- Finalize trigger map and operationConfig for jobsDemoStepB.
-- Run `npm run typecheck`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff jobs/add-job <callerOperationId> <targetOperationId> <cron_job_name>
-
-Add a trigger-map edge (and optional cron: key) to the product jobs offshoot
-
-Arguments:
-  callerOperationIdOpenAPI operation_id allowed to enqueue the new background target (trigger-map key)
-              Example: "startJobsDemo"
-  targetOperationIdBackground operation_id the caller may enqueue (must exist in spec with background tag)
-              Example: "jobsDemoStepB"
-  cron_job_nameOptional cron job name when adding a cron: trigger key (omit for HTTP-only edges)
-              Example: "jobsDemoKick"
-
-```
+1. copy: trigger-map
+2. Add trigger-map entries in undefined/jobs.ts:
+   - HTTP e…
+3. update: jobs
+4. cd
+5. npm run typecheck

@@ -12,7 +12,7 @@
 
 ---
 
-### logError()
+### logError
 
 > **logError**: (`error`, `message?`) => `void`
 

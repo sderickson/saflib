@@ -8,7 +8,7 @@
 
 Identifier packages that imply a product layer. The packages themselves are `lib`.
 
-## Type declaration
+## Type Declaration
 
 ### @saflib/drizzle
 

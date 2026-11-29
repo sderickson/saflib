@@ -4,7 +4,7 @@
 
 # Function: stripTemplateImportPlaceholders()
 
-> **stripTemplateImportPlaceholders**(`imports`): `Record`\<`string`, `unknown`>\>
+> **stripTemplateImportPlaceholders**(`imports`): `Record`\<`string`, `unknown`\>
 
 Remove template placeholder import keys/values (e.g. `#__group-name__/*`).
 
@@ -12,7 +12,7 @@ Remove template placeholder import keys/values (e.g. `#__group-name__/*`).
 
 | Parameter | Type                                           |
 | --------- | ---------------------------------------------- |
-| `imports` | `undefined` \| `Record`\<`string`, `unknown`\> |
+| `imports` | `Record`\<`string`, `unknown`\> \| `undefined` |
 
 ## Returns
 

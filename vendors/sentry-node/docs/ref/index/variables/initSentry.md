@@ -2,24 +2,26 @@
 
 ---
 
-# ~~Variable: initSentry()~~
+# ~~Variable: initSentry~~
 
-> `const` **initSentry**: (`options`) => `void` = `configureSentry`
+> `const` **initSentry**: (`options`) => `Promise`\<`void`\> = `configureSentry`
 
 Wire Sentry as the process-level error service when `SENTRY_DSN` is set.
 Skips when the DSN is missing or `"mock"`. Idempotent — subsequent calls are no-ops.
+`@sentry/node` (~20MB and most of a second to load) is only imported when
+Sentry is actually configured.
 
 For local development, use `@saflib/errors-service` `configureMockErrors()` instead.
 
 ## Parameters
 
-| Parameter | Type                                                                        |
-| --------- | --------------------------------------------------------------------------- |
-| `options` | [`SentryErrorServiceOptions`](../type-aliases/SentryErrorServiceOptions.md) |
+| Parameter  | Type                                                                        |
+| ---------- | --------------------------------------------------------------------------- |
+| `options?` | [`SentryErrorServiceOptions`](../type-aliases/SentryErrorServiceOptions.md) |
 
 ## Returns
 
-`void`
+`Promise`\<`void`\>
 
 ## Deprecated
 

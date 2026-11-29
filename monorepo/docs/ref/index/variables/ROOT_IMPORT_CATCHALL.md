@@ -8,7 +8,7 @@
 
 Catch-all only when `exports` includes `./*`.
 
-## Type declaration
+## Type Declaration
 
 ### key
 

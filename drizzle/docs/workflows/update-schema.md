@@ -1,44 +1,27 @@
 # drizzle/update-schema
 
-## Source
-
-[update-schema.ts](https://github.com/sderickson/saflib/blob/main/drizzle/workflows/update-schema.ts)
+Update a drizzle/sqlite3 schema.
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff drizzle/update-schema <path> [--file] [--ignorePlural]
+npm exec saf-workflow -- kickoff drizzle/update-schema --path=<path>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): The path to the schema file to update (e.g. './schemas/example.ts')
+- `--file`: Include file metadata columns (blob_name, file_original_name, mimetype, size, etc.)
+- `--ignorePlural`: Ignore the plural check for the schema name
+- `--prompt`: What the schema should actually look like, e.g. 'a todos table with title, completed, and due date'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 2 templates.
-- Upsert 3 templates.
-- Update example.ts to add the new table, or modify it.
-- Run `npm run typecheck`
-- Run `npm run generate`
-- Run `npm test -- no-fk-cascades`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff drizzle/update-schema <path> [--file] [--ignorePlural]
-
-Update a drizzle/sqlite3 schema.
-
-Arguments:
-  path        The path to the schema file to update
-              Example: "./schemas/example.ts"
-  file        Include file metadata columns (blob_name, file_original_name, mimetype, size, etc.) (optional flag)
-  ignorePluralIgnore the plural check for the schema name (optional flag)
-              Example: "false"
-
-```
+1. copy
+2. copy
+3. update: schema
+4. npm run typecheck
+5. npm run generate
+6. npm test -- no-fk-cascades

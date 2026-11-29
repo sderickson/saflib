@@ -75,13 +75,13 @@ The protocol of the deployment, e.g. 'https'
 
 ### SENTRY\_AUTH\_TOKEN?
 
-> `optional` **SENTRY\_AUTH\_TOKEN**: `string`
+> `optional` **SENTRY\_AUTH\_TOKEN?**: `string`
 
 ---
 
 ### SENTRY\_DSN?
 
-> `optional` **SENTRY\_DSN**: `string`
+> `optional` **SENTRY\_DSN?**: `string`
 
 ---
 
