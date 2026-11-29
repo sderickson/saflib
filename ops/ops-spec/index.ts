@@ -36,4 +36,5 @@ export type OpsDigestTile = components["schemas"]["OpsDigestTile"];
 export type OpsDiagnosticProbe = components["schemas"]["OpsDiagnosticProbe"];
 export type OpsAuditEvent = components["schemas"]["OpsAuditEvent"];
 export type OpsBackupResponse = components["schemas"]["OpsBackup"];
+/** One security scan report as the ops API returns it (findings under `untrusted`). */
 export type OpsSecurityScanResponse = components["schemas"]["OpsSecurityScan"];

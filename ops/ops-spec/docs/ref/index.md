@@ -12,28 +12,28 @@
 
 ## Type Aliases
 
-| Type Alias                                                               | Description                                                    |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| [OpsAlertResponse](type-aliases/OpsAlertResponse.md)                     | -                                                              |
-| [OpsAuditEvent](type-aliases/OpsAuditEvent.md)                           | -                                                              |
-| [OpsBackupResponse](type-aliases/OpsBackupResponse.md)                   | -                                                              |
-| [OpsBootResponse](type-aliases/OpsBootResponse.md)                       | -                                                              |
-| [OpsDependencies](type-aliases/OpsDependencies.md)                       | -                                                              |
-| [OpsDiagnosticProbe](type-aliases/OpsDiagnosticProbe.md)                 | -                                                              |
-| [OpsDigest](type-aliases/OpsDigest.md)                                   | -                                                              |
-| [OpsDigestTile](type-aliases/OpsDigestTile.md)                           | -                                                              |
-| [OpsHealth](type-aliases/OpsHealth.md)                                   | -                                                              |
-| [OpsHealthCheck](type-aliases/OpsHealthCheck.md)                         | -                                                              |
-| [OpsIssueOccurrenceResponse](type-aliases/OpsIssueOccurrenceResponse.md) | -                                                              |
-| [OpsIssueResponse](type-aliases/OpsIssueResponse.md)                     | -                                                              |
-| [OpsLogEntryResponse](type-aliases/OpsLogEntryResponse.md)               | -                                                              |
-| [OpsLogGroupResponse](type-aliases/OpsLogGroupResponse.md)               | -                                                              |
-| [OpsLogTemplateResponse](type-aliases/OpsLogTemplateResponse.md)         | -                                                              |
-| [OpsMetricsResult](type-aliases/OpsMetricsResult.md)                     | -                                                              |
-| [OpsRequestBody](type-aliases/OpsRequestBody.md)                         | Request bodies for ops API routes, by operationId.             |
-| [OpsResponseBody](type-aliases/OpsResponseBody.md)                       | Response bodies for ops API routes, by operationId and status. |
-| [OpsSecurityScanResponse](type-aliases/OpsSecurityScanResponse.md)       | -                                                              |
-| [OpsTokenResponse](type-aliases/OpsTokenResponse.md)                     | -                                                              |
+| Type Alias                                                               | Description                                                                      |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| [OpsAlertResponse](type-aliases/OpsAlertResponse.md)                     | -                                                                                |
+| [OpsAuditEvent](type-aliases/OpsAuditEvent.md)                           | -                                                                                |
+| [OpsBackupResponse](type-aliases/OpsBackupResponse.md)                   | -                                                                                |
+| [OpsBootResponse](type-aliases/OpsBootResponse.md)                       | -                                                                                |
+| [OpsDependencies](type-aliases/OpsDependencies.md)                       | -                                                                                |
+| [OpsDiagnosticProbe](type-aliases/OpsDiagnosticProbe.md)                 | -                                                                                |
+| [OpsDigest](type-aliases/OpsDigest.md)                                   | -                                                                                |
+| [OpsDigestTile](type-aliases/OpsDigestTile.md)                           | -                                                                                |
+| [OpsHealth](type-aliases/OpsHealth.md)                                   | -                                                                                |
+| [OpsHealthCheck](type-aliases/OpsHealthCheck.md)                         | -                                                                                |
+| [OpsIssueOccurrenceResponse](type-aliases/OpsIssueOccurrenceResponse.md) | -                                                                                |
+| [OpsIssueResponse](type-aliases/OpsIssueResponse.md)                     | -                                                                                |
+| [OpsLogEntryResponse](type-aliases/OpsLogEntryResponse.md)               | -                                                                                |
+| [OpsLogGroupResponse](type-aliases/OpsLogGroupResponse.md)               | -                                                                                |
+| [OpsLogTemplateResponse](type-aliases/OpsLogTemplateResponse.md)         | -                                                                                |
+| [OpsMetricsResult](type-aliases/OpsMetricsResult.md)                     | -                                                                                |
+| [OpsRequestBody](type-aliases/OpsRequestBody.md)                         | Request bodies for ops API routes, by operationId.                               |
+| [OpsResponseBody](type-aliases/OpsResponseBody.md)                       | Response bodies for ops API routes, by operationId and status.                   |
+| [OpsSecurityScanResponse](type-aliases/OpsSecurityScanResponse.md)       | One security scan report as the ops API returns it (findings under `untrusted`). |
+| [OpsTokenResponse](type-aliases/OpsTokenResponse.md)                     | -                                                                                |
 
 ## Variables
 

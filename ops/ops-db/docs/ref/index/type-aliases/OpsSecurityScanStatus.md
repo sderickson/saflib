@@ -5,3 +5,5 @@
 # Type Alias: OpsSecurityScanStatus
 
 > **OpsSecurityScanStatus** = _typeof_ `opsSecurityScanStatuses`\[`number`\]
+
+One of `opsSecurityScanStatuses`: pass, warn or fail.

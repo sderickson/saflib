@@ -30,13 +30,13 @@
 
 ## Type Aliases
 
-| Type Alias                                                     | Description |
-| -------------------------------------------------------------- | ----------- |
-| [OpsBackupStatus](type-aliases/OpsBackupStatus.md)             | -           |
-| [OpsBackupTag](type-aliases/OpsBackupTag.md)                   | -           |
-| [OpsSecurityScanKind](type-aliases/OpsSecurityScanKind.md)     | -           |
-| [OpsSecurityScanStatus](type-aliases/OpsSecurityScanStatus.md) | -           |
-| [OpsTokenScope](type-aliases/OpsTokenScope.md)                 | -           |
+| Type Alias                                                     | Description                                                |
+| -------------------------------------------------------------- | ---------------------------------------------------------- |
+| [OpsBackupStatus](type-aliases/OpsBackupStatus.md)             | -                                                          |
+| [OpsBackupTag](type-aliases/OpsBackupTag.md)                   | -                                                          |
+| [OpsSecurityScanKind](type-aliases/OpsSecurityScanKind.md)     | One of `opsSecurityScanKinds`: the tool that ran the scan. |
+| [OpsSecurityScanStatus](type-aliases/OpsSecurityScanStatus.md) | One of `opsSecurityScanStatuses`: pass, warn or fail.      |
+| [OpsTokenScope](type-aliases/OpsTokenScope.md)                 | -                                                          |
 
 ## Variables
 

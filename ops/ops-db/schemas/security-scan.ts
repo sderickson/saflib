@@ -6,10 +6,12 @@ import type { SecurityScanSummary } from "@saflib/ops-objects/schemas/SecuritySc
 
 /** The scanners that report in: one `kind` per tool. */
 export const opsSecurityScanKinds = ["zap", "testssl", "nmap", "trivy", "canary"] as const;
+/** One of `opsSecurityScanKinds`: the tool that ran the scan. */
 export type OpsSecurityScanKind = (typeof opsSecurityScanKinds)[number];
 
 /** A scan's verdict, decided by the reporter from the tool's findings. */
 export const opsSecurityScanStatuses = ["pass", "warn", "fail"] as const;
+/** One of `opsSecurityScanStatuses`: pass, warn or fail. */
 export type OpsSecurityScanStatus = (typeof opsSecurityScanStatuses)[number];
 
 /**
