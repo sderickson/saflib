@@ -3,7 +3,7 @@
 **/data/*.sqlite
 **/data/*.sqlite-shm
 **/data/*.sqlite-wal
-**/saf-workflow-status.json
+**/.saf-workflow-run.json
 Dockerfile
 Dockerfile.dockerignore
 .saf-docker/
@@ -17,8 +17,6 @@ Dockerfile.dockerignore
 *.njsproj
 *.sln
 *.sw?
-saf-workflow-prompt.log
-saf-workflow-status.error.json
 
 # TypeScript incremental / composite emit
 *.tsbuildinfo

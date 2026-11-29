@@ -3,11 +3,11 @@
   "saf": {
     "kind": "lib"
   },
-  "description": "CLI wrapper (parity with @saflib/workflows-cli) for the sqlite-backed workflows engine rewrite.",
+  "description": "The saf-workflow CLI: kicks off and advances workflows on @saflib/new-workflows.",
   "private": true,
   "type": "module",
   "bin": {
-    "new-workflow": "./bin/new-workflow/index.ts"
+    "saf-workflow": "./bin/saf-workflow/index.ts"
   },
   "exports": {
     ".": "./index.ts",

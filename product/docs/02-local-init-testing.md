@@ -98,17 +98,17 @@ npm run typecheck
 If the repo already has a `saflib/` submodule and root scaffold, run init from the monorepo root:
 
 ```bash
-npm exec saf-workflow kickoff product/init <name> <domain>
+npm exec saf-workflow -- kickoff product/init --name=<name> --domain=<domain>
 ```
 
-See [product/init](./workflows/init.md) for the full checklist. Do **not** use this when saflib is missing — use [Getting Started](../../getting-started.md) / `saf-create`, or `repro-local.sh` above.
+See [product/init](./workflows/init.md) for its steps. Do **not** use this when saflib is missing — use [Getting Started](../../getting-started.md) / `saf-create`, or `repro-local.sh` above.
 
 ### Faster smoke: `--productOnly`
 
 For a quicker check that copies only the golden product tree (skips deploy, scaffold, and kratos steps):
 
 ```bash
-npm exec saf-workflow kickoff product/init <name> <domain> --productOnly
+npm exec saf-workflow -- kickoff product/init --name=<name> --domain=<domain> --productOnly
 ```
 
 Use this in disposable directories only; it is intended for CI-style smoke tests, not a complete product setup.

@@ -1,7 +1,6 @@
 import { Command } from "commander";
 import type { DbKey } from "@saflib/drizzle";
-import type { WorkflowDefinition } from "@saflib/new-workflows";
-import type { CliContext } from "./types.ts";
+import type { CliContext, WorkflowPackage } from "./types.ts";
 import { addListCommand } from "./commands/list.ts";
 import { addKickoffCommand } from "./commands/kickoff.ts";
 import { addDryRunCommand } from "./commands/dry-run.ts";
@@ -17,21 +16,23 @@ export { parseNamedArgs } from "./args.ts";
 export { loadWorkflowDefinition } from "@saflib/new-workflows";
 export { runAdvanceLoop } from "./advance-loop.ts";
 
+export type { WorkflowPackage } from "./types.ts";
+
 /**
- * Given a registry of workflow definitions and a connected db key, runs a
- * CLI for kicking off and resuming runs. Mirrors `runWorkflowCli`
- * (`workflows/bin/saf-workflow/index.ts`) — a separate package (or this
- * package's own `bin/`) supplies the registry and calls this.
+ * Runs the `saf-workflow` CLI (kick off, advance and inspect runs) over the
+ * given workflow packages, with a connected db key. This package's `bin/`
+ * supplies saflib's registry.
  */
 export async function runNewWorkflowCli(
-  registry: WorkflowDefinition<any, any>[],
+  packages: WorkflowPackage[],
   dbKey: DbKey,
 ): Promise<void> {
+  const registry = packages.flatMap((entry) => entry.workflows);
   const program = new Command()
-    .name("new-workflow")
-    .description("Tool for running sqlite-backed new-workflows engine workflows.");
+    .name("saf-workflow")
+    .description("Kick off, advance and inspect SAF workflows.");
 
-  const ctx: CliContext = { program, registry, dbKey };
+  const ctx: CliContext = { program, registry, packages, dbKey };
 
   addListCommand(ctx);
   addKickoffCommand(ctx);

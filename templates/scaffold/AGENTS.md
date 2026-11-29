@@ -11,9 +11,9 @@ through the rest (tests, docs, wiring). Before adding a package, page, query,
 route, handler, job, export, schema change or env var, find the one that fits:
 
 ```bash
-npm exec saf-workflow list                        # add -- --details for arguments
-npm exec saf-workflow kickoff <workflow> <args>   # from the package it changes
-npm exec saf-workflow next                        # after each step
+npm exec saf-workflow list                                # add -- --details for arguments
+npm exec saf-workflow -- kickoff <workflow> --arg=value   # from the package it changes
+npm exec saf-workflow next                                # after each step
 ```
 
 Use one even in the middle of a bigger task: it's the quickest way to get the
