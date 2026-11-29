@@ -26,11 +26,11 @@ reportOpsSecurityScan:
     parsed the tool's output into findings and a status. Reports older than
     180 days are pruned, except each scan's latest.
   operationId: reportOpsSecurityScan
+  security:
+    - ops-token: [ "ops:report" ]
   # Findings quote scanner output (URLs, alert text); they are stored and
   # returned under `untrusted`, never rendered as HTML.
   tags: [ block-html-exempt ]
-  security:
-    - ops-token: [ "ops:report" ]
   requestBody:
     required: true
     content:
@@ -79,12 +79,6 @@ reportOpsSecurityScan:
             properties:
               scan:
                 $ref: "../schemas/ops-security-scan.yaml"
-    "400":
-      description: Invalid report.
-      content:
-        application/json:
-          schema:
-            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
     <<: *common-errors
 
 listOpsSecurityScans:

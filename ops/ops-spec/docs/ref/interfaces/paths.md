@@ -13361,52 +13361,6 @@ The stored findings (capped by the reporter; `summary` counts them all).
 
 \[`name`: `string`\]: `unknown`
 
-##### post.responses.400
-
-> **400**: `object`
-
-###### Description
-
-Invalid report.
-
-##### post.responses.400.content
-
-> **content**: `object`
-
-##### post.responses.400.content.application/json
-
-> **application/json**: `object`
-
-##### post.responses.400.content.application/json.code?
-
-> `optional` **code?**: `string`
-
-###### Description
-
-A short, machine-readable error code, for when HTTP status codes are not sufficient.
-
-##### post.responses.400.content.application/json.message?
-
-> `optional` **message?**: `string`
-
-###### Description
-
-A human-readable description of the error.
-
-###### Example
-
-```ts
-The requested resource could not be found.
-```
-
-##### post.responses.400.headers
-
-> **headers**: `object`
-
-###### Index Signature
-
-\[`name`: `string`\]: `unknown`
-
 ##### post.responses.401
 
 > **401**: `object`

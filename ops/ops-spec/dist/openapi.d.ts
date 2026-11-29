@@ -1747,15 +1747,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Invalid report. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
             /** @description Missing, malformed, unknown, revoked or expired token. */
             401: {
                 headers: {

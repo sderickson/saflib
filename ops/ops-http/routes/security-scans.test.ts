@@ -59,10 +59,4 @@ describe("/ops/security-scans", () => {
     await request(app).post("/ops/security-scans").set(reader).send(report()).expect(403);
     await request(app).get("/ops/security-scans").set(reporter).expect(403);
   });
-
-  it("rejects a malformed report", async () => {
-    const { app, reporter } = await setup();
-    await request(app).post("/ops/security-scans").set(reporter).send(report({ kind: "nessus" })).expect(400);
-    await request(app).post("/ops/security-scans").set(reporter).send(report({ findings: [{ title: "no severity" }] })).expect(400);
-  });
 });

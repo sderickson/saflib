@@ -30,4 +30,11 @@ describe("pruneSecurityScans", () => {
     const vm = await throwError(listSecurityScanHistory(dbKey, { kind: "nmap", target: "vm-1" }));
     expect(vm.map((r) => r.id)).toEqual([stopped.id]);
   });
+
+  it("deletes nothing when nothing is old enough, or there are no reports", async () => {
+    expect(await throwError(pruneSecurityScans(dbKey, new Date("2026-06-01T00:00:00Z")))).toBe(0);
+    await record({ ran_at: new Date("2026-11-27T03:00:00Z") });
+    await record({ ran_at: new Date("2026-11-28T03:00:00Z") });
+    expect(await throwError(pruneSecurityScans(dbKey, new Date("2026-06-01T00:00:00Z")))).toBe(0);
+  });
 });

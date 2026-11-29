@@ -2826,15 +2826,15 @@
         "summary": "Report a security scan",
         "description": "A scan runner posts one report per scan of one target, with a token holding `ops:report` (which can do nothing else). The reporter has already parsed the tool's output into findings and a status. Reports older than 180 days are pruned, except each scan's latest.\n",
         "operationId": "reportOpsSecurityScan",
-        "tags": [
-          "block-html-exempt"
-        ],
         "security": [
           {
             "ops-token": [
               "ops:report"
             ]
           }
+        ],
+        "tags": [
+          "block-html-exempt"
         ],
         "requestBody": {
           "required": true,
@@ -2920,16 +2920,6 @@
                       "$ref": "#/components/schemas/ops-security-scan"
                     }
                   }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid report.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
                 }
               }
             }

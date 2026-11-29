@@ -1,5 +1,5 @@
 import { createHandler } from "@saflib/express";
-import type { OpsResponseBody, OpsSecurityScanResponse } from "@saflib/ops-spec";
+import type { OpsRequestBody, OpsResponseBody, OpsSecurityScanResponse } from "@saflib/ops-spec";
 import {
   listLatestSecurityScans,
   listSecurityScanHistory,
@@ -7,7 +7,6 @@ import {
   recordSecurityScan,
   type OpsSecurityScanEntity,
   type OpsSecurityScanKind,
-  type RecordSecurityScanParams,
 } from "@saflib/ops-db";
 import { throwError } from "@saflib/utils";
 import { opsServiceStorage } from "../context.ts";
@@ -34,16 +33,9 @@ export function mapSecurityScan(row: OpsSecurityScanEntity): OpsSecurityScanResp
   };
 }
 
-type ReportBody = Pick<RecordSecurityScanParams, "kind" | "target" | "status" | "findings" | "summary"> & {
-  ran_at: string;
-  commit?: string;
-  image_digest?: string;
-  report_url?: string;
-};
-
 export const reportOpsSecurityScanHandler = createHandler(async function (req, res) {
   const { dbKey } = opsServiceStorage.getStore()!;
-  const body = req.body as ReportBody;
+  const body = req.body as OpsRequestBody["reportOpsSecurityScan"];
   const caller = res.locals.opsToken as OpsCaller;
   const now = new Date();
   const row = await throwError(
