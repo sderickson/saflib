@@ -1,4 +1,4 @@
-**@saflib/vue**
+**@saflib/ory-kratos-spa**
 
 ---
 
@@ -8,11 +8,11 @@ Source: `pages/registration/RegistrationFlowForm.vue`
 
 ## Props
 
-| Name              | Type                                                                                | Default | Required | Description |
-| ----------------- | ----------------------------------------------------------------------------------- | ------- | -------- | ----------- |
-| flow              | RegistrationFlow                                                                    | —       | yes      | —           |
-| beforeSubmit      | ((fd: FormData) =&gt; string \| Promise&lt;string \| null&gt; \| null) \| undefined | —       | no       | —           |
-| afterRegistration | ((fd: FormData) =&gt; void \| Promise&lt;void&gt;) \| undefined                     | —       | no       | —           |
+| Name              | Type                                                         | Default | Required | Description |
+| ----------------- | ------------------------------------------------------------ | ------- | -------- | ----------- |
+| flow              | RegistrationFlow                                             | —       | yes      | —           |
+| beforeSubmit      | UseRegistrationFlowOptions["beforeSubmit"] \| undefined      | —       | no       | —           |
+| afterRegistration | UseRegistrationFlowOptions["afterRegistration"] \| undefined | —       | no       | —           |
 
 ## Slots
 
