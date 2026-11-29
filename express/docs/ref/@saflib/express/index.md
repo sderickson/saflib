@@ -79,18 +79,6 @@ Packages which implement express servers should import and use this package.
 
 ## References
 
-### fetchAllKratosPages
-
-Re-exports [fetchAllKratosPages](../../src/kratos-admin/functions/fetchAllKratosPages.md)
-
----
-
-### fetchKratosIdentitiesByIds
-
-Re-exports [fetchKratosIdentitiesByIds](../../src/kratos-admin/functions/fetchKratosIdentitiesByIds.md)
-
----
-
 ### fetchKratosIdentityById
 
 Re-exports [fetchKratosIdentityById](../../src/kratos-admin/functions/fetchKratosIdentityById.md)
@@ -100,12 +88,6 @@ Re-exports [fetchKratosIdentityById](../../src/kratos-admin/functions/fetchKrato
 ### kratosAdminBaseUrl
 
 Re-exports [kratosAdminBaseUrl](../../src/kratos-admin/functions/kratosAdminBaseUrl.md)
-
----
-
-### nextKratosPageUrl
-
-Re-exports [nextKratosPageUrl](../../src/kratos-admin/functions/nextKratosPageUrl.md)
 
 ---
 
