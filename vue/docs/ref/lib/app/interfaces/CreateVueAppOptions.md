@@ -34,7 +34,7 @@ Replaces the default AsyncPageError in AsyncPage.
 
 ### i18nMessages?
 
-> `optional` **i18nMessages?**: [`I18nMessages`](I18nMessages.md)
+> `optional` **i18nMessages?**: [`I18nMessages`](../../strings/interfaces/I18nMessages.md)
 
 ---
 

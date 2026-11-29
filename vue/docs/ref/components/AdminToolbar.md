@@ -6,6 +6,10 @@
 
 An admin page's controls in one row: the main field (usually search) grows, icon actions sit on the right, and anything else folds into a filter panel behind a filter button (badged with how many filters are set; it starts open when any are).
 
+```ts
+import AdminToolbar from "@saflib/vue/components/admin/AdminToolbar.vue";
+```
+
 Source: `components/admin/AdminToolbar.vue`
 
 ## Props

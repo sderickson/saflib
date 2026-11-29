@@ -4,6 +4,10 @@
 
 # ShortId
 
+```ts
+import ShortId from "@saflib/vue/components/ShortId.vue";
+```
+
 Source: `components/ShortId.vue`
 
 ## Props

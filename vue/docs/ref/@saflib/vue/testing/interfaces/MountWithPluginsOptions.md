@@ -10,7 +10,7 @@ Options for the `mountWithPlugins` function.
 
 ### i18nMessages?
 
-> `optional` **i18nMessages?**: [`I18nMessages`](../../interfaces/I18nMessages.md)
+> `optional` **i18nMessages?**: `I18nMessages`
 
 ---
 

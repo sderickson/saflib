@@ -4,6 +4,10 @@
 
 # ContentWidth
 
+```ts
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+```
+
 Source: `components/ContentWidth.vue`
 
 ## Props

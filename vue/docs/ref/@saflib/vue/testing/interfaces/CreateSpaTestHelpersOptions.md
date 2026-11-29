@@ -33,4 +33,4 @@ When set, calls setClientName inside `mountTestApp`.
 
 ### strings
 
-> **strings**: [`I18nMessages`](../../interfaces/I18nMessages.md)
+> **strings**: `I18nMessages`

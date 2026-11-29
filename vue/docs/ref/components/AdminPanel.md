@@ -6,6 +6,10 @@
 
 The admin's content container: a white panel with a soft border and an optional header row (title, then counts or actions on the right). Put tables in it as-is; set `padded` for prose, forms and key/value lists. Styled by {@link AdminScope}.
 
+```ts
+import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
+```
+
 Source: `components/admin/AdminPanel.vue`
 
 ## Props

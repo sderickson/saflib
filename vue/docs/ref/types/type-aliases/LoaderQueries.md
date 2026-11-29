@@ -1,4 +1,4 @@
-[**@saflib/vue**](../../../index.md)
+[**@saflib/vue**](../../index.md)
 
 ---
 

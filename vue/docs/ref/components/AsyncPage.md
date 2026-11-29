@@ -4,6 +4,10 @@
 
 # AsyncPage
 
+```ts
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+```
+
 Source: `components/AsyncPage.vue`
 
 ## Props

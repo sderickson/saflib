@@ -66,7 +66,7 @@ Passed to setClientName (e.g. `"app"`, `"admin"`).
 
 ### strings
 
-> **strings**: [`I18nMessages`](I18nMessages.md)
+> **strings**: [`I18nMessages`](../../strings/interfaces/I18nMessages.md)
 
 ---
 
@@ -74,7 +74,7 @@ Passed to setClientName (e.g. `"app"`, `"admin"`).
 
 > `optional` **title?**: `string`
 
-When set, updates `document.title` via [configureAppDocumentTitle](../functions/configureAppDocumentTitle.md).
+When set, updates `document.title` via configureAppDocumentTitle.
 
 ---
 
