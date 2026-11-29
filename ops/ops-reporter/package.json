@@ -9,9 +9,7 @@
   "bin": {
     "saf-ops": "./bin/saf-ops/index.ts"
   },
-  "exports": {
-    "./lib/*": "./lib/*.ts"
-  },
+  "exports": {},
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
@@ -34,6 +32,6 @@
   },
   "sideEffects": false,
   "imports": {
-    "#lib/*": "./lib/*"
+    "#internal/*": "./internal/*"
   }
 }

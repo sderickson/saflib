@@ -23,4 +23,4 @@ It needs `SAF_OPS_URL` (the product's API origin, e.g. `https://api.example.com`
 
 A report carries at most 200 findings, worst first; its `summary` counts all of them.
 
-The parsers are in [`lib/`](./ref/index.md) for runners that call them directly.
+The command's reference is in [`cli`](./cli/index.md).

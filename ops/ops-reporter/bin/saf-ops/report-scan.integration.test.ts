@@ -7,7 +7,7 @@ import { createApp } from "@saflib/ops-http";
 import { throwError } from "@saflib/utils";
 import { runReportScan } from "./report-scan.ts";
 
-const fixtures = path.join(import.meta.dirname, "../../lib/fixtures");
+const fixtures = path.join(import.meta.dirname, "../../internal/fixtures");
 
 describe("report-scan against the ops API", async () => {
   const dbKey = opsDb.connect();

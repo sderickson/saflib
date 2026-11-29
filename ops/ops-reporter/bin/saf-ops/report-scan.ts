@@ -1,9 +1,9 @@
 import type { Command } from "commander";
 import { readFile } from "node:fs/promises";
-import { parseTrivy } from "#lib/trivy.ts";
-import { parseNmap } from "#lib/nmap.ts";
-import { postReport } from "#lib/post-report.ts";
-import type { ParsedScan, ScanReport } from "#lib/findings.ts";
+import { parseTrivy } from "#internal/trivy.ts";
+import { parseNmap } from "#internal/nmap.ts";
+import { postReport } from "#internal/post-report.ts";
+import type { ParsedScan, ScanReport } from "#internal/findings.ts";
 
 /** The tools `report-scan` can parse so far. */
 export const PARSED_KINDS = ["trivy", "nmap"] as const;

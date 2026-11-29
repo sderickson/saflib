@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { buildReport, runReportScan, type ReportScanDeps } from "./report-scan.ts";
 
-const fixtures = path.join(import.meta.dirname, "../../lib/fixtures");
+const fixtures = path.join(import.meta.dirname, "../../internal/fixtures");
 const trivy = readFileSync(path.join(fixtures, "trivy.json"), "utf-8");
 const nmap = readFileSync(path.join(fixtures, "nmap.xml"), "utf-8");
 const now = new Date("2026-11-29T12:00:00Z");
