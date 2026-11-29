@@ -63,7 +63,7 @@
 > `optional` **layout\_issues?**: `ApiPackageIssue`[]
 
 Working-tree package-layout and oversized-file findings (cheap; package-local).
-Full dead-code workdir scans belong in `saf-dev-site issues --workdir` / a
+Full dead-code workdir scans belong in `saf-analyze-package` / a
 dedicated Issues fetch — not on every Spec package load.
 
 ---

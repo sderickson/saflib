@@ -69,7 +69,7 @@ function collectLiveLayoutIssues(
 
 /**
  * Repo-relative public export targets from live `package.json` (patterns, Vue).
- * Same logic as `saf-dev-site issues --workdir` / `saf-analyze-package`.
+ * Same logic as `saf-analyze-package`.
  */
 function collectPublicExportFilePaths(
   repo_root: string,
@@ -113,7 +113,7 @@ export interface CommitPackageDetail {
   spec_inventory?: PackageSpecInventory;
   /**
    * Working-tree package-layout and oversized-file findings (cheap; package-local).
-   * Full dead-code workdir scans belong in `saf-dev-site issues --workdir` / a
+   * Full dead-code workdir scans belong in `saf-analyze-package` / a
    * dedicated Issues fetch — not on every Spec package load.
    */
   layout_issues?: ApiPackageIssue[];
