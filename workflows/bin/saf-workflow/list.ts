@@ -34,14 +34,19 @@ export const addListCommand = (commandOptions: WorkflowCommandOptions) => {
     .command("list")
     .option("-a, --all", "List all workflows")
     .option("-d, --details", "List details of each workflow")
+    .option("-p, --package-only", "Only the workflows the current package defines (nothing if none); for tools")
     .description(
       addNewLinesToString(
         "List the workflows the current package defines, or every workflow (with --all, or when the package defines none).",
       ),
     )
-    .action(async (options: { all?: boolean; details?: boolean }) => {
+    .action(async (options: { all?: boolean; details?: boolean; packageOnly?: boolean }) => {
       const currentPackage = getCurrentPackage();
       const here = commandOptions.workflows.filter((workflow) => getPackageName(workflow.sourceUrl) === currentPackage);
+      if (options.packageOnly) {
+        if (here.length) console.log(formatWorkflowList(here, options));
+        return;
+      }
       if (!options.all && here.length === 0) {
         console.log(
           `${currentPackage ? `${currentPackage} defines no workflows; ` : ""}every workflow (kick one off from the package it changes):\n`,
