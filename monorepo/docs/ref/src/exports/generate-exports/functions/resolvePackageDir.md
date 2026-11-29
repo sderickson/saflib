@@ -25,4 +25,4 @@ Resolve a workspace package name to its directory.
 
 ### error?
 
-> `optional` **error**: `string`
+> `optional` **error?**: `string`

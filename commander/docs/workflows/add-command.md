@@ -1,40 +1,25 @@
 # commander/add-command
 
-## Source
-
-[add-command.ts](https://github.com/sderickson/saflib/blob/main/commander/workflows/add-command.ts)
+Create a new CLI command and add it to an existing Commander.js CLI
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff commander/add-command <path>
+npm exec saf-workflow -- kickoff commander/add-command --path=<path>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): Relative path to the new command file, e.g. bin/cli-name/command-name.ts
+- `--prompt`: What the command should actually do, e.g. 'list all pending jobs'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 2 templates.
-- Update **example-command.ts**
-- Test the command was added correctly by running:
-- Run `npm install @saflib/docs --save-dev`
-- Run `npm exec saf-docs generate`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff commander/add-command <path>
-
-Create a new CLI command and add it to an existing Commander.js CLI
-
-Arguments:
-  path        Relative path to the new command file, e.g. bin/cli-name/command-name.ts
-              Example: "./bin/example-cli/example-command.ts"
-
-```
+1. copy
+2. update: command
+3. Test the command was added correctly by running:
+   npm e…
+4. npm install @saflib/docs --save-dev
+5. npm exec saf-docs generate

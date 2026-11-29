@@ -35,7 +35,7 @@ async function runPreviewCli(dbKey: DbKey, args: string[]): Promise<void> {
   const program = new Command();
   const ctx: CliContext = { program, registry: [HelloWorkflowDefinition], dbKey };
   addPreviewCommand(ctx);
-  await program.parseAsync(["node", "new-workflow", "preview", ...args]);
+  await program.parseAsync(["node", "saf-workflow", "preview", ...args]);
 }
 
 describe("preview CLI command", () => {
@@ -124,7 +124,7 @@ describe("preview CLI command", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const tmpBefore = readdirSync(tmpdir()).filter((f) => f.startsWith("saflib-preview-"));
 
-    await program.parseAsync(["node", "new-workflow", "preview", "example/broken"]);
+    await program.parseAsync(["node", "saf-workflow", "preview", "example/broken"]);
 
     expect(process.exitCode).toBe(1);
     const output = errorSpy.mock.calls.map((c) => c.join(" ")).join("\n");

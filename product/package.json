@@ -7,8 +7,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./workflows": "./workflows/index.ts"
+    ".": "./index.ts"
   },
   "bin": {
     "saf-create": "./bin/saf-create/index.ts"
@@ -24,8 +23,7 @@
     "@saflib/monorepo": "*",
     "@saflib/product-workflows": "*",
     "@saflib/templates": "*",
-    "@saflib/utils": "*",
-    "@saflib/workflows": "*"
+    "@saflib/utils": "*"
   },
   "devDependencies": {
     "@saflib/imports": "*",

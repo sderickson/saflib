@@ -72,7 +72,7 @@ describe("validate CLI command", () => {
 
     await program.parseAsync([
       "node",
-      "new-workflow",
+      "saf-workflow",
       "validate",
       "example/hello",
       "--name=widget",
@@ -135,7 +135,7 @@ describe("validate CLI command", () => {
 
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await program.parseAsync(["node", "new-workflow", "validate", "test/area-mismatch"]);
+    await program.parseAsync(["node", "saf-workflow", "validate", "test/area-mismatch"]);
 
     expect(process.exitCode).toBe(1);
     const output = errorSpy.mock.calls.map((c) => c.join(" ")).join("\n");

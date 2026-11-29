@@ -3,7 +3,7 @@
 **/data/*
 # Keep empty data directories (db/data, cron/data, …): images need them to exist.
 !**/data/.gitkeep
-**/saf-workflow-status.json
+**/.saf-workflow-run.json
 **/dist/types
 **/.saf-docker
 **/.saf-deploy

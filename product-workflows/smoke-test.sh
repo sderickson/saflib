@@ -53,7 +53,7 @@ runBootstrap({
 "
 
 step "Adding a second product (${SECOND}) as a satellite of ${FIRST}"
-npm exec new-workflow -- run-scripts product/init --name="${SECOND}" --identity="${FIRST}"
+npm exec saf-workflow -- run-scripts product/init --name="${SECOND}" --identity="${FIRST}"
 
 step "Checking the layout"
 for path in deploy/package.json "${FIRST}/deploy/package.json" "${SECOND}/deploy/package.json" \

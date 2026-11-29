@@ -16,8 +16,7 @@
     "./operation-tags-files": "./operation-tags-files.ts",
     "./schemas/Error": "./schemas/Error.ts",
     "./schemas/error.yaml": "./schemas/error.yaml",
-    "./slice-operation": "./slice-operation.ts",
-    "./workflows": "./workflows/index.ts"
+    "./slice-operation": "./slice-operation.ts"
   },
   "scripts": {
     "test": "vitest run",

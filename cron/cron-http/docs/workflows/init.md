@@ -1,39 +1,21 @@
 # cron/init
 
-## Source
-
-[init.ts](https://github.com/sderickson/saflib/blob/main/cron/cron-http/workflows/init.ts)
+Ensure the product cron package exists (http/monolith cron wiring ships with product/init)
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff cron/init <parent>
+npm exec saf-workflow -- kickoff cron/init
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--parent`: Optional path to the product root (default: cwd). Ensures service/cron exists and weaves cron into http + monolith.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 8 templates.
-- Change working directory to service/cron
-- Run `npm install`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff cron/init <parent>
-
-Ensure the product cron package exists (http/monolith cron wiring ships with
-   product/init)
-
-Arguments:
-  parent      Optional path to the product root (default: cwd). Ensures service/cron exists and weaves cron into http + monolith.
-              Example: "."
-
-```
+1. copy
+2. cd
+3. npm install

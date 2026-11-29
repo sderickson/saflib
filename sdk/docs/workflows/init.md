@@ -1,39 +1,22 @@
 # sdk/init
 
-## Source
-
-[init.ts](https://github.com/sderickson/saflib/blob/main/sdk/workflows/init.ts)
+Scaffold an offshoot SDK package
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff sdk/init <name>
+npm exec saf-workflow -- kickoff sdk/init --name=<name>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--name` (required): Kebab-case offshoot name (e.g. 'dossier'). Creates {product}/{name}/sdk. SPAs depend on it directly; the product sdk never re-exports it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 6 templates.
-- Change working directory to dossier/sdk
-- Run `npm install`
-- Run `npm run typecheck`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff sdk/init <name>
-
-Scaffold an offshoot SDK package
-
-Arguments:
-  name        Kebab-case offshoot name (e.g. 'dossier'). Creates {product}/{name}/sdk. SPAs depend on it directly; the product sdk never re-exports it.
-              Example: "dossier"
-
-```
+1. copy
+2. cd
+3. npm install
+4. npm run typecheck

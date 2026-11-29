@@ -1,39 +1,23 @@
 # openapi/schema
 
-## Source
-
-[add-schema.ts](https://github.com/sderickson/saflib/blob/main/openapi/workflows/add-schema.ts)
+Work on an OpenAPI schema
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff openapi/schema <name>
+npm exec saf-workflow -- kickoff openapi/schema --name=<name>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--name` (required): The name of the schema (e.g., 'user' or 'product')
+- `--prompt`: What the schema should actually contain, e.g. 'a recipe with a title, ingredients list, and steps'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 2 templates.
-- Update **example**
-- Run `npm run generate`
-- Run `npm exec tsc -- --noEmit`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff openapi/schema <name>
-
-Work on an OpenAPI schema
-
-Arguments:
-  name        The name of the schema (e.g., 'user' or 'product')
-              Example: "example"
-
-```
+1. copy
+2. update: schema
+3. npm run generate
+4. npm exec tsc -- --noEmit

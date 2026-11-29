@@ -1,42 +1,24 @@
 # drizzle/init
 
-## Source
-
-[init.ts](https://github.com/sderickson/saflib/blob/main/drizzle/workflows/init.ts)
+Scaffold an offshoot db package and weave its schemas into the parent db (no second monolith)
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff drizzle/init <name>
+npm exec saf-workflow -- kickoff drizzle/init --name=<name>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--name` (required): Kebab-case offshoot name (e.g. 'dossier'). Creates {product}/{name}/db and weaves into the parent db package.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 9 templates.
-- Upsert 10 templates.
-- Add @saflib/drizzle-dossier-db dependency to parent db
-- Change working directory to dossier/db
-- Run `npm install`
-- Run `npm run typecheck`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff drizzle/init <name>
-
-Scaffold an offshoot db package and weave its schemas into the parent db (no
-   second monolith)
-
-Arguments:
-  name        Kebab-case offshoot name (e.g. 'dossier'). Creates {product}/{name}/db and weaves into the parent db package.
-              Example: "dossier"
-
-```
+1. copy
+2. copy
+3. transform-file
+4. cd
+5. npm install
+6. npm run typecheck

@@ -1,40 +1,23 @@
 # openapi/init
 
-## Source
-
-[init.ts](https://github.com/sderickson/saflib/blob/main/openapi/workflows/init.ts)
+Scaffold an offshoot OpenAPI package and its sibling test factories package
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff openapi/init <name>
+npm exec saf-workflow -- kickoff openapi/init --name=<name>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--name` (required): Kebab-case offshoot name (e.g. 'dossier'). Creates {product}/{name}/spec (and {name}/test). The offshoot spec stands alone; it may reference the product spec's schemas, never the reverse.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 9 templates.
-- Upsert 14 templates.
-- Change working directory to dossier/spec
-- Run `npm install`
-- Run `npm run generate`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff openapi/init <name>
-
-Scaffold an offshoot OpenAPI package and its sibling test factories package
-
-Arguments:
-  name        Kebab-case offshoot name (e.g. 'dossier'). Creates {product}/{name}/spec (and {name}/test). The offshoot spec stands alone; it may reference the product spec's schemas, never the reverse.
-              Example: "dossier"
-
-```
+1. copy
+2. copy
+3. cd
+4. npm install
+5. npm run generate

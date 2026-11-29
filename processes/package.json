@@ -5,9 +5,7 @@
   },
   "description": "Templates and workflows for building and maintaining SAF projects",
   "type": "module",
-  "exports": {
-    "./workflows": "./workflows/index.ts"
-  },
+  "exports": {},
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
@@ -17,8 +15,6 @@
   "devDependencies": {
     "@saflib/vitest": "*"
   },
-  "dependencies": {
-    "@saflib/workflows": "*"
-  },
+  "dependencies": {},
   "sideEffects": false
 }

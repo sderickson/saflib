@@ -8,7 +8,7 @@ import path from "node:path";
  * snapshot at `saf-workflow-status.json`).
  */
 export function getRunPointerPath(cwd: string): string {
-  return path.join(cwd, ".new-workflow-run.json");
+  return path.join(cwd, ".saf-workflow-run.json");
 }
 
 export interface RunPointer {

@@ -7,9 +7,7 @@
 **/dist/types
 **/data/*.sqlite-shm
 **/data/*.sqlite-wal
-**/saf-workflow-status.json
-**/saf-workflow-status.error.json
-**/saf-workflow-prompt.log
+**/.saf-workflow-run.json
 
 # Do not copy local env / credential files into images.
 **/.env

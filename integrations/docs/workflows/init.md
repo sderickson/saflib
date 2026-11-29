@@ -1,47 +1,30 @@
 # integrations/init
 
-## Source
-
-[init-integration.ts](https://github.com/sderickson/saflib/blob/main/integrations/workflows/init-integration.ts)
+Initialize a third-party integration from the base stub and weave configure into service dependencies
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff integrations/init <name>
+npm exec saf-workflow -- kickoff integrations/init
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path`: Path of the new integration from the monorepo root, e.g. 'power-up/service/integrations/mercury'.
+- `--name`: Legacy kebab-case name when cwd is already the product root (after `cd <product>`).
 
-When run, the workflow will:
+## Steps
 
-- Upsert 11 templates.
-- Upsert 12 templates.
-- Change working directory to service/integrations/stripe
-- Run `touch .env`
-- Install the SDK package for the **stripe** integration and declare its secrets.
-- Run `npm exec saf-env generate`
-- Run `npm install`
-- Update **client.ts** to implement the integration client.
-- Update **calls/ping.ts** to make a real read-only API call through the scoped client.
-- Run `npm run typecheck`
-- Run `npm run test`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff integrations/init <name>
-
-Initialize a third-party integration from the base stub and weave configure into
-   service/common dependencies (dependencies.integrations.ts when present)
-
-Arguments:
-  name        Kebab-case integration name (e.g. 'stripe'). Creates service/integrations/{name} and weaves configure into common/dependencies.
-              Example: "stripe"
-
-```
+1. copy
+2. copy
+3. cd
+4. touch .env
+5. Install the SDK package for the **undefined** integration an…
+6. npm exec saf-env generate
+7. npm install
+8. update: client
+9. update: callsPing
+10. npm run typecheck
+11. npm run test

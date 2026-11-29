@@ -1,41 +1,28 @@
 # cron/add-job
 
-## Source
-
-[add-job.ts](https://github.com/sderickson/saflib/blob/main/cron/cron-http/workflows/add-job.ts)
+Add a new cron job to the service.
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff cron/add-job <path>
+npm exec saf-workflow -- kickoff cron/add-job --path=<path>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): Path of the new cron job (e.g., './jobs/notifications/send-reminders.ts')
+- `--prompt`: What the job should actually do, e.g. 'enqueue the weekly digest email every Monday at 9am'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 5 templates.
-- Finalize the example-job declarative JobConfig. Make sure to:
-- Add the new job to the rest of the package.
-- Update the generated example-job.test.ts file to assert the declarative JobConfig.
-- Run `npm run typecheck`
-- Run `npm run test`
+1. copy
+2. update: job
+3. Add the new job to the rest of the package.
 
-## Help Docs
+   - M…
 
-```bash
-Usage: npm exec saf-workflow kickoff cron/add-job <path>
-
-Add a new cron job to the service.
-
-Arguments:
-  path        Path of the new cron job (e.g., 'jobs/notifications/send-reminders')
-              Example: "./jobs/example-group/example-job.ts"
-
-```
+4. update: test
+5. npm run typecheck
+6. npm run test

@@ -7,7 +7,6 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./workflows": "./workflows/index.ts",
     "./tsconfig.json": "./tsconfig.base.json",
     "./eslint.config.js": "./eslint.config.js",
     "./dev": "./dev.ts",

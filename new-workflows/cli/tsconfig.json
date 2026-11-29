@@ -19,10 +19,10 @@
   },
   "references": [
     {
-      "path": "../../product-workflows"
+      "path": "../../commander"
     },
     {
-      "path": "../../commander"
+      "path": "../../commander-workflows"
     },
     {
       "path": "../../cron-http-workflows"
@@ -64,13 +64,22 @@
       "path": "../../processes-workflows"
     },
     {
+      "path": "../../product-workflows"
+    },
+    {
       "path": "../../sdk-workflows"
     },
     {
       "path": "../../service-workflows"
     },
     {
+      "path": "../../vendors/sentry-node-workflows"
+    },
+    {
       "path": "../../vue-workflows"
+    },
+    {
+      "path": "../../workflows-workflows"
     },
     {
       "path": "../db"

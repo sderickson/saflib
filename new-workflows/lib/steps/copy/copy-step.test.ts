@@ -218,6 +218,14 @@ describe("repairJsonAfterDroppedLines", () => {
     expect(JSON.parse(repaired).references).toEqual([{ path: "../db" }]);
   });
 
+  it("keeps an empty object that is a property's value", () => {
+    const input = '{\n  "dependencies": {},\n  "devDependencies": {\n    "a": "*"\n  }\n}\n';
+    expect(JSON.parse(repairJsonAfterDroppedLines(input))).toEqual({
+      dependencies: {},
+      devDependencies: { a: "*" },
+    });
+  });
+
   it("leaves already-valid JSON unchanged in substance", () => {
     const input = '{\n  "a": [\n    "x",\n    "y"\n  ]\n}\n';
     expect(JSON.parse(repairJsonAfterDroppedLines(input))).toEqual({ a: ["x", "y"] });

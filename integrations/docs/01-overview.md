@@ -10,14 +10,14 @@ See [base](https://github.com/sderickson/saflib/tree/main/base/product/service/i
 
 Integration packages live under `{product}/service/integrations/{name}/` alongside other service packages. They are **libraries** — they do not listen on a port or run as workers. Name packages after the vendor (`stripe`, `sendgrid`) to make clear what services your product integrates with.
 
-| Concern          | Pattern                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------- |
-| Package path     | `{product}/service/integrations/{name}/`                                                    |
-| Package name     | `@{org}/{product}-{name}`                                                                   |
+| Concern          | Pattern                                                                                                                                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package path     | `{product}/service/integrations/{name}/`                                                                                                                                                                                                 |
+| Package name     | `@{org}/{product}-{name}`                                                                                                                                                                                                                |
 | Boot wiring      | `integrations/init` weaves `configure{Name}()` into the composition root, `{product}/service/monolith/dependencies.integrations.ts` when that file exists, else `dependencies.ts` (products that haven't moved it yet: `service/common`) |
-| Product state    | Tables and queries the integration owns go in `state/` (exported as `./state/*`); client code (`client.ts`, `calls/`, `bin/`) never imports `state/` or a db package (`saf-imports boundaries` checks this) |
-| What apps import | **Calls** from the integration package — not the vendor SDK                                 |
-| Tests            | `vitest run` sets `NODE_ENV=test` → mocks automatically; no `vi.mock` on integrations       |
+| Product state    | Tables and queries the integration owns go in `state/` (exported as `./state/*`); client code (`client.ts`, `calls/`, `bin/`) never imports `state/` or a db package (`saf-imports boundaries` checks this)                              |
+| What apps import | **Calls** from the integration package — not the vendor SDK                                                                                                                                                                              |
+| Tests            | `vitest run` sets `NODE_ENV=test` → mocks automatically; no `vi.mock` on integrations                                                                                                                                                    |
 
 ## Runtime: Credentials, Mocks, and CLI Testing
 

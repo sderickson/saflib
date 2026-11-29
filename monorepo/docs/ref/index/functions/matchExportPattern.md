@@ -4,7 +4,7 @@
 
 # Function: matchExportPattern()
 
-> **matchExportPattern**(`importKey`, `patternKey`, `patternTarget`): `null` \| `string`
+> **matchExportPattern**(`importKey`, `patternKey`, `patternTarget`): `string` \| `null`
 
 Match a Node.js package.json `exports` subpath pattern.
 
@@ -21,7 +21,7 @@ substitution: the capture may include `/` (nested subpaths).
 
 ## Returns
 
-`null` \| `string`
+`string` \| `null`
 
 ## See
 

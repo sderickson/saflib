@@ -4,11 +4,11 @@
 
 # index
 
-## Classes
+## Interfaces
 
-| Class                                               | Description |
-| --------------------------------------------------- | ----------- |
-| [SentryErrorService](classes/SentryErrorService.md) | -           |
+| Interface                                              | Description |
+| ------------------------------------------------------ | ----------- |
+| [SentryErrorService](interfaces/SentryErrorService.md) | -           |
 
 ## Type Aliases
 

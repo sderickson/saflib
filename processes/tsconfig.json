@@ -18,9 +18,5 @@
     "noEmit": false,
     "emitDeclarationOnly": true
   },
-  "references": [
-    {
-      "path": "../workflows"
-    }
-  ]
+  "references": []
 }

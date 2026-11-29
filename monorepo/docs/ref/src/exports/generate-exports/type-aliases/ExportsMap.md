@@ -4,4 +4,4 @@
 
 # Type Alias: ExportsMap
 
-> **ExportsMap** = `Record`\<`string`, `string`>\>
+> **ExportsMap** = `Record`\<`string`, `string`\>

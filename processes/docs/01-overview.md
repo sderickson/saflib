@@ -7,7 +7,7 @@
 From the `plans/` directory, run:
 
 ```bash
-npm exec saf-workflow kickoff processes/spec-project <kebab-name>
+npm exec saf-workflow -- kickoff processes/spec-project --name=<kebab-name>
 ```
 
 This guides in creating a spec, a plan, and then a workflow or workflows to execute the plan according to the spec. You can tell an agent to run this so they do the writing and ask questions.

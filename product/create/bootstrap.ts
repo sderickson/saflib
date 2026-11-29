@@ -37,7 +37,7 @@ function defaultLog(message: string): void {
 /** Runs the new-engine product/init (mechanical steps only). */
 export function productInitCommand(productName: string, domain: string): string {
   return [
-    "npm exec new-workflow -- run-scripts product/init",
+    "npm exec saf-workflow -- run-scripts product/init",
     `--name=${shellQuote(productName)}`,
     `--domain=${shellQuote(domain)}`,
   ].join(" ");

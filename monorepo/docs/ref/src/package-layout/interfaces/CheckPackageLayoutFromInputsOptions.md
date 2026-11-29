@@ -8,13 +8,13 @@
 
 ### maxSourceLines?
 
-> `optional` **maxSourceLines**: `number`
+> `optional` **maxSourceLines?**: `number`
 
 ---
 
 ### packageDirBasename?
 
-> `optional` **packageDirBasename**: `string`
+> `optional` **packageDirBasename?**: `string`
 
 Basename used when `bin` is a string (defaults to `"package"`).
 
@@ -28,7 +28,7 @@ Basename used when `bin` is a string (defaults to `"package"`).
 
 ### packageRepoPath?
 
-> `optional` **packageRepoPath**: `string`
+> `optional` **packageRepoPath?**: `string`
 
 Repo-relative package directory for repoPath (optional).
 
@@ -36,7 +36,7 @@ Repo-relative package directory for repoPath (optional).
 
 ### rootTsFiles?
 
-> `optional` **rootTsFiles**: `string`[]
+> `optional` **rootTsFiles?**: `string`[]
 
 Filenames of .ts/.tsx at package root (not nested).
 
@@ -44,7 +44,7 @@ Filenames of .ts/.tsx at package root (not nested).
 
 ### sourceFiles?
 
-> `optional` **sourceFiles**: `object`[]
+> `optional` **sourceFiles?**: `object`[]
 
 Prod source files with line counts (package-local paths; `.ts`/`.tsx`/`.yaml`/`.yml`).
 

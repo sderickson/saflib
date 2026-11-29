@@ -45,7 +45,7 @@ There are very good reasons to break down every view into several files! Each fi
 
 ### Async Component: Code Splitting, Loading/Error States
 
-_[Template file](https://github.com/sderickson/saflib/blob/main/vue/workflows/template/__subdomain-name__/__group-name__/__TargetName__Async.vue)_
+_[Template file](../../base/product/clients/__subdomain-name__/__group-name__/__TargetName__Async.vue)_
 
 By default, SAF SPAs will split out every page. This is controlled by the `Async` vue component, which will normally look like this:
 
@@ -94,7 +94,7 @@ When a page has several sub-views that share chrome (sidebar, breadcrumbs, heade
 
 ### Loader: Data Fetching
 
-_[Template file](../workflows/template/__subdomain-name__/__group-name__/__TargetName__.loader.ts)_
+_[Template file](../../base/product/clients/__subdomain-name__/__group-name__/__TargetName__.loader.ts)_
 
 Both the async component and the page component use the loader; the async component uses it to start fetching data and know when it's done, while the page component uses it to get the data to render. Since both depend on it, the loader exists in a separate file.
 
@@ -106,7 +106,7 @@ If you find yourself needing a data-dependent number of queries, that's a signal
 
 ### Component: Rendering
 
-_[Template file](https://github.com/sderickson/saflib/blob/main/vue/workflows/template/__subdomain-name__/__group-name__/__TargetName__.vue)_
+_[Template file](../../base/product/clients/__subdomain-name__/__group-name__/__TargetName__.vue)_
 
 Because the async component ensures the page component doesn't render until the data is fetched, the page component can assume the data is available and render it. It doesn't need to worry about checking for errors or handling loading states, and can instead focus on the happy path.
 
@@ -123,7 +123,7 @@ When a component renders a mutation's error itself, for example inline in a dial
 
 ### Strings: Localization and Testability
 
-_[Template file](../workflows/template/__subdomain-name__/__group-name__/__TargetName__.strings.ts)_
+_[Template file](../../base/product/clients/__subdomain-name__/__group-name__/__TargetName__.strings.ts)_
 
 Strings are important to keep separate from the Vue component because they:
 
@@ -232,7 +232,7 @@ See [testing](./04-testing.md) for more info.
 
 ### Fixture: the Playwright Kind
 
-_[Template file](../workflows/template/__subdomain-name__/__group-name__/__TargetName__.fixture.ts)_
+_[Template file](../../base/product/clients/__subdomain-name__/__group-name__/__TargetName__.fixture.ts)_
 
 A [Playwright Fixture](https://playwright.dev/docs/test-fixtures) provides a consistent, reusable way for Playwright tests to interact with the application. Since the fixture is tightly coupled to the implementation and feature set of a view, it lives in the same directory as the view (`*.fixture.ts`). Tests import that file via the SPA package glob (e.g. `@scope/pkg/pages/.../Page.fixture.ts`) or a same-package relative path — do not re-export page fixtures from a root `fixtures.ts` barrel.
 

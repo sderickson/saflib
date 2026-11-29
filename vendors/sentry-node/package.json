@@ -9,8 +9,7 @@
   "exports": {
     ".": "./index.ts",
     "./env": "./env.ts",
-    "./vite-build": "./vite-build.ts",
-    "./workflows": "./workflows/index.ts"
+    "./vite-build": "./vite-build.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -30,7 +29,6 @@
   },
   "devDependencies": {
     "@saflib/vitest": "*",
-    "@saflib/workflows": "*",
     "vite": "8.3.6",
     "vitest": "^5.0.0"
   },

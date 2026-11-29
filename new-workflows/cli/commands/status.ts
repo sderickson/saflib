@@ -7,7 +7,7 @@ import { cliCwd } from "../cli-cwd.ts";
 export function addStatusCommand(ctx: CliContext): void {
   ctx.program
     .command("status")
-    .description("Show the status of the current run (from .new-workflow-run.json).")
+    .description("Show the status of the current run (from .saf-workflow-run.json).")
     .action(async () => {
       const pointer = readRunPointer(cliCwd());
       if (!pointer) {

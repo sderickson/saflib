@@ -4,7 +4,7 @@
 
 # Variable: PACKAGE\_KINDS
 
-> `const` **PACKAGE\_KINDS**: readonly \[`"db"`, `"http"`, `"spec"`, `"spa"`, `"sdk"`, `"lib"`, `"integration"`, `"other"`\]
+> `const` **PACKAGE\_KINDS**: readonly \[`"app"`, `"http-app"`, `"http"`, `"http-common"`, `"domain"`, `"integration"`, `"db"`, `"spec"`, `"objects"`, `"spa"`, `"vue"`, `"sdk"`, `"sdk-common"`, `"lib"`, `"test"`, `"other"`\]
 
 Product package kinds for inventory / layout.
 

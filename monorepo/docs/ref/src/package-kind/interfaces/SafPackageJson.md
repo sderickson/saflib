@@ -12,32 +12,32 @@
 
 ### dependencies?
 
-> `optional` **dependencies**: `Record`\<`string`, `string`>\>
+> `optional` **dependencies?**: `Record`\<`string`, `string`\>
 
 ---
 
 ### exports?
 
-> `optional` **exports**: `unknown`
+> `optional` **exports?**: `unknown`
 
 ---
 
 ### name?
 
-> `optional` **name**: `string`
+> `optional` **name?**: `string`
 
 ---
 
 ### optionalDependencies?
 
-> `optional` **optionalDependencies**: `Record`\<`string`, `string`>\>
+> `optional` **optionalDependencies?**: `Record`\<`string`, `string`\>
 
 ---
 
 ### saf?
 
-> `optional` **saf**: `object`
+> `optional` **saf?**: `object`
 
 #### kind?
 
-> `optional` **kind**: `unknown`
+> `optional` **kind?**: `unknown`

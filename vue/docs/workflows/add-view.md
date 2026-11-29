@@ -1,44 +1,26 @@
 # vue/add-view
 
-## Source
-
-[add-view.ts](https://github.com/sderickson/saflib/blob/main/vue/workflows/add-view.ts)
+Create a new page, dialog, or other view in a SAF-powered Vue SPA, using a template and renaming placeholders.
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff vue/add-view <path> <urlPath>
+npm exec saf-workflow -- kickoff vue/add-view --path=<path> --urlPath=<urlPath>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): Folder path of the new page or dialog (e.g., './pages/welcome-new-user')
+- `--urlPath` (required): The URL path for the view (e.g., '/recipes/:id' or '/recipes/create')
+- `--prompt`: What the view should actually render/do, e.g. 'list todos, with a form to create new ones'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 8 templates.
-- Update **WelcomeNewUser.vue** to render the page:
-- Now that the view is implemented, extract sub-components, testable logic, and composables, and write tests.
-- ## Import graph / SPA bundles
-- Run `npm run test`
-- Run `npm run typecheck`
+1. copy
+2. update
+3. Now that the view is implemented, extract sub-components, te…
+4. ## Import graph / SPA bundles
 
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff vue/add-view <path> <urlPath>
-
-Create a new page, dialog, or other view in a SAF-powered Vue SPA, using a
-   template and renaming placeholders.
-
-Arguments:
-  path        Folder path of the new page or dialog (e.g., './pages/welcome-new-user')
-              Example: "./pages/welcome-new-user"
-  urlPath     The URL path for the view (e.g., '/recipes/:id' or '/recipes/create')
-              Example: "/welcome-new-user"
-
-```
+New routes appear automatical… 5. npm run test 6. npm run typecheck

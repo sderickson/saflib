@@ -8,4 +8,4 @@ Absolute paths.
 
 ## Indexable
 
-\[`key`: `string`\]: `string`
+> \[`key`: `string`\]: `string`

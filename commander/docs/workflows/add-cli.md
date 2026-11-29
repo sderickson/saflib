@@ -1,41 +1,25 @@
 # commander/add-cli
 
-## Source
-
-[add-cli.ts](https://github.com/sderickson/saflib/blob/main/commander/workflows/add-cli.ts)
+Create a new CLI with Commander.js, accessible through npm exec
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff commander/add-cli <name>
+npm exec saf-workflow -- kickoff commander/add-cli --name=<name>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--name` (required): The name of the cli to create (e.g., 'build' or 'deploy')
+- `--prompt`: What the CLI should actually do, e.g. 'deploy the current product to staging'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 1 template.
-- Update **index.ts**, resolving any TODOs.
-- Run `chmod +x bin/example-cli/index.ts`
-- Add bin/example-cli/index.ts to the package's bin folder.
-- Run `npm install @saflib/commander`
-- Run the command `npm exec example-cli` to verify that the cli is working correctly.
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff commander/add-cli <name>
-
-Create  a new CLI with Commander.js, accessible through npm exec
-
-Arguments:
-  name        The name of the cli to create (e.g., 'build' or 'deploy')
-              Example: "example-cli"
-
-```
+1. copy
+2. update: index
+3. command
+4. prompt
+5. npm install @saflib/commander
+6. Run the command `npm exec undefined` to verify that the cli …

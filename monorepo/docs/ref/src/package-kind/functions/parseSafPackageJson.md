@@ -4,7 +4,7 @@
 
 # Function: parseSafPackageJson()
 
-> **parseSafPackageJson**(`text`): `undefined` \| [`SafPackageJson`](../interfaces/SafPackageJson.md)
+> **parseSafPackageJson**(`text`): [`SafPackageJson`](../interfaces/SafPackageJson.md) \| `undefined`
 
 ## Parameters
 
@@ -14,4 +14,4 @@
 
 ## Returns
 
-`undefined` \| [`SafPackageJson`](../interfaces/SafPackageJson.md)
+[`SafPackageJson`](../interfaces/SafPackageJson.md) \| `undefined`

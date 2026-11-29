@@ -11,10 +11,10 @@ export function reportOutcome(outcome: StepResult): void {
       console.log("Step succeeded.");
       break;
     case "awaiting_prompt":
-      console.log(`\n--- Waiting on the agent. Run 'new-workflow next' when ready. ---`);
+      console.log(`\n--- Waiting on the agent. Run 'saf-workflow next' when ready. ---`);
       break;
     case "awaiting_user":
-      console.log(`\n--- ${outcome.message}\nRun 'new-workflow next' once done. ---`);
+      console.log(`\n--- ${outcome.message}\nRun 'saf-workflow next' once done. ---`);
       break;
     case "error":
       console.error(`\n!!! Step failed: ${outcome.message}`);

@@ -1,66 +1,51 @@
 # product/init
 
-## Source
-
-[init.ts](https://github.com/sderickson/saflib/blob/main/product/workflows/init.ts)
+Create a new product (and, for a repo's first product, its platform deploy)
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff product/init <name> <domain> [--productOnly]
+npm exec saf-workflow -- kickoff product/init --name=<name>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--name` (required): Product name in kebab-case (e.g. notes)
+- `--domain`: The product's domain (e.g. notes.example.com)
+- `--productOnly`: Copy only the product tree (skip the platform deploy and repo scaffold). Used by CI smoke tests.
+- `--identity`: own (default): the product has its own sign-in and account sites. Another product's name: a satellite that uses that product's sign-in, under its domain.
 
-When run, the workflow will:
+## Steps
 
-- Add foo/** and deploy workspaces, and scope saf-imports boundaries to the product, in package.json
-- Run `npm exec prettier -- package.json --write`
-- Upsert 419 templates.
-- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning ../product-workflows/strip-stub-tsconfig-refs.ts foo`
-- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning ../product-workflows/fix-product-relative-paths.ts foo 0`
-- Upsert 456 templates.
-- Upsert 469 templates.
-- Rewrite base/product/dev compose for product monorepo layout
-- Rewrite base/product/dev dev-site compose for product monorepo layout
-- Run `mv foo/deploy/remote-assets/env.foo.secrets foo/deploy/remote-assets/.env.foo.secrets`
-- Change working directory to ../..
-- Run `npm exec saf-monorepo -- lock-prune --yes --root .`
-- Run `npm install`
-- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning saflib/product-workflows/regenerate-product-env.ts saflib/product/foo`
-- Change working directory to saflib/product/foo/dev
-- Run `touch ./.env`
-- Change working directory to ../..
-- Run `npm exec saf-imports tsconfig generate -- --write`
-- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning ../product-workflows/reset-product-db-migrations.ts foo/service/db`
-- Change working directory to foo/service/db
-- Run `npm run generate`
-- Change working directory to ../../../../..
-- Run `npm exec saf-monorepo -- lock-prune --yes --root .`
-- Run `npm install`
-- Run `node --experimental-strip-types --disable-warning=ExperimentalWarning saflib/product-workflows/generate-product-specs.ts saflib/product/foo`
-- Change working directory to saflib/product/deploy
-- Run `npm run regen-kratos-secrets`
-- Run `npm run generate`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff product/init <name> <domain> [--productOnly]
-
-Create a new product
-
-Arguments:
-  name        Name of the new product
-              Example: "foo"
-  domain      Domain of the new product
-              Example: "example.com"
-  productOnly Copy only the golden product tree (skip deploy/scaffold/kratos). Used by CI smoke tests. (optional flag)
-
-```
+1. transform-file
+2. npm exec prettier -- package.json --write
+3. copy
+4. command
+5. command
+6. copy
+7. transform-file
+8. copy
+9. transform-file
+10. transform-file
+11. transform-file
+12. command
+13. command
+14. cd
+15. npm install
+16. command
+17. command
+18. cd
+19. npm exec saf-imports tsconfig generate -- --write
+20. command
+21. cd
+22. npm run generate
+23. cd
+24. npm install
+25. node --experimental-strip-types --disable-warning=Experiment…
+26. command
+27. cd
+28. command
+29. cd
+30. npm exec saf-docker -- generate

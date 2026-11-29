@@ -10,7 +10,7 @@ This document explains who sets which versions, how npm installs them, and the t
 | ---------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Platform**     | `saflib/vue`, `saflib/sdk`, `saflib/openapi`      | Registry semver ranges in each package's `package.json`; hard pins in `saflib/package.json` `overrides`; resolved versions in `saflib/package-lock.json`  |
 | **Product**      | `{product}/clients/app`, `{product}/service/http` | `@saflib/*` and `@{org}/{product}-*` workspace deps (`"*"`), plus every registry package the package imports, with a range compatible with the platform's |
-| **Product root** | top-level `package.json`                          | Workspace list, shared dev tooling (`vitest`, `vue-tsc`), and `overrides` (copied from saflib's at bootstrap and on every saflib bump)                      |
+| **Product root** | top-level `package.json`                          | Workspace list, shared dev tooling (`vitest`, `vue-tsc`), and `overrides` (copied from saflib's at bootstrap and on every saflib bump)                    |
 
 The platform submodule sets the versions saflib was tested against. saflib is the source of truth for every package it declares: products follow its versions and copy its overrides when they bump the submodule (see [Dependency updates](./03-dependency-updates.md)). A product chooses versions only for packages saflib doesn't use.
 

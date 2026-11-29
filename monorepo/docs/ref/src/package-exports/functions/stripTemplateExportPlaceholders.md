@@ -4,7 +4,7 @@
 
 # Function: stripTemplateExportPlaceholders()
 
-> **stripTemplateExportPlaceholders**(`exports`): `Record`\<`string`, `unknown`>\>
+> **stripTemplateExportPlaceholders**(`exports`): `Record`\<`string`, `unknown`\>
 
 Remove template placeholder export keys/values (e.g. `./__group-name__/*`).
 
@@ -12,7 +12,7 @@ Remove template placeholder export keys/values (e.g. `./__group-name__/*`).
 
 | Parameter | Type                                           |
 | --------- | ---------------------------------------------- |
-| `exports` | `undefined` \| `Record`\<`string`, `unknown`\> |
+| `exports` | `Record`\<`string`, `unknown`\> \| `undefined` |
 
 ## Returns
 

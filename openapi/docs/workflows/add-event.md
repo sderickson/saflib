@@ -1,39 +1,23 @@
 # openapi/add-event
 
-## Source
-
-[add-event.ts](https://github.com/sderickson/saflib/blob/main/openapi/workflows/add-event.ts)
+Add a new event to an existing OpenAPI specification package
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff openapi/add-event <path>
+npm exec saf-workflow -- kickoff openapi/add-event --path=<path>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): The path for the event (e.g., 'product_view' or 'cart_add')
+- `--prompt`: What the event should actually track, e.g. 'user views a product detail page'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 5 templates.
-- Update **example_event.yaml**. Resolve all TODOs.
-- Run `npm run generate`
-- Run `npm exec tsc -- --noEmit`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff openapi/add-event <path>
-
-Add a new event to an existing OpenAPI specification package
-
-Arguments:
-  path        The path for the event (e.g., 'product_view' or 'cart_add')
-              Example: "./events/example_event.yaml"
-
-```
+1. copy
+2. update: event
+3. npm run generate
+4. npm exec tsc -- --noEmit

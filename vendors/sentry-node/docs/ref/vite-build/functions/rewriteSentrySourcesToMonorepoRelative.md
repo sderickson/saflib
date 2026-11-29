@@ -11,13 +11,13 @@
 
 ## Parameters
 
-| Parameter         | Type                      |
-| ----------------- | ------------------------- |
-| `monorepoRoot`    | `string`                  |
-| `source`          | `string`                  |
-| `_map`            | `unknown`                 |
-| `context?`        | \{ `mapDir`: `string`; \} |
-| `context.mapDir?` | `string`                  |
+| Parameter        | Type                      |
+| ---------------- | ------------------------- |
+| `monorepoRoot`   | `string`                  |
+| `source`         | `string`                  |
+| `_map`           | `unknown`                 |
+| `context?`       | \{ `mapDir`: `string`; \} |
+| `context.mapDir` | `string`                  |
 
 ## Returns
 

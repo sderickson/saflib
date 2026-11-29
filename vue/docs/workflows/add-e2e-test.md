@@ -1,40 +1,23 @@
 # vue/add-e2e-test
 
-## Source
-
-[add-e2e-test.ts](https://github.com/sderickson/saflib/blob/main/vue/workflows/add-e2e-test.ts)
+Create a new E2E test in a SAF-powered Vue SPA, using a template and renaming placeholders.
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff vue/add-e2e-test <path>
+npm exec saf-workflow -- kickoff vue/add-e2e-test --path=<path>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): Path of the new e2e test (e.g., './e2e/test-name.spec.ts')
+- `--prompt`: What the test should actually cover, e.g. 'create a todo and confirm it appears in the list'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 1 template.
-- Update **test-name.spec.ts** to implement the E2E test workflow:
-- Run `npm run typecheck`
-- Run `npm run test:e2e`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff vue/add-e2e-test <path>
-
-Create a new E2E test in a SAF-powered Vue SPA, using a template and renaming
-   placeholders.
-
-Arguments:
-  path        Path of the new e2e test (e.g., './e2e/test-name.spec.ts')
-              Example: "./e2e/test-name.spec.ts"
-
-```
+1. copy
+2. update: spec
+3. npm run typecheck
+4. npm run test:e2e

@@ -1,46 +1,28 @@
 # sdk/add-mutation
 
-## Source
-
-[add-mutation.ts](https://github.com/sderickson/saflib/blob/main/sdk/workflows/add-mutation.ts)
+Add a new API mutation to the SDK
 
 ## Usage
 
 ```bash
-npm exec saf-workflow kickoff sdk/add-mutation <path> <urlPath> <method> [--upload] [--download]
+npm exec saf-workflow -- kickoff sdk/add-mutation --path=<path> --urlPath=<urlPath> --method=<method>
 ```
 
-To run this workflow automatically, tell the agent to:
+Run it from the package it changes, then `npm exec saf-workflow next` after each step until it's done.
 
-1. Navigate to the target package
-2. Run this command
-3. Follow the instructions until done
+## Inputs
 
-## Checklist
+- `--path` (required): The file path to the template file to be created (e.g., './requests/scans/execute.ts')
+- `--urlPath` (required): The URL path for the API endpoint (e.g., '/scans/{id}/execute')
+- `--method` (required): The HTTP method in lowercase (e.g., 'post', 'put', 'delete')
+- `--upload`: Mutation sends a file via FormData (e.g. multipart upload)
+- `--download`: Mutation returns binary (e.g. blob/arrayBuffer from fetch)
+- `--prompt`: What the mutation should actually do, e.g. 'execute a scan and return its id'. Passed to the agent implementing it.
 
-When run, the workflow will:
+## Steps
 
-- Upsert 5 templates.
-- Update **execute.ts** to implement the API mutation.
-- Update **execute.fake.ts** to implement the fake handler for testing.
-- Run `npm run typecheck`
-- Run `npm run test`
-
-## Help Docs
-
-```bash
-Usage: npm exec saf-workflow kickoff sdk/add-mutation <path> <urlPath> <method> [--upload] [--download]
-
-Add a new API mutation to the SDK
-
-Arguments:
-  path        The file path to the template file to be created (e.g., './requests/scans/execute.ts')
-              Example: "./requests/scans/execute.ts"
-  urlPath     The URL path for the API endpoint (e.g., '/scans/{id}/execute')
-              Example: "/example"
-  method      The HTTP method in lowercase (e.g., 'post', 'put', 'delete')
-              Example: "post"
-  upload      Mutation sends a file via FormData (e.g. multipart upload) (optional flag)
-  download    Mutation returns binary (e.g. blob/arrayBuffer from fetch) (optional flag)
-
-```
+1. copy
+2. update: templateFile
+3. Update **undefined.fake.ts** to implement the fake handler f…
+4. npm run typecheck
+5. npm run test
