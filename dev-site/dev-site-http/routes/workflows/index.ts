@@ -2,53 +2,17 @@ import path from "node:path";
 import type { IRouter } from "express";
 import { newWorkflowsDbManager } from "@saflib/new-workflows-db/instances";
 import { createNewWorkflowsRouter } from "@saflib/new-workflows-http";
-import {
-  HelloWorkflowDefinition,
-  pruneWorkflowHistory,
-  type WorkflowDefinition,
-} from "@saflib/new-workflows";
+import { pruneWorkflowHistory } from "@saflib/new-workflows";
 import { makeSubsystemReporters } from "@saflib/node";
-import drizzleWorkflows from "@saflib/drizzle-workflows";
-import serviceWorkflows from "@saflib/service-workflows";
-import expressWorkflows from "@saflib/express-workflows";
-import monorepoWorkflows from "@saflib/monorepo-workflows";
-import commanderWorkflows from "@saflib/commander-workflows";
-import sdkWorkflows from "@saflib/sdk-workflows";
-import openapiWorkflows from "@saflib/openapi-workflows";
-import envWorkflows from "@saflib/env-workflows";
-import integrationsWorkflows from "@saflib/integrations-workflows";
-import emailServiceWorkflows from "@saflib/email-service-workflows";
-import cronHttpWorkflows from "@saflib/cron-http-workflows";
-import jobsHttpWorkflows from "@saflib/jobs-http-workflows";
-import vueWorkflows from "@saflib/vue-workflows";
-import processesWorkflows from "@saflib/processes-workflows";
+import { registry } from "@saflib/new-workflows-cli/registry";
 import { devSiteHttpStorage } from "../../context.ts";
 
 /**
- * Every registered code workflow, ported package by package off the old
- * XState engine (see the individual `*-workflows` packages). Still
- * hand-written — no registry-building tool exists yet (same note as the
- * CLI's own registry). Exported: `preview-diff.ts` needs the same registry
- * to resolve a run's `WorkflowDefinition` outside the mounted
- * `new-workflows-http` router's own request-scoped context.
+ * Re-exported: `preview-diff.ts` needs the same registry to resolve a run's
+ * `WorkflowDefinition` outside the mounted `new-workflows-http` router's own
+ * request-scoped context.
  */
-export const registry: WorkflowDefinition<any, any>[] = [
-  HelloWorkflowDefinition,
-  ...drizzleWorkflows,
-  ...serviceWorkflows,
-  ...expressWorkflows,
-  ...monorepoWorkflows,
-  ...commanderWorkflows,
-  ...sdkWorkflows,
-  ...openapiWorkflows,
-  ...envWorkflows,
-  ...integrationsWorkflows,
-  ...emailServiceWorkflows,
-  ...cronHttpWorkflows,
-  ...jobsHttpWorkflows,
-  ...vueWorkflows,
-  ...processesWorkflows,
-];
+export { registry };
 
 // A local dev tool, not a server: default to a real on-disk db so runs
 // persist across dev-site restarts, without requiring deployment env vars
@@ -56,7 +20,8 @@ export const registry: WorkflowDefinition<any, any>[] = [
 process.env.DEPLOYMENT_NAME ??= "local";
 process.env.ALLOW_DB_CREATION ??= "true";
 
-let _workflowsDbKey: ReturnType<typeof newWorkflowsDbManager.connect> | undefined;
+let _workflowsDbKey:
+  ReturnType<typeof newWorkflowsDbManager.connect> | undefined;
 
 /**
  * `onDisk: true` (the default) writes into the package's own `data/`
@@ -87,8 +52,8 @@ export function getWorkflowsDbKey() {
 /**
  * Mounts `new-workflows-http`'s router as monolith chrome — the workflows
  * engine's HTTP surface lives here, not as its own service (see
- * `new-workflows/plans/spec.md`'s Phase 4 notes on why). Hand-written
- * registry: no registry-building tool exists yet (same note as the CLI's).
+ * `new-workflows/plans/spec.md`'s Phase 4 notes on why). Serves the
+ * shared registry from `@saflib/new-workflows-cli/registry`.
  */
 export function createWorkflowsRouter(): IRouter {
   return createNewWorkflowsRouter({
@@ -122,7 +87,10 @@ const PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000;
  * never hold the process open.
  */
 export function scheduleWorkflowHistoryPruning(): void {
-  const { log, logError } = makeSubsystemReporters("init", "prune-workflow-history");
+  const { log, logError } = makeSubsystemReporters(
+    "init",
+    "prune-workflow-history",
+  );
   const prune = async () => {
     try {
       const result = await pruneWorkflowHistory(getWorkflowsDbKey());

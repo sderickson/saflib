@@ -10,7 +10,8 @@
     "new-workflow": "./bin/new-workflow/index.ts"
   },
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./registry": "./registry.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -20,6 +21,7 @@
   },
   "dependencies": {
     "@saflib/commander": "*",
+    "@saflib/commander-workflows": "*",
     "@saflib/cron-http-workflows": "*",
     "@saflib/drizzle": "*",
     "@saflib/drizzle-workflows": "*",

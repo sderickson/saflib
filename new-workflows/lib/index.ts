@@ -88,6 +88,14 @@ export {
   type ParsePathOutput,
 } from "./templating.ts";
 
+export {
+  resolveOffshootInitContext,
+  makeOffshootLineReplace,
+  parentLayerPackageJsonPath,
+  type OffshootInitContext,
+  type OffshootLayer,
+} from "./offshoot.ts";
+
 export { HelloWorkflowDefinition } from "./example-workflows/hello-workflow.ts";
 
 export {
