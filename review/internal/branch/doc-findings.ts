@@ -93,8 +93,12 @@ export function applyDocFindings(items: ReviewItem[], headDocs: Candidate[], opt
     }
   }
   if (options.isNewPackage && !written.length) pkg.push("New package with no written overview (docs/01-overview.md, linking to the reference)");
-  if (hasReference && headDocs.some((d) => d.side.kind !== "generated") && !headDocs.some((d) => d.side.kind !== "generated" && /\]\((\.\/)?ref\//.test(d.side.body ?? ""))) {
-    pkg.push("Written docs don't link to the reference docs (docs/ref)");
+  // Link to docs/ref when there is one; a package with only generated CLI,
+  // env or workflow docs (a bin-only package) links to those instead.
+  const hasRefDir = headDocs.some((d) => d.side.kind === "generated" && /\/docs\/ref\//.test(d.side.file_path ?? ""));
+  const refLink = hasRefDir ? /\]\((\.\/)?ref\// : /\]\((\.\/)?(ref|cli|env|workflows)\//;
+  if (hasReference && headDocs.some((d) => d.side.kind !== "generated") && !headDocs.some((d) => d.side.kind !== "generated" && refLink.test(d.side.body ?? ""))) {
+    pkg.push(hasRefDir ? "Written docs don't link to the reference docs (docs/ref)" : "Written docs don't link to the generated docs (docs/cli, env or workflows)");
   }
   return pkg;
 }
