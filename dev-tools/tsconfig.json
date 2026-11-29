@@ -6,6 +6,9 @@
     },
     {
       "path": "../imports"
+    },
+    {
+      "path": "../review"
     }
   ],
   "compilerOptions": {

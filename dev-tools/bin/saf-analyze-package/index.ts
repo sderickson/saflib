@@ -1,14 +1,15 @@
 #!/usr/bin/env -S node --experimental-strip-types --disable-warning=ExperimentalWarning
 
 /**
- * Umbrella static-analysis CLI: package layout/LoC + exports + dead-code checks.
- * Uses the same workdir analyzer as `saf-dev-site issues --workdir`.
+ * Umbrella static-analysis CLI: package layout/LoC + exports + dead-code checks
+ * on the working tree, or (`--since <ref>`) the branch review's checks.
  */
 import path from "node:path";
 import { Command } from "commander";
 import { setupContext } from "@saflib/commander";
 // BEGIN WORKFLOW AREA cli-imports FOR commander/add-command
 // END WORKFLOW AREA
+import { runSince } from "./since.ts";
 import {
   analyzeWorkdirPackages,
   findMonorepoRoot,
@@ -43,7 +44,7 @@ function printPackageIssues(
 const program = new Command()
   .name("saf-analyze-package")
   .description(
-    "Run package layout, LoC, exports, and dead-code checks on the working tree",
+    "Run package layout, LoC, exports, and dead-code checks on the working tree; with --since <ref>, check what the branch changed since it forked from <ref>",
   )
   .option(
     "-p, --package <name>",
@@ -61,9 +62,11 @@ const program = new Command()
     "Limit source walk to this repo-relative prefix (e.g. saflib/base)",
   )
   .option(
-    "--workdir",
-    "Analyze the working tree (default; accepted for symmetry with saf-dev-site)",
+    "--since <ref>",
+    "Check the branch since its fork from <ref> (e.g. main): docs behind the code, layer violations, internal-only exports, code the template never uses",
   )
+  .option("--head <ref>", "With --since: the branch to check (default: HEAD)")
+  .option("--strict", "With --since: exit 1 on doc gaps or layer violations")
   .option(
     "--no-exports-check",
     "Skip package.json exports heuristic diffs",
@@ -75,7 +78,14 @@ const program = new Command()
       root?: string;
       productRoot?: string;
       exportsCheck?: boolean;
+      since?: string;
+      head?: string;
+      strict?: boolean;
     }) => {
+      if (options.since) {
+        await runSince({ since: options.since, head: options.head, productRoot: options.productRoot, strict: options.strict });
+        return;
+      }
       const packages = options.package ?? [];
       if (packages.length === 0 && !options.match) {
         console.error(
@@ -134,5 +144,5 @@ const program = new Command()
 // END WORKFLOW AREA
 
 setupContext({ serviceName: "saf-analyze-package" }, () => {
-  program.parse(process.argv);
+  void program.parseAsync(process.argv);
 });
