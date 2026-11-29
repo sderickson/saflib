@@ -35,18 +35,21 @@ export const addListCommand = (commandOptions: WorkflowCommandOptions) => {
     .option("-a, --all", "List all workflows")
     .option("-d, --details", "List details of each workflow")
     .option("-p, --package-only", "Only the workflows the current package defines (nothing if none); for tools")
+    .option("--ids", "Just the ids, one per line (for scripts)")
     .description(
       addNewLinesToString(
         "List the workflows the current package defines, or every workflow (with --all, or when the package defines none).",
       ),
     )
-    .action(async (options: { all?: boolean; details?: boolean; packageOnly?: boolean }) => {
+    .action(async (options: { all?: boolean; details?: boolean; packageOnly?: boolean; ids?: boolean }) => {
       const currentPackage = getCurrentPackage();
       const here = commandOptions.workflows.filter((workflow) => getPackageName(workflow.sourceUrl) === currentPackage);
-      if (options.packageOnly) {
-        if (here.length) console.log(formatWorkflowList(here, options));
-        return;
-      }
+      const print = (list: typeof here) => {
+        if (!list.length) return;
+        console.log(options.ids ? list.map((w) => w.id).sort().join("\n") : formatWorkflowList(list, options));
+      };
+      if (options.packageOnly) return print(here);
+      if (options.ids) return print(options.all || here.length === 0 ? commandOptions.workflows : here);
       if (!options.all && here.length === 0) {
         console.log(
           `${currentPackage ? `${currentPackage} defines no workflows; ` : ""}every workflow (kick one off from the package it changes):\n`,

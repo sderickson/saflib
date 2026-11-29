@@ -16,7 +16,7 @@ npm exec saf-workflow checklist openapi/add-route
 npm exec saf-workflow dry-run sdk/add-query matters list
 ```
 
-`saf-workflow list` (without `--all`) shows workflows whose `sourceUrl` package matches the cwd — typically workflows **defined in that package**. Use `--all` to see every registered workflow in the monorepo.
+`saf-workflow list` (without `--all`) shows workflows whose `sourceUrl` package matches the cwd — typically workflows **defined in that package** — or every workflow when the package defines none (a repo root, a product package). Use `--all` to see every registered workflow, `--details` for their arguments, and `--ids` for just the ids, one per line, in scripts.
 
 Per-workflow usage and checklists: each package's [`docs/workflows/`](../../vue/docs/workflows/index.md) (e.g. [vue](../../vue/docs/workflows/index.md), [openapi](../../openapi/docs/workflows/index.md), [sdk](../../sdk/docs/workflows/index.md)).
 

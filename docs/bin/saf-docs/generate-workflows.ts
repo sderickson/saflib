@@ -10,8 +10,8 @@ export interface GenerateWorkflowDocsOptions {
 export function generateWorkflowDocs(options: GenerateWorkflowDocsOptions) {
   const { packageName, monorepoContext } = options;
   const currentDir = monorepoContext.monorepoPackageDirectories[packageName];
-  // Only this package's workflows; each line is an id, then its description.
-  const workflowList = execSync("npm exec saf-workflow list -- --package-only", {
+  // Only this package's workflows, one id per line.
+  const workflowList = execSync("npm exec saf-workflow list -- --package-only --ids", {
     cwd: currentDir,
   });
   const workflowListString = workflowList.toString();

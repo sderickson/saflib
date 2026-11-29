@@ -26,7 +26,8 @@ Commands:
      given, lists available steps.
   checklist <path-or-id>                    Show the checklist for a workflow. Can be called with a workflow ID or a file
      path to a workflow definition.
-  list [options]                            List all available workflows for the current package.
+  list [options]                            List the workflows the current package defines, or every workflow (with --all,
+     or when the package defines none).
   source                                    Print the GitHub url for a workflow.
   run-scripts <path-or-id> [args...]        Run a workflow in script mode. Can be called with a workflow ID or a file path
      to a workflow definition.
