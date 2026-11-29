@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { detectMoves, diffPackage } from "./diff.ts";
 import type { Candidate } from "./side.ts";
-import type { ReviewItemSide } from "./types.ts";
+import type { ReviewItemSide } from "#branch/types.ts";
 
 function side(over: Partial<ReviewItemSide>): ReviewItemSide {
   return { file_path: "p/a.ts", line: 1, end_line: 1, title: "()", body: "()", doc: null, kind: "function", entry_points: ["."], fingerprint: "", ...over };

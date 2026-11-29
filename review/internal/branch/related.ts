@@ -10,7 +10,7 @@
  * Whatever isn't tied stays in its section (Overview, Other tests).
  */
 import { mentions } from "./doc-findings.ts";
-import type { ReviewItem } from "./types.ts";
+import type { ReviewItem } from "#branch/types.ts";
 
 /** The name a symbol goes by in docs: `BuildChip` for `BuildChip.vue`, the public name for an alias. */
 export function symbolKey(item: ReviewItem): string {

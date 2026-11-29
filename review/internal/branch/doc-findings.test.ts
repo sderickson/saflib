@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyDocFindings, mentions } from "./doc-findings.ts";
 import type { Candidate } from "./side.ts";
-import type { ReviewItem, ReviewItemSide } from "./types.ts";
+import type { ReviewItem, ReviewItemSide } from "#branch/types.ts";
 
 const side = (over: Partial<ReviewItemSide>): ReviewItemSide => ({
   file_path: "p/a.ts", line: 1, end_line: 1, title: "()", body: "()", doc: "Does a thing.", kind: "function", entry_points: ["."], fingerprint: "", ...over,

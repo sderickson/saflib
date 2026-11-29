@@ -33,6 +33,7 @@
     "#branch/*": "./branch/*",
     "#facts/*": "./facts/*",
     "#git/*": "./git/*",
-    "#packages/*": "./packages/*"
+    "#packages/*": "./packages/*",
+    "#internal/*": "./internal/*"
   }
 }

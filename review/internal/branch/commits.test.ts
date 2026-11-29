@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { attachCommits, parseLogPatch } from "./commits.ts";
-import type { ReviewItem } from "./types.ts";
+import type { ReviewItem } from "#branch/types.ts";
 
 const log = [
   "\x1eaaa\x1f2026-11-01T00:00:00Z\x1fAdd limiter",

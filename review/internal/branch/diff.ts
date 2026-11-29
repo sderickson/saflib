@@ -3,7 +3,7 @@
  * (contract, doc or visibility), plus cross-package moves.
  */
 import type { Candidate } from "./side.ts";
-import type { ReviewBehavior, ReviewItem, ReviewItemSide } from "./types.ts";
+import type { ReviewBehavior, ReviewItem, ReviewItemSide } from "#branch/types.ts";
 
 function counts(list: Candidate[], key: (c: Candidate) => string): Map<string, number> {
   const m = new Map<string, number>();

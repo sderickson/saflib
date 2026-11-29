@@ -11,7 +11,7 @@
  *   a new package has none, or when they don't link to the reference.
  */
 import type { Candidate } from "./side.ts";
-import type { ReviewItem } from "./types.ts";
+import type { ReviewItem } from "#branch/types.ts";
 
 /** The declared name an item id ends with. */
 function symbolName(item: ReviewItem): string {

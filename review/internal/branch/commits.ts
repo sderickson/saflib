@@ -6,7 +6,7 @@
  */
 import { logPatch, type GitCommandError } from "@saflib/git";
 import type { ReturnsError } from "@saflib/utils";
-import type { ReviewItem } from "./types.ts";
+import type { ReviewItem } from "#branch/types.ts";
 
 export interface CommitFileChange {
   path: string;

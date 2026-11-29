@@ -11,7 +11,7 @@ import { linkTestSubjects } from "#packages/link-test-subjects.ts";
 import type { AnalyzedExport, AnalyzedTestCase } from "#facts/analyzed.ts";
 import { specItems } from "./spec-items.ts";
 import { reExportedNames, resolvePublicSurface } from "./public-surface.ts";
-import type { ReviewItemKind, ReviewItemSide, ReviewSection } from "./types.ts";
+import type { ReviewItemKind, ReviewItemSide, ReviewSection } from "#branch/types.ts";
 
 export interface SideInput {
   package_name: string;

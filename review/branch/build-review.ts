@@ -12,15 +12,15 @@ import { EXCLUDE_DIRS, isSourcePath } from "#packages/classify.ts";
 import { listTreeCached, readBlobsCached } from "#git/git-cache.ts";
 import { buildPackageGraph, productRootsInTree } from "#packages/package-graph.ts";
 import { loadPackageManifests, type PackageManifest } from "#packages/package-manifests.ts";
-import { attachCommits, listBranchCommits } from "./commits.ts";
-import { detectMoves, diffPackage } from "./diff.ts";
-import { buildSide, fingerprint, type Candidate } from "./side.ts";
-import { buildUsageIndex } from "./used-by.ts";
-import { linkRelated } from "./related.ts";
+import { attachCommits, listBranchCommits } from "#internal/branch/commits.ts";
+import { detectMoves, diffPackage } from "#internal/branch/diff.ts";
+import { buildSide, fingerprint, type Candidate } from "#internal/branch/side.ts";
+import { buildUsageIndex } from "#internal/branch/used-by.ts";
+import { linkRelated } from "#internal/branch/related.ts";
 
 /** Package kinds nothing imports by design (apps, test packages): no unused-export findings. */
 const UNUSED_EXEMPT_KINDS = new Set(["app", "http-app", "spa", "test", "other"]);
-import { applyDocFindings } from "./doc-findings.ts";
+import { applyDocFindings } from "#internal/branch/doc-findings.ts";
 import type {
   BranchReview,
   BranchReviewPackage,
