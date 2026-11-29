@@ -69,7 +69,8 @@
 import { useReverseT } from "#i18n.ts";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { AdminPanel, ContentWidth } from "@saflib/vue/components";
+import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { useOpsLogsQuery } from "#internal/requests/queries.ts";
 import { savedAnalyticsQueries } from "./analytics-queries.ts";
 import { ops_analytics as strings } from "./Analytics.strings.ts";

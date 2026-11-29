@@ -6,20 +6,20 @@
   "description": "All-in-one set of helper methods and documents for creating Vue SPAs for SAF applications",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./useResolvedHref": "./src/useResolvedHref.ts",
-    "./components": "./components/index.ts",
-    "./composables/useAsyncPageErrorComponent": "./composables/useAsyncPageErrorComponent.ts",
+    "./components/*.vue": "./components/*.vue",
+    "./components/admin/admin-section-route": "./components/admin/admin-section-route.ts",
+    "./components/strings": "./components/strings.ts",
+    "./composables/*": "./composables/*.ts",
+    "./lib/*": "./lib/*.ts",
     "./types": "./types.ts",
+    "./mdi-icons": "./mdi-icons.ts",
     "./fixtures": "./fixtures/index.ts",
     "./testing": "./testing/index.ts",
     "./testing/vitest-setup": "./testing/vitest-setup.js",
     "./tsconfig.app.json": "./tsconfig.app.base.json",
     "./tsconfig.node.json": "./tsconfig.node.json",
     "./workflows": "./workflows/index.ts",
-    "./vitest-config": "./testing/vitest-config.js",
-    "./mdi-icons": "./mdi-icons.ts",
-    "./component-strings": "./components/strings.ts"
+    "./vitest-config": "./testing/vitest-config.js"
   },
   "scripts": {
     "test": "vitest run",
@@ -60,5 +60,13 @@
   "sideEffects": [
     "**/*.css",
     "**/*.scss"
-  ]
+  ],
+  "imports": {
+    "#internal/*": "./internal/*",
+    "#lib/*": "./lib/*",
+    "#components/*": "./components/*",
+    "#composables/*": "./composables/*",
+    "#testing/*": "./testing/*",
+    "#types.ts": "./types.ts"
+  }
 }

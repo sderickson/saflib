@@ -25,7 +25,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { ContentWidth } from "@saflib/vue/components";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { linkToHrefWithHost } from "@saflib/links";
 import { accountLinks, appLinks } from "@saflib/base-links";
 import {

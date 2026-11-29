@@ -1,6 +1,6 @@
 import type { Component } from "vue";
 import type { RouteRecordRaw } from "vue-router";
-import AdminSection from "./AdminSection.vue";
+import AdminSection from "#internal/components/admin/AdminSection.vue";
 
 export interface AdminSectionRouteTab {
   label: string;

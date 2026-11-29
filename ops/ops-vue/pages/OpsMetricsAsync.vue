@@ -9,7 +9,7 @@
  * table.
  */
 import { defineAsyncComponent } from "vue";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { ops_metrics as strings } from "#internal/pages/OpsMetrics.strings.ts";
 
 useAsyncPageDocumentTitle(strings.documentTitle);

@@ -1,4 +1,4 @@
-import { formatShortDateTime } from "@saflib/vue";
+import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import { describe, it, expect, vi } from "vitest";
 import { stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";

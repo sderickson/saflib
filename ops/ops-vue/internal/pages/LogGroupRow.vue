@@ -71,8 +71,8 @@
 <script setup lang="ts">
 import { computed, ref, toRef } from "vue";
 import type { OpsLogGroupResponse } from "@saflib/ops-spec";
-import { ShortId } from "@saflib/vue/components";
-import { idColor } from "@saflib/vue";
+import ShortId from "@saflib/vue/components/ShortId.vue";
+import { idColor } from "@saflib/vue/lib/id-color";
 import ActorChip from "@saflib/ory-kratos-vue/components/ActorChip.vue";
 import UserRef from "@saflib/ory-kratos-vue/components/UserRef.vue";
 import { useLogGroupLines } from "#internal/requests/queries.ts";

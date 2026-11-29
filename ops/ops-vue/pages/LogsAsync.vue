@@ -8,8 +8,8 @@
  * process); filter to one user or one job.
  */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { logsLoaderKey, useLogsLoader } from "#internal/pages/Logs.loader.ts";
 import { ops_logs as strings } from "#internal/pages/Logs.strings.ts";
 

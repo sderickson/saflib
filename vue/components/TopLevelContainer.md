@@ -4,7 +4,7 @@
 
 ```vue
 <script setup lang="ts">
-import { ContentWidth } from "@saflib/vue/components";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 </script>
 
 <template>

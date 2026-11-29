@@ -94,7 +94,7 @@ import { useReverseT } from "#i18n.ts";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useDisplay } from "vuetify";
-import { ContentWidth } from "@saflib/vue/components";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import UserRef from "#components/UserRef.vue";
 import UserDetailPanel from "./UserDetailPanel.vue";
 import { useListIdentities } from "#internal/requests/identities.ts";

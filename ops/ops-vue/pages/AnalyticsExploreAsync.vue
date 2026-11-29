@@ -8,7 +8,7 @@
  * questions the other pages don't answer. Never the application database.
  */
 import { defineAsyncComponent } from "vue";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { ops_analytics as strings } from "#internal/pages/Analytics.strings.ts";
 
 useAsyncPageDocumentTitle(strings.explore_title);

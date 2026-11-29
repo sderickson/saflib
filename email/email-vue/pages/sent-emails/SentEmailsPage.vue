@@ -107,7 +107,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ContentWidth } from "@saflib/vue/components";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { sent_emails as strings } from "./SentEmails.strings.ts";
 import { useSentEmailsPageLoader } from "./SentEmails.loader.ts";
 import {

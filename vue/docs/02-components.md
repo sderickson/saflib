@@ -58,8 +58,8 @@ By default, SAF SPAs will split out every page. This is controlled by the `Async
 import { defineAsyncComponent } from "vue";
 import { usePageLoader } from "./PageName.loader.ts";
 import { page_name as strings } from "./PageName.strings.ts";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 
 useAsyncPageDocumentTitle(strings.documentTitle);
 

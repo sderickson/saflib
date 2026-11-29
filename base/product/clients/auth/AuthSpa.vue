@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { DynamicBaseLayout } from "@saflib/base-clients-common/components";
-import { ContentWidth } from "@saflib/vue/components";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { linkToHrefWithHost } from "@saflib/links";
 import { appLinks } from "@saflib/base-links";
 import { authLinks } from "@saflib/ory-kratos-sdk/links";

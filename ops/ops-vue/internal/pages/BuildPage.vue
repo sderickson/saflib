@@ -53,8 +53,11 @@
 import { useReverseT } from "#i18n.ts";
 import { useBuildPageLoader } from "./Build.loader.ts";
 import { computed } from "vue";
-import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
-import { formatShortDateTime, getDeploymentName } from "@saflib/vue";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+import { formatShortDateTime } from "@saflib/vue/lib/date-format";
+import { getDeploymentName } from "@saflib/vue/lib/wip-env";
 import { useOpsDigest } from "#internal/requests/queries.ts";
 import { commitHref, compareHref, DEFAULT_SAFLIB_REPO_URL, getBuildCommits } from "#internal/components/build-info.ts";
 import type { BuildRepoUrls } from "#types/build-repos.ts";

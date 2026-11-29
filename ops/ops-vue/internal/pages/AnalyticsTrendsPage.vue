@@ -40,7 +40,8 @@
 import { useReverseT } from "#i18n.ts";
 import { useAnalyticsTrendsPageLoader } from "./AnalyticsTrends.loader.ts";
 import { computed, ref } from "vue";
-import { AdminPanel, ContentWidth } from "@saflib/vue/components";
+import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { useOpsMetricsInstant } from "#internal/requests/queries.ts";
 import OpsSparkChart from "#internal/components/OpsSparkChart.vue";
 import { compactNumber } from "#internal/components/compact-number.ts";

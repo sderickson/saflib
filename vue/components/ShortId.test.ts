@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { mountWithPlugins } from "../testing/mount.ts";
+import { mountWithPlugins } from "#testing/mount.ts";
 import ShortId from "./ShortId.vue";
 
 describe("ShortId", () => {

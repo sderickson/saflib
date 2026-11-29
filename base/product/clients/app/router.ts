@@ -5,8 +5,8 @@ import {
   type RouteRecordRaw,
 } from "vue-router";
 import { appLinks } from "@saflib/base-links";
-import { PageNotFound } from "@saflib/vue/components";
-import { scrollBehavior } from "@saflib/vue";
+import PageNotFound from "@saflib/vue/components/PageNotFound.vue";
+import { scrollBehavior } from "@saflib/vue/lib/scroll-behavior";
 import HomeAsync from "./pages/home/HomeAsync.vue";
 
 // BEGIN WORKFLOW AREA page-imports FOR vue/add-view

@@ -4,8 +4,8 @@ import {
   registerProductEventConnector,
   setProductEventsForwardedToServer,
   type ProductEventCommon,
-} from "./events.ts";
-import { isTestEnv } from "./wip-env.ts";
+} from "#lib/events.ts";
+import { isTestEnv } from "#lib/wip-env.ts";
 
 let registered = false;
 

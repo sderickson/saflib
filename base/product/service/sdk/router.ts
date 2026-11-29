@@ -3,7 +3,7 @@ import {
   createRouter,
   type RouteRecordRaw,
 } from "vue-router";
-import { StubComponent } from "@saflib/vue/components";
+import StubComponent from "@saflib/vue/components/StubComponent.vue";
 
 const routes: RouteRecordRaw[] = [
   {

@@ -116,13 +116,18 @@
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
 import type { AuditLog } from "@saflib/audit-spec/types";
-import { AdminPageTitle, AdminToolbar, ContentWidth, ShortId } from "@saflib/vue/components";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import AdminToolbar from "@saflib/vue/components/admin/AdminToolbar.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+import ShortId from "@saflib/vue/components/ShortId.vue";
 import AuditActor from "./AuditActor.vue";
 import UserPicker from "@saflib/ory-kratos-vue/components/UserPicker.vue";
 import UserRef from "@saflib/ory-kratos-vue/components/UserRef.vue";
 import { useRoute, useRouter } from "vue-router";
 import { getTanstackErrorMessage, TanstackError } from "@saflib/sdk";
-import { formatShortDateTime, showError, showInfo } from "@saflib/vue";
+import { formatShortDateTime } from "@saflib/vue/lib/date-format";
+import { showError } from "@saflib/vue/lib/snackbar";
+import { showInfo } from "@saflib/vue/lib/snackbar";
 import { computed, ref } from "vue";
 import { audit_log as strings } from "./AuditLog.strings.ts";
 import { useAuditLogsPageLoader } from "./AuditLog.loader.ts";

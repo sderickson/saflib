@@ -6,8 +6,8 @@
 import { defineAsyncComponent } from "vue";
 import { useProfileLoader } from "./Profile.loader.ts";
 import { profile as strings } from "./Profile.strings.ts";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 
 useAsyncPageDocumentTitle(strings.documentTitle);
 

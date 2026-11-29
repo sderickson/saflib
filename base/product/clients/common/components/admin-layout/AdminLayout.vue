@@ -110,7 +110,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useDisplay } from "vuetify";
 import { useRoute } from "vue-router";
-import { AdminScope } from "@saflib/vue/components";
+import AdminScope from "@saflib/vue/components/admin/AdminScope.vue";
 import { linkToHrefWithHost } from "@saflib/links";
 import { authLinks } from "@saflib/ory-kratos-sdk/links";
 import { accountLinks, appLinks } from "@saflib/base-links";

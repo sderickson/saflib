@@ -10,8 +10,8 @@
  * failed).
  */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { jobsLoaderKey, useJobsLoader } from "#internal/pages/Jobs.loader.ts";
 import { jobs as strings } from "#internal/pages/Jobs.strings.ts";
 

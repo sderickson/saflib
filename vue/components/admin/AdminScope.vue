@@ -14,7 +14,7 @@
  * small grey headers. Products can retheme through the `--saf-admin-*`
  * variables on `.saf-admin`.
  */
-import { adminDefaults } from "./admin-defaults.ts";
+import { adminDefaults } from "#internal/components/admin/admin-defaults.ts";
 </script>
 
 <style>

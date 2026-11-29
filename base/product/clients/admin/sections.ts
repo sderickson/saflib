@@ -1,5 +1,7 @@
 import { adminLinks } from "@saflib/base-links";
-import { adminSectionPaths, adminSectionRoute, type AdminSectionRouteTab } from "@saflib/vue/components";
+import { adminSectionPaths } from "@saflib/vue/components/admin/admin-section-route";
+import { adminSectionRoute } from "@saflib/vue/components/admin/admin-section-route";
+import type { AdminSectionRouteTab } from "@saflib/vue/components/admin/admin-section-route";
 import CronJobsAsync from "@saflib/cron-vue/pages/CronJobsAsync.vue";
 import JobsAsync from "@saflib/jobs-vue/pages/JobsAsync.vue";
 import AuditLogsAsync from "@saflib/audit-vue/pages/AuditLogsAsync.vue";

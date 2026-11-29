@@ -18,7 +18,7 @@ import {
   asyncPageErrorKey,
   mfaRequiredHrefKey,
   type AsyncPageErrorComponent,
-} from "../async-page-error.ts";
+} from "#internal/async-page-error.ts";
 
 /**
  * Options for createVueApp.
@@ -113,7 +113,7 @@ export const createVueApp = (
 
   // Vite DEV only — Vue DevTools tab for monolith Winston ring buffer.
   if (import.meta.env.DEV) {
-    void import("./dev-logs-devtools.ts").then(({ registerDevLogsDevtoolsTab }) => {
+    void import("#internal/src/dev-logs-devtools.ts").then(({ registerDevLogsDevtoolsTab }) => {
       registerDevLogsDevtoolsTab();
     });
   }

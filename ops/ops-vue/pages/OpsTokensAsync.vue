@@ -14,9 +14,9 @@
  * expiry, list active or all, and revoke.
  */
 import { computed, defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
 import { useAsyncPageErrorComponent } from "@saflib/vue/composables/useAsyncPageErrorComponent";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { opsTokensLoaderKey, useOpsTokensLoader } from "#internal/pages/OpsTokens.loader.ts";
 import { ops_tokens as strings } from "#internal/pages/OpsTokens.strings.ts";
 

@@ -138,7 +138,10 @@
 import { useReverseT } from "#i18n.ts";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { AdminPageTitle, ContentWidth, ShortId, AdminSubTabs } from "@saflib/vue/components";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+import ShortId from "@saflib/vue/components/ShortId.vue";
+import AdminSubTabs from "@saflib/vue/components/admin/AdminSubTabs.vue";
 import { useIssuesPageLoader, type IssueTab } from "./Issues.loader.ts";
 import { ops_issues as strings } from "./Issues.strings.ts";
 import { useListOpsIssueOccurrences, useTriageOpsIssue } from "#internal/requests/queries.ts";

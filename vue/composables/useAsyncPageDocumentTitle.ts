@@ -1,5 +1,5 @@
 import { toValue, watch, type MaybeRefOrGetter } from "vue";
-import { setDocumentTitle } from "./document-title.ts";
+import { setDocumentTitle } from "#lib/document-title.ts";
 
 /** Set `document.title` from an Async page shell using strings + optional loader data. */
 export function useAsyncPageDocumentTitle(

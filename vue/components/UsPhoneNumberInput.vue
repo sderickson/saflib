@@ -28,7 +28,7 @@ import {
   toE164,
   fromE164,
   getPhoneValidationRules,
-} from "./phone-utils.ts";
+} from "#internal/components/phone-utils.ts";
 
 interface Props {
   /** v-model value in E.164 format (for example, `+15551234567`). */

@@ -7,7 +7,8 @@
 
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
-import { AdminPageTitle, ContentWidth } from "@saflib/vue/components";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import MetricsCard from "./MetricsCard.vue";
 import { ops_diagnostics as strings } from "./Diagnostics.strings.ts";
 

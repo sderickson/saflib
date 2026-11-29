@@ -12,7 +12,7 @@
  * render in place.
  */
 import { inject } from "vue";
-import { adminSectionKey } from "./admin-section.ts";
+import { adminSectionKey } from "#internal/components/admin/admin-section.ts";
 
 const section = inject(adminSectionKey, null);
 </script>

@@ -74,8 +74,8 @@
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
 import { computed, ref } from "vue";
-import { ShortId } from "@saflib/vue/components";
-import { idTint } from "@saflib/vue";
+import ShortId from "@saflib/vue/components/ShortId.vue";
+import { idTint } from "@saflib/vue/lib/id-color";
 import { useGetIdentityAdmin } from "#internal/requests/identities.ts";
 import { getUserLinks } from "#lib/user-links.ts";
 import { formatRelative, getUsersPageConfig, type UserPageLink } from "#internal/lib/users-page.ts";

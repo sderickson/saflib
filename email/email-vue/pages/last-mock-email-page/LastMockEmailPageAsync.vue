@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from "vue";
 import { useLastMockEmailPageLoader } from "./LastMockEmailPage.loader.ts";
-import { AsyncPage } from "@saflib/vue/components";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
 const LastMockEmailPage = defineAsyncComponent(
   () => import("./LastMockEmailPage.vue"),
 );

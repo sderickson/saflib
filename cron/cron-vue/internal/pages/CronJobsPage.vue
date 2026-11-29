@@ -65,10 +65,11 @@
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
 import { computed, ref } from "vue";
-import { AdminPageTitle, ContentWidth } from "@saflib/vue/components";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import UserRef from "@saflib/ory-kratos-vue/components/UserRef.vue";
 import type { JobSettings } from "@saflib/cron-spec";
-import { formatShortDateTime } from "@saflib/vue";
+import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import { useCronJobsPageLoader } from "./CronJobs.loader.ts";
 import { cron_jobs as strings } from "./CronJobs.strings.ts";
 

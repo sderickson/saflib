@@ -150,8 +150,9 @@
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
 import { computed, reactive, ref } from "vue";
-import { AdminPageTitle, ContentWidth } from "@saflib/vue/components";
-import { formatShortDateTime } from "@saflib/vue";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import type { OpsTokenResponse } from "@saflib/ops-spec";
 import { useOpsTokensPageLoader } from "./OpsTokens.loader.ts";
 import { ops_tokens as strings } from "./OpsTokens.strings.ts";

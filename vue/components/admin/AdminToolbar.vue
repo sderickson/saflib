@@ -40,8 +40,8 @@
  * starts open when any are).
  */
 import { ref } from "vue";
-import { useReverseT } from "../i18n.ts";
-import { saflib_vue_component_strings } from "../strings.ts";
+import { useReverseT } from "#internal/components/i18n.ts";
+import { saflib_vue_component_strings } from "#components/strings.ts";
 
 const strings = saflib_vue_component_strings.admin_toolbar;
 const { t } = useReverseT();

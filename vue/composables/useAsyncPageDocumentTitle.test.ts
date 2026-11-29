@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { computed, effectScope, ref } from "vue";
-import { configureAppDocumentTitle } from "./document-title.ts";
+import { configureAppDocumentTitle } from "#lib/document-title.ts";
 import { useAsyncPageDocumentTitle } from "./useAsyncPageDocumentTitle.ts";
 
 describe("useAsyncPageDocumentTitle", () => {

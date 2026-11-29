@@ -103,7 +103,8 @@
 import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { useRouter, type RouteLocationRaw } from "vue-router";
-import { AdminPanel, ContentWidth } from "@saflib/vue/components";
+import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import StatusIcon from "#internal/components/StatusIcon.vue";
 import { LEAST_RELIABLE_ENDPOINTS_QUERY, SLOWEST_ENDPOINTS_QUERY } from "#internal/pages/OpsMetrics.presets.ts";
 import { useOpsDigest } from "#internal/requests/queries.ts";

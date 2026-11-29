@@ -8,8 +8,8 @@
  * vulnerabilities, including the base image's Debian packages that have a fix.
  */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { dependenciesLoaderKey, useDependenciesLoader } from "#internal/pages/Dependencies.loader.ts";
 import { ops_dependencies as strings } from "#internal/pages/Dependencies.strings.ts";
 

@@ -8,7 +8,7 @@ import {
 } from "./app.ts";
 import { configureAppDocumentTitle } from "./document-title.ts";
 import type { I18nMessages } from "./strings.ts";
-import type { AsyncPageErrorComponent } from "../async-page-error.ts";
+import type { AsyncPageErrorComponent } from "#internal/async-page-error.ts";
 
 export interface CreateSpaMainOptions {
   /** Passed to {@link setClientName} (e.g. `"app"`, `"admin"`). */
@@ -38,7 +38,7 @@ export function createSpaMain(options: CreateSpaMainOptions): () => void {
     }
     options.beforeMount?.();
     // Browser product events go to the product's API, like server-side ones.
-    void import("./server-product-events.ts").then(({ registerServerProductEventConnector }) => {
+    void import("#internal/src/server-product-events.ts").then(({ registerServerProductEventConnector }) => {
       registerServerProductEventConnector();
     });
     createVueApp(options.spa, {

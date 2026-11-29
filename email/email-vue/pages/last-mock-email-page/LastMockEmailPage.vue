@@ -58,7 +58,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { ContentWidth } from "@saflib/vue/components";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { last_mock_email_page as strings } from "./LastMockEmailPage.strings.ts";
 import { useLastMockEmailPageLoader } from "./LastMockEmailPage.loader.ts";
 import {

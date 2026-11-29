@@ -156,7 +156,7 @@
 <script setup lang="ts">
 import type { UiNode } from "@ory/client";
 import { computed, inject, unref } from "vue";
-import { UsPhoneNumberInput } from "@saflib/vue/components";
+import UsPhoneNumberInput from "@saflib/vue/components/UsPhoneNumberInput.vue";
 import { kratosFallbackLabelForInputName } from "./kratosInputFieldLabel.ts";
 import {
   isKratosInputNode,

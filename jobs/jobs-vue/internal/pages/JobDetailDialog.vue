@@ -121,7 +121,7 @@
 
 <script setup lang="ts">
 import { computed, toRef } from "vue";
-import { ShortId } from "@saflib/vue/components";
+import ShortId from "@saflib/vue/components/ShortId.vue";
 import UserRef from "@saflib/ory-kratos-vue/components/UserRef.vue";
 import JobActor from "./JobActor.vue";
 import { useGetJob, useListJobs } from "#internal/requests/queries.ts";

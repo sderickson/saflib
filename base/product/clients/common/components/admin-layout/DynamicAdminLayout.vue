@@ -14,8 +14,8 @@
 
 <script setup lang="ts">
 import AdminLayout from "./AdminLayout.vue";
-import { events } from "@saflib/vue";
-import { SnackbarQueue } from "@saflib/vue/components";
+import { events } from "@saflib/vue/lib/events";
+import SnackbarQueue from "@saflib/vue/components/SnackbarQueue.vue";
 import type { BuildRepoUrls } from "@saflib/ops-vue/types/build-repos";
 import type { AdminNavGroup } from "./admin-nav.ts";
 

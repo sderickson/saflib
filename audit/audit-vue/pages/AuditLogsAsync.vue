@@ -14,8 +14,8 @@
  * ships it to the archive bucket.
  */
 import { computed, defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { auditLogsLoaderKey, useAuditLogsLoader } from "#internal/pages/audit-log/AuditLog.loader.ts";
 import { audit_log as strings } from "#internal/pages/audit-log/AuditLog.strings.ts";
 

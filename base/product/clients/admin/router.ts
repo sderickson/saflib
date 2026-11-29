@@ -6,8 +6,9 @@ import {
 } from "vue-router";
 import { adminLinks } from "@saflib/base-links";
 import { adminSectionRoutes } from "./sections.ts";
-import { PageNotFound } from "@saflib/vue/components";
-import { isDevelopmentDeployment, scrollBehavior } from "@saflib/vue";
+import PageNotFound from "@saflib/vue/components/PageNotFound.vue";
+import { isDevelopmentDeployment } from "@saflib/vue/lib/wip-env";
+import { scrollBehavior } from "@saflib/vue/lib/scroll-behavior";
 import { SentEmailsAsync } from "@saflib/email-vue";
 import UsersAsync from "@saflib/ory-kratos-vue/pages/UsersAsync.vue";
 import BackupsAsync from "@saflib/ops-vue/pages/BackupsAsync.vue";

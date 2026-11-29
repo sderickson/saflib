@@ -16,7 +16,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from "vue";
 import { useRoute } from "vue-router";
-import { AsyncPage } from "@saflib/vue/components";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
 import { useNewSettingsLoader } from "../new-settings/NewSettings.loader.ts";
 import { useSettingsLoader } from "./Settings.loader.ts";
 import type { SettingsTabQueryValue } from "./Settings.logic.ts";

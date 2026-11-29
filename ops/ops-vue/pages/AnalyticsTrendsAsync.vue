@@ -8,8 +8,8 @@
  * number of days.
  */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { analyticsTrendsLoaderKey, useAnalyticsTrendsLoader } from "#internal/pages/AnalyticsTrends.loader.ts";
 import { ops_analytics as strings } from "#internal/pages/Analytics.strings.ts";
 

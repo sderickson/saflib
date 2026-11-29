@@ -4,7 +4,7 @@ import { cron_vue_strings } from "@saflib/cron-vue/strings";
 import { jobs_vue_strings } from "@saflib/jobs-vue/strings";
 import { ops_vue_strings } from "@saflib/ops-vue/strings";
 import { ory_kratos_vue_strings } from "@saflib/ory-kratos-vue/strings";
-import { saflib_vue_component_strings } from "@saflib/vue/component-strings";
+import { saflib_vue_component_strings } from "@saflib/vue/components/strings";
 import { home } from "./pages/home/Home.strings.ts";
 
 // BEGIN WORKFLOW AREA string-imports FOR vue/add-view sdk/add-component

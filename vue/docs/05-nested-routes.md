@@ -126,7 +126,7 @@ The parent `*Async.vue` is the route component registered in `router.ts`. It ren
 import { computed, defineAsyncComponent } from "vue";
 import { useRoute } from "vue-router";
 import { useResourceDetailLoader } from "./ResourceDetail.loader.ts";
-import { AsyncPage } from "@saflib/vue/components";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
 
 const ResourceDetail = defineAsyncComponent(
   () => import("./ResourceDetail.vue"),
@@ -155,8 +155,8 @@ Each child route is a normal page: `OverviewAsync.vue` wraps `OverviewPage.vue` 
 import { defineAsyncComponent } from "vue";
 import { useOverviewPageLoader } from "./OverviewPage.loader.ts";
 import { overview_page as strings } from "./OverviewPage.strings.ts";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 
 useAsyncPageDocumentTitle(strings.documentTitle);
 

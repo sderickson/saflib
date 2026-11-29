@@ -72,7 +72,9 @@
 import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { AdminPageTitle, ContentWidth, AdminSubTabs } from "@saflib/vue/components";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+import AdminSubTabs from "@saflib/vue/components/admin/AdminSubTabs.vue";
 import { useAlertsPageLoader } from "./Alerts.loader.ts";
 import { ops_alerts as strings } from "./Alerts.strings.ts";
 import { useAckOpsAlert, useResolveOpsAlert } from "#internal/requests/queries.ts";

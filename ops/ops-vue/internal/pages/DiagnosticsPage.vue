@@ -85,8 +85,10 @@ import { useDiagnosticsPageLoader } from "./Diagnostics.loader.ts";
 import { computed, onUnmounted, ref } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import type { OpsDiagnosticProbe } from "@saflib/ops-spec";
-import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
-import { showInfo } from "@saflib/vue";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+import { showInfo } from "@saflib/vue/lib/snackbar";
 import { useClearOpsDiagnostics } from "#internal/requests/queries.ts";
 import { useDiagnosticRun } from "./diagnostic-run.ts";
 

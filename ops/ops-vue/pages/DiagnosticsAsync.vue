@@ -9,8 +9,8 @@
  * notifying anyone.
  */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { diagnosticsLoaderKey, useDiagnosticsLoader } from "#internal/pages/Diagnostics.loader.ts";
 import { ops_diagnostics as strings } from "#internal/pages/Diagnostics.strings.ts";
 

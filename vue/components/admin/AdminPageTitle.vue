@@ -8,7 +8,7 @@
  * tabs already say where you are, so it renders nothing.
  */
 import { inject } from "vue";
-import { adminSectionKey } from "./admin-section.ts";
+import { adminSectionKey } from "#internal/components/admin/admin-section.ts";
 
 const inSection = !!inject(adminSectionKey, null);
 </script>

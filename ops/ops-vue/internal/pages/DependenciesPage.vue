@@ -128,7 +128,9 @@
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
 import { computed, ref } from "vue";
-import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { useDependenciesPageLoader } from "./Dependencies.loader.ts";
 import { ops_dependencies as strings } from "./Dependencies.strings.ts";
 

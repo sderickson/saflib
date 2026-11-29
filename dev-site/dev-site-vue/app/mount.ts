@@ -1,4 +1,5 @@
-import { createVueApp, configureAppDocumentTitle } from "@saflib/vue";
+import { createVueApp } from "@saflib/vue/lib/app";
+import { configureAppDocumentTitle } from "@saflib/vue/lib/document-title";
 import { setClientName } from "@saflib/links";
 import type { VuetifyOptions } from "vuetify";
 import DevSiteApp from "./DevSiteApp.vue";

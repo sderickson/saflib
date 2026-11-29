@@ -26,7 +26,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { isDevelopmentDeployment } from "@saflib/vue";
+import { isDevelopmentDeployment } from "@saflib/vue/lib/wip-env";
 import { useReverseT } from "@saflib/ory-kratos-spa/i18n";
 import { useAuthAppConfig } from "../../configureAuthApp.ts";
 import { useAuthFlowCrossLinks } from "../common/useAuthFlowCrossLinks.ts";

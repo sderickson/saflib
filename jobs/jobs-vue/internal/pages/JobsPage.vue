@@ -149,12 +149,15 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
-import { AdminPageTitle, AdminToolbar, ContentWidth, ShortId } from "@saflib/vue/components";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import AdminToolbar from "@saflib/vue/components/admin/AdminToolbar.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+import ShortId from "@saflib/vue/components/ShortId.vue";
 import UserPicker from "@saflib/ory-kratos-vue/components/UserPicker.vue";
 import JobActor from "./JobActor.vue";
 import JobDetailDialog from "./JobDetailDialog.vue";
 import { canCancel, canRetry, statusColor } from "./job-format.ts";
-import { formatShortDateTime } from "@saflib/vue";
+import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import type { Job } from "@saflib/jobs-spec";
 import {
   useRetryJob,

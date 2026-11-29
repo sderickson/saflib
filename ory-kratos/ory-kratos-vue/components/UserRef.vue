@@ -84,8 +84,8 @@
  */
 import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
-import { ShortId } from "@saflib/vue/components";
-import { idTint } from "@saflib/vue";
+import ShortId from "@saflib/vue/components/ShortId.vue";
+import { idTint } from "@saflib/vue/lib/id-color";
 import { useIdentity } from "#internal/requests/identities.ts";
 import { getUserLinks } from "#lib/user-links.ts";
 import { initialsFor } from "#internal/lib/initials.ts";

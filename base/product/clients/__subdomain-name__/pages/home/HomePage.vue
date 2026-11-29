@@ -3,7 +3,7 @@
  * Demo home for the literal template SPA at __subdomain-name__.docker.localhost.
  * Extended via vue/add-view when this package is the add-spa source.
  */
-import { ContentWidth } from "@saflib/vue/components";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 </script>
 
 <template>

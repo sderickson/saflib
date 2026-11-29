@@ -15,8 +15,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { Component } from "vue";
-import type { LoaderQueries } from "../types.ts";
-import { useAsyncPageErrorComponent } from "../composables/useAsyncPageErrorComponent.ts";
+import type { LoaderQueries } from "#types.ts";
+import { useAsyncPageErrorComponent } from "#composables/useAsyncPageErrorComponent.ts";
 
 interface Props {
   loader?: () => LoaderQueries;

@@ -8,8 +8,8 @@
  * its occurrences; resolve, ignore or reopen one or many.
  */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { issuesLoaderKey, useIssuesLoader } from "#internal/pages/Issues.loader.ts";
 import { ops_issues as strings } from "#internal/pages/Issues.strings.ts";
 

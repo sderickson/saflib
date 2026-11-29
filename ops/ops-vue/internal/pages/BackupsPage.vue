@@ -167,8 +167,11 @@
 import { useReverseT } from "#i18n.ts";
 import { useBackupsPageLoader } from "./Backups.loader.ts";
 import { computed, ref, watch } from "vue";
-import { AdminPageTitle, AdminPanel, ContentWidth } from "@saflib/vue/components";
-import { formatShortDate, formatShortDateTime } from "@saflib/vue";
+import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
+import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+import { formatShortDate } from "@saflib/vue/lib/date-format";
+import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import type { OpsBackupResponse } from "@saflib/ops-spec";
 import { useRunOpsBackups } from "#internal/requests/queries.ts";
 import StatusIcon from "#internal/components/StatusIcon.vue";

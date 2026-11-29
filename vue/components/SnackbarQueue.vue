@@ -39,13 +39,11 @@
 </template>
 
 <script setup lang="ts">
-import {
-  errors,
-  info,
-  warnings,
-  type ErrorSnackbarAction,
-  type ErrorSnackbarQueueItem,
-} from "@saflib/vue";
+import { errors } from "@saflib/vue/lib/snackbar";
+import { info } from "@saflib/vue/lib/snackbar";
+import { warnings } from "@saflib/vue/lib/snackbar";
+import type { ErrorSnackbarAction } from "@saflib/vue/lib/snackbar";
+import type { ErrorSnackbarQueueItem } from "@saflib/vue/lib/snackbar";
 
 function snackbarAction(
   item: ErrorSnackbarQueueItem,

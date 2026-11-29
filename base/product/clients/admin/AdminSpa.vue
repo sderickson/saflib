@@ -5,7 +5,8 @@ import {
   type AdminNavGroup,
 } from "@saflib/base-clients-common/components";
 import { adminLinks } from "@saflib/base-links";
-import { configureIdLinks, isDevelopmentDeployment } from "@saflib/vue";
+import { configureIdLinks } from "@saflib/vue/lib/id-links";
+import { isDevelopmentDeployment } from "@saflib/vue/lib/wip-env";
 import { adminRepos as repos } from "./repos.ts";
 import { sectionMatch } from "./sections.ts";
 import { configureUserLinks } from "@saflib/ory-kratos-vue/lib/user-links";

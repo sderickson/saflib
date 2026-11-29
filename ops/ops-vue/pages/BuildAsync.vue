@@ -8,8 +8,8 @@
  * (compare links).
  */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { buildLoaderKey, useBuildLoader } from "#internal/pages/Build.loader.ts";
 import { ops_diagnostics as strings } from "#internal/pages/Diagnostics.strings.ts";
 import type { BuildRepoUrls } from "#types/build-repos.ts";

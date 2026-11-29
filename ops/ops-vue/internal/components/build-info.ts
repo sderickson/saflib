@@ -1,4 +1,5 @@
-import { getDeploymentName, getGitHashes } from "@saflib/vue";
+import { getDeploymentName } from "@saflib/vue/lib/wip-env";
+import { getGitHashes } from "@saflib/vue/lib/git-hash";
 import { build_chip as strings } from "./BuildChip.strings.ts";
 
 import type { BuildRepoUrls } from "#types/build-repos.ts";

@@ -14,9 +14,9 @@
  * switch to enable or disable it.
  */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
 import { useAsyncPageErrorComponent } from "@saflib/vue/composables/useAsyncPageErrorComponent";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import {
   cronJobsLoaderKey,
   useCronJobsLoader,

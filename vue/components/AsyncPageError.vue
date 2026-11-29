@@ -14,8 +14,8 @@
 
 <script setup lang="ts">
 import { computed, inject } from "vue";
-import { mfaRequiredHrefKey } from "../async-page-error.ts";
-import { describeAsyncPageError } from "../src/async-page-error-message.ts";
+import { mfaRequiredHrefKey } from "#internal/async-page-error.ts";
+import { describeAsyncPageError } from "#internal/src/async-page-error-message.ts";
 
 const props = defineProps<{
   error?: unknown;

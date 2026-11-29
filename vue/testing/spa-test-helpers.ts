@@ -7,7 +7,7 @@ import {
 } from "vue-router";
 import { setClientName } from "@saflib/links";
 import { mountWithPlugins } from "./mount.ts";
-import type { I18nMessages } from "../src/strings.ts";
+import type { I18nMessages } from "#lib/strings.ts";
 
 export interface CreateSpaTestHelpersOptions {
   /** When set, calls {@link setClientName} inside `mountTestApp`. */

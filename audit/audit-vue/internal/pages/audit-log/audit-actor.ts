@@ -1,5 +1,5 @@
 import type { AuditLog } from "@saflib/audit-spec/types";
-import { shortId } from "@saflib/vue";
+import { shortId } from "@saflib/vue/lib/id-color";
 
 export type AuditActorView =
   | { kind: "user"; id: string }

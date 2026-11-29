@@ -8,7 +8,7 @@
  * gauges and histogram buckets), available without Prometheus.
  */
 import { defineAsyncComponent } from "vue";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { ops_diagnostics as strings } from "#internal/pages/Diagnostics.strings.ts";
 
 useAsyncPageDocumentTitle(strings.process_metrics_title);

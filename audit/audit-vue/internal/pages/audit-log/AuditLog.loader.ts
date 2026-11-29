@@ -9,7 +9,7 @@ import {
   handleClientMethod,
   TanstackError,
 } from "@saflib/sdk";
-import { showError } from "@saflib/vue";
+import { showError } from "@saflib/vue/lib/snackbar";
 import { audit_log as strings } from "./AuditLog.strings.ts";
 
 const PAGE_SIZE = 50;

@@ -28,7 +28,7 @@
  */
 import { computed, provide, useId } from "vue";
 import { useRoute } from "vue-router";
-import ContentWidth from "../ContentWidth.vue";
+import ContentWidth from "#components/ContentWidth.vue";
 import { adminSectionKey, type AdminSectionTab } from "./admin-section.ts";
 
 const props = defineProps<{ title: string; tabs: AdminSectionTab[] }>();

@@ -9,7 +9,7 @@
  * to their activity.
  */
 import { defineAsyncComponent } from "vue";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { users_page as strings } from "#internal/pages/users/Users.strings.ts";
 
 useAsyncPageDocumentTitle(strings.documentTitle);

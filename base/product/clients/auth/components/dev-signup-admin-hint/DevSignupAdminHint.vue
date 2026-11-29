@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { isDevelopmentDeployment } from "@saflib/vue";
+import { isDevelopmentDeployment } from "@saflib/vue/lib/wip-env";
 import { getConfiguredAdminEmails } from "@saflib/base-clients-common/utils/site-admin.logic";
 import { useReverseT } from "@saflib/base-auth-spa/i18n";
 import { dev_signup as strings } from "./DevSignupAdminHint.strings.ts";

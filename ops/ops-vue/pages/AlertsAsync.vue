@@ -9,8 +9,8 @@
  * a replaced host).
  */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import { alertsLoaderKey, useAlertsLoader } from "#internal/pages/Alerts.loader.ts";
 import { ops_alerts as strings } from "#internal/pages/Alerts.strings.ts";
 

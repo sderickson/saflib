@@ -156,7 +156,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ContentWidth } from "@saflib/vue/components";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import type { MetricSnapshot } from "@saflib/node-metrics-spec";
 import { metrics as strings } from "./Metrics.strings.ts";
 import { useMetricsPageLoader } from "./Metrics.loader.ts";

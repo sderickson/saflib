@@ -5,8 +5,8 @@ import { saflib_vue_component_strings } from "./strings.ts";
 import { createVuetify } from "vuetify";
 import { createRouter, createMemoryHistory } from "vue-router";
 import ShortId from "./ShortId.vue";
-import { stubGlobals } from "../testing/index.ts";
-import { configureIdLinks } from "../src/id-links.ts";
+import { stubGlobals } from "#testing/index.ts";
+import { configureIdLinks } from "#lib/id-links.ts";
 
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/:p(.*)*", component: { template: "<div/>" } }] });
 const mountId = (prefix: string) =>
