@@ -53,6 +53,9 @@ export function formatBranchReport(built: BuiltReview, refs: { since: string; he
   );
   for (const p of internalOnly) out.push(`${p.name}: ${[...new Set(p.items.map((i) => i.name))].join(", ")}`);
 
+  // Only where the template is in the tree (saflib); products get no such section.
+  const hasTemplate = review.packages.some((p) => p.used_by_base !== null) || [...packages.values()].some((p) => p.items.some((i) => i.used_by?.package_used_by_base));
+  if (!hasTemplate) return { text: out.join("\n"), blocking: docTotal + violationTotal };
   const unusedPackages = review.packages.filter((p) => p.used_by_base === false);
   out.push("", "## Not used by the template (base)");
   if (unusedPackages.length) out.push(`Packages base doesn't depend on: ${unusedPackages.map((p) => p.package_name).join(", ")}`);

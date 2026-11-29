@@ -302,6 +302,9 @@ export async function buildBranchReview(
     }
   }
   const inBaseDir = (dir: string) => dir === "base" || dir.startsWith("base/");
+  // "Used by base" only means something where the template is in this tree
+  // (saflib); a product's tree has saflib as a submodule, so nothing would be.
+  const hasTemplate = headManifests.some((m) => inBaseDir(m.directory));
 
   // Files and lines, from one numstat.
   const numstat = diffNumstat(repo_root, base.hash, head.hash);
@@ -372,7 +375,7 @@ export async function buildBranchReview(
         removed_lines: files.reduce((s, f) => s + (f.generated ? 0 : (f.removed_lines ?? 0)), 0),
       },
       violations: graph.edges.filter((e) => e.from === name && e.violation).length,
-      used_by_base: inBaseDir(m.directory) || !a ? null : baseDeps.has(name),
+      used_by_base: !hasTemplate || inBaseDir(m.directory) || !a ? null : baseDeps.has(name),
       doc_findings: docFindingsByPackage.get(name) ?? [],
       symbol_doc_findings: items.filter((i) => i.doc_findings?.length).length,
     };
@@ -409,7 +412,7 @@ export async function buildBranchReview(
     if (["prop", "emit", "model", "slot"].includes(it.after.kind ?? "")) continue;
     const name = it.id.slice(it.id.lastIndexOf(":") + 1);
     const pkgDir = afterPkgs.get(it.package_name)?.manifest.directory ?? "";
-    it.used_by = { ...usage.usageOf(it.after.file_path, name), package_used_by_base: inBaseDir(pkgDir) || baseDeps.has(it.package_name), unused_outside: false };
+    it.used_by = { ...usage.usageOf(it.after.file_path, name), package_used_by_base: hasTemplate && (inBaseDir(pkgDir) || baseDeps.has(it.package_name)), unused_outside: false };
   }
   // Types are used through inference, rarely imported by name: one counts as
   // used by base when another export from its file is.
