@@ -485,6 +485,9 @@
       "path": "./workflows-cli"
     },
     {
+      "path": "./workflows-workflows"
+    },
+    {
       "path": "./xstate"
     }
   ]

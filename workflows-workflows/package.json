@@ -1,0 +1,29 @@
+{
+  "name": "@saflib/workflows-workflows",
+  "saf": {
+    "kind": "lib"
+  },
+  "description": "New-engine workflows for authoring workflows: workflows/add-workflow.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@saflib/new-workflows": "*",
+    "@saflib/templates": "*"
+  },
+  "devDependencies": {
+    "@saflib/dev-tools": "*",
+    "@saflib/monorepo": "*",
+    "@saflib/new-workflows-db": "*",
+    "@saflib/vitest": "*"
+  },
+  "sideEffects": false
+}

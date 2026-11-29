@@ -79,6 +79,9 @@
       "path": "../../vue-workflows"
     },
     {
+      "path": "../../workflows-workflows"
+    },
+    {
       "path": "../db"
     },
     {

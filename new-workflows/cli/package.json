@@ -42,7 +42,8 @@
     "@saflib/sdk-workflows": "*",
     "@saflib/service-workflows": "*",
     "@saflib/vendors-sentry-node-workflows": "*",
-    "@saflib/vue-workflows": "*"
+    "@saflib/vue-workflows": "*",
+    "@saflib/workflows-workflows": "*"
   },
   "devDependencies": {
     "@saflib/dev-tools": "*",
