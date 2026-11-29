@@ -1,7 +1,7 @@
 import type { DbKey } from "@saflib/drizzle";
 import type { ReturnsError } from "@saflib/utils";
 import type { GitCommandError } from "@saflib/git";
-import { listTreeCached, readBlobsCached } from "./git-cache.ts";
+import { listTreeCached, readBlobsCached } from "@saflib/review/git/git-cache";
 import { blobFactImports } from "@saflib/dev-site-db/types";
 import {
   assembleUsedBy,
@@ -19,7 +19,7 @@ import {
   isTestSourcePath,
   packageForPath,
   packageRootsFromPackageJsonPaths,
-} from "./classify.ts";
+} from "@saflib/review/packages/classify";
 
 export type { ExportUsedBy, ExportUsedByMap };
 export { exportUsedByKey };

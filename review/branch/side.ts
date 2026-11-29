@@ -6,9 +6,9 @@
  */
 import { createHash } from "node:crypto";
 import type { FileSpecialty } from "@saflib/imports";
-import { isScaffoldTemplatePath, isTestSourcePath } from "../classify.ts";
-import { linkTestSubjects } from "../link-test-subjects.ts";
-import type { AnalyzedExport, AnalyzedTestCase } from "../analyze-commit.ts";
+import { isScaffoldTemplatePath, isTestSourcePath } from "#packages/classify.ts";
+import { linkTestSubjects } from "#packages/link-test-subjects.ts";
+import type { AnalyzedExport, AnalyzedTestCase } from "#facts/analyzed.ts";
 import { specItems } from "./spec-items.ts";
 import { reExportedNames, resolvePublicSurface } from "./public-surface.ts";
 import type { ReviewItemKind, ReviewItemSide, ReviewSection } from "./types.ts";

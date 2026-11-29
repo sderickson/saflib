@@ -1,4 +1,4 @@
-import type { AnalyzedExport, AnalyzedTestCase } from "./analyze-commit.ts";
+import type { AnalyzedExport, AnalyzedTestCase } from "#facts/analyzed.ts";
 
 export type SubjectConfidence = "adjacent" | "package";
 

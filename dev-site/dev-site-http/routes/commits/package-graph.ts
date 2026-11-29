@@ -6,7 +6,7 @@ import type {
 } from "@saflib/dev-site-spec/operations/getCommitPackageGraph";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { loadPackageGraph } from "../../package-graph.ts";
+import { loadPackageGraph } from "@saflib/review/packages/package-graph";
 
 export const getCommitPackageGraphHandler = createHandler(async (req, res) => {
   const { repo_root, product_root } = getDevSiteHttpContext();

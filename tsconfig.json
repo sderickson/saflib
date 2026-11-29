@@ -401,6 +401,9 @@
       "path": "./rate-limit"
     },
     {
+      "path": "./review"
+    },
+    {
       "path": "./sdk"
     },
     {

@@ -4,15 +4,14 @@
  * skipped before any parsing; the rest are assembled from cached blob facts.
  * Results are cached per (base, head, analyzer version).
  */
-import type { DbKey } from "@saflib/drizzle";
 import { diffNumstat, mergeBase, resolveRef, type GitCommandError, type GitTreeEntry } from "@saflib/git";
 import type { FileSpecialty } from "@saflib/imports";
 import type { ReturnsError } from "@saflib/utils";
-import { ANALYZER_VERSION, ensureBlobFacts } from "../analyze-commit.ts";
-import { EXCLUDE_DIRS, isSourcePath } from "../classify.ts";
-import { listTreeCached, readBlobsCached } from "../git-cache.ts";
-import { buildPackageGraph, productRootsInTree } from "../package-graph.ts";
-import { loadPackageManifests, type PackageManifest } from "../package-manifests.ts";
+import { ANALYZER_VERSION, ensureBlobFacts, type BlobFactStore } from "#facts/blob-facts.ts";
+import { EXCLUDE_DIRS, isSourcePath } from "#packages/classify.ts";
+import { listTreeCached, readBlobsCached } from "#git/git-cache.ts";
+import { buildPackageGraph, productRootsInTree } from "#packages/package-graph.ts";
+import { loadPackageManifests, type PackageManifest } from "#packages/package-manifests.ts";
 import { attachCommits, listBranchCommits } from "./commits.ts";
 import { detectMoves, diffPackage } from "./diff.ts";
 import { buildSide, fingerprint, type Candidate } from "./side.ts";
@@ -53,7 +52,8 @@ function trimSlashes(p: string): string {
  * (default `main`), cached per commit pair.
  */
 export async function getBranchReview(
-  dbKey: DbKey,
+  /** Where parsed file facts are cached (the dev site's database, or a directory). */
+  store: BlobFactStore,
   options: BuildReviewOptions,
   baseRef = "main",
   headRef = "HEAD",
@@ -65,7 +65,7 @@ export async function getBranchReview(
   const key = `${fork.result}:${head.result}:${ANALYZER_VERSION}:${options.product_root ?? ""}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const built = buildBranchReview(dbKey, options, { ref: baseRef, hash: fork.result }, { ref: headRef, hash: head.result });
+  const built = buildBranchReview(store, options, { ref: baseRef, hash: fork.result }, { ref: headRef, hash: head.result });
   cache.set(key, built);
   while (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value!);
   const result = await built;
@@ -112,7 +112,8 @@ function emptyCounts(): ReviewChangeCounts {
 }
 
 export async function buildBranchReview(
-  dbKey: DbKey,
+  /** Where parsed file facts are cached (the dev site's database, or a directory). */
+  store: BlobFactStore,
   options: BuildReviewOptions,
   base: { ref: string; hash: string },
   head: { ref: string; hash: string },
@@ -139,7 +140,7 @@ export async function buildBranchReview(
   const sourceOf = (p: PackageFiles | undefined) =>
     p ? [...p.files].filter(([path]) => isSourcePath(path)) : [];
   const allSources = changed.flatMap((n) => [...sourceOf(beforePkgs.get(n)), ...sourceOf(afterPkgs.get(n))]);
-  const facts = await ensureBlobFacts(dbKey, repo_root, allSources.map(([, h]) => h));
+  const facts = await ensureBlobFacts(store, repo_root, allSources.map(([, h]) => h));
   if (facts.error) return { error: facts.error };
 
   const readTexts = (files: Map<string, string>) => (paths: string[]) => {
@@ -382,7 +383,7 @@ export async function buildBranchReview(
 
   // Where changed exports are used, from every source file at head (facts are cached).
   const headSources = trees[1]!.result!.filter((e) => isSourcePath(e.path) && !e.path.split("/").some((p) => EXCLUDE_DIRS.has(p)));
-  const headFacts = await ensureBlobFacts(dbKey, repo_root, headSources.map((e) => e.blobHash));
+  const headFacts = await ensureBlobFacts(store, repo_root, headSources.map((e) => e.blobHash));
   if (headFacts.error) return { error: headFacts.error };
   const specialties = new Map<string, FileSpecialty>();
   for (const e of headSources) {

@@ -14,7 +14,7 @@ import {
   loadPackageManifests,
   type PackageManifest,
 } from "./package-manifests.ts";
-import { listTreeCached } from "./git-cache.ts";
+import { listTreeCached } from "#git/git-cache.ts";
 
 export interface PackageGraphNode {
   package_name: string;

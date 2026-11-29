@@ -9,7 +9,7 @@ import {
 } from "@saflib/monorepo";
 import type { ReturnsError } from "@saflib/utils";
 import type { GitCommandError } from "@saflib/git";
-import { listTreeCached, readBlobsCached } from "./git-cache.ts";
+import { listTreeCached, readBlobsCached } from "#git/git-cache.ts";
 import { EXCLUDE_DIRS, packageRootsFromPackageJsonPaths } from "./classify.ts";
 
 export interface PackageManifest {

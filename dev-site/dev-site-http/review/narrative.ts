@@ -8,7 +8,8 @@ import type { ReturnsError } from "@saflib/utils";
 import { getReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/get";
 import { putReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/put";
 import type { ReviewNarrativeEntity } from "@saflib/dev-site-db/types";
-import { getBranchReview, type BuildReviewOptions, type BuiltReview } from "./build-review.ts";
+import { getBranchReview, type BuildReviewOptions, type BuiltReview } from "@saflib/review/branch/build-review";
+import { dbFactStore } from "../analyze-commit.ts";
 import { parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
 
 export class NarrativeProblemsError extends Error {
@@ -59,7 +60,7 @@ export async function readNarrative(
   baseRef: string,
   headRef: string,
 ): Promise<ReturnsError<{ narrative: NarrativeView | null; unassigned: string[]; review: BuiltReview }, GitCommandError>> {
-  const review = await getBranchReview(dbKey, options, baseRef, headRef);
+  const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
   if (review.error) return { error: review.error };
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
   const row = (await getReviewNarrative(dbKey, branch)).result;
@@ -75,7 +76,7 @@ export async function writeNarrative(
 ): Promise<ReturnsError<{ narrative: NarrativeView; unassigned: string[] }, GitCommandError | NarrativeProblemsError>> {
   const parsed = parseNarrative(markdown);
   if (parsed.problems.length) return { error: new NarrativeProblemsError(parsed.problems) };
-  const review = await getBranchReview(dbKey, options, baseRef, headRef);
+  const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
   if (review.error) return { error: review.error };
   const resolved = resolveBundleCommits(parsed.document, review.result.review.commits.map((c) => c.hash));
   if (resolved.problems.length) return { error: new NarrativeProblemsError(resolved.problems) };

@@ -3,7 +3,7 @@ import {
   adjacentSourcePaths,
   linkTestSubjects,
 } from "./link-test-subjects.ts";
-import type { AnalyzedExport, AnalyzedTestCase } from "./analyze-commit.ts";
+import type { AnalyzedExport, AnalyzedTestCase } from "#facts/analyzed.ts";
 
 describe("adjacentSourcePaths", () => {
   it("maps foo.test.ts to sibling stems", () => {

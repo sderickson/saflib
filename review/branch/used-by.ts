@@ -9,7 +9,7 @@
  * over-approximates a little, which is fine for "what does this touch".
  */
 import type { FileSpecialty } from "@saflib/imports";
-import { isTestSourcePath } from "../classify.ts";
+import { isTestSourcePath } from "#packages/classify.ts";
 import { packageEntries, resolvePublicSurface, resolveRelative } from "./public-surface.ts";
 
 export interface UsageEntry {

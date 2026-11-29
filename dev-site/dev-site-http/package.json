@@ -48,6 +48,7 @@
     "@saflib/openapi-workflows": "*",
     "@saflib/parser": "*",
     "@saflib/processes-workflows": "*",
+    "@saflib/review": "*",
     "@saflib/sdk-workflows": "*",
     "@saflib/service-workflows": "*",
     "@saflib/utils": "*",
