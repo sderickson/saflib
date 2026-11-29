@@ -8,7 +8,14 @@ function siteUrl(options: { url?: string }): string {
 }
 
 async function call(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
-  const res = await fetch(url, { ...init, headers: { "content-type": "application/json", "x-requested-with": "XMLHttpRequest", ...init?.headers } });
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, headers: { "content-type": "application/json", "x-requested-with": "XMLHttpRequest", ...init?.headers } });
+  } catch {
+    throw new Error(
+      `Couldn't reach a dev site at ${new URL(url).origin}. Is it running? Point at another with --url (or DEV_SITE_URL), e.g. --url http://localhost:3199.`,
+    );
+  }
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
     const reason = typeof body.message === "string" ? body.message : typeof body.error === "string" ? body.error : "";
