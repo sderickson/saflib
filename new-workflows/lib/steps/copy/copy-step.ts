@@ -158,7 +158,7 @@ function processFileContent(
  * `templating.ts`) can leave behind in JSON content: an empty `{ }` object
  * (a dropped multi-line `{ "path": "...__xxx__..." }` reference) and a
  * dangling trailing comma before `]`/`}` (the dropped line was the last
- * entry). Ported from `product/workflows/strip-stub-tsconfig-refs.ts`'s
+ * entry). Empty objects that are property values are left alone. Ported from `product/workflows/strip-stub-tsconfig-refs.ts`'s
  * `repairTsconfigJsonText` — that repair ran as a separate cleanup command
  * step *after* product/init's copy, which only products remembering to
  * run it (or wire it in) benefited from. Folding it into the copy step
@@ -166,7 +166,9 @@ function processFileContent(
  * separate step required.
  */
 export function repairJsonAfterDroppedLines(raw: string): string {
-  return raw.replace(/\{\s*\},?\s*/g, "").replace(/,(\s*[\]}])/g, "$1");
+  // Only an array entry: an empty object that is a property's value (e.g.
+  // a template's `"dependencies": {}`) is real content.
+  return raw.replace(/(?<!:\s*)\{\s*\},?\s*/g, "").replace(/,(\s*[\]}])/g, "$1");
 }
 
 /** Flattens directory template sources into individual file entries. */
