@@ -1,0 +1,112 @@
+import type { Command } from "commander";
+import { readFile } from "node:fs/promises";
+import { parseTrivy } from "#lib/trivy.ts";
+import { parseNmap } from "#lib/nmap.ts";
+import { postReport } from "#lib/post-report.ts";
+import type { ParsedScan, ScanReport } from "#lib/findings.ts";
+
+/** The tools `report-scan` can parse so far. */
+export const PARSED_KINDS = ["trivy", "nmap"] as const;
+type ParsedKind = (typeof PARSED_KINDS)[number];
+
+/** `report-scan`'s options, as commander parses them. */
+export interface ReportScanOptions {
+  kind: string;
+  target: string;
+  file: string;
+  /** Trivy: fail on fixable high/critical findings (default). `--no-strict` only warns. */
+  strict?: boolean;
+  /** nmap: comma-separated ports allowed to be open, e.g. `22,80,443,53/udp`. */
+  allowedPorts?: string;
+  commit?: string;
+  imageDigest?: string;
+  reportUrl?: string;
+  /** When the scan ran (ISO 8601); defaults to now. */
+  ranAt?: string;
+  dryRun?: boolean;
+  exitOnFail?: boolean;
+}
+
+function parse(kind: ParsedKind, contents: string, options: ReportScanOptions): ParsedScan {
+  if (kind === "trivy") return parseTrivy(contents, { strict: options.strict ?? true });
+  if (options.allowedPorts === undefined) throw new Error("nmap needs --allowed-ports (e.g. 22,80,443)");
+  return parseNmap(contents, { allowedPorts: options.allowedPorts.split(",") });
+}
+
+/** Parses the tool's output and assembles the report to post. */
+export function buildReport(options: ReportScanOptions, contents: string, now: Date = new Date()): ScanReport {
+  if (!PARSED_KINDS.includes(options.kind as ParsedKind)) {
+    throw new Error(`--kind must be one of ${PARSED_KINDS.join(", ")} (got "${options.kind}")`);
+  }
+  const ranAt = options.ranAt ? new Date(options.ranAt) : now;
+  if (Number.isNaN(ranAt.getTime())) throw new Error(`--ran-at isn't a date: "${options.ranAt}"`);
+  return {
+    kind: options.kind as ParsedKind,
+    target: options.target,
+    ...parse(options.kind as ParsedKind, contents, options),
+    ran_at: ranAt.toISOString(),
+    ...(options.commit ? { commit: options.commit } : {}),
+    ...(options.imageDigest ? { image_digest: options.imageDigest } : {}),
+    ...(options.reportUrl ? { report_url: options.reportUrl } : {}),
+  };
+}
+
+/** What `runReportScan` needs from its surroundings. */
+export interface ReportScanDeps {
+  env: Record<string, string | undefined>;
+  readFile: (path: string) => Promise<string>;
+  fetch?: typeof fetch;
+  out: (line: string) => void;
+}
+
+/**
+ * Builds the report and posts it (or prints it, with `--dry-run`). Returns
+ * the exit code: 1 for a failed scan with `--exit-on-fail`, else 0.
+ */
+export async function runReportScan(options: ReportScanOptions, deps: ReportScanDeps): Promise<number> {
+  const report = buildReport(options, await deps.readFile(options.file));
+  const s = report.summary;
+  const counts = `${s.critical} critical, ${s.high} high, ${s.medium} medium, ${s.low} low, ${s.info} info`;
+  if (options.dryRun) {
+    deps.out(JSON.stringify(report, null, 2));
+  } else {
+    const url = deps.env.SAF_OPS_URL;
+    const token = deps.env.SAF_OPS_TOKEN;
+    if (!url || !token) throw new Error("Set SAF_OPS_URL (the API origin) and SAF_OPS_TOKEN (a token with ops:report)");
+    const scan = await postReport(report, { url, token, fetch: deps.fetch });
+    deps.out(`${report.kind} ${report.target}: ${report.status} (${counts}), reported as ${scan.id}`);
+  }
+  return options.exitOnFail && report.status === "fail" ? 1 : 0;
+}
+
+export const addReportScanCommand = (program: Command) => {
+  program
+    .command("report-scan")
+    .description(
+      "Parse a security tool's output and report it to the ops API (SAF_OPS_URL, with SAF_OPS_TOKEN holding ops:report).",
+    )
+    .requiredOption("--kind <kind>", `The tool: ${PARSED_KINDS.join(" or ")}`)
+    .requiredOption("--target <target>", "What was scanned: an image, a host or a VM")
+    .requiredOption("--file <path>", "The tool's output (trivy: --format json; nmap: -oX)")
+    .option("--no-strict", "trivy: only warn on high/critical findings (for vendor images)")
+    .option("--allowed-ports <ports>", "nmap: ports allowed to be open, e.g. 22,80,443,53/udp")
+    .option("--commit <sha>", "The commit the scanned build came from")
+    .option("--image-digest <digest>", "The scanned image's digest")
+    .option("--report-url <url>", "A link to the full report")
+    .option("--ran-at <iso>", "When the scan ran (default: now)")
+    .option("--dry-run", "Print the report instead of posting it")
+    .option("--exit-on-fail", "Exit 1 when the scan's status is fail (after reporting it)")
+    .action(async (options: ReportScanOptions) => {
+      try {
+        process.exitCode = await runReportScan(options, {
+          env: process.env,
+          readFile: (p) => readFile(p, "utf-8"),
+          out: (line) => console.log(line),
+        });
+      } catch (e) {
+        // A runner's log should show what went wrong, not a stack trace.
+        console.error(`saf-ops report-scan: ${e instanceof Error ? e.message : String(e)}`);
+        process.exitCode = 1;
+      }
+    });
+};

@@ -8,12 +8,13 @@ It is being built in phases; see [`plans/agent-maintainable-ops.md`](../../plans
 
 ## Packages
 
-| Package          | Role                                                                                              |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| `@saflib/ops-db`   | Hashed machine tokens: mint, look up, list, revoke, throttled last-used                         |
-| `@saflib/ops-spec` | OpenAPI contract: `/ops/*` (ops token) and `/admin/ops-tokens` (site admin)                     |
-| `@saflib/ops-http` | `ops-token` security resolver, rate limits, health check runner and built-in checks, router     |
-| `@saflib/ops-vue`  | Admin page for listing, creating (secret shown once) and revoking tokens. Calls `api.<domain>` by default; `configureOpsVue({ apiSubdomain })` points it elsewhere |
+| Package                | Role                                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@saflib/ops-db`       | Hashed machine tokens: mint, look up, list, revoke, throttled last-used                                                                                            |
+| `@saflib/ops-spec`     | OpenAPI contract: `/ops/*` (ops token) and `/admin/ops-tokens` (site admin)                                                                                        |
+| `@saflib/ops-http`     | `ops-token` security resolver, rate limits, health check runner and built-in checks, router                                                                        |
+| `@saflib/ops-vue`      | Admin page for listing, creating (secret shown once) and revoking tokens. Calls `api.<domain>` by default; `configureOpsVue({ apiSubdomain })` points it elsewhere |
+| `@saflib/ops-reporter` | The `saf-ops` CLI scan runners use to parse a tool's output and report it to `POST /ops/security-scans`; no server dependencies                                    |
 
 The base product wires these through `@saflib/base-ops` (`base/product/service/ops`), which owns the on-disk ops database and the default health checks.
 
@@ -102,13 +103,17 @@ The base product registers all of these plus `base-db` and `kratos`. Products an
 ```ts
 const myCheck: HealthCheck = {
   name: "backup-age",
-  run: async () => ({ status: "ok", summary: "last backup 3h ago", observed: { age_hours: 3 } }),
+  run: async () => ({
+    status: "ok",
+    summary: "last backup 3h ago",
+    observed: { age_hours: 3 },
+  }),
 };
 ```
 
 ## Deploys
 
-Each time the ops router is created (once per process), it records a **boot** in `ops-db` from the image's build metadata (`/etc/saf/build.json`, written by `saf-docker build`): build ref, image, input hash, root and saflib commits, build time, Node version, and blue-green color. It also records the deploy's **release stamp** (`/etc/saf/release/release.json`, which `saf-deploy` writes into every upload and compose mounts read-only): when the deploy ran, the commits it ran from, and a hash of the deploy's remote-assets. A boot whose build *or* release differs from the previous one is a **deploy**; the rest are restarts. The release is what makes config-only deploys visible: a Kratos or Caddy change, or a new image for another service, ships without rebuilding this service's image. `release_commit_root` can be newer than `commit_root` for the same reason.
+Each time the ops router is created (once per process), it records a **boot** in `ops-db` from the image's build metadata (`/etc/saf/build.json`, written by `saf-docker build`): build ref, image, input hash, root and saflib commits, build time, Node version, and blue-green color. It also records the deploy's **release stamp** (`/etc/saf/release/release.json`, which `saf-deploy` writes into every upload and compose mounts read-only): when the deploy ran, the commits it ran from, and a hash of the deploy's remote-assets. A boot whose build _or_ release differs from the previous one is a **deploy**; the rest are restarts. The release is what makes config-only deploys visible: a Kratos or Caddy change, or a new image for another service, ships without rebuilding this service's image. `release_commit_root` can be newer than `commit_root` for the same reason.
 
 The service needs `SAF_COLOR` in its environment for `color`; the template's blue-green compose passes it.
 
@@ -175,6 +180,7 @@ The host's Alertmanager posts every alert to each app's `POST /ops/alerts/webhoo
 ### Alert rules and routing
 
 SAF's default rules are `ops/prometheus/saf-default.rules.yml`; the platform deploy loads it (hub links it into `prometheus/rules/`, and the upload carries the real file). They cover:
+
 - **Reliability:** targets down (all colors), 5xx above 5%, crash loops, event-loop lag, failing or warning health checks (`saf_health_check_status`, published at scrape time from the ops router's checks), new error issues, regressions, dead jobs, and recurring work that stopped (`SafRecurringWorkStopped`, critical: a POST operation that ran 3+ times every hour for a day, then not at all for an hour).
 - **Performance:** a 2s p95 budget per path with traffic, and a 500ms DB-query p95.
 - **Capacity:** disk over 80% and 90%, filling within 3 days, memory under 10%, dropped log lines.
@@ -203,6 +209,8 @@ Scan runners (CI today; any machine that can make an HTTPS request) post each sc
 - `GET /ops/security-scans/history?kind=&target=` (`ops:read`): one scan's reports, newest first.
 
 Findings quote scanner output (package names, URLs, alert text), so they're returned under `untrusted`, and the report route is exempt from the HTML body check.
+
+Runners report with `saf-ops report-scan` from [`@saflib/ops-reporter`](../ops-reporter/docs/01-overview.md), which parses the tool's output (Trivy and nmap so far) into findings and a status.
 
 ## Dependencies
 

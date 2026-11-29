@@ -6,15 +6,15 @@
 
 ## Status
 
-- **Phase:** 1 done; 2 next.
+- **Phase:** 2 done; 3 next.
 - **Last updated:** 2026-11-29
-- **Next action:** Phase 2 (reporter CLI with Trivy and nmap parsers). Decide
-  where the reporter lives first (open question below).
+- **Next action:** Phase 3 (admin: Status → Security tab, Overview row,
+  staleness alert).
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
 | 1 | Scan reports: table, `POST`/`GET /ops/security-scans`, `ops:report` token scope | done |
-| 2 | Reporter CLI, with Trivy and nmap parsers | todo |
+| 2 | Reporter CLI, with Trivy and nmap parsers | done |
 | 3 | Admin: Status → Security tab, Overview row, staleness alert through the notifier | todo |
 | 4 | Scans in the template: the scan jobs and their config move into `base/` | todo |
 | 5 | ZAP, testssl and prod-canary parsers | todo |
@@ -71,8 +71,8 @@ refs, as backups do.
 
 ### Reporter CLI
 
-A `saf-ops report-scan` command (in ops-http's bin, or a small new package if
-it shouldn't pull in the server) that a runner calls after each tool:
+A `saf-ops report-scan` command, in its own package `@saflib/ops-reporter`
+(so runners don't install the server), that a runner calls after each tool:
 
 ```bash
 npm exec saf-ops report-scan -- --kind trivy --target app:sha256... --file trivy.json
@@ -134,10 +134,18 @@ favor of the notifier.
   `received_at` is stored beside the runner's `ran_at`; staleness uses
   `ran_at`. Report posts aren't audited (machine ingest, like the
   Alertmanager webhook; `reported_by` records the token); the two reads are.
+- 2026-11-29 (phase 2): The reporter is its own package, `@saflib/ops-reporter`
+  (bin `saf-ops`), depending only on commander and the ops spec's types, so a
+  runner doesn't install the server. nmap and testssl belong to the platform
+  deploy: they scan a host, so one scan per VM, reported to each product on
+  it; Trivy, ZAP and the canary stay with each product.
+- 2026-11-29 (phase 2): Trivy: strict targets fail on a fixable high/critical
+  finding and warn on an unfixable one; `--no-strict` (vendor images) only
+  warns. nmap: allowed open ports are `info` findings, others `high` and
+  `fail`; a host that didn't answer warns. `report-scan` exits 0 once
+  reported, whatever the scan found, unless `--exit-on-fail`; it exits 1 when
+  it can't report.
 
 ## Open questions
 
-- Where the reporter lives: ops-http's bin is simplest, but runners would
-  install the server's dependencies to use it.
-- Whether nmap and testssl belong to the product (scanning its own hosts) or
-  to the platform deploy (one scan per VM, shared by its products).
+None right now.
