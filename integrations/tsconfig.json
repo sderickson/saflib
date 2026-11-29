@@ -10,11 +10,7 @@
     "playwright-report",
     "test-results"
   ],
-  "references": [
-    {
-      "path": "../workflows"
-    }
-  ],
+  "references": [],
   "compilerOptions": {
     "outDir": "./dist/types",
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",

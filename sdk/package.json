@@ -11,7 +11,6 @@
     "./components": "./components/index.ts",
     "./testing": "./testing/index.ts",
     "./testing/mock": "./testing/mock.ts",
-    "./workflows": "./workflows/index.ts",
     "./strings": "./strings.ts"
   },
   "dependencies": {
@@ -31,7 +30,6 @@
     "@saflib/docs": "*",
     "@saflib/templates": "*",
     "@saflib/vitest": "*",
-    "@saflib/workflows": "*",
     "msw": "^2.0.0",
     "vue": "^3.5.20",
     "vue-router": "^5.0.0"

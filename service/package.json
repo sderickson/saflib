@@ -7,9 +7,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./workflows": "./workflows/index.ts",
-    "./workflows/add-store": "./workflows/add-store.ts"
+    ".": "./index.ts"
   },
   "scripts": {
     "test": "vitest run",

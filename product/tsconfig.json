@@ -2,22 +2,19 @@
   "extends": "@saflib/monorepo/tsconfig.json",
   "references": [
     {
-      "path": "../product-workflows"
-    },
-    {
       "path": "../commander"
     },
     {
       "path": "../monorepo"
     },
     {
+      "path": "../product-workflows"
+    },
+    {
       "path": "../templates"
     },
     {
       "path": "../utils"
-    },
-    {
-      "path": "../workflows"
     }
   ],
   "compilerOptions": {

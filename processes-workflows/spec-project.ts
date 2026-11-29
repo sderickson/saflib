@@ -15,7 +15,7 @@ import {
 } from "@saflib/new-workflows";
 import { templatesSaflibRoot } from "@saflib/templates";
 
-const sourceDir = path.join(templatesSaflibRoot, "processes", "workflows", "templates");
+const sourceDir = path.join(templatesSaflibRoot, "processes-workflows", "templates");
 const phaseWorkflowDocs = path.join(
   templatesSaflibRoot,
   "processes-workflows",
@@ -128,7 +128,7 @@ Each phase is a stopping point (typecheck and tests). One schema, route, query, 
       command: "bash",
       args: [
         "-c",
-        'shopt -s nullglob; status=0; for f in phase-*.workflow.yaml; do echo "Validating $f..."; npx new-workflow validate "./$f" || status=1; done; exit $status',
+        'shopt -s nullglob; status=0; for f in phase-*.workflow.yaml; do echo "Validating $f..."; npx saf-workflow validate "./$f" || status=1; done; exit $status',
       ],
       forceInScript: true,
     })),
