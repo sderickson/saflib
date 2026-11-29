@@ -1,0 +1,132 @@
+# Security scans in the admin
+
+> **Living document.** Whoever works on this (human or agent) keeps the
+> **Status** section and **Decisions log** current as work lands. If you pick
+> this up cold, read Status first, then Design, then the next unchecked phase.
+
+## Status
+
+- **Phase:** 0 (not started).
+- **Last updated:** 2026-11-29
+- **Next action:** Phase 1 (data model, ops API route, `ops:report` scope).
+
+| Phase | Description | State |
+| ----- | ----------- | ----- |
+| 1 | Scan reports: table, `POST`/`GET /ops/security-scans`, `ops:report` token scope | todo |
+| 2 | Reporter CLI, with Trivy and nmap parsers | todo |
+| 3 | Admin: Status → Security tab, Overview row, staleness alert through the notifier | todo |
+| 4 | Scans in the template: the scan jobs and their config move into `base/` | todo |
+| 5 | ZAP, testssl and prod-canary parsers | todo |
+
+## Context
+
+Products already run security scans, but outside SAF. A typical setup is a
+weekly CI workflow (ZAP baseline per public host, testssl.sh per host, nmap of
+the production VM checked against an allowed-ports list, Trivy on the
+production images: strict for the product's own images, informational for
+vendor ones) plus a daily Playwright canary against production. Results land
+in CI job summaries, artifacts and chat messages.
+
+So the admin, which is meant to answer "is everything OK, and if not, where do
+I look?", can't see any of it; agents with an ops token can't either; and new
+products get no scans at all, because none of it lives in saflib.
+
+Goal: scans report into the product like everything else does. The admin and
+the ops API show the latest result per scan, its findings and its history; the
+Overview turns red when a scan fails *or stops reporting*; and every product
+gets the scans from the template.
+
+The reporter must not depend on GitHub. CI calls it today; a self-hosted
+runner (see the host + remote direction) calls the same command later.
+
+## Design
+
+### Data
+
+`ops_security_scan` in ops-db (singular, JSON columns typed from
+`@saflib/ops-objects`, one query per file):
+
+- `id`, `kind` (`zap`, `testssl`, `nmap`, `trivy`, `canary`), `target` (the
+  host, image or VM scanned), `status` (`pass`, `warn`, `fail`),
+- `findings` (JSON, typed: a list of `{ severity, title, detail?, location?,
+  fixable? }`, capped), `summary` (counts by severity),
+- `ran_at`, `reported_by` (token id), `commit`/`image_digest` when known,
+  `report_url` (link to the full report, if the runner keeps one).
+
+Retention like the other ops tables (e.g. 180 days). Findings can be sensitive
+(open ports, unpatched packages), so they're behind the ops API's usual
+session-or-token auth and never public.
+
+### API
+
+- `POST /ops/security-scans`: one report per kind and target. Needs a new
+  narrow token scope, `ops:report` (can write scan reports, read nothing), so a
+  CI secret can't read logs or run SQL.
+- `GET /ops/security-scans`: the latest per kind and target, with history on
+  request. Audited like the other ops reads (agents only).
+
+Shapes live in `@saflib/ops-objects` and the spec aliases them with `pkg:`
+refs, as backups do.
+
+### Reporter CLI
+
+A `saf-ops report-scan` command (in ops-http's bin, or a small new package if
+it shouldn't pull in the server) that a runner calls after each tool:
+
+```bash
+npm exec saf-ops report-scan -- --kind trivy --target app:sha256... --file trivy.json
+```
+
+It parses the tool's output into `findings` and a `status`, then posts it with
+`SAF_OPS_TOKEN` (`ops:report`) and `SAF_OPS_URL`. Parsers are pure functions
+with fixture tests:
+
+- **Trivy:** vulnerabilities; `fail` on fixable HIGH/CRITICAL (strict targets),
+  `warn` otherwise.
+- **nmap:** open ports outside the allowed list are `fail`.
+- **testssl.sh:** findings at HIGH and above are `fail`, MEDIUM `warn`.
+- **ZAP baseline:** alerts by risk, after the product's ignore rules.
+- **Canary:** Playwright pass/fail, failed test titles as findings.
+
+### Admin
+
+- **Status → Security** tab in ops-vue: the latest result per kind and target
+  (status, when, counts), expand for findings, and history.
+- **Overview row** "Security scans": green when every scan passed recently,
+  yellow on warnings, red on failures.
+- **Staleness:** each kind has an expected cadence (weekly scans, daily
+  canary). No report within cadence plus a grace period (e.g. 8 days for
+  weekly) turns the row red and raises an alert through the existing notifier.
+  A scan that silently stops looks exactly like a clean one, so silence is a
+  failure.
+- The runbook gets a line: check `GET /ops/security-scans` alongside health.
+
+### Template
+
+The scan jobs move into `base/` (CI workflow for now, with the ignore rules
+and allowed-ports list as product config), calling the reporter, so new
+products get scans and report them from day one. Chat notifications go away in
+favor of the notifier.
+
+## Done when
+
+- A product's weekly scans and daily canary appear on Status → Security within
+  minutes of running, and the Overview reflects them.
+- Stopping the scans turns the Overview red within the grace period.
+- An agent with an ops token can read the latest results.
+- A newly created product has the scans and reports them.
+
+## Decisions log
+
+- 2026-11-29: Scans report into the ops API rather than the admin reading CI
+  artifacts, so the runner can change (CI today, a self-hosted remote later)
+  without touching the product.
+- 2026-11-29: A dedicated `ops:report` scope, so the secret given to a runner
+  can only write scan reports.
+
+## Open questions
+
+- Where the reporter lives: ops-http's bin is simplest, but runners would
+  install the server's dependencies to use it.
+- Whether nmap and testssl belong to the product (scanning its own hosts) or
+  to the platform deploy (one scan per VM, shared by its products).
