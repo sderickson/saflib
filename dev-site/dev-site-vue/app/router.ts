@@ -1,13 +1,11 @@
 import { createRouter, createWebHistory } from "vue-router";
-import {
-  HubPage,
-  TimelinePage,
-  CommitDetailPage,
-  ComparePage,
-  CheckoutPage,
-  PlansPage,
-  ReviewPage,
-} from "../index.ts";
+import HubPage from "../pages/HubPage.vue";
+import TimelinePage from "../pages/TimelinePage.vue";
+import CommitDetailPage from "../pages/CommitDetailPage.vue";
+import ComparePage from "../pages/ComparePage.vue";
+import CheckoutPage from "../pages/CheckoutPage.vue";
+import PlansPage from "../pages/PlansPage.vue";
+import ReviewPage from "../pages/ReviewPage.vue";
 import { readDevSiteRuntimeConfig } from "./runtime-config.ts";
 import { installMainScrollMemory } from "./main-scroll.ts";
 
