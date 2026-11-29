@@ -10,6 +10,7 @@ import type { BackupStats } from "@saflib/ops-objects/schemas/BackupStats";
  * the exchanged token itself).
  * `ops:query`: read-only SQL over the logs DB (broader than the curated
  * endpoints, so not part of `ops:read`).
+ * `ops:report`: only posting security scan reports (a scan runner's token).
  */
 export const opsTokenScopes = [
   "ops:read",
@@ -17,6 +18,7 @@ export const opsTokenScopes = [
   "ops:alerts-ingest",
   "ops:exchange",
   "ops:query",
+  "ops:report",
 ] as const;
 
 export type OpsTokenScope = (typeof opsTokenScopes)[number];
@@ -299,3 +301,7 @@ export const opsBackups = sqliteTable(
 );
 
 export type OpsBackupTest1 = Expect<Equal<OpsBackup, typeof opsBackups.$inferSelect>>;
+
+// BEGIN SORTED WORKFLOW AREA schema-exports FOR drizzle/update-schema
+export * from "./schemas/security-scan.ts";
+// END WORKFLOW AREA

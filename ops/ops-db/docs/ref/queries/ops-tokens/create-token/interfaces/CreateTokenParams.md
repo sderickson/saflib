@@ -34,4 +34,4 @@ The token this one is exchanged for, if any.
 
 ### scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:exchange"` \| `"ops:query"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:exchange"` \| `"ops:query"` \| `"ops:report"`)[]

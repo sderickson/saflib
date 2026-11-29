@@ -14,3 +14,9 @@ components:
       $ref: "./schemas/backup-tables.yaml"
     BackupStats:
       $ref: "./schemas/backup-stats.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    SecurityScanFinding:
+      $ref: "./schemas/security-scan-finding.yaml"
+    SecurityScanSummary:
+      $ref: "./schemas/security-scan-summary.yaml"
+    # END WORKFLOW AREA

@@ -16,7 +16,7 @@
       "ops-token": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Machine credential for the ops API (`Authorization: Bearer safops_…`). Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest` (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL over the logs DB).\n"
+        "description": "Machine credential for the ops API (`Authorization: Bearer safops_…`). Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest` (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL over the logs DB), `ops:report` (only posting security scan reports; a scan runner's token).\n"
       }
     },
     "schemas": {
@@ -37,6 +37,9 @@
       },
       "OpsBackup": {
         "$ref": "#/components/schemas/ops-backup"
+      },
+      "OpsSecurityScan": {
+        "$ref": "#/components/schemas/ops-security-scan"
       },
       "OpsLogEntry": {
         "$ref": "#/components/schemas/ops-log-entry"
@@ -1224,6 +1227,189 @@
           }
         }
       },
+      "security-scan-summary": {
+        "type": "object",
+        "description": "How many findings a scan reported at each severity, counted before the stored findings are capped.\n",
+        "required": [
+          "critical",
+          "high",
+          "medium",
+          "low",
+          "info"
+        ],
+        "properties": {
+          "critical": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "high": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 2
+          },
+          "medium": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 5
+          },
+          "low": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 11
+          },
+          "info": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 3
+          }
+        }
+      },
+      "security-scan-finding": {
+        "type": "object",
+        "description": "One finding from a security scan: a vulnerable package, an open port, a weak TLS setting, a ZAP alert or a failed canary test. Parsed from the tool's own output by the reporter.\n",
+        "required": [
+          "severity",
+          "title"
+        ],
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "description": "The tool's severity, mapped onto one scale.",
+            "example": "high"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "One line saying what was found.",
+            "example": "openssl: buffer overread in X.509 name checks"
+          },
+          "rule": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The tool's id for this kind of finding (a CVE, a ZAP alert id, a testssl check, a test's name), so the same finding can be followed across runs.\n",
+            "example": "CVE-2026-1234"
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "More about the finding, such as the installed and fixed versions.",
+            "example": "Installed 3.0.13, fixed in 3.0.14"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Where it was found (a package, a port, a URL).",
+            "example": "libssl3"
+          },
+          "fixable": {
+            "type": "boolean",
+            "description": "Whether a fix is available, when the tool says.",
+            "example": true
+          }
+        }
+      },
+      "ops-security-scan": {
+        "type": "object",
+        "description": "One report of one security scan of one target, posted by a scan runner. Findings come from the scanner's output (package names, URLs, alert text), so they are under `untrusted`.\n",
+        "required": [
+          "id",
+          "kind",
+          "target",
+          "status",
+          "summary",
+          "ran_at",
+          "received_at",
+          "reported_by",
+          "commit",
+          "image_digest",
+          "report_url",
+          "untrusted"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "zap",
+              "testssl",
+              "nmap",
+              "trivy",
+              "canary"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "description": "What was scanned (a host, an image or a VM)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/security-scan-summary"
+          },
+          "ran_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reported_by": {
+            "type": "string",
+            "description": "The id of the ops token that posted it."
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image_digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "report_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The tool's full report, if the runner keeps one."
+          },
+          "untrusted": {
+            "type": "object",
+            "required": [
+              "findings"
+            ],
+            "properties": {
+              "findings": {
+                "type": "array",
+                "description": "The stored findings (capped by the reporter; `summary` counts them all).",
+                "items": {
+                  "$ref": "#/components/schemas/security-scan-finding"
+                }
+              }
+            }
+          }
+        }
+      },
       "backup-table-stats": {
         "type": "object",
         "description": "One table in a backup: its row count, and the earliest and latest `created_at` / `updated_at` values where those columns exist (as stored: epoch numbers or date strings).\n",
@@ -2217,7 +2403,8 @@
                 "ops:triage",
                 "ops:alerts-ingest",
                 "ops:exchange",
-                "ops:query"
+                "ops:query",
+                "ops:report"
               ]
             }
           },
@@ -2525,6 +2712,332 @@
                     },
                     "boots_last_24h": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/security-scans": {
+      "get": {
+        "summary": "Latest security scans",
+        "description": "The latest report for each scan (kind and target): the product's current security state. Empty until a runner reports.\n",
+        "operationId": "listOpsSecurityScans",
+        "security": [
+          {
+            "ops-token": [
+              "ops:read"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest report per kind and target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "scans"
+                  ],
+                  "properties": {
+                    "scans": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ops-security-scan"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Report a security scan",
+        "description": "A scan runner posts one report per scan of one target, with a token holding `ops:report` (which can do nothing else). The reporter has already parsed the tool's output into findings and a status. Reports older than 180 days are pruned, except each scan's latest.\n",
+        "operationId": "reportOpsSecurityScan",
+        "tags": [
+          "block-html-exempt"
+        ],
+        "security": [
+          {
+            "ops-token": [
+              "ops:report"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "target",
+                  "status",
+                  "findings",
+                  "summary",
+                  "ran_at"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "zap",
+                      "testssl",
+                      "nmap",
+                      "trivy",
+                      "canary"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pass",
+                      "warn",
+                      "fail"
+                    ]
+                  },
+                  "findings": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "$ref": "#/components/schemas/security-scan-finding"
+                    }
+                  },
+                  "summary": {
+                    "$ref": "#/components/schemas/security-scan-summary"
+                  },
+                  "ran_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "commit": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "image_digest": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "report_url": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "scan"
+                  ],
+                  "properties": {
+                    "scan": {
+                      "$ref": "#/components/schemas/ops-security-scan"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/security-scans/history": {
+      "get": {
+        "summary": "One scan's history",
+        "description": "Reports for one kind and target, newest first.",
+        "operationId": "listOpsSecurityScanHistory",
+        "security": [
+          {
+            "ops-token": [
+              "ops:read"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "zap",
+                "testssl",
+                "nmap",
+                "trivy",
+                "canary"
+              ]
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reports, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "scans"
+                  ],
+                  "properties": {
+                    "scans": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ops-security-scan"
+                      }
                     }
                   }
                 }
@@ -6319,7 +6832,8 @@
                         "ops:read",
                         "ops:triage",
                         "ops:alerts-ingest",
-                        "ops:query"
+                        "ops:query",
+                        "ops:report"
                       ]
                     },
                     "description": "Scopes for the new token; each must be one the caller holds. Defaults to all of the caller's scopes except `ops:exchange`.\n"
@@ -6495,7 +7009,8 @@
                         "ops:triage",
                         "ops:alerts-ingest",
                         "ops:exchange",
-                        "ops:query"
+                        "ops:query",
+                        "ops:report"
                       ]
                     }
                   },

@@ -1,0 +1,45 @@
+type: object
+description: >
+  One report of one security scan of one target, posted by a scan runner.
+  Findings come from the scanner's output (package names, URLs, alert text),
+  so they are under `untrusted`.
+required: [ id, kind, target, status, summary, ran_at, received_at, reported_by, commit, image_digest, report_url, untrusted ]
+properties:
+  id:
+    type: string
+  kind:
+    type: string
+    enum: [ zap, testssl, nmap, trivy, canary ]
+  target:
+    type: string
+    description: What was scanned (a host, an image or a VM).
+  status:
+    type: string
+    enum: [ pass, warn, fail ]
+  summary:
+    $ref: "pkg:@saflib/ops-objects/schemas/security-scan-summary.yaml"
+  ran_at:
+    type: string
+    format: date-time
+  received_at:
+    type: string
+    format: date-time
+  reported_by:
+    type: string
+    description: The id of the ops token that posted it.
+  commit:
+    type: [ string, "null" ]
+  image_digest:
+    type: [ string, "null" ]
+  report_url:
+    type: [ string, "null" ]
+    description: The tool's full report, if the runner keeps one.
+  untrusted:
+    type: object
+    required: [ findings ]
+    properties:
+      findings:
+        type: array
+        description: The stored findings (capped by the reporter; `summary` counts them all).
+        items:
+          $ref: "pkg:@saflib/ops-objects/schemas/security-scan-finding.yaml"

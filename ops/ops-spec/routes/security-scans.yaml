@@ -1,0 +1,156 @@
+x-common-errors: &common-errors
+  "401":
+    description: Missing, malformed, unknown, revoked or expired token.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "403":
+    description: The token lacks the required scope.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "429":
+    description: Rate limited.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+
+reportOpsSecurityScan:
+  summary: Report a security scan
+  description: >
+    A scan runner posts one report per scan of one target, with a token
+    holding `ops:report` (which can do nothing else). The reporter has already
+    parsed the tool's output into findings and a status. Reports older than
+    180 days are pruned, except each scan's latest.
+  operationId: reportOpsSecurityScan
+  # Findings quote scanner output (URLs, alert text); they are stored and
+  # returned under `untrusted`, never rendered as HTML.
+  tags: [ block-html-exempt ]
+  security:
+    - ops-token: [ "ops:report" ]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [ kind, target, status, findings, summary, ran_at ]
+          properties:
+            kind:
+              type: string
+              enum: [ zap, testssl, nmap, trivy, canary ]
+            target:
+              type: string
+              minLength: 1
+              maxLength: 200
+            status:
+              type: string
+              enum: [ pass, warn, fail ]
+            findings:
+              type: array
+              maxItems: 200
+              items:
+                $ref: "pkg:@saflib/ops-objects/schemas/security-scan-finding.yaml"
+            summary:
+              $ref: "pkg:@saflib/ops-objects/schemas/security-scan-summary.yaml"
+            ran_at:
+              type: string
+              format: date-time
+            commit:
+              type: string
+              maxLength: 64
+            image_digest:
+              type: string
+              maxLength: 100
+            report_url:
+              type: string
+              maxLength: 500
+  responses:
+    "200":
+      description: Recorded.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ scan ]
+            properties:
+              scan:
+                $ref: "../schemas/ops-security-scan.yaml"
+    "400":
+      description: Invalid report.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    <<: *common-errors
+
+listOpsSecurityScans:
+  summary: Latest security scans
+  description: >
+    The latest report for each scan (kind and target): the product's current
+    security state. Empty until a runner reports.
+  operationId: listOpsSecurityScans
+  security:
+    - ops-token: [ "ops:read" ]
+    - session: [ site-admin ]
+  responses:
+    "200":
+      description: The latest report per kind and target.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ scans ]
+            properties:
+              scans:
+                type: array
+                items:
+                  $ref: "../schemas/ops-security-scan.yaml"
+    <<: *common-errors
+
+listOpsSecurityScanHistory:
+  summary: One scan's history
+  description: Reports for one kind and target, newest first.
+  operationId: listOpsSecurityScanHistory
+  security:
+    - ops-token: [ "ops:read" ]
+    - session: [ site-admin ]
+  parameters:
+    - name: kind
+      in: query
+      required: true
+      schema:
+        type: string
+        enum: [ zap, testssl, nmap, trivy, canary ]
+    - name: target
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+  responses:
+    "200":
+      description: Reports, newest first.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ scans ]
+            properties:
+              scans:
+                type: array
+                items:
+                  $ref: "../schemas/ops-security-scan.yaml"
+    <<: *common-errors

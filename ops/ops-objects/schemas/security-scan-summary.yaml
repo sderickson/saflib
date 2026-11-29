@@ -1,0 +1,11 @@
+type: object
+description: >
+  How many findings a scan reported at each severity, counted before the
+  stored findings are capped.
+required: [ critical, high, medium, low, info ]
+properties:
+  critical: { type: integer, minimum: 0, example: 0 }
+  high: { type: integer, minimum: 0, example: 2 }
+  medium: { type: integer, minimum: 0, example: 5 }
+  low: { type: integer, minimum: 0, example: 11 }
+  info: { type: integer, minimum: 0, example: 3 }

@@ -57,6 +57,11 @@ export {
   getLatestDependencyCheck,
   recordDependencyCheck,
 } from "./queries/ops-dependency-checks/dependency-checks.ts";
+export { recordSecurityScan } from "./queries/ops-security-scans/record-security-scan.ts";
+export type { RecordSecurityScanParams } from "./queries/ops-security-scans/record-security-scan.ts";
+export { listLatestSecurityScans } from "./queries/ops-security-scans/list-latest-security-scans.ts";
+export { listSecurityScanHistory } from "./queries/ops-security-scans/list-security-scan-history.ts";
+export { pruneSecurityScans } from "./queries/ops-security-scans/prune-security-scans.ts";
 export { opsTokenScopes } from "./schema.ts";
 export type { OpsAlert, OpsBoot, OpsDependencyCheck, OpsGraphKey, OpsNotifierState, OpsToken, OpsTokenScope } from "./schema.ts";
 
@@ -77,3 +82,4 @@ export { markBackupsDeleted } from "./queries/ops-backups/mark-backups-deleted.t
 export { failStaleBackups } from "./queries/ops-backups/fail-stale-backups.ts";
 export { opsBackupStatuses, opsBackupTags } from "./schema.ts";
 export type { OpsBackup, OpsBackupStatus, OpsBackupTag } from "./schema.ts";
+export type { OpsSecurityScanEntity, OpsSecurityScanKind, OpsSecurityScanStatus } from "./schema.ts";

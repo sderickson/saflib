@@ -1,0 +1,38 @@
+type: object
+description: >
+  One finding from a security scan: a vulnerable package, an open port, a weak
+  TLS setting, a ZAP alert or a failed canary test. Parsed from the tool's own
+  output by the reporter.
+required: [ severity, title ]
+properties:
+  severity:
+    type: string
+    enum: [ critical, high, medium, low, info ]
+    description: The tool's severity, mapped onto one scale.
+    example: high
+  title:
+    type: string
+    maxLength: 300
+    description: One line saying what was found.
+    example: "openssl: buffer overread in X.509 name checks"
+  rule:
+    type: string
+    maxLength: 200
+    description: >
+      The tool's id for this kind of finding (a CVE, a ZAP alert id, a testssl
+      check, a test's name), so the same finding can be followed across runs.
+    example: "CVE-2026-1234"
+  detail:
+    type: string
+    maxLength: 2000
+    description: More about the finding, such as the installed and fixed versions.
+    example: "Installed 3.0.13, fixed in 3.0.14"
+  location:
+    type: string
+    maxLength: 500
+    description: Where it was found (a package, a port, a URL).
+    example: "libssl3"
+  fixable:
+    type: boolean
+    description: Whether a fix is available, when the tool says.
+    example: true

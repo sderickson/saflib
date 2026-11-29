@@ -17,32 +17,35 @@
 
 ## Interfaces
 
-| Interface                                              | Description                                                                                                                                                                                                         |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [OpsAlert](interfaces/OpsAlert.md)                     | An alert received from Alertmanager, one row per alert fingerprint (its label set). Re-firing after a resolve updates the row and clears the ack.                                                                   |
-| [OpsBackup](interfaces/OpsBackup.md)                   | One backup of one database: made (VACUUM INTO), checked, compressed and uploaded to the backups store. `claim_key` makes each scheduled backup happen once even with two processes (blue/green) running.            |
-| [OpsBoot](interfaces/OpsBoot.md)                       | One process start. Rows whose build or release differs from the previous start for the same service are deploys (`new_build`); the rest are restarts.                                                               |
-| [OpsDependencyCheck](interfaces/OpsDependencyCheck.md) | One dependency check (OSV advisories, npm latest versions) of the deployed lockfile. `report` is the JSON report; the newest row is current.                                                                        |
-| [OpsGraphKey](interfaces/OpsGraphKey.md)               | HMAC keys for signed graph links (`/ops/metrics/graph.*`). The newest active key signs; any active key verifies. Created on first use, so there is no secret to deploy. Revoking a key breaks every link it signed. |
-| [OpsNotifierState](interfaces/OpsNotifierState.md)     | Rate-limit and batching state for one notification channel (e.g. "email"). Events after `cursor` haven't been sent; the cursor only moves when a notification goes out, so rate-limited events roll into the next.  |
-| [OpsToken](interfaces/OpsToken.md)                     | A machine credential for the ops API. Only the SHA-256 of the token is stored; the plaintext is shown once, at creation.                                                                                            |
+| Interface                                                    | Description                                                                                                                                                                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [OpsAlert](interfaces/OpsAlert.md)                           | An alert received from Alertmanager, one row per alert fingerprint (its label set). Re-firing after a resolve updates the row and clears the ack.                                                                   |
+| [OpsBackup](interfaces/OpsBackup.md)                         | One backup of one database: made (VACUUM INTO), checked, compressed and uploaded to the backups store. `claim_key` makes each scheduled backup happen once even with two processes (blue/green) running.            |
+| [OpsBoot](interfaces/OpsBoot.md)                             | One process start. Rows whose build or release differs from the previous start for the same service are deploys (`new_build`); the rest are restarts.                                                               |
+| [OpsDependencyCheck](interfaces/OpsDependencyCheck.md)       | One dependency check (OSV advisories, npm latest versions) of the deployed lockfile. `report` is the JSON report; the newest row is current.                                                                        |
+| [OpsGraphKey](interfaces/OpsGraphKey.md)                     | HMAC keys for signed graph links (`/ops/metrics/graph.*`). The newest active key signs; any active key verifies. Created on first use, so there is no secret to deploy. Revoking a key breaks every link it signed. |
+| [OpsNotifierState](interfaces/OpsNotifierState.md)           | Rate-limit and batching state for one notification channel (e.g. "email"). Events after `cursor` haven't been sent; the cursor only moves when a notification goes out, so rate-limited events roll into the next.  |
+| [OpsSecurityScanEntity](interfaces/OpsSecurityScanEntity.md) | One report of one security scan of one target (a host, an image, a VM), posted by a runner through `POST /ops/security-scans`. The latest report per kind and target is the current state; older ones are history.  |
+| [OpsToken](interfaces/OpsToken.md)                           | A machine credential for the ops API. Only the SHA-256 of the token is stored; the plaintext is shown once, at creation.                                                                                            |
 
 ## Type Aliases
 
-| Type Alias                                         | Description |
-| -------------------------------------------------- | ----------- |
-| [OpsBackupStatus](type-aliases/OpsBackupStatus.md) | -           |
-| [OpsBackupTag](type-aliases/OpsBackupTag.md)       | -           |
-| [OpsTokenScope](type-aliases/OpsTokenScope.md)     | -           |
+| Type Alias                                                     | Description |
+| -------------------------------------------------------------- | ----------- |
+| [OpsBackupStatus](type-aliases/OpsBackupStatus.md)             | -           |
+| [OpsBackupTag](type-aliases/OpsBackupTag.md)                   | -           |
+| [OpsSecurityScanKind](type-aliases/OpsSecurityScanKind.md)     | -           |
+| [OpsSecurityScanStatus](type-aliases/OpsSecurityScanStatus.md) | -           |
+| [OpsTokenScope](type-aliases/OpsTokenScope.md)                 | -           |
 
 ## Variables
 
-| Variable                                            | Description                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [opsBackupStatuses](variables/opsBackupStatuses.md) | -                                                                                                                                                                                                                                                                                                                                                                     |
-| [opsBackupTags](variables/opsBackupTags.md)         | -                                                                                                                                                                                                                                                                                                                                                                     |
-| [opsDb](variables/opsDb.md)                         | For managing connections to the ops database.                                                                                                                                                                                                                                                                                                                         |
-| [opsTokenScopes](variables/opsTokenScopes.md)       | `ops:read`: every GET. `ops:triage`: issue status changes and alert acks. `ops:alerts-ingest`: only posting alerts (Alertmanager's webhook token). `ops:exchange`: trade this token for a short-lived one (never granted to the exchanged token itself). `ops:query`: read-only SQL over the logs DB (broader than the curated endpoints, so not part of `ops:read`). |
+| Variable                                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [opsBackupStatuses](variables/opsBackupStatuses.md) | -                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| [opsBackupTags](variables/opsBackupTags.md)         | -                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| [opsDb](variables/opsDb.md)                         | For managing connections to the ops database.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| [opsTokenScopes](variables/opsTokenScopes.md)       | `ops:read`: every GET. `ops:triage`: issue status changes and alert acks. `ops:alerts-ingest`: only posting alerts (Alertmanager's webhook token). `ops:exchange`: trade this token for a short-lived one (never granted to the exchanged token itself). `ops:query`: read-only SQL over the logs DB (broader than the curated endpoints, so not part of `ops:read`). `ops:report`: only posting security scan reports (a scan runner's token). |
 
 ## References
 
@@ -232,6 +235,18 @@ Re-exports [ListBootsResult](../queries/ops-boots/list-boots/type-aliases/ListBo
 
 ---
 
+### listLatestSecurityScans
+
+Re-exports [listLatestSecurityScans](../queries/ops-security-scans/list-latest-security-scans/variables/listLatestSecurityScans.md)
+
+---
+
+### listSecurityScanHistory
+
+Re-exports [listSecurityScanHistory](../queries/ops-security-scans/list-security-scan-history/variables/listSecurityScanHistory.md)
+
+---
+
 ### listTokens
 
 Re-exports [listTokens](../queries/ops-tokens/list-tokens/variables/listTokens.md)
@@ -280,6 +295,12 @@ Re-exports [pruneResolvedAlerts](../queries/ops-alerts/alerts/variables/pruneRes
 
 ---
 
+### pruneSecurityScans
+
+Re-exports [pruneSecurityScans](../queries/ops-security-scans/prune-security-scans/variables/pruneSecurityScans.md)
+
+---
+
 ### recordBackupVerification
 
 Re-exports [recordBackupVerification](../queries/ops-backups/record-backup-verification/variables/recordBackupVerification.md)
@@ -307,6 +328,18 @@ Re-exports [RecordBootResult](../queries/ops-boots/record-boot/type-aliases/Reco
 ### recordDependencyCheck
 
 Re-exports [recordDependencyCheck](../queries/ops-dependency-checks/dependency-checks/variables/recordDependencyCheck.md)
+
+---
+
+### recordSecurityScan
+
+Re-exports [recordSecurityScan](../queries/ops-security-scans/record-security-scan/variables/recordSecurityScan.md)
+
+---
+
+### RecordSecurityScanParams
+
+Re-exports [RecordSecurityScanParams](../queries/ops-security-scans/record-security-scan/type-aliases/RecordSecurityScanParams.md)
 
 ---
 

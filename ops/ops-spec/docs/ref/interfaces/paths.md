@@ -261,7 +261,7 @@ Optional expiry; omit or null for no expiry.
 
 ##### post.requestBody.content.application/json.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
 
 ##### post.responses
 
@@ -341,7 +341,7 @@ Format: date-time
 
 ##### post.responses.201.content.application/json.ops\_token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
 
 ##### post.responses.201.content.application/json.ops\_token.token\_prefix
 
@@ -679,7 +679,7 @@ Format: date-time
 
 ##### post.responses.200.content.application/json.ops\_token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
 
 ##### post.responses.200.content.application/json.ops\_token.token\_prefix
 
@@ -12833,6 +12833,998 @@ The requested resource could not be found.
 
 ---
 
+### /ops/security-scans
+
+> **/ops/security-scans**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get
+
+> **get**: `object`
+
+Latest security scans
+
+##### Description
+
+The latest report for each scan (kind and target): the product's current security state. Empty until a runner reports.
+
+##### get.parameters
+
+> **parameters**: `object`
+
+##### get.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### get.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### get.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### get.parameters.query?
+
+> `optional` **query?**: `undefined`
+
+##### get.requestBody?
+
+> `optional` **requestBody?**: `undefined`
+
+##### get.responses
+
+> **responses**: `object`
+
+##### get.responses.200
+
+> **200**: `object`
+
+###### Description
+
+The latest report per kind and target.
+
+##### get.responses.200.content
+
+> **content**: `object`
+
+##### get.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.200.content.application/json.scans
+
+> **scans**: `object`[]
+
+##### get.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.401
+
+> **401**: `object`
+
+###### Description
+
+Missing, malformed, unknown, revoked or expired token.
+
+##### get.responses.401.content
+
+> **content**: `object`
+
+##### get.responses.401.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.401.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.401.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.401.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.403
+
+> **403**: `object`
+
+###### Description
+
+The token lacks the required scope.
+
+##### get.responses.403.content
+
+> **content**: `object`
+
+##### get.responses.403.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.403.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.403.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.403.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.429
+
+> **429**: `object`
+
+###### Description
+
+Rate limited.
+
+##### get.responses.429.content
+
+> **content**: `object`
+
+##### get.responses.429.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.429.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.429.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.429.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post
+
+> **post**: `object`
+
+Report a security scan
+
+##### Description
+
+A scan runner posts one report per scan of one target, with a token holding `ops:report` (which can do nothing else). The reporter has already parsed the tool's output into findings and a status. Reports older than 180 days are pruned, except each scan's latest.
+
+##### post.parameters
+
+> **parameters**: `object`
+
+##### post.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### post.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### post.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### post.parameters.query?
+
+> `optional` **query?**: `undefined`
+
+##### post.requestBody
+
+> **requestBody**: `object`
+
+##### post.requestBody.content
+
+> **content**: `object`
+
+##### post.requestBody.content.application/json
+
+> **application/json**: `object`
+
+##### post.requestBody.content.application/json.commit?
+
+> `optional` **commit?**: `string`
+
+##### post.requestBody.content.application/json.findings
+
+> **findings**: `object`[]
+
+##### post.requestBody.content.application/json.image\_digest?
+
+> `optional` **image\_digest?**: `string`
+
+##### post.requestBody.content.application/json.kind
+
+> **kind**: `"zap"` \| `"testssl"` \| `"nmap"` \| `"trivy"` \| `"canary"`
+
+##### post.requestBody.content.application/json.ran\_at
+
+> **ran\_at**: `string`
+
+Format: date-time
+
+##### post.requestBody.content.application/json.report\_url?
+
+> `optional` **report\_url?**: `string`
+
+##### post.requestBody.content.application/json.status
+
+> **status**: `"warn"` \| `"fail"` \| `"pass"`
+
+##### post.requestBody.content.application/json.summary
+
+> **summary**: `object`
+
+##### post.requestBody.content.application/json.summary.critical
+
+> **critical**: `number`
+
+###### Example
+
+```ts
+0;
+```
+
+##### post.requestBody.content.application/json.summary.high
+
+> **high**: `number`
+
+###### Example
+
+```ts
+2;
+```
+
+##### post.requestBody.content.application/json.summary.info
+
+> **info**: `number`
+
+###### Example
+
+```ts
+3;
+```
+
+##### post.requestBody.content.application/json.summary.low
+
+> **low**: `number`
+
+###### Example
+
+```ts
+11;
+```
+
+##### post.requestBody.content.application/json.summary.medium
+
+> **medium**: `number`
+
+###### Example
+
+```ts
+5;
+```
+
+##### post.requestBody.content.application/json.target
+
+> **target**: `string`
+
+##### post.responses
+
+> **responses**: `object`
+
+##### post.responses.200
+
+> **200**: `object`
+
+###### Description
+
+Recorded.
+
+##### post.responses.200.content
+
+> **content**: `object`
+
+##### post.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.200.content.application/json.scan
+
+> **scan**: `object`
+
+##### post.responses.200.content.application/json.scan.commit
+
+> **commit**: `string` \| `null`
+
+##### post.responses.200.content.application/json.scan.id
+
+> **id**: `string`
+
+##### post.responses.200.content.application/json.scan.image\_digest
+
+> **image\_digest**: `string` \| `null`
+
+##### post.responses.200.content.application/json.scan.kind
+
+> **kind**: `"zap"` \| `"testssl"` \| `"nmap"` \| `"trivy"` \| `"canary"`
+
+##### post.responses.200.content.application/json.scan.ran\_at
+
+> **ran\_at**: `string`
+
+Format: date-time
+
+##### post.responses.200.content.application/json.scan.received\_at
+
+> **received\_at**: `string`
+
+Format: date-time
+
+##### post.responses.200.content.application/json.scan.report\_url
+
+> **report\_url**: `string` \| `null`
+
+###### Description
+
+The tool's full report, if the runner keeps one.
+
+##### post.responses.200.content.application/json.scan.reported\_by
+
+> **reported\_by**: `string`
+
+###### Description
+
+The id of the ops token that posted it.
+
+##### post.responses.200.content.application/json.scan.status
+
+> **status**: `"warn"` \| `"fail"` \| `"pass"`
+
+##### post.responses.200.content.application/json.scan.summary
+
+> **summary**: `object`
+
+##### post.responses.200.content.application/json.scan.summary.critical
+
+> **critical**: `number`
+
+###### Example
+
+```ts
+0;
+```
+
+##### post.responses.200.content.application/json.scan.summary.high
+
+> **high**: `number`
+
+###### Example
+
+```ts
+2;
+```
+
+##### post.responses.200.content.application/json.scan.summary.info
+
+> **info**: `number`
+
+###### Example
+
+```ts
+3;
+```
+
+##### post.responses.200.content.application/json.scan.summary.low
+
+> **low**: `number`
+
+###### Example
+
+```ts
+11;
+```
+
+##### post.responses.200.content.application/json.scan.summary.medium
+
+> **medium**: `number`
+
+###### Example
+
+```ts
+5;
+```
+
+##### post.responses.200.content.application/json.scan.target
+
+> **target**: `string`
+
+###### Description
+
+What was scanned (a host, an image or a VM).
+
+##### post.responses.200.content.application/json.scan.untrusted
+
+> **untrusted**: `object`
+
+##### post.responses.200.content.application/json.scan.untrusted.findings
+
+> **findings**: `object`[]
+
+###### Description
+
+The stored findings (capped by the reporter; `summary` counts them all).
+
+##### post.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.400
+
+> **400**: `object`
+
+###### Description
+
+Invalid report.
+
+##### post.responses.400.content
+
+> **content**: `object`
+
+##### post.responses.400.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.400.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.400.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.400.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.401
+
+> **401**: `object`
+
+###### Description
+
+Missing, malformed, unknown, revoked or expired token.
+
+##### post.responses.401.content
+
+> **content**: `object`
+
+##### post.responses.401.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.401.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.401.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.401.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.403
+
+> **403**: `object`
+
+###### Description
+
+The token lacks the required scope.
+
+##### post.responses.403.content
+
+> **content**: `object`
+
+##### post.responses.403.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.403.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.403.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.403.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.429
+
+> **429**: `object`
+
+###### Description
+
+Rate limited.
+
+##### post.responses.429.content
+
+> **content**: `object`
+
+##### post.responses.429.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.429.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.429.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.429.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
+### /ops/security-scans/history
+
+> **/ops/security-scans/history**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get
+
+> **get**: `object`
+
+One scan's history
+
+##### Description
+
+Reports for one kind and target, newest first.
+
+##### get.parameters
+
+> **parameters**: `object`
+
+##### get.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### get.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### get.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### get.parameters.query
+
+> **query**: `object`
+
+##### get.parameters.query.kind
+
+> **kind**: `"zap"` \| `"testssl"` \| `"nmap"` \| `"trivy"` \| `"canary"`
+
+##### get.parameters.query.limit?
+
+> `optional` **limit?**: `number`
+
+##### get.parameters.query.target
+
+> **target**: `string`
+
+##### get.requestBody?
+
+> `optional` **requestBody?**: `undefined`
+
+##### get.responses
+
+> **responses**: `object`
+
+##### get.responses.200
+
+> **200**: `object`
+
+###### Description
+
+Reports, newest first.
+
+##### get.responses.200.content
+
+> **content**: `object`
+
+##### get.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.200.content.application/json.scans
+
+> **scans**: `object`[]
+
+##### get.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.401
+
+> **401**: `object`
+
+###### Description
+
+Missing, malformed, unknown, revoked or expired token.
+
+##### get.responses.401.content
+
+> **content**: `object`
+
+##### get.responses.401.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.401.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.401.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.401.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.403
+
+> **403**: `object`
+
+###### Description
+
+The token lacks the required scope.
+
+##### get.responses.403.content
+
+> **content**: `object`
+
+##### get.responses.403.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.403.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.403.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.403.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.429
+
+> **429**: `object`
+
+###### Description
+
+Rate limited.
+
+##### get.responses.429.content
+
+> **content**: `object`
+
+##### get.responses.429.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.429.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.429.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.429.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post?
+
+> `optional` **post?**: `undefined`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
 ### /ops/tokens/exchange
 
 > **/ops/tokens/exchange**: `object`
@@ -12929,7 +13921,7 @@ Lifetime, up to 8 hours. Defaults to 3600 (1 hour).
 
 ##### post.requestBody.content.application/json.scopes?
 
-> `optional` **scopes?**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"`)[]
+> `optional` **scopes?**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"`)[]
 
 ###### Description
 
@@ -13013,7 +14005,7 @@ Format: date-time
 
 ##### post.responses.201.content.application/json.ops\_token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
 
 ##### post.responses.201.content.application/json.ops\_token.token\_prefix
 

@@ -20,7 +20,8 @@ components:
         Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage`
         (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest`
         (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL
-        over the logs DB).
+        over the logs DB), `ops:report` (only posting security scan reports; a
+        scan runner's token).
   schemas:
     OpsHealth:
       $ref: "./schemas/ops-health.yaml"
@@ -34,6 +35,8 @@ components:
       $ref: "./schemas/ops-audit-event.yaml"
     OpsBackup:
       $ref: "./schemas/ops-backup.yaml"
+    OpsSecurityScan:
+      $ref: "./schemas/ops-security-scan.yaml"
     OpsLogEntry:
       $ref: "./schemas/ops-log-entry.yaml"
     OpsLogGroup:
@@ -72,6 +75,14 @@ paths:
   /ops/deploys:
     get:
       $ref: "./routes/deploys.yaml#/listOpsDeploys"
+  /ops/security-scans:
+    get:
+      $ref: "./routes/security-scans.yaml#/listOpsSecurityScans"
+    post:
+      $ref: "./routes/security-scans.yaml#/reportOpsSecurityScan"
+  /ops/security-scans/history:
+    get:
+      $ref: "./routes/security-scans.yaml#/listOpsSecurityScanHistory"
   /ops/backups:
     get:
       $ref: "./routes/backups.yaml#/listOpsBackups"

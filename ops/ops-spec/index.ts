@@ -36,3 +36,4 @@ export type OpsDigestTile = components["schemas"]["OpsDigestTile"];
 export type OpsDiagnosticProbe = components["schemas"]["OpsDiagnosticProbe"];
 export type OpsAuditEvent = components["schemas"]["OpsAuditEvent"];
 export type OpsBackupResponse = components["schemas"]["OpsBackup"];
+export type OpsSecurityScanResponse = components["schemas"]["OpsSecurityScan"];

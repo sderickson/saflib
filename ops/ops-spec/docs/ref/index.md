@@ -32,6 +32,7 @@
 | [OpsMetricsResult](type-aliases/OpsMetricsResult.md)                     | -                                                              |
 | [OpsRequestBody](type-aliases/OpsRequestBody.md)                         | Request bodies for ops API routes, by operationId.             |
 | [OpsResponseBody](type-aliases/OpsResponseBody.md)                       | Response bodies for ops API routes, by operationId and status. |
+| [OpsSecurityScanResponse](type-aliases/OpsSecurityScanResponse.md)       | -                                                              |
 | [OpsTokenResponse](type-aliases/OpsTokenResponse.md)                     | -                                                              |
 
 ## Variables

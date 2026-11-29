@@ -86,6 +86,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/security-scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest security scans
+         * @description The latest report for each scan (kind and target): the product's current security state. Empty until a runner reports.
+         */
+        get: operations["listOpsSecurityScans"];
+        put?: never;
+        /**
+         * Report a security scan
+         * @description A scan runner posts one report per scan of one target, with a token holding `ops:report` (which can do nothing else). The reporter has already parsed the tool's output into findings and a status. Reports older than 180 days are pruned, except each scan's latest.
+         */
+        post: operations["reportOpsSecurityScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/security-scans/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One scan's history
+         * @description Reports for one kind and target, newest first.
+         */
+        get: operations["listOpsSecurityScanHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ops/backups": {
         parameters: {
             query?: never;
@@ -751,6 +795,7 @@ export interface components {
         OpsBoot: components["schemas"]["ops-boot"];
         OpsAuditEvent: components["schemas"]["ops-audit-event"];
         OpsBackup: components["schemas"]["ops-backup"];
+        OpsSecurityScan: components["schemas"]["ops-security-scan"];
         OpsLogEntry: components["schemas"]["ops-log-entry"];
         OpsLogGroup: components["schemas"]["ops-log-group"];
         OpsLogTemplate: components["schemas"]["ops-log-template"];
@@ -1066,6 +1111,78 @@ export interface components {
                 rss_bytes: number | null;
             };
         };
+        /** @description How many findings a scan reported at each severity, counted before the stored findings are capped. */
+        "security-scan-summary": {
+            /** @example 0 */
+            critical: number;
+            /** @example 2 */
+            high: number;
+            /** @example 5 */
+            medium: number;
+            /** @example 11 */
+            low: number;
+            /** @example 3 */
+            info: number;
+        };
+        /** @description One finding from a security scan: a vulnerable package, an open port, a weak TLS setting, a ZAP alert or a failed canary test. Parsed from the tool's own output by the reporter. */
+        "security-scan-finding": {
+            /**
+             * @description The tool's severity, mapped onto one scale.
+             * @example high
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /**
+             * @description One line saying what was found.
+             * @example openssl: buffer overread in X.509 name checks
+             */
+            title: string;
+            /**
+             * @description The tool's id for this kind of finding (a CVE, a ZAP alert id, a testssl check, a test's name), so the same finding can be followed across runs.
+             * @example CVE-2026-1234
+             */
+            rule?: string;
+            /**
+             * @description More about the finding, such as the installed and fixed versions.
+             * @example Installed 3.0.13, fixed in 3.0.14
+             */
+            detail?: string;
+            /**
+             * @description Where it was found (a package, a port, a URL).
+             * @example libssl3
+             */
+            location?: string;
+            /**
+             * @description Whether a fix is available, when the tool says.
+             * @example true
+             */
+            fixable?: boolean;
+        };
+        /** @description One report of one security scan of one target, posted by a scan runner. Findings come from the scanner's output (package names, URLs, alert text), so they are under `untrusted`. */
+        "ops-security-scan": {
+            id: string;
+            /** @enum {string} */
+            kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+            /** @description What was scanned (a host, an image or a VM). */
+            target: string;
+            /** @enum {string} */
+            status: "pass" | "warn" | "fail";
+            summary: components["schemas"]["security-scan-summary"];
+            /** Format: date-time */
+            ran_at: string;
+            /** Format: date-time */
+            received_at: string;
+            /** @description The id of the ops token that posted it. */
+            reported_by: string;
+            commit: string | null;
+            image_digest: string | null;
+            /** @description The tool's full report, if the runner keeps one. */
+            report_url: string | null;
+            untrusted: {
+                /** @description The stored findings (capped by the reporter; `summary` counts them all). */
+                findings: components["schemas"]["security-scan-finding"][];
+            };
+        };
         /** @description One table in a backup: its row count, and the earliest and latest `created_at` / `updated_at` values where those columns exist (as stored: epoch numbers or date strings). */
         "backup-table-stats": {
             rows: number;
@@ -1335,7 +1452,7 @@ export interface components {
             name: string;
             /** @description First characters after `safops_`, to recognize which token is which. */
             token_prefix: string;
-            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query")[];
+            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
             /** @description Kratos identity id of the admin who created it. */
             created_by: string | null;
             /** Format: date-time */
@@ -1512,6 +1629,183 @@ export interface operations {
                         current: components["schemas"]["ops-boot"] | null;
                         deploys: components["schemas"]["ops-boot"][];
                         boots_last_24h: number;
+                    };
+                };
+            };
+            /** @description Missing, malformed, unknown, revoked or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The token lacks the required scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listOpsSecurityScans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest report per kind and target. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        scans: components["schemas"]["ops-security-scan"][];
+                    };
+                };
+            };
+            /** @description Missing, malformed, unknown, revoked or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The token lacks the required scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    reportOpsSecurityScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+                    target: string;
+                    /** @enum {string} */
+                    status: "pass" | "warn" | "fail";
+                    findings: components["schemas"]["security-scan-finding"][];
+                    summary: components["schemas"]["security-scan-summary"];
+                    /** Format: date-time */
+                    ran_at: string;
+                    commit?: string;
+                    image_digest?: string;
+                    report_url?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        scan: components["schemas"]["ops-security-scan"];
+                    };
+                };
+            };
+            /** @description Invalid report. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Missing, malformed, unknown, revoked or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The token lacks the required scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listOpsSecurityScanHistory: {
+        parameters: {
+            query: {
+                kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+                target: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reports, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        scans: components["schemas"]["ops-security-scan"][];
                     };
                 };
             };
@@ -3551,7 +3845,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description Scopes for the new token; each must be one the caller holds. Defaults to all of the caller's scopes except `ops:exchange`. */
-                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query")[];
+                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query" | "ops:report")[];
                     /** @description Lifetime, up to 8 hours. Defaults to 3600 (1 hour). */
                     expires_in_seconds?: number;
                 };
@@ -3660,7 +3954,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query")[];
+                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
                     /**
                      * Format: date-time
                      * @description Optional expiry; omit or null for no expiry.
