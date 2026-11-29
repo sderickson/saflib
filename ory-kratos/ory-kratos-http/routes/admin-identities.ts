@@ -1,10 +1,7 @@
 import { Router } from "express";
 import createError from "http-errors";
-import {
-  createHandler,
-  fetchKratosIdentitiesByIds,
-  makeRegisterRoute,
-} from "@saflib/express";
+import { createHandler, makeRegisterRoute } from "@saflib/express";
+import { fetchKratosIdentitiesByIds } from "../kratos-admin-lists.ts";
 import { operationJsonSpec as lookupIdentitiesAdminSpec } from "@saflib/ory-kratos-spec/operations/lookupIdentitiesAdmin";
 import { operationJsonSpec as listIdentitiesAdminSpec } from "@saflib/ory-kratos-spec/operations/listIdentitiesAdmin";
 import { operationJsonSpec as getIdentityAdminSpec } from "@saflib/ory-kratos-spec/operations/getIdentityAdmin";

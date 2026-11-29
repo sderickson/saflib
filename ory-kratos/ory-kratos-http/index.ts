@@ -66,7 +66,6 @@ export {
   kratosAdminBaseUrl,
   resolveUserIdByEmail,
   fetchKratosIdentityById,
-  fetchKratosIdentitiesByIds,
   resolveEmailFromIdentityId,
 } from "@saflib/express/kratos-admin";
 export type {

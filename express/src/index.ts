@@ -82,9 +82,6 @@ export {
   kratosAdminBaseUrl,
   resolveUserIdByEmail,
   fetchKratosIdentityById,
-  fetchKratosIdentitiesByIds,
-  fetchAllKratosPages,
-  nextKratosPageUrl,
   resolveEmailFromIdentityId,
 } from "./kratos-admin.ts";
 
