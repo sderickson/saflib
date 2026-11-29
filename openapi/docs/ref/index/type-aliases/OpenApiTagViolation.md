@@ -10,7 +10,7 @@
 
 ### method?
 
-> `optional` **method**: `string`
+> `optional` **method?**: `string`
 
 ---
 
@@ -22,7 +22,7 @@
 
 ### path?
 
-> `optional` **path**: `string`
+> `optional` **path?**: `string`
 
 ---
 

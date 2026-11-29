@@ -12,7 +12,7 @@ Fixed 6-char response size; kb when > 1024 bytes.
 
 | Parameter | Type                                          |
 | --------- | --------------------------------------------- |
-| `bytes`   | `undefined` \| `null` \| `string` \| `number` |
+| `bytes`   | `string` \| `number` \| `null` \| `undefined` |
 
 ## Returns
 

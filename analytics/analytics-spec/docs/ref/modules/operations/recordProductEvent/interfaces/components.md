@@ -46,7 +46,7 @@
 
 ##### error.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -54,7 +54,33 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### error.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+#### Error
+
+> **Error**: `object`
+
+##### Error.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### Error.message?
+
+> `optional` **message?**: `string`
 
 ###### Description
 

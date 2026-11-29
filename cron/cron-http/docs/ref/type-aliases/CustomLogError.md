@@ -2,7 +2,7 @@
 
 ---
 
-# Type Alias: CustomLogError()
+# Type Alias: CustomLogError
 
 > **CustomLogError** = (`error`, `meta`) => `boolean`
 

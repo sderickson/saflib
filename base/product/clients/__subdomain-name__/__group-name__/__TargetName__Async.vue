@@ -9,8 +9,8 @@
 import { defineAsyncComponent } from "vue";
 import { use__TargetName__Loader } from "./__TargetName__.loader.ts";
 import { __full_name__ as strings } from "./__TargetName__.strings.ts";
-import { AsyncPage } from "@saflib/vue/components";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 
 useAsyncPageDocumentTitle(strings.documentTitle);
 

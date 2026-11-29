@@ -4,4 +4,4 @@
 
 # Type Alias: ResponseBody
 
-> **ResponseBody** = `ExtractResponseBody`\<[`operations`](../interfaces/operations.md)>\>
+> **ResponseBody** = `ExtractResponseBody`\<[`operations`](operations.md)\>

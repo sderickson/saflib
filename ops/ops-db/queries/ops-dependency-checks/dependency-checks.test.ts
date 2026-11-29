@@ -13,6 +13,6 @@ describe("dependency checks", () => {
     expect(latest?.lockfile_hash).toBe("h31");
     expect(JSON.parse(latest!.report)).toEqual({ i: 31 });
     const db = (await import("../../instances.ts")).opsDbManager.get(dbKey)!;
-    expect(db.$client.prepare("select count(*) as n from ops_dependency_checks").get()).toEqual({ n: 30 });
+    expect(db.$client.prepare("select count(*) as n from ops_dependency_check").get()).toEqual({ n: 30 });
   });
 });

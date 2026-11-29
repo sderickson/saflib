@@ -4,10 +4,13 @@
 
 # Function: createTreeResolveImportTarget()
 
-> **createTreeResolveImportTarget**(`options`): (`importerPath`, `specifier`) => `null` \| `string`
+> **createTreeResolveImportTarget**(`options`): (`importerPath`, `specifier`) => `string` \| `null`
 
 Resolve import specifiers to repo-relative paths using a commit tree (no FS).
 Handles `#` import maps, relative imports, and workspace package exports.
+
+Results are memoized: the options describe one fixed tree, and callers
+resolve the same imports once per package they score.
 
 ## Parameters
 
@@ -17,15 +20,4 @@ Handles `#` import maps, relative imports, and workspace package exports.
 
 ## Returns
 
-> (`importerPath`, `specifier`): `null` \| `string`
-
-### Parameters
-
-| Parameter      | Type     |
-| -------------- | -------- |
-| `importerPath` | `string` |
-| `specifier`    | `string` |
-
-### Returns
-
-`null` \| `string`
+(`importerPath`, `specifier`) => `string` \| `null`

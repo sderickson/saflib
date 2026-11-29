@@ -4,7 +4,7 @@
 
 # Function: assembleUsedBy()
 
-> **assembleUsedBy**(`packageName`, `packageDirectory`, `exports`, `importers`, `options`): [`ExportUsedByMap`](../type-aliases/ExportUsedByMap.md)
+> **assembleUsedBy**(`packageName`, `packageDirectory`, `exports`, `importers`, `options?`): [`ExportUsedByMap`](../type-aliases/ExportUsedByMap.md)
 
 ## Parameters
 
@@ -14,7 +14,7 @@
 | `packageDirectory` | `string`                                                          |
 | `exports`          | `object`[]                                                        |
 | `importers`        | [`UsedByImporterUnit`](../interfaces/UsedByImporterUnit.md)[]     |
-| `options`          | [`AssembleUsedByOptions`](../interfaces/AssembleUsedByOptions.md) |
+| `options?`         | [`AssembleUsedByOptions`](../interfaces/AssembleUsedByOptions.md) |
 
 ## Returns
 

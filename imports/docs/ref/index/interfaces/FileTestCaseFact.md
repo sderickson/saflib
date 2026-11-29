@@ -9,3 +9,9 @@
 ### fullName
 
 > **fullName**: `string`
+
+---
+
+### line?
+
+> `optional` **line?**: `number`

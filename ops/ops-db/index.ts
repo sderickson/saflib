@@ -66,3 +66,14 @@ import { opsDbManager } from "./instances.ts";
  * For managing connections to the ops database.
  */
 export const opsDb = opsDbManager.publicInterface();
+export { claimBackup } from "./queries/ops-backups/claim-backup.ts";
+export { finishBackup } from "./queries/ops-backups/finish-backup.ts";
+export { listBackups } from "./queries/ops-backups/list-backups.ts";
+export { getLatestPassedBackup } from "./queries/ops-backups/get-latest-passed-backup.ts";
+export { getBackup } from "./queries/ops-backups/get-backup.ts";
+export { recordBackupVerification } from "./queries/ops-backups/record-backup-verification.ts";
+export { listBackupsStartedBefore } from "./queries/ops-backups/list-backups-started-before.ts";
+export { markBackupsDeleted } from "./queries/ops-backups/mark-backups-deleted.ts";
+export { failStaleBackups } from "./queries/ops-backups/fail-stale-backups.ts";
+export { opsBackupStatuses, opsBackupTags } from "./schema.ts";
+export type { OpsBackup, OpsBackupStatus, OpsBackupTag } from "./schema.ts";

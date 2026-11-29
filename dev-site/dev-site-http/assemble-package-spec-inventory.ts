@@ -6,7 +6,7 @@ import type { DbKey } from "@saflib/drizzle";
 import type { ReturnsError } from "@saflib/utils";
 import { classifySafPackage, parseSafPackageJson } from "@saflib/monorepo";
 import type { GitCommandError } from "@saflib/git";
-import { listTreeCached, readBlobsCached } from "./git-cache.ts";
+import { listTreeCached, readBlobsCached } from "@saflib/review/git/git-cache";
 import { blobFactImports, blobFactTestCases } from "@saflib/dev-site-db/types";
 import { ensureBlobFacts, type AnalyzeCommitOptions } from "./analyze-commit.ts";
 import {
@@ -15,7 +15,7 @@ import {
   packageForPath,
   packageRootsFromPackageJsonPaths,
   parsePackageName,
-} from "./classify.ts";
+} from "@saflib/review/packages/classify";
 import {
   moduleTargetFromImport,
   packageLocalPath,
@@ -23,7 +23,7 @@ import {
 import {
   packagesDependingOn,
   type PackageManifest,
-} from "./package-manifests.ts";
+} from "@saflib/review/packages/package-manifests";
 import {
   buildSpecInventoryFromFiles,
   type PackageSpecInventory,

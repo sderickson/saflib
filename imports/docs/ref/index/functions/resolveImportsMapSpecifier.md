@@ -4,7 +4,7 @@
 
 # Function: resolveImportsMapSpecifier()
 
-> **resolveImportsMapSpecifier**(`specifier`, `importsMap`): `null` \| `string`
+> **resolveImportsMapSpecifier**(`specifier`, `importsMap`): `string` \| `null`
 
 Resolve `#` entries from a package `imports` map (exact + pattern).
 
@@ -17,4 +17,4 @@ Resolve `#` entries from a package `imports` map (exact + pattern).
 
 ## Returns
 
-`null` \| `string`
+`string` \| `null`

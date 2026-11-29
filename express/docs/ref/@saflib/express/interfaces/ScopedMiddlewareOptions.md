@@ -8,38 +8,23 @@ Options for creating scoped middleware.
 
 ## Properties
 
-### adminRequired?
+### apiSpec
 
-> `optional` **adminRequired**: `boolean`
+> **apiSpec**: `OpenApiDocument`
 
----
-
-### apiSpec?
-
-> `optional` **apiSpec**: `OpenApiDocument`
-
----
-
-### emailVerificationRequired?
-
-> `optional` **emailVerificationRequired**: `boolean`
-
----
-
-### enforceAuth?
-
-> `optional` **enforceAuth**: `boolean`
+The operation(s) served. Access comes from each operation's OpenAPI
+`security` (or `x-public: true`); there are no code-side auth options.
 
 ---
 
 ### fileUploader?
 
-> `optional` **fileUploader**: `Options`
+> `optional` **fileUploader?**: `Options`
 
 ---
 
-### mfaRequired?
+### securityResolvers?
 
-> `optional` **mfaRequired**: `boolean`
+> `optional` **securityResolvers?**: [`SecurityResolvers`](../type-aliases/SecurityResolvers.md)
 
-When true, require an MFA session (AAL2+), same as the `mfa-required` OpenAPI tag.
+Product security schemes (`session` is built in).

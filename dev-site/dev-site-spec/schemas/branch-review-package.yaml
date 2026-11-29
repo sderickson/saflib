@@ -1,0 +1,11 @@
+type: object
+description: One package's changes in a branch review.
+properties:
+  package: { $ref: "./review-package.yaml" }
+  items:
+    type: array
+    items: { $ref: "./review-item.yaml" }
+  files:
+    type: array
+    items: { $ref: "./review-file.yaml" }
+required: [ package, items, files ]

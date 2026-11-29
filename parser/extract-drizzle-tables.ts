@@ -36,6 +36,8 @@ export function extractDrizzleTables(source: string): DrizzleTableEntry[] {
         tableName: table.tableName,
         docstring: tableDocstring,
         columns: table.columns,
+        line: sf.getLineAndCharacterOfPosition(statement.getStart(sf)).line + 1,
+        endLine: sf.getLineAndCharacterOfPosition(statement.getEnd()).line + 1,
       });
     }
   }
@@ -99,7 +101,11 @@ function tableFromCall(
       entityDocs.get(propName) ??
       entityDocs.get(col.sqlName) ??
       null;
-    columns.push({ ...col, docstring });
+    columns.push({
+      ...col,
+      docstring,
+      definition: prop.initializer.getText(sf).replace(/\s+/g, " ").trim(),
+    });
   }
 
   return { tableName, columns };

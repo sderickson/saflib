@@ -4,7 +4,7 @@ import { useRoute } from "vue-router";
 import { DynamicBaseLayout } from "@saflib/base-clients-common/components";
 import { linkToHrefWithHost } from "@saflib/links";
 import { appLinks } from "@saflib/base-links";
-import { configureAuthApp } from "@saflib/ory-kratos-spa";
+import { configureAuthApp } from "@saflib/ory-kratos-spa/configureAuthApp";
 
 configureAuthApp({
   showFlowHeaders: false,

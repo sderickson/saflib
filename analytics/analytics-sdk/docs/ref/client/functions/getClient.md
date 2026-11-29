@@ -4,7 +4,7 @@
 
 # Function: getClient()
 
-> **getClient**(): `Client`\<`paths`, `` `${string}/${string}` ``>\>
+> **getClient**(): `Client`\<`paths`, `` `${string}/${string}` ``\>
 
 Shared openapi-fetch client for the product API host (`api`).
 

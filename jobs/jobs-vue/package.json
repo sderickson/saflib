@@ -11,10 +11,27 @@
     "typecheck": "vue-tsc -b"
   },
   "dependencies": {
+    "@mdi/js": "^7.4.47",
+    "@saflib/jobs-spec": "*",
+    "@saflib/ory-kratos-vue": "*",
     "@saflib/sdk": "*",
     "@saflib/vue": "*",
     "@tanstack/vue-query": "*",
-    "@saflib/jobs-spec": "*"
+    "vue-router": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "exports": {
+    "./pages/*.vue": "./pages/*.vue",
+    "./mdi-icons": "./mdi-icons.ts",
+    "./strings": "./strings.ts"
+  },
+  "imports": {
+    "#i18n.ts": "./i18n.ts",
+    "#internal/*": "./internal/*",
+    "#pages/*": "./pages/*",
+    "#test-app.ts": "./test-app.ts"
+  },
+  "saf": {
+    "kind": "vue"
+  }
 }

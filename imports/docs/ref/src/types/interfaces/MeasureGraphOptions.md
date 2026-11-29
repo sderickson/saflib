@@ -8,7 +8,7 @@
 
 ### includeTypes?
 
-> `optional` **includeTypes**: `boolean`
+> `optional` **includeTypes?**: `boolean`
 
 When true, follow `import type` / `export type` edges. Default false.
 
@@ -16,7 +16,7 @@ When true, follow `import type` / `export type` edges. Default false.
 
 ### root?
 
-> `optional` **root**: `string`
+> `optional` **root?**: `string`
 
 Monorepo root; auto-detected from the entry file when omitted.
 
@@ -24,6 +24,6 @@ Monorepo root; auto-detected from the entry file when omitted.
 
 ### verbose?
 
-> `optional` **verbose**: `boolean`
+> `optional` **verbose?**: `boolean`
 
 When true, include sorted first-party paths and external package roots.

@@ -48,7 +48,7 @@
 import { useUnsubscribeMarketingEmailsUserConfigsMutation } from "@saflib/base-sdk/requests/user-configs/unsubscribe-marketing";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
-import { ContentWidth } from "@saflib/vue/components";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { useReverseT } from "@saflib/base-account-spa/i18n";
 import { marketing_unsubscribe as strings } from "./MarketingUnsubscribe.strings.ts";
 import { parseMarketingUnsubscribeEmail } from "./MarketingUnsubscribe.logic.ts";

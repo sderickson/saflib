@@ -1,0 +1,16 @@
+openapi: 3.1.0
+info:
+  title: Ops business objects
+  version: 1.0.0
+  description: >
+    Shapes the ops DB stores and the ops API returns (the API spec aliases
+    these through pkg: refs). No paths: this is not an API.
+paths: {}
+components:
+  schemas:
+    BackupTableStats:
+      $ref: "./schemas/backup-table-stats.yaml"
+    BackupTables:
+      $ref: "./schemas/backup-tables.yaml"
+    BackupStats:
+      $ref: "./schemas/backup-stats.yaml"

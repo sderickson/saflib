@@ -54,6 +54,12 @@ Re-exports [FileImportFact](../../index/interfaces/FileImportFact.md)
 
 ---
 
+### FileReExportFact
+
+Re-exports [FileReExportFact](../../index/interfaces/FileReExportFact.md)
+
+---
+
 ### FileSpecialty
 
 Re-exports [FileSpecialty](../../index/type-aliases/FileSpecialty.md)
@@ -99,6 +105,12 @@ Re-exports [specialtyImports](../../index/functions/specialtyImports.md)
 ### specialtyLocalExportUsages
 
 Re-exports [specialtyLocalExportUsages](../../index/functions/specialtyLocalExportUsages.md)
+
+---
+
+### specialtyReExports
+
+Re-exports [specialtyReExports](../../index/functions/specialtyReExports.md)
 
 ---
 

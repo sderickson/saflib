@@ -19,8 +19,8 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { ContentWidth } from "@saflib/vue/components";
-import { isDevelopmentDeployment } from "@saflib/vue";
+import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
+import { isDevelopmentDeployment } from "@saflib/vue/lib/wip-env";
 import { useReverseT } from "@saflib/base-account-spa/i18n";
 import { verify_email } from "./VerifyEmail.strings.ts";
 

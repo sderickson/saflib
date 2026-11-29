@@ -4,7 +4,7 @@
 
 # Function: enqueue()
 
-> **enqueue**(`params`, `options?`): `Promise`\<[`EnqueueResult`](../interfaces/EnqueueResult.md)>\>
+> **enqueue**(`params`, `options?`): `Promise`\<[`EnqueueResult`](../interfaces/EnqueueResult.md)\>
 
 Enqueue a background job under the current request's acting user.
 Derives callingOperationId / originalRequestId from `getSafContext()`.

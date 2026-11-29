@@ -18,6 +18,8 @@ const SKIP_DIRS = new Set([
   "docs",
   "workflows",
   "testing",
+  // Private by design: a package's code consumers shouldn't import.
+  "internal",
 ]);
 
 const WORKFLOW_AREA_RE = /BEGIN\s+(?:ONCE\s+)?(?:SORTED\s+)?WORKFLOW AREA/;
@@ -31,6 +33,8 @@ const SKIP_FILES = new Set([
   "vitest.config.ts",
   "vitest.config.js",
   "playwright.config.ts",
+  "test-app.ts",
+  "i18n.ts",
 ]);
 
 export type ExportsMap = Record<string, string>;
@@ -126,10 +130,13 @@ export function collectPublicExportRepoPaths(
     } else if (subpath.endsWith("/index")) {
       subpath = subpath.slice(0, -"/index".length);
     }
-    const exportPath = resolvePackageExportPath(pkg, subpath);
-    if (!exportPath) continue;
-    const resolved = existsResolve(exportPath);
-    if (resolved && path.normalize(resolved) === path.normalize(abs)) {
+    // Subpaths are usually extensionless (`./queries/*`), but Vue exports
+    // keep the extension (`./pages/*.vue`), so try the file's own path too.
+    const resolved = [subpath, rel]
+      .map((s) => resolvePackageExportPath(pkg, s))
+      .map((p) => (p ? existsResolve(p) : null))
+      .find((r) => r && path.normalize(r) === path.normalize(abs));
+    if (resolved) {
       out.add(
         packageRepoPath ? `${packageRepoPath}/${rel}` : rel,
       );

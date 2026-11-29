@@ -2,25 +2,25 @@
 
 ---
 
-# Variable: typedCreateHandler()
+# Variable: typedCreateHandler
 
-> `const` **typedCreateHandler**: \<`Paths`>\>() => `object`
+> `const` **typedCreateHandler**: \<`Paths`\>() => `object`
 
 Use to create a typed helper function for creating typesafe mock API handlers.
 
 ## Type Parameters
 
-| Type Parameter                                |
-| --------------------------------------------- |
-| `Paths` _extends_ `Record`\<`string`, `any`\> |
+| Type Parameter                                                                        |
+| ------------------------------------------------------------------------------------- |
+| <a id="type-parameter-__typepaths"></a> `Paths` _extends_ `Record`\<`string`, `any`\> |
 
 ## Returns
 
 `object`
 
-### createHandler()
+### createHandler
 
-> **createHandler**: \<`P`, `V`, `S`>\>(`{ path, verb, status, handler, }`) => `HttpHandler`
+> **createHandler**: \<`P`, `V`, `S`\>(`{ path, verb, status, handler, }`) => `HttpHandler`
 
 #### Type Parameters
 

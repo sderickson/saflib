@@ -23,10 +23,10 @@ object, not a git repo, etc.) rather than an unexpected exception.
 | Parameter           | Type                                                                                                          |
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `message`           | `string`                                                                                                      |
-| `options`           | \{ `args`: readonly `string`[]; `cause?`: `unknown`; `exitCode?`: `null` \| `number`; `stderr?`: `string`; \} |
+| `options`           | \{ `args`: readonly `string`[]; `cause?`: `unknown`; `exitCode?`: `number` \| `null`; `stderr?`: `string`; \} |
 | `options.args`      | readonly `string`[]                                                                                           |
 | `options.cause?`    | `unknown`                                                                                                     |
-| `options.exitCode?` | `null` \| `number`                                                                                            |
+| `options.exitCode?` | `number` \| `null`                                                                                            |
 | `options.stderr?`   | `string`                                                                                                      |
 
 #### Returns
@@ -47,7 +47,7 @@ object, not a git repo, etc.) rather than an unexpected exception.
 
 ### cause?
 
-> `optional` **cause**: `unknown`
+> `optional` **cause?**: `unknown`
 
 #### Inherited from
 
@@ -57,7 +57,7 @@ object, not a git repo, etc.) rather than an unexpected exception.
 
 ### exitCode
 
-> `readonly` **exitCode**: `null` \| `number`
+> `readonly` **exitCode**: `number` \| `null`
 
 ---
 
@@ -83,7 +83,7 @@ object, not a git repo, etc.) rather than an unexpected exception.
 
 ### stack?
 
-> `optional` **stack**: `string`
+> `optional` **stack?**: `string`
 
 #### Inherited from
 
@@ -179,6 +179,28 @@ a();
 #### Inherited from
 
 `Error.captureStackTrace`
+
+---
+
+### isError()
+
+> `static` **isError**(`error`): `error is Error`
+
+Indicates whether the argument provided is a built-in Error instance or not.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `error`   | `unknown` |
+
+#### Returns
+
+`error is Error`
+
+#### Inherited from
+
+`Error.isError`
 
 ---
 

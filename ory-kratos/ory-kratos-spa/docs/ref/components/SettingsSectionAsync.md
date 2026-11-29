@@ -1,4 +1,4 @@
-**@saflib/vue**
+**@saflib/ory-kratos-spa**
 
 ---
 
@@ -8,12 +8,13 @@ Source: `pages/settings/SettingsSectionAsync.vue`
 
 ## Props
 
-| Name    | Type                                                       | Default | Required | Description                                                                                                                        |
-| ------- | ---------------------------------------------------------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| section | "email" \| "password" \| "totp" \| "passkey" \| "sessions" | —       | yes      | Account (or host) settings section to show. Maps to former settings `tab=` values (`email` \| `password` \| `totp` \| `sessions`). |
+| Name    | Type                  | Default | Required | Description                                                                                                                                                                                                                                                                                                 |
+| ------- | --------------------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| section | SettingsTabQueryValue | —       | yes      | Account (or host) settings section to show. Maps to former settings `tab=` values (`profile` \| `email` \| `password` \| `totp` \| `webauthn` \| `sessions`), plus `mfa`, which shows TOTP and second-factor WebAuthn together. Profile and email both use the Kratos `profile` group with trait filtering. |
 
 ## Emits
 
-| Name        | Payload | Description |
-| ----------- | ------- | ----------- |
-| totp-linked | []      | —           |
+| Name            | Payload | Description |
+| --------------- | ------- | ----------- |
+| totp-linked     | []      | —           |
+| webauthn-linked | []      | —           |

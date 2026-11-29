@@ -8,7 +8,7 @@
 
 ### claims?
 
-> `optional` **claims**: `Record`\<`string`, `string`>\>
+> `optional` **claims?**: `Record`\<`string`, `string`\>
 
 Extension point; M2 binds jobId + attempt here.
 
@@ -32,7 +32,7 @@ Epoch milliseconds when the assertion was issued.
 
 ### mfaCompleted?
 
-> `optional` **mfaCompleted**: `boolean`
+> `optional` **mfaCompleted?**: `boolean`
 
 Snapshot of MFA completion from the originating context.
 
@@ -40,7 +40,7 @@ Snapshot of MFA completion from the originating context.
 
 ### requestId?
 
-> `optional` **requestId**: `string`
+> `optional` **requestId?**: `string`
 
 Caller's request id (propagated for logging/lineage).
 

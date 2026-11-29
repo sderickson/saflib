@@ -1,6 +1,6 @@
 import ts from "typescript";
 import type { ExportEntry, ExportKind } from "./types.ts";
-import { leadingDocstring } from "./jsdoc.ts";
+import { leadingDoc, leadingDocstring } from "./jsdoc.ts";
 
 /**
  * Extract exported symbols from TypeScript/JavaScript source using the syntactic
@@ -37,6 +37,9 @@ export function extractExports(source: string): ExportEntry[] {
             kind: "variable",
             signature: null,
             docstring: null,
+            doc: null,
+            surface: null,
+            ...lines(sf, statement),
           });
         }
       }
@@ -46,6 +49,7 @@ export function extractExports(source: string): ExportEntry[] {
     if (!hasExportModifier(statement)) continue;
 
     const docstring = leadingDocstring(sf, statement);
+    const meta = { doc: leadingDoc(sf, statement), ...lines(sf, statement) };
 
     if (ts.isFunctionDeclaration(statement) && statement.name) {
       entries.push({
@@ -53,6 +57,8 @@ export function extractExports(source: string): ExportEntry[] {
         kind: "function",
         signature: functionLikeSignature(sf, statement),
         docstring,
+        surface: functionLikeSignature(sf, statement),
+        ...meta,
       });
       continue;
     }
@@ -62,6 +68,8 @@ export function extractExports(source: string): ExportEntry[] {
         kind: "class",
         signature: classSignature(sf, statement),
         docstring,
+        surface: classSurface(sf, statement),
+        ...meta,
       });
       continue;
     }
@@ -71,6 +79,8 @@ export function extractExports(source: string): ExportEntry[] {
         kind: "interface",
         signature: typeLiteralSignature(sf, statement),
         docstring,
+        surface: typeLiteralSignature(sf, statement, Infinity),
+        ...meta,
       });
       continue;
     }
@@ -80,6 +90,8 @@ export function extractExports(source: string): ExportEntry[] {
         kind: "type",
         signature: `= ${compact(statement.type.getText(sf))}`,
         docstring,
+        surface: `${typeParams(sf, statement)}= ${compact(statement.type.getText(sf))}`,
+        ...meta,
       });
       continue;
     }
@@ -89,6 +101,8 @@ export function extractExports(source: string): ExportEntry[] {
         kind: "enum",
         signature: enumSignature(sf, statement),
         docstring,
+        surface: `{ ${statement.members.map((m) => compact(m.getText(sf))).join(", ")} }`,
+        ...meta,
       });
       continue;
     }
@@ -102,6 +116,8 @@ export function extractExports(source: string): ExportEntry[] {
             signature: variableSignature(sf, decl),
             // JSDoc lives on the variable statement, not each declarator.
             docstring,
+            surface: variableSurface(sf, decl),
+            ...meta,
           });
         }
       }
@@ -154,6 +170,8 @@ function variableSignature(
     }
     return functionLikeSignature(sf, init);
   }
+  const wrapped = !decl.type ? wrappedFunction(init) : undefined;
+  if (wrapped) return functionLikeSignature(sf, wrapped);
   if (decl.type) {
     return `: ${compact(decl.type.getText(sf))}`;
   }
@@ -186,17 +204,93 @@ function classSignature(
 function typeLiteralSignature(
   sf: ts.SourceFile,
   node: ts.InterfaceDeclaration,
+  maxMembers = 6,
 ): string {
   const heritage = (node.heritageClauses ?? [])
     .flatMap((c) => c.types.map((t) => compact(t.getText(sf))))
     .join(", ");
   const members = node.members
-    .slice(0, 6)
-    .map((m) => compact(m.getText(sf)))
+    .slice(0, maxMembers)
+    .map((m) => compact(withoutJsdoc(m.getText(sf))).replace(/;$/, ""))
     .join("; ");
-  const more = node.members.length > 6 ? "; …" : "";
+  const more = node.members.length > maxMembers ? "; …" : "";
   const body = `{ ${members}${more} }`;
-  return heritage ? `extends ${heritage} ${body}` : body;
+  const head = `${typeParams(sf, node)}${heritage ? `extends ${heritage} ` : ""}`;
+  return `${head}${body}`;
+}
+
+function typeParams(
+  sf: ts.SourceFile,
+  node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration,
+): string {
+  return node.typeParameters?.length
+    ? `<${node.typeParameters.map((p) => compact(p.getText(sf))).join(", ")}> `
+    : "";
+}
+
+/** A class's constructor and public members, one per line. */
+function classSurface(sf: ts.SourceFile, node: ts.ClassDeclaration): string {
+  const parts: string[] = [];
+  const heritage = (node.heritageClauses ?? []).flatMap((c) =>
+    c.types.map((t) => compact(t.getText(sf))),
+  );
+  if (heritage.length) parts.push(`extends ${heritage.join(", ")}`);
+  for (const m of node.members) {
+    const mods = ts.canHaveModifiers(m) ? (ts.getModifiers(m) ?? []) : [];
+    if (mods.some((x) => x.kind === ts.SyntaxKind.PrivateKeyword || x.kind === ts.SyntaxKind.ProtectedKeyword)) continue;
+    if (m.name && ts.isPrivateIdentifier(m.name)) continue;
+    const isStatic = mods.some((x) => x.kind === ts.SyntaxKind.StaticKeyword) ? "static " : "";
+    const name = m.name ? m.name.getText(sf) : "";
+    if (ts.isConstructorDeclaration(m)) parts.push(`constructor${functionLikeSignature(sf, m)}`);
+    else if (ts.isMethodDeclaration(m) || ts.isGetAccessor(m) || ts.isSetAccessor(m)) {
+      const prefix = ts.isGetAccessor(m) ? "get " : ts.isSetAccessor(m) ? "set " : "";
+      parts.push(`${isStatic}${prefix}${name}${functionLikeSignature(sf, m)}`);
+    } else if (ts.isPropertyDeclaration(m)) {
+      parts.push(`${isStatic}${name}${m.type ? `: ${compact(m.type.getText(sf))}` : ""}`);
+    }
+  }
+  return parts.join("\n") || "(class)";
+}
+
+const MAX_SURFACE = 4000;
+
+/** A const's type, function signature, or full initializer (capped). */
+function variableSurface(sf: ts.SourceFile, decl: ts.VariableDeclaration): string | null {
+  const init = decl.initializer;
+  if (decl.type) return `: ${compact(decl.type.getText(sf))}`;
+  if (init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init))) {
+    return functionLikeSignature(sf, init);
+  }
+  const wrapped = wrappedFunction(init);
+  if (wrapped) return functionLikeSignature(sf, wrapped);
+  if (!init) return null;
+  const text = `= ${compact(init.getText(sf))}`;
+  return text.length > MAX_SURFACE ? `${text.slice(0, MAX_SURFACE)}…` : text;
+}
+
+/**
+ * The function a call wraps, for exports like `queryWrapper(async (…) => …)`
+ * or `createHandler(async (req, res) => …)`: its own signature is the contract.
+ */
+function wrappedFunction(init: ts.Expression | undefined): ts.ArrowFunction | ts.FunctionExpression | undefined {
+  if (!init || !ts.isCallExpression(init)) return undefined;
+  const fns = init.arguments.filter(
+    (a): a is ts.ArrowFunction | ts.FunctionExpression => ts.isArrowFunction(a) || ts.isFunctionExpression(a),
+  );
+  return fns.length === 1 ? fns[0] : undefined;
+}
+
+/** 1-based first and last line of a statement (after its leading comments). */
+function lines(sf: ts.SourceFile, node: ts.Node): { line: number; endLine: number } {
+  return {
+    line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+    endLine: sf.getLineAndCharacterOfPosition(node.getEnd()).line + 1,
+  };
+}
+
+/** Drop a member's own JSDoc so documentation edits don't read as contract changes. */
+function withoutJsdoc(text: string): string {
+  return text.replace(/^\s*\/\*\*[\s\S]*?\*\/\s*/, "");
 }
 
 function enumSignature(sf: ts.SourceFile, node: ts.EnumDeclaration): string {

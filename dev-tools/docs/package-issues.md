@@ -10,6 +10,31 @@ npm exec -- saf-analyze-package --package <name>
 
 This document helps guide resolving identified issues.
 
+## Checking a branch
+
+Before pushing (or in CI), check what a branch changed since it forked from
+main:
+
+```bash
+npm exec -- saf-analyze-package --since main          # report
+npm exec -- saf-analyze-package --since main --strict # exit 1 on doc gaps or layer violations
+```
+
+It runs the same checks as the dev site's Review page (`@saflib/review`), for
+the git repository you run it in:
+
+- **Docs:** packages whose reference docs (`docs/ref`) are older than their last
+  public change (run `npm exec saf-docs generate` in the package), public
+  symbols without doc comments, written docs that still mention removed
+  symbols or don't link to the reference.
+- **Layer violations:** new dependencies that break the layer rules.
+- **Exported, but only used inside the package:** move it under `internal/`,
+  or use it from another package.
+- **Not used by the template (base):** public saflib code base never reaches.
+
+Parsed files are cached in `node_modules/.cache/saf-review`, so later runs only
+parse what changed.
+
 ## Dead Code
 
 1. **CLI**

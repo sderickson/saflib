@@ -1,0 +1,5 @@
+type: object
+description: What a backup's checks recorded about its database.
+required: [ tables ]
+properties:
+  tables: { $ref: "./backup-tables.yaml" }

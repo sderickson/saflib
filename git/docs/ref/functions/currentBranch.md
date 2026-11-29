@@ -4,7 +4,7 @@
 
 # Function: currentBranch()
 
-> **currentBranch**(`repoRoot`): `ReturnsError`\<`null` \| `string`, [`GitCommandError`](../classes/GitCommandError.md)>\>
+> **currentBranch**(`repoRoot`): `ReturnsError`\<`string` \| `null`, [`GitCommandError`](../classes/GitCommandError.md)\>
 
 Short name of the branch HEAD points at (e.g. `main`), or `null` when detached.
 
@@ -16,4 +16,4 @@ Short name of the branch HEAD points at (e.g. `main`), or `null` when detached.
 
 ## Returns
 
-`ReturnsError`\<`null` \| `string`, [`GitCommandError`](../classes/GitCommandError.md)\>
+`ReturnsError`\<`string` \| `null`, [`GitCommandError`](../classes/GitCommandError.md)\>

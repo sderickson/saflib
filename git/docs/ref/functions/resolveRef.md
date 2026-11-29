@@ -4,7 +4,7 @@
 
 # Function: resolveRef()
 
-> **resolveRef**(`repoRoot`, `ref`): `ReturnsError`\<`string`, [`GitCommandError`](../classes/GitCommandError.md)>\>
+> **resolveRef**(`repoRoot`, `ref?`): `ReturnsError`\<`string`, [`GitCommandError`](../classes/GitCommandError.md)\>
 
 Resolve a ref (default `HEAD`) to a full commit hash via `git rev-parse`.
 
@@ -13,7 +13,7 @@ Resolve a ref (default `HEAD`) to a full commit hash via `git rev-parse`.
 | Parameter  | Type     | Default value |
 | ---------- | -------- | ------------- |
 | `repoRoot` | `string` | `undefined`   |
-| `ref`      | `string` | `"HEAD"`      |
+| `ref?`     | `string` | `"HEAD"`      |
 
 ## Returns
 

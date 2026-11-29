@@ -13,7 +13,7 @@ snake_case jobs API bodies inside the enqueuer.
 
 ### dedupeKey?
 
-> `optional` **dedupeKey**: `string`
+> `optional` **dedupeKey?**: `string`
 
 Defaults to `cron:{jobName}`.
 
@@ -45,17 +45,17 @@ Target background operationId from the job's declarative enqueue config.
 
 ### priority?
 
-> `optional` **priority**: `number`
+> `optional` **priority?**: `number`
 
 ---
 
 ### request?
 
-> `optional` **request**: `object`
+> `optional` **request?**: `object`
 
 #### body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ##### Description
 
@@ -63,7 +63,7 @@ JSON request body for the target operation, when any.
 
 #### path\_params?
 
-> `optional` **path\_params**: `object`
+> `optional` **path\_params?**: `object`
 
 ##### Index Signature
 
@@ -75,7 +75,7 @@ Path template substitutions keyed by parameter name.
 
 #### query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ##### Index Signature
 

@@ -4,7 +4,7 @@
 
 # Function: moduleTargetFromImport()
 
-> **moduleTargetFromImport**(`packageName`, `packageDirectory`, `importerPath`, `specifier`): `null` \| `string`
+> **moduleTargetFromImport**(`packageName`, `packageDirectory`, `importerPath`, `specifier`): `string` \| `null`
 
 If `specifier` targets `packageName`, return the package-relative module path
 without extension (e.g. `form-artifact-paths`, `queries/matter/create`).
@@ -21,4 +21,4 @@ Relative imports only resolve when the importer lives under `packageDirectory`.
 
 ## Returns
 
-`null` \| `string`
+`string` \| `null`

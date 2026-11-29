@@ -4,14 +4,14 @@
 
 # Function: makeAdminHeaders()
 
-> **makeAdminHeaders**(`userId`, `email`): `Record`\<`string`, `string`>\>
+> **makeAdminHeaders**(`userId?`, `email?`): `Record`\<`string`, `string`\>
 
 ## Parameters
 
 | Parameter | Type     |
 | --------- | -------- |
-| `userId`  | `string` |
-| `email`   | `string` |
+| `userId?` | `string` |
+| `email?`  | `string` |
 
 ## Returns
 

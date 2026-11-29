@@ -1,13 +1,13 @@
 import { createRouter, createWebHistory } from "vue-router";
-import {
-  HubPage,
-  TimelinePage,
-  CommitDetailPage,
-  ComparePage,
-  CheckoutPage,
-  PlansPage,
-} from "../index.ts";
+import HubPage from "../pages/HubPage.vue";
+import TimelinePage from "../pages/TimelinePage.vue";
+import CommitDetailPage from "../pages/CommitDetailPage.vue";
+import ComparePage from "../pages/ComparePage.vue";
+import CheckoutPage from "../pages/CheckoutPage.vue";
+import PlansPage from "../pages/PlansPage.vue";
+import ReviewPage from "../pages/ReviewPage.vue";
 import { readDevSiteRuntimeConfig } from "./runtime-config.ts";
+import { installMainScrollMemory } from "./main-scroll.ts";
 
 /** Same-origin API (Vite proxy in dev; Express static+API in built mode). */
 const apiSubdomain = "";
@@ -42,7 +42,7 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
     (import.meta as ImportMeta & { env?: Record<string, string> }).env
       ?.VITE_DEV_SITE_LOCAL_REPO_ROOT;
 
-  return createRouter({
+  const router = createRouter({
     history: createWebHistory("/"),
     routes: [
       {
@@ -99,6 +99,11 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
         }),
       },
       {
+        path: "/review",
+        component: ReviewPage,
+        props: { subdomain: apiSubdomain },
+      },
+      {
         path: "/plans",
         component: PlansPage,
       },
@@ -132,4 +137,6 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
       { path: "/compare", redirect: "/history/compare" },
     ],
   });
+  installMainScrollMemory(router);
+  return router;
 }

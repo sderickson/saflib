@@ -15,3 +15,11 @@ public contract — blob_facts stores it as-is for assembly across commits.
 ### fullName
 
 > **fullName**: `string`
+
+---
+
+### line?
+
+> `optional` **line?**: `number`
+
+1-based line of the `it` / `test` call.

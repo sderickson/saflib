@@ -1,0 +1,13 @@
+openapi: 3.1.0
+info:
+  title: __objects-name__
+  version: 1.0.0
+  description: >
+    Business objects shared across layers: the DB stores them (typed JSON
+    columns), and API specs alias them through pkg: refs. No paths: this is not
+    an API.
+paths: {}
+components:
+  schemas:
+    Example:
+      $ref: "./schemas/example.yaml"

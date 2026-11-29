@@ -10,16 +10,16 @@ Capped request payload delivered to the target operation (≤ 16 KB serialized).
 
 ### body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ---
 
 ### path\_params?
 
-> `optional` **path\_params**: `Record`\<`string`, `unknown`>\>
+> `optional` **path\_params?**: `Record`\<`string`, `unknown`\>
 
 ---
 
 ### query?
 
-> `optional` **query**: `Record`\<`string`, `unknown`>\>
+> `optional` **query?**: `Record`\<`string`, `unknown`\>

@@ -1,36 +1,34 @@
 # @saflib/email-vue
 
-This package exports just a `LastMockEmailPage` which should be added to the vue router
-for your admin SPA. This page will let you see the last email that was sent from a given
-service, and is most useful in playwright tests.
+Admin pages for checking a product's emails without a real inbox, while the
+server mocks email sends:
 
-For this to work, the service which sends emails needs to run a `@saflib/express`
-server on a subdomain, which uses the Express router provided by `@saflib/email-service` (mount it on the product API Express app).
-The `LastMockEmailPage` takes as a query parameter a subdomain which it should target to find
-these email API routes.
+- `SentEmailsAsync`: every captured email, filterable by recipient.
+- `LastMockEmailPageAsync`: the most recent one to an address, in full. Most
+  useful in Playwright tests.
 
-In a playwright test, when an email will have been sent, navigate to that page with
-`subdomain` provided as a query parameter. The last email that was sent by that service
-should appear on the page, and can be tested.
-
-For example, here's a snippet from a playwright test for a registration flow which uses the `LastMockEmailPage` to get an email sent by the `identity` service.
-
-```typescript
-await page.goto(
-  linkToHref(adminLinks.mockEmailsLast, {
-    params: { subdomain: "identity" },
-  }),
-);
-await expect(
-  page.getByRole("heading", {
-    name: "Email Verification",
-  }),
-).toBeVisible();
-
-await page
-  .getByRole("link", { name: "Click Here to Verify Your Email" })
-  .click();
+```ts
+import SentEmailsAsync from "@saflib/email-vue/pages/SentEmailsAsync.vue";
+import LastMockEmailPageAsync from "@saflib/email-vue/pages/LastMockEmailPageAsync.vue";
 ```
 
-This way you can test flows which include going to your email and interacting with it,
-such as receiving a code or clicking a link.
+They read the sent-email route that `createEmailsRouter` (from `@saflib/email-service`)
+serves on the product API (it answers only while email sends are mocked).
+Spread `email_vue_strings` (from `@saflib/email-vue/strings`) into the SPA's
+strings.
+
+## Testing a flow that sends email
+
+When a flow sends an email, open the last-email page for that recipient
+(`?user_email=`; it defaults to the signed-in user's email) and interact with
+the email as a person would:
+
+```typescript
+await page.goto(`${adminOrigin}/mock-emails/last?user_email=${encodeURIComponent(email)}`);
+await expect(page.getByRole("heading", { name: "Email Verification" })).toBeVisible();
+await page.getByRole("link", { name: "Click Here to Verify Your Email" }).click();
+```
+
+The path is whatever the admin SPA routes the page to.
+
+See the [reference](./ref/index.md) for props.

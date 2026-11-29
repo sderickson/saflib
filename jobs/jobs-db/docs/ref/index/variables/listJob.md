@@ -2,9 +2,9 @@
 
 ---
 
-# Variable: listJob()
+# Variable: listJob
 
-> `const` **listJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`object`[], `never`>>\>\>
+> `const` **listJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`object`[], `never`\>\>
 
 List jobs with optional filters, newest first (`created_at` desc, then `id`).
 
@@ -13,7 +13,7 @@ List jobs with optional filters, newest first (`created_at` desc, then `id`).
 | Parameter | Type            |
 | --------- | --------------- |
 | `dbKey`   | `symbol`        |
-| `params`  | `ListJobParams` |
+| `params?` | `ListJobParams` |
 
 ## Returns
 

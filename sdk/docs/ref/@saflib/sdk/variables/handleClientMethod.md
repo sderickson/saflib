@@ -2,17 +2,17 @@
 
 ---
 
-# Variable: handleClientMethod()
+# Variable: handleClientMethod
 
-> `const` **handleClientMethod**: \<`T`>\>(`request`) => `Promise`\<`T`>\>
+> `const` **handleClientMethod**: \<`T`\>(`request`) => `Promise`\<`T`\>
 
 Wrapper around an openapi-fetch client fetch method to handle errors and return the data in a way that is compatible with Tanstack Query.
 
 ## Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
+| Type Parameter                          |
+| --------------------------------------- |
+| <a id="type-parameter-__typet"></a> `T` |
 
 ## Parameters
 

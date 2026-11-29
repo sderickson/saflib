@@ -14,7 +14,7 @@ https://www.ory.com/docs/kratos/emails-sms/custom-email-templates
 
 ### createdAt?
 
-> `optional` **createdAt**: `Date`
+> `optional` **createdAt?**: `Date`
 
 ---
 
@@ -26,7 +26,7 @@ https://www.ory.com/docs/kratos/emails-sms/custom-email-templates
 
 ### emailVerified?
 
-> `optional` **emailVerified**: `null` \| `boolean`
+> `optional` **emailVerified?**: `boolean` \| `null`
 
 For the recipient address: taken from the matching `verifiable_addresses` entry when present.
 
@@ -34,13 +34,13 @@ For the recipient address: taken from the matching `verifiable_addresses` entry 
 
 ### familyName?
 
-> `optional` **familyName**: `null` \| `string`
+> `optional` **familyName?**: `string` \| `null`
 
 ---
 
 ### givenName?
 
-> `optional` **givenName**: `null` \| `string`
+> `optional` **givenName?**: `string` \| `null`
 
 ---
 
@@ -52,10 +52,10 @@ For the recipient address: taken from the matching `verifiable_addresses` entry 
 
 ### lastLoginAt?
 
-> `optional` **lastLoginAt**: `null` \| `Date`
+> `optional` **lastLoginAt?**: `Date` \| `null`
 
 ---
 
 ### name?
 
-> `optional` **name**: `null` \| `string`
+> `optional` **name?**: `string` \| `null`

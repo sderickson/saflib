@@ -4,4 +4,4 @@
 
 # Type Alias: AnalyticsResponseBody
 
-> **AnalyticsResponseBody** = `ExtractResponseBody`\<`operations`>\>
+> **AnalyticsResponseBody** = `ExtractResponseBody`\<`operations`\>

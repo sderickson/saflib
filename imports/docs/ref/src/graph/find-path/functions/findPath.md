@@ -4,7 +4,7 @@
 
 # Function: findPath()
 
-> **findPath**(`entryPath`, `target`, `options`): [`FindPathResult`](../../../types/type-aliases/FindPathResult.md)
+> **findPath**(`entryPath`, `target`, `options?`): [`FindPathResult`](../../../types/type-aliases/FindPathResult.md)
 
 BFS for the shortest import path from `entryPath` to `target`.
 
@@ -17,7 +17,7 @@ package root (e.g. `stripe`).
 | ----------- | ------------------------------------------------------------------------- |
 | `entryPath` | `string`                                                                  |
 | `target`    | `string`                                                                  |
-| `options`   | [`MeasureGraphOptions`](../../../types/interfaces/MeasureGraphOptions.md) |
+| `options?`  | [`MeasureGraphOptions`](../../../types/interfaces/MeasureGraphOptions.md) |
 
 ## Returns
 

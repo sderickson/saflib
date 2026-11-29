@@ -10,34 +10,34 @@ A shared address type that can be used across the platform.
 
 ### country
 
-> **country**: `null` \| `string`
+> **country**: `string` \| `null`
 
 ---
 
 ### formatted
 
-> **formatted**: `null` \| `string`
+> **formatted**: `string` \| `null`
 
 ---
 
 ### locality
 
-> **locality**: `null` \| `string`
+> **locality**: `string` \| `null`
 
 ---
 
 ### postal\_code
 
-> **postal\_code**: `null` \| `string`
+> **postal\_code**: `string` \| `null`
 
 ---
 
 ### region
 
-> **region**: `null` \| `string`
+> **region**: `string` \| `null`
 
 ---
 
 ### street\_address
 
-> **street\_address**: `null` \| `string`
+> **street\_address**: `string` \| `null`

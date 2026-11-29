@@ -9,249 +9,25 @@ Do not make direct changes to the file.
 
 ## Properties
 
-### /admin/product-events
+### /product-events
 
-> **/admin/product-events**: `object`
+> **/product-events**: `object`
 
 #### delete?
 
-> `optional` **delete**: `undefined`
-
-#### get
-
-> **get**: `object`
-
-List buffered product events
-
-##### get.parameters
-
-> **parameters**: `object`
-
-##### get.parameters.cookie?
-
-> `optional` **cookie**: `undefined`
-
-##### get.parameters.header?
-
-> `optional` **header**: `undefined`
-
-##### get.parameters.path?
-
-> `optional` **path**: `undefined`
-
-##### get.parameters.query?
-
-> `optional` **query**: `object`
-
-##### get.parameters.query.limit?
-
-> `optional` **limit**: `number`
-
-###### Description
-
-Maximum number of entries to return (from the tail).
-
-##### get.parameters.query.name?
-
-> `optional` **name**: `string`
-
-###### Description
-
-Filter by event name.
-
-##### get.requestBody?
-
-> `optional` **requestBody**: `undefined`
-
-##### get.responses
-
-> **responses**: `object`
-
-##### get.responses.200
-
-> **200**: `object`
-
-###### Description
-
-Buffered product events, newest last within the filtered slice.
-
-##### get.responses.200.content
-
-> **content**: `object`
-
-##### get.responses.200.content.application/json
-
-> **application/json**: `object`
-
-##### get.responses.200.content.application/json.product\_events
-
-> **product\_events**: `object`[]
-
-##### get.responses.200.headers
-
-> **headers**: `object`
-
-###### Index Signature
-
-\[`name`: `string`\]: `unknown`
-
-##### get.responses.401
-
-> **401**: `object`
-
-###### Description
-
-Unauthorized - Invalid or missing authentication.
-
-##### get.responses.401.content
-
-> **content**: `object`
-
-##### get.responses.401.content.application/json
-
-> **application/json**: `object`
-
-##### get.responses.401.content.application/json.code?
-
-> `optional` **code**: `string`
-
-###### Description
-
-A short, machine-readable error code, for when HTTP status codes are not sufficient.
-
-##### get.responses.401.content.application/json.message?
-
-> `optional` **message**: `string`
-
-###### Description
-
-A human-readable description of the error.
-
-###### Example
-
-```ts
-The requested resource could not be found.
-```
-
-##### get.responses.401.headers
-
-> **headers**: `object`
-
-###### Index Signature
-
-\[`name`: `string`\]: `unknown`
-
-##### get.responses.403
-
-> **403**: `object`
-
-###### Description
-
-Forbidden - site admin required.
-
-##### get.responses.403.content
-
-> **content**: `object`
-
-##### get.responses.403.content.application/json
-
-> **application/json**: `object`
-
-##### get.responses.403.content.application/json.code?
-
-> `optional` **code**: `string`
-
-###### Description
-
-A short, machine-readable error code, for when HTTP status codes are not sufficient.
-
-##### get.responses.403.content.application/json.message?
-
-> `optional` **message**: `string`
-
-###### Description
-
-A human-readable description of the error.
-
-###### Example
-
-```ts
-The requested resource could not be found.
-```
-
-##### get.responses.403.headers
-
-> **headers**: `object`
-
-###### Index Signature
-
-\[`name`: `string`\]: `unknown`
-
-#### head?
-
-> `optional` **head**: `undefined`
-
-#### options?
-
-> `optional` **options**: `undefined`
-
-#### parameters
-
-> **parameters**: `object`
-
-##### parameters.cookie?
-
-> `optional` **cookie**: `undefined`
-
-##### parameters.header?
-
-> `optional` **header**: `undefined`
-
-##### parameters.path?
-
-> `optional` **path**: `undefined`
-
-##### parameters.query?
-
-> `optional` **query**: `undefined`
-
-#### patch?
-
-> `optional` **patch**: `undefined`
-
-#### post?
-
-> `optional` **post**: `undefined`
-
-#### put?
-
-> `optional` **put**: `undefined`
-
-#### trace?
-
-> `optional` **trace**: `undefined`
-
----
-
-### /product-events/record
-
-> **/product-events/record**: `object`
-
-#### delete?
-
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get?
 
-> `optional` **get**: `undefined`
+> `optional` **get?**: `undefined`
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -259,29 +35,33 @@ The requested resource could not be found.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post
 
 > **post**: `object`
 
-Record a product analytics event
+Record a product event from the browser
+
+##### Description
+
+Public, so anonymous visitors' events count too. Signed-in users are attributed (subject to their analytics consent); anonymous events get a random id per event. Rate limited per user, per IP and for all anonymous traffic; events over the limit are dropped (429).
 
 ##### post.parameters
 
@@ -289,19 +69,19 @@ Record a product analytics event
 
 ##### post.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### post.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### post.parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### post.parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 ##### post.requestBody
 
@@ -317,33 +97,39 @@ Record a product analytics event
 
 ##### post.requestBody.content.application/json.product\_event
 
-> **product\_event**: `object` & `object`
+> **product\_event**: `object`
 
-###### Type declaration
+##### post.requestBody.content.application/json.product\_event.client?
 
-###### client?
+> `optional` **client?**: `string`
 
-> `optional` **client**: `string`
+##### post.requestBody.content.application/json.product\_event.component?
 
-###### component?
+> `optional` **component?**: `string`
 
-> `optional` **component**: `string`
+##### post.requestBody.content.application/json.product\_event.context?
 
-###### context?
-
-> `optional` **context**: `object`
+> `optional` **context?**: `object`
 
 ###### Index Signature
 
 \[`key`: `string`\]: `unknown`
 
-###### event
+###### Description
+
+The event's properties (at most ~2 KB as JSON).
+
+##### post.requestBody.content.application/json.product\_event.event
 
 > **event**: `string`
 
-###### view?
+##### post.requestBody.content.application/json.product\_event.org?
 
-> `optional` **view**: `string`
+> `optional` **org?**: `string`
+
+##### post.requestBody.content.application/json.product\_event.view?
+
+> `optional` **view?**: `string`
 
 ##### post.responses
 
@@ -355,11 +141,11 @@ Record a product analytics event
 
 ###### Description
 
-Event recorded in the server ring buffer.
+Recorded.
 
 ##### post.responses.204.content?
 
-> `optional` **content**: `undefined`
+> `optional` **content?**: `undefined`
 
 ##### post.responses.204.headers
 
@@ -375,7 +161,7 @@ Event recorded in the server ring buffer.
 
 ###### Description
 
-Invalid request body.
+Invalid body, unknown event name, or properties too large.
 
 ##### post.responses.400.content
 
@@ -387,7 +173,7 @@ Invalid request body.
 
 ##### post.responses.400.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -395,7 +181,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.400.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -415,10 +201,56 @@ The requested resource could not be found.
 
 \[`name`: `string`\]: `unknown`
 
+##### post.responses.429
+
+> **429**: `object`
+
+###### Description
+
+Rate limited; the event was dropped.
+
+##### post.responses.429.content
+
+> **content**: `object`
+
+##### post.responses.429.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.429.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.429.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.429.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
 #### put?
 
-> `optional` **put**: `undefined`
+> `optional` **put?**: `undefined`
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`

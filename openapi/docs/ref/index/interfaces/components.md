@@ -63,7 +63,7 @@ A shared address type that can be used across the platform
 
 ##### address.country?
 
-> `optional` **country**: `null` \| `string`
+> `optional` **country?**: `string` \| `null`
 
 ###### Description
 
@@ -77,7 +77,7 @@ USA;
 
 ##### address.formatted?
 
-> `optional` **formatted**: `null` \| `string`
+> `optional` **formatted?**: `string` \| `null`
 
 ###### Description
 
@@ -91,7 +91,7 @@ Complete formatted address string
 
 ##### address.locality?
 
-> `optional` **locality**: `null` \| `string`
+> `optional` **locality?**: `string` \| `null`
 
 ###### Description
 
@@ -105,7 +105,7 @@ Anytown;
 
 ##### address.postal\_code?
 
-> `optional` **postal\_code**: `null` \| `string`
+> `optional` **postal\_code?**: `string` \| `null`
 
 ###### Description
 
@@ -119,7 +119,7 @@ ZIP or postal code
 
 ##### address.region?
 
-> `optional` **region**: `null` \| `string`
+> `optional` **region?**: `string` \| `null`
 
 ###### Description
 
@@ -133,7 +133,7 @@ ST;
 
 ##### address.street\_address?
 
-> `optional` **street\_address**: `null` \| `string`
+> `optional` **street\_address?**: `string` \| `null`
 
 ###### Description
 
@@ -151,7 +151,7 @@ Street address line
 
 ##### Address.country?
 
-> `optional` **country**: `null` \| `string`
+> `optional` **country?**: `string` \| `null`
 
 ###### Description
 
@@ -165,7 +165,7 @@ USA;
 
 ##### Address.formatted?
 
-> `optional` **formatted**: `null` \| `string`
+> `optional` **formatted?**: `string` \| `null`
 
 ###### Description
 
@@ -179,7 +179,7 @@ Complete formatted address string
 
 ##### Address.locality?
 
-> `optional` **locality**: `null` \| `string`
+> `optional` **locality?**: `string` \| `null`
 
 ###### Description
 
@@ -193,7 +193,7 @@ Anytown;
 
 ##### Address.postal\_code?
 
-> `optional` **postal\_code**: `null` \| `string`
+> `optional` **postal\_code?**: `string` \| `null`
 
 ###### Description
 
@@ -207,7 +207,7 @@ ZIP or postal code
 
 ##### Address.region?
 
-> `optional` **region**: `null` \| `string`
+> `optional` **region?**: `string` \| `null`
 
 ###### Description
 
@@ -221,7 +221,7 @@ ST;
 
 ##### Address.street\_address?
 
-> `optional` **street\_address**: `null` \| `string`
+> `optional` **street\_address?**: `string` \| `null`
 
 ###### Description
 
@@ -239,7 +239,7 @@ Street address line
 
 ##### error.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -247,7 +247,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### error.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -265,7 +265,7 @@ The requested resource could not be found.
 
 ##### Error.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -273,7 +273,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### Error.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 

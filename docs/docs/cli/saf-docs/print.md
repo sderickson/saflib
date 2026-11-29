@@ -106,9 +106,7 @@ Commands:
   @saflib/node-log-spec                          OpenAPI specification for development log viewing
   @saflib/node-log-vue                           Admin page for viewing development server logs
   @saflib/node-metrics-http                      Prometheus text parsing and Express routes for metrics admin viewing
-  @saflib/node-metrics-sdk                       TanStack Query hooks for parsed Prometheus metrics admin viewing
   @saflib/node-metrics-spec                      OpenAPI specification for parsed Prometheus metrics admin viewing
-  @saflib/node-metrics-vue                       Admin page for browsing parsed Prometheus metrics
   @saflib/notify                                 In-process change-event pub/sub and SSE stream helpers
   @saflib/object-store                           Object store library for file storage operations
   @saflib/openapi                                Shared dependencies for generating OpenAPI specs in SAF projects

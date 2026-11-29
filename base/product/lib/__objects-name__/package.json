@@ -1,0 +1,22 @@
+{
+  "name": "template-objects",
+  "saf": {
+    "kind": "objects"
+  },
+  "description": "TODO: the business objects this package defines, and which db, spec and http packages share them",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./openapi.yaml": "./openapi.yaml",
+    "./schemas/*": "./dist/schemas/*/index.ts"
+  },
+  "scripts": {
+    "build": "saf-specs generate -f openapi.yaml -o dist",
+    "typecheck": "tsc -b",
+    "generate": "npm exec saf-specs generate"
+  },
+  "dependencies": {
+    "@saflib/openapi": "*"
+  },
+  "sideEffects": false
+}

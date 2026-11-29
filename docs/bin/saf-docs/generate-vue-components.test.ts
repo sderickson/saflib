@@ -6,6 +6,7 @@ import {
   findDefinedModels,
   renderComponentMarkdown,
   renderComponentsIndex,
+  declaredPropTypes,
 } from "./generate-vue-components.ts";
 
 const baseMeta = (): ComponentMeta => ({
@@ -77,7 +78,7 @@ describe("extractComponentDescriptionFromSource", () => {
     const description = extractComponentDescriptionFromSource(
       fileURLToPath(
         new URL(
-          "../../../../vue/components/UsPhoneNumberInput.vue",
+          "../../../vue/components/UsPhoneNumberInput.vue",
           import.meta.url,
         ),
       ),
@@ -225,7 +226,7 @@ describe("renderComponentMarkdown", () => {
       "components/ExampleForm.vue",
     );
 
-    expect(markdown).toContain("Promise&lt;string | null&gt;");
+    expect(markdown).toContain("Promise&lt;string \\| null&gt;");
     expect(markdown).toContain(
       "&#123; displayNodes: readonly UiNode[]; allNodeIndices: readonly number[]; &#125;",
     );
@@ -241,5 +242,24 @@ describe("renderComponentsIndex", () => {
 
     expect(markdown).toContain("[SpaLink](SpaLink.md)");
     expect(markdown).toContain("Simple link component");
+  });
+});
+
+describe("declaredPropTypes", () => {
+  it("reads prop types as written in defineProps", () => {
+    const types = declaredPropTypes(`
+      const props = withDefaults(defineProps<{
+        /** Where a click goes. */
+        to?: RouteLocationRaw;
+        links?: Partial<Record<string, RouteLocationRaw>>; // by key
+        count: number, label: string
+      }>(), {});
+    `);
+    expect(Object.fromEntries(types)).toEqual({
+      to: "RouteLocationRaw",
+      links: "Partial<Record<string, RouteLocationRaw>>",
+      count: "number",
+      label: "string",
+    });
   });
 });

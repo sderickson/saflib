@@ -334,7 +334,7 @@ ${volumeLines([])}
     # Same env defaults the deploy image applies (see its Dockerfile).
     entrypoint: ["sh", "/app/${name}/deploy/scripts/apply-env-defaults.sh"]
     environment:
-      - SAF_ENV_DEFAULTS=/app/${name}/deploy/env.defaults
+      - SAF_ENV_DEFAULTS=/app/${name}/service/monolith/env.defaults
     # Restarts when any file it imports changes (service code and saflib alike).
     command:
       - node
@@ -497,11 +497,11 @@ export function makeSatellite(options: SatelliteOptions): void {
   );
 
   // Env: the owner's domain, with this product's subdomains.
-  for (const file of [at("deploy/env.defaults"), at("dev/env.dev")]) {
+  for (const file of [at("service/monolith/env.defaults"), at("dev/env.dev")]) {
     setEnv(file, "CLIENT_SUBDOMAINS", clientSubdomains);
   }
-  setEnv(at("deploy/env.defaults"), "DOMAIN", owner.domain);
-  setEnv(at("deploy/env.defaults"), "ADMIN_EMAILS", `admin@${owner.domain}`);
+  setEnv(at("service/monolith/env.defaults"), "DOMAIN", owner.domain);
+  setEnv(at("service/monolith/env.defaults"), "ADMIN_EMAILS", `admin@${owner.domain}`);
   setEnv(
     at("deploy/env.monolith.prod-local"),
     "CLIENT_SUBDOMAINS",

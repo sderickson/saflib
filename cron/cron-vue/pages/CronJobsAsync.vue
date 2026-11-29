@@ -9,15 +9,19 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * The admin cron page: each scheduled job's status and last and next run, with a
+ * switch to enable or disable it.
+ */
 import { defineAsyncComponent, provide } from "vue";
-import { AsyncPage } from "@saflib/vue/components";
+import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
 import { useAsyncPageErrorComponent } from "@saflib/vue/composables/useAsyncPageErrorComponent";
-import { useAsyncPageDocumentTitle } from "@saflib/vue";
+import { useAsyncPageDocumentTitle } from "@saflib/vue/composables/useAsyncPageDocumentTitle";
 import {
   cronJobsLoaderKey,
   useCronJobsLoader,
-} from "./CronJobs.loader.ts";
-import { cron_jobs as strings } from "./CronJobs.strings.ts";
+} from "#internal/pages/CronJobs.loader.ts";
+import { cron_jobs as strings } from "#internal/pages/CronJobs.strings.ts";
 
 useAsyncPageDocumentTitle(strings.documentTitle);
 
@@ -29,6 +33,6 @@ const { updateMutation } = loader;
 const errorComponent = useAsyncPageErrorComponent();
 
 const CronJobsPage = defineAsyncComponent(
-  () => import("./CronJobsPage.vue"),
+  () => import("#internal/pages/CronJobsPage.vue"),
 );
 </script>

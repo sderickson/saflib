@@ -2,13 +2,22 @@
   "extends": "@saflib/monorepo/tsconfig.json",
   "references": [
     {
-      "path": "../../commander"
+      "path": "../../commander-workflows"
+    },
+    {
+      "path": "../../cron-http-workflows"
     },
     {
       "path": "../../drizzle"
     },
     {
       "path": "../../drizzle-workflows"
+    },
+    {
+      "path": "../../email-service-workflows"
+    },
+    {
+      "path": "../../env-workflows"
     },
     {
       "path": "../../express"
@@ -23,43 +32,16 @@
       "path": "../../imports"
     },
     {
-      "path": "../../monorepo"
-    },
-    {
-      "path": "../../monorepo-workflows"
-    },
-    {
-      "path": "../../commander-workflows"
-    },
-    {
-      "path": "../../sdk-workflows"
-    },
-    {
-      "path": "../../openapi-workflows"
-    },
-    {
-      "path": "../../env-workflows"
-    },
-    {
       "path": "../../integrations-workflows"
-    },
-    {
-      "path": "../../email-service-workflows"
-    },
-    {
-      "path": "../../cron-http-workflows"
     },
     {
       "path": "../../jobs-http-workflows"
     },
     {
-      "path": "../../service-workflows"
+      "path": "../../monorepo"
     },
     {
-      "path": "../../vue-workflows"
-    },
-    {
-      "path": "../../processes-workflows"
+      "path": "../../monorepo-workflows"
     },
     {
       "path": "../../new-workflows/db"
@@ -74,10 +56,28 @@
       "path": "../../node"
     },
     {
+      "path": "../../openapi-workflows"
+    },
+    {
       "path": "../../parser"
     },
     {
+      "path": "../../processes-workflows"
+    },
+    {
+      "path": "../../review"
+    },
+    {
+      "path": "../../sdk-workflows"
+    },
+    {
+      "path": "../../service-workflows"
+    },
+    {
       "path": "../../utils"
+    },
+    {
+      "path": "../../vue-workflows"
     },
     {
       "path": "../dev-site-db"

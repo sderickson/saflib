@@ -1,0 +1,72 @@
+type: object
+description: >
+  One change in a branch, computed from the code. `id` is stable across
+  commits (kind, package and name), so notes and review marks can refer to it.
+properties:
+  id: { type: string, example: "export:@saflib/ops-http:runBackup" }
+  kind:
+    type: string
+    enum: [ export, cli, route, schema, table, column, migration, test, dependency, doc ]
+  section:
+    type: string
+    enum: [ interface, data-model, docs, internals, behaviors, dependencies ]
+  package_name: { type: string }
+  name: { type: string }
+  change: { type: string, enum: [ added, removed, changed, moved ] }
+  changed:
+    type: array
+    items: { type: string }
+    description: For `changed`, which parts (`contract`, `doc`, `visibility`).
+  before:
+    oneOf:
+      - $ref: "./review-item-side.yaml"
+      - type: "null"
+  after:
+    oneOf:
+      - $ref: "./review-item-side.yaml"
+      - type: "null"
+  moved_from: { type: string }
+  moved_to: { type: string }
+  behaviors:
+    type: array
+    items: { $ref: "./review-behavior.yaml" }
+  parent: { type: string, description: "Columns: the table's item id; a component's props: the component's." }
+  covers: { type: string, description: "Tests and generated reference pages: the id of the symbol they're about (the review shows them inside it)." }
+  doc_mentions:
+    type: array
+    items: { type: string }
+    description: "Symbols: ids of changed written docs that mention it."
+  violation: { type: string, description: "Dependencies: the layer rule it breaks at head." }
+  commits:
+    type: array
+    items: { type: string }
+    description: Hashes of the branch commits that changed it, oldest first.
+  doc_findings:
+    type: array
+    items: { type: string }
+    description: Public symbols, where its docs fall short (no doc comment; docs mention it but weren't updated).
+  used_by:
+    type: object
+    description: Exports at head, where they're used (pages, API handlers, jobs, CLI commands), and whether the template (base) reaches them.
+    required: [ entries, in_base, files, package_used_by_base, external, unused_outside ]
+    properties:
+      entries:
+        type: array
+        items:
+          type: object
+          required: [ kind, label, file_path ]
+          properties:
+            kind: { type: string, enum: [ page, route, job, cli ] }
+            label: { type: string }
+            file_path: { type: string }
+      in_base: { type: boolean }
+      files: { type: integer, description: "Files that use it, directly or not." }
+      package_used_by_base: { type: boolean, description: "Whether base depends on its package at all." }
+      external: { type: integer, description: "Non-test files in other packages that import it directly." }
+      unused_outside:
+        type: boolean
+        description: >-
+          Public, but nothing outside its package imports it: a candidate to stop
+          exporting (move it under internal/). Not set for apps, test helpers or
+          workflow and config entry points.
+required: [ id, kind, section, package_name, name, change, changed, before, after ]

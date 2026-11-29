@@ -19,6 +19,9 @@ Commands:
   openapi/route           Work on an OpenAPI route
   openapi/add-event       Add a new event to an existing OpenAPI specification
                           package
+  openapi/init-objects    Create an objects package: shared OpenAPI schemas (no
+                          paths) with generated types, for shapes the DB stores
+                          and the API returns.
   drizzle/update-schema   Update a drizzle/sqlite3 schema.
   drizzle/add-query       Add a new query to a database built off the
                           drizzle-sqlite3 package.
@@ -73,6 +76,9 @@ Commands:
                           Vue-Router, and Tanstack Query
   vue/add-static-site     Create a new SAF-powered static website using
                           VitePress and Vuetify
+  vue/init-library        Create a Vue library package (pages and components
+                          other apps import): glob exports, internal/, i18n and
+                          a strings aggregate, icons, an overview.
   workflows/add-workflow  Create a new workflow and adds it to the CLI tool.
                           Stops after setup to wait for implementation
                           requirements.

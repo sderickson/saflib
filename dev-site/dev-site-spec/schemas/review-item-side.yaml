@@ -1,0 +1,29 @@
+type: object
+description: One side (base or head) of a branch review item.
+properties:
+  file_path:
+    type: [ string, "null" ]
+    description: Repo-relative file.
+  line:
+    type: [ integer, "null" ]
+  end_line:
+    type: [ integer, "null" ]
+  title:
+    type: [ string, "null" ]
+    description: Short display, e.g. a signature, `POST /path` or a column definition.
+  body:
+    type: [ string, "null" ]
+    description: The full contract compared for changes (surface, YAML, SQL, definition).
+  doc:
+    type: [ string, "null" ]
+  kind:
+    type: [ string, "null" ]
+    description: Export kind (`function`, `interface`, …) or other subtype.
+  entry_points:
+    type: array
+    items: { type: string }
+    description: Package entry points that expose it; empty when internal.
+  fingerprint:
+    type: string
+    description: Hash of the reviewable content.
+required: [ file_path, line, end_line, title, body, doc, kind, entry_points, fingerprint ]

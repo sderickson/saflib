@@ -18,9 +18,9 @@ Composable for downloading files with CSRF protection
 
 `object`
 
-### download()
+### download
 
-> **download**: () => `Promise`\<`void`>\>
+> **download**: () => `Promise`\<`void`\>
 
 #### Returns
 
@@ -28,8 +28,8 @@ Composable for downloading files with CSRF protection
 
 ### error
 
-> **error**: `Ref`\<`string`, `string`>\>
+> **error**: `Ref`\<`string`, `string`\>
 
 ### isDownloading
 
-> **isDownloading**: `Ref`\<`boolean`, `boolean`>\>
+> **isDownloading**: `Ref`\<`boolean`, `boolean`\>

@@ -1,0 +1,69 @@
+getReviewNarrative:
+  summary: The branch's review narrative
+  operationId: getReviewNarrative
+  x-public: true
+  description: The overview and bundles written for the branch, plus commits no bundle claims yet.
+  parameters:
+    - { name: base, in: query, required: false, schema: { type: string, default: main } }
+    - { name: head, in: query, required: false, schema: { type: string, default: HEAD } }
+  responses:
+    "200":
+      description: The narrative (null when none is written yet).
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ narrative, unassigned ]
+            properties:
+              narrative:
+                oneOf:
+                  - $ref: "../../schemas/review-narrative.yaml"
+                  - type: "null"
+              unassigned:
+                type: array
+                items: { type: string }
+                description: Hashes of branch commits in no bundle.
+    "400":
+      description: Unknown refs.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+putReviewNarrative:
+  summary: Write the branch's review narrative
+  operationId: putReviewNarrative
+  x-public: true
+  # Markdown mentions code like `<T>` and `<anonymous>`; the page escapes raw HTML when rendering.
+  tags: [ block-html-exempt ]
+  description: >
+    Replace the narrative with `markdown` in the authoring format (see
+    `dev-site-http/review/narrative-format.ts`). Commit prefixes must name
+    commits on the branch.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [ markdown ]
+          properties:
+            markdown: { type: string }
+            base: { type: string }
+            head: { type: string }
+  responses:
+    "200":
+      description: Saved.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ narrative, unassigned ]
+            properties:
+              narrative: { $ref: "../../schemas/review-narrative.yaml" }
+              unassigned:
+                type: array
+                items: { type: string }
+    "400":
+      description: The markdown has problems (listed in the message), or unknown refs.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

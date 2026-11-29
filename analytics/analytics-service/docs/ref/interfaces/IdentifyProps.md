@@ -10,7 +10,7 @@ Matches PostHog `identify` input closely enough for both integrations.
 
 ### disableGeoip?
 
-> `optional` **disableGeoip**: `boolean`
+> `optional` **disableGeoip?**: `boolean`
 
 ---
 
@@ -22,4 +22,4 @@ Matches PostHog `identify` input closely enough for both integrations.
 
 ### properties?
 
-> `optional` **properties**: `Record`\<`string`, `unknown`>\>
+> `optional` **properties?**: `Record`\<`string`, `unknown`\>

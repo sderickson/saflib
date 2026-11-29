@@ -8,7 +8,7 @@
 
 ### dryRun?
 
-> `optional` **dryRun**: `boolean`
+> `optional` **dryRun?**: `boolean`
 
 When true, only report paths that would be removed.
 
@@ -16,6 +16,6 @@ When true, only report paths that would be removed.
 
 ### root?
 
-> `optional` **root**: `string`
+> `optional` **root?**: `string`
 
 Workspace or product root to scan (default: cwd).

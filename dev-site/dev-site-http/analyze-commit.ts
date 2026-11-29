@@ -1,12 +1,11 @@
 import {
   isAncestor,
   listRefs,
-  readBlobs,
   type GitCommit,
 } from "@saflib/git";
-import { listTreeCached, readBlobsCached } from "./git-cache.ts";
+import { listTreeCached, readBlobsCached } from "@saflib/review/git/git-cache";
 import type { DbKey } from "@saflib/drizzle";
-import type { AnalyzedCommitRef, BlobFactEntity, InsertBlobFactParams, InsertPackageMetricsParams } from "@saflib/dev-site-db/types";
+import type { AnalyzedCommitRef, BlobFactEntity, InsertPackageMetricsParams } from "@saflib/dev-site-db/types";
 import {
   blobFactExports,
   blobFactImports,
@@ -16,7 +15,6 @@ import {
 import {
   ANALYZER_VERSION,
   buildFileSpecialty,
-  countSourceLines,
   type FileSpecialty,
 } from "@saflib/imports";
 import type { ReturnsError } from "@saflib/utils";
@@ -30,11 +28,12 @@ import {
   packageRootsFromPackageJsonPaths,
   parsePackageName,
   sdkRequestFromSpecifier,
-} from "./classify.ts";
-import { linkTestSubjects } from "./link-test-subjects.ts";
+} from "@saflib/review/packages/classify";
+import { linkTestSubjects } from "@saflib/review/packages/link-test-subjects";
 import type { PhaseReporter } from "./scan-progress.ts";
 
 import { getByHashes } from "@saflib/dev-site-db/queries/blob-facts/get-by-hashes";
+import { ensureBlobFacts as ensureBlobFactsInStore, type BlobFactStore } from "@saflib/review/facts/blob-facts";
 import { upsertMany } from "@saflib/dev-site-db/queries/blob-facts/upsert-many";
 export { ANALYZER_VERSION };
 
@@ -48,25 +47,8 @@ export interface AnalyzeCommitOptions {
   reportPhase?: PhaseReporter;
 }
 
-export interface AnalyzedExport {
-  package_name: string;
-  file_path: string;
-  name: string;
-  kind: InsertBlobFactParams["specialty"]["exports"][number]["kind"];
-  signature: string | null;
-  docstring: string | null;
-}
-
-export interface AnalyzedTestCase {
-  package_name: string;
-  file_path: string;
-  full_name: string;
-  subject_name: string | null;
-  subject_signature: string | null;
-  subject_docstring: string | null;
-  subject_file_path: string | null;
-  subject_confidence: "adjacent" | "package" | null;
-}
+import type { AnalyzedExport, AnalyzedTestCase } from "@saflib/review/facts/analyzed";
+export type { AnalyzedExport, AnalyzedTestCase };
 
 export interface AnalyzedSnapshot {
   parent_hashes: string[];
@@ -102,43 +84,20 @@ export function parseSourceSpecialty(source: string): FileSpecialty {
   return buildFileSpecialty(source);
 }
 
-function parseBlobFact(
-  blob_hash: string,
-  source: string,
-): InsertBlobFactParams {
-  return {
-    blob_hash,
-    analyzer_version: ANALYZER_VERSION,
-    line_count: countSourceLines(source),
-    specialty: buildFileSpecialty(source),
-    computed_at: new Date(),
-  };
-}
-
-/**
- * Parsed blob facts already read this process, per database. A blob hash
- * always names the same bytes and facts are only kept for the current
- * analyzer version, so entries never go stale. Every request touches most of
- * the tree, so this saves re-reading and re-parsing thousands of JSON rows.
- */
-const MAX_CACHED_FACTS = 50_000;
-const factsByDb = new Map<DbKey, Map<string, BlobFactEntity>>();
-
-function cachedFactsFor(dbKey: DbKey): Map<string, BlobFactEntity> {
-  let cached = factsByDb.get(dbKey);
-  if (!cached) {
-    cached = new Map();
-    factsByDb.set(dbKey, cached);
+/** The dev site's database as a fact store (one per database, so the in-process memo is shared). */
+const storesByDb = new Map<DbKey, BlobFactStore>();
+function dbFactStore(dbKey: DbKey): BlobFactStore {
+  let store = storesByDb.get(dbKey);
+  if (!store) {
+    store = {
+      getByHashes: async (hashes) => (await getByHashes(dbKey, hashes)).result!,
+      upsertMany: async (facts) => {
+        await upsertMany(dbKey, facts);
+      },
+    };
+    storesByDb.set(dbKey, store);
   }
-  return cached;
-}
-
-function rememberFact(
-  cached: Map<string, BlobFactEntity>,
-  fact: BlobFactEntity,
-): void {
-  if (cached.size >= MAX_CACHED_FACTS) cached.clear();
-  cached.set(fact.blob_hash, fact);
+  return store;
 }
 
 /**
@@ -152,63 +111,11 @@ export async function ensureBlobFacts(
   /** Called as missing blobs are parsed (`done` of `total`). */
   onParsed?: (done: number, total: number) => void,
 ): Promise<ReturnsError<Map<string, BlobFactEntity>, GitCommandError>> {
-  const unique = [...new Set(blobHashes)];
-  const cached = cachedFactsFor(dbKey);
-  const byHash = new Map<string, BlobFactEntity>();
-  const uncached: string[] = [];
-  for (const hash of unique) {
-    const hit = cached.get(hash);
-    if (hit) byHash.set(hash, hit);
-    else uncached.push(hash);
-  }
-  if (uncached.length > 0) {
-    const existing = (await getByHashes(dbKey, uncached)).result!;
-    for (const row of existing) {
-      if (row.analyzer_version === ANALYZER_VERSION) {
-        byHash.set(row.blob_hash, row);
-        rememberFact(cached, row);
-      }
-    }
-  }
-
-  const missing = unique.filter((h) => !byHash.has(h));
-  if (missing.length === 0) {
-    return { result: byHash };
-  }
-
-  const { log: analyzeLog } = makeSubsystemReporters("http", "analyze");
-  analyzeLog.info(
-    `Parsing ${missing.length} new blob(s) (${unique.length - missing.length} cached of ${unique.length})`,
-  );
-  const parseStarted = Date.now();
-
-  const blobs = readBlobs(repo_root, missing);
-  if (blobs.error) return { error: blobs.error };
-
-  const toUpsert: InsertBlobFactParams[] = [];
-  const progressEvery = Math.max(25, Math.ceil(missing.length / 10));
-  for (let i = 0; i < missing.length; i++) {
-    const hash = missing[i]!;
-    const source = blobs.result.get(hash);
-    if (source === undefined) continue;
-    toUpsert.push(parseBlobFact(hash, source));
-    if ((i + 1) % progressEvery === 0 || i + 1 === missing.length) {
-      analyzeLog.info(`Parsed blobs ${i + 1}/${missing.length}`);
-      onParsed?.(i + 1, missing.length);
-    }
-  }
-  if (toUpsert.length > 0) {
-    await upsertMany(dbKey, toUpsert);
-    for (const row of toUpsert) {
-      byHash.set(row.blob_hash, row);
-      rememberFact(cached, row);
-    }
-  }
-  analyzeLog.info(
-    `Blob facts ready: ${toUpsert.length} upserted in ${Date.now() - parseStarted}ms`,
-  );
-  return { result: byHash };
+  const { log } = makeSubsystemReporters("http", "analyze");
+  return ensureBlobFactsInStore(dbFactStore(dbKey), repo_root, blobHashes, { onParsed, log: (m) => log.info(m) });
 }
+
+export { dbFactStore };
 
 /**
  * Build a full static-analysis snapshot for one commit from git plumbing + blob_facts.

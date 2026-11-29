@@ -16,7 +16,7 @@ Distinct external npm package roots.
 
 ### externals?
 
-> `optional` **externals**: `string`[]
+> `optional` **externals?**: `string`[]
 
 Sorted external package roots (only when `verbose: true`).
 
@@ -24,7 +24,7 @@ Sorted external package roots (only when `verbose: true`).
 
 ### files?
 
-> `optional` **files**: `string`[]
+> `optional` **files?**: `string`[]
 
 Repo-root-relative first-party paths (only when `verbose: true`).
 

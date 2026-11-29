@@ -14,10 +14,10 @@
       />
     </template>
     <template v-else>
-      <p class="scan-commit-panel__title">This commit hasn’t been scanned yet</p>
+      <p class="scan-commit-panel__title">This commit hasn’t been scanned</p>
       <p class="scan-commit-panel__body">
-        Scan builds the package inventory so you can browse specs, docs, and
-        issues for this checkout.
+        The scan started automatically but isn't running. Try again to build
+        the package inventory for this checkout.
       </p>
       <v-btn color="primary" size="large" variant="flat" @click="emit('scan')">
         Scan this commit
@@ -55,6 +55,19 @@ const job = computed(() =>
   (data.value?.scan_jobs ?? []).find(
     (j) => j.commit_hash === props.commitHash && isActiveScanJob(j),
   ),
+);
+
+// Scanning one commit is quick (parse results are cached per file), so
+// start it rather than asking; the button above is only a retry.
+const autoStarted = new Set<string>();
+watch(
+  () => [props.commitHash, data.value] as const,
+  ([hash, jobs]) => {
+    if (!jobs || job.value || props.requested || autoStarted.has(hash)) return;
+    autoStarted.add(hash);
+    emit("scan");
+  },
+  { immediate: true },
 );
 
 const status = computed<ScanStatus | null>(() => {

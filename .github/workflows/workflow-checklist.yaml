@@ -20,4 +20,4 @@ jobs:
 
       # Run every workflow checklist. This should error if any error
       - name: Run Workflow Integration Test
-        run: npm exec saf-workflow list -- -a | xargs -n 1 npm exec saf-workflow checklist
+        run: npm exec saf-workflow list -- -a --ids | xargs -n 1 npm exec saf-workflow checklist

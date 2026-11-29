@@ -10,7 +10,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { fromE164 } from "./phone-utils.ts";
+import { fromE164 } from "#internal/components/phone-utils.ts";
 
 interface Props {
   value?: string;

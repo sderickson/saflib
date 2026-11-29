@@ -8,9 +8,9 @@ Hooks for each supported **valid** template type. Unsupported / invalid template
 
 ## Properties
 
-### onLoginCodeValid()?
+### onLoginCodeValid?
 
-> `optional` **onLoginCodeValid**: (`payload`) => `Promise`\<`void`>\>
+> `optional` **onLoginCodeValid?**: (`payload`) => `Promise`\<`void`\>
 
 #### Parameters
 
@@ -24,9 +24,9 @@ Hooks for each supported **valid** template type. Unsupported / invalid template
 
 ---
 
-### onRecoveryCodeValid()?
+### onRecoveryCodeValid?
 
-> `optional` **onRecoveryCodeValid**: (`payload`) => `Promise`\<`void`>\>
+> `optional` **onRecoveryCodeValid?**: (`payload`) => `Promise`\<`void`\>
 
 #### Parameters
 
@@ -40,9 +40,9 @@ Hooks for each supported **valid** template type. Unsupported / invalid template
 
 ---
 
-### onRecoveryValid()?
+### onRecoveryValid?
 
-> `optional` **onRecoveryValid**: (`payload`) => `Promise`\<`void`>\>
+> `optional` **onRecoveryValid?**: (`payload`) => `Promise`\<`void`\>
 
 #### Parameters
 
@@ -56,9 +56,9 @@ Hooks for each supported **valid** template type. Unsupported / invalid template
 
 ---
 
-### onRegistrationCodeValid()?
+### onRegistrationCodeValid?
 
-> `optional` **onRegistrationCodeValid**: (`payload`) => `Promise`\<`void`>\>
+> `optional` **onRegistrationCodeValid?**: (`payload`) => `Promise`\<`void`\>
 
 #### Parameters
 
@@ -72,9 +72,9 @@ Hooks for each supported **valid** template type. Unsupported / invalid template
 
 ---
 
-### onVerificationCodeValid()?
+### onVerificationCodeValid?
 
-> `optional` **onVerificationCodeValid**: (`payload`) => `Promise`\<`void`>\>
+> `optional` **onVerificationCodeValid?**: (`payload`) => `Promise`\<`void`\>
 
 #### Parameters
 
@@ -88,9 +88,9 @@ Hooks for each supported **valid** template type. Unsupported / invalid template
 
 ---
 
-### onVerificationValid()?
+### onVerificationValid?
 
-> `optional` **onVerificationValid**: (`payload`) => `Promise`\<`void`>\>
+> `optional` **onVerificationValid?**: (`payload`) => `Promise`\<`void`\>
 
 #### Parameters
 

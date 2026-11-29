@@ -20,10 +20,19 @@
       "path": "../../node-log/node-log-db"
     },
     {
+      "path": "../../object-store"
+    },
+    {
+      "path": "../../rate-limit"
+    },
+    {
       "path": "../../utils"
     },
     {
       "path": "../ops-db"
+    },
+    {
+      "path": "../ops-objects"
     },
     {
       "path": "../ops-spec"

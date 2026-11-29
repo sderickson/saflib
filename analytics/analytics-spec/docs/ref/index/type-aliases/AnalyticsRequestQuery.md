@@ -4,4 +4,4 @@
 
 # Type Alias: AnalyticsRequestQuery
 
-> **AnalyticsRequestQuery** = `ExtractRequestQueryParams`\<`operations`>\>
+> **AnalyticsRequestQuery** = `ExtractRequestQueryParams`\<`operations`\>

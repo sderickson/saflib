@@ -10,14 +10,15 @@ export interface GenerateWorkflowDocsOptions {
 export function generateWorkflowDocs(options: GenerateWorkflowDocsOptions) {
   const { packageName, monorepoContext } = options;
   const currentDir = monorepoContext.monorepoPackageDirectories[packageName];
-  const workflowList = execSync("npm exec saf-workflow list", {
+  // Only this package's workflows, one id per line.
+  const workflowList = execSync("npm exec saf-workflow list -- --package-only --ids", {
     cwd: currentDir,
   });
   const workflowListString = workflowList.toString();
   const workflowNames = workflowListString
     .split("\n")
-    .filter(Boolean)
-    .map((name) => name.trim());
+    .map((line) => line.trim().split(/\s+/)[0] ?? "")
+    .filter(Boolean);
   if (workflowNames.length === 0) {
     return;
   }

@@ -4,14 +4,14 @@
 
 # Function: httpChannelIndicator()
 
-> **httpChannelIndicator**(`internal`, `ansi`): `string`
+> **httpChannelIndicator**(`internal`, `ansi?`): `string`
 
 ## Parameters
 
 | Parameter  | Type      |
 | ---------- | --------- |
 | `internal` | `boolean` |
-| `ansi`     | `boolean` |
+| `ansi?`    | `boolean` |
 
 ## Returns
 

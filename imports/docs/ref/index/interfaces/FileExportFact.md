@@ -6,17 +6,39 @@
 
 ## Properties
 
+### doc?
+
+> `optional` **doc?**: `string` \| `null`
+
+Whole leading JSDoc (analyzer v12+).
+
+---
+
 ### docstring
 
-> **docstring**: `null` \| `string`
+> **docstring**: `string` \| `null`
 
 First prose line of leading JSDoc; null when absent or for bare re-exports.
+
+---
+
+### endLine?
+
+> `optional` **endLine?**: `number`
 
 ---
 
 ### kind
 
 > **kind**: `ExportKind`
+
+---
+
+### line?
+
+> `optional` **line?**: `number`
+
+1-based declaration lines (analyzer v12+).
 
 ---
 
@@ -28,6 +50,14 @@ First prose line of leading JSDoc; null when absent or for bare re-exports.
 
 ### signature
 
-> **signature**: `null` \| `string`
+> **signature**: `string` \| `null`
 
 Syntactic signature; null for re-exports without a local declaration.
+
+---
+
+### surface?
+
+> `optional` **surface?**: `string` \| `null`
+
+Full untruncated contract for change detection (analyzer v12+).

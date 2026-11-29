@@ -10,28 +10,28 @@ Auth object passed in with every authenticated request.
 
 ### emailVerified?
 
-> `optional` **emailVerified**: `boolean`
+> `optional` **emailVerified?**: `boolean`
 
 ---
 
 ### isAdmin?
 
-> `optional` **isAdmin**: `boolean`
+> `optional` **isAdmin?**: `boolean`
 
 ---
 
 ### mfaCompleted?
 
-> `optional` **mfaCompleted**: `boolean`
+> `optional` **mfaCompleted?**: `boolean`
 
 True when the session is at AAL2 or AAL3 (e.g. password plus a second factor).
-Used by HTTP auth middleware for `mfa-required` routes and admin routes.
+Used by HTTP auth middleware for `mfa`-scoped routes and admin routes.
 
 ---
 
 ### userEmail?
 
-> `optional` **userEmail**: `string`
+> `optional` **userEmail?**: `string`
 
 ---
 
@@ -43,6 +43,6 @@ Used by HTTP auth middleware for `mfa-required` routes and admin routes.
 
 ### userPhone?
 
-> `optional` **userPhone**: `string`
+> `optional` **userPhone?**: `string`
 
 From Kratos identity traits when present (e.g. phone).

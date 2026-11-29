@@ -15,8 +15,8 @@
 
 <script setup lang="ts">
 import BaseLayout from "./BaseLayout.vue";
-import { events } from "@saflib/vue";
-import { SnackbarQueue } from "@saflib/vue/components";
+import { events } from "@saflib/vue/lib/events";
+import SnackbarQueue from "@saflib/vue/components/SnackbarQueue.vue";
 import { type Link } from "@saflib/links";
 
 type SidebarLink = Link & { name: string };

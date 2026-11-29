@@ -3,9 +3,7 @@
   "description": "Vue pages/widgets for browsing static-analysis commit snapshots",
   "private": true,
   "type": "module",
-  "main": "./index.ts",
   "exports": {
-    ".": "./index.ts",
     "./app": "./app/mount.ts",
     "./router": "./app/router.ts",
     "./vuetify-config": "./app/vuetify-config.ts",

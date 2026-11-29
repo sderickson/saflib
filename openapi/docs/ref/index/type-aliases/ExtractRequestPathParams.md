@@ -4,15 +4,15 @@
 
 # Type Alias: ExtractRequestPathParams\<Ops\>
 
-> **ExtractRequestPathParams**\<`Ops`> \> = `{ [OpKey in keyof Ops]: Ops[OpKey]["parameters"]["path"] }`
+> **ExtractRequestPathParams**\<`Ops`\> = `{ [OpKey in keyof Ops]: Ops[OpKey]["parameters"]["path"] }`
 
 Convenience type to lookup the path params by operationId.
 
 ## Type Parameters
 
-| Type Parameter                              |
-| ------------------------------------------- |
-| `Ops` _extends_ `Record`\<`string`, `any`\> |
+| Type Parameter                                                              |
+| --------------------------------------------------------------------------- |
+| <a id="type-parameter-ops"></a> `Ops` _extends_ `Record`\<`string`, `any`\> |
 
 ## Example
 

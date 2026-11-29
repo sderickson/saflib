@@ -4,7 +4,7 @@
 
 # Function: resolveTsconfigEntry()
 
-> **resolveTsconfigEntry**(`packageDir`): `null` \| `string`
+> **resolveTsconfigEntry**(`packageDir`): `string` \| `null`
 
 Resolve the TypeScript project-reference entry for a package directory.
 
@@ -20,4 +20,4 @@ the package has no typecheckable tsconfig.
 
 ## Returns
 
-`null` \| `string`
+`string` \| `null`

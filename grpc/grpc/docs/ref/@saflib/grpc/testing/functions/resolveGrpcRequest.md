@@ -4,16 +4,16 @@
 
 # Function: resolveGrpcRequest()
 
-> **resolveGrpcRequest**\<`T`>\>(`p`): `Promise`\<`T`>\>
+> **resolveGrpcRequest**\<`T`\>(`p`): `Promise`\<`T`\>
 
 Resolves a gRPC request, waiting for the server to start and checking that the request was successful.
 Moves fake timers forward if necessary.
 
 ## Type Parameters
 
-| Type Parameter         |
-| ---------------------- |
-| `T` _extends_ `object` |
+| Type Parameter                                       |
+| ---------------------------------------------------- |
+| <a id="type-parameter-t"></a> `T` _extends_ `object` |
 
 ## Parameters
 

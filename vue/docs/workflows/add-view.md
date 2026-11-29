@@ -20,7 +20,7 @@ To run this workflow automatically, tell the agent to:
 
 When run, the workflow will:
 
-- Upsert 7 templates.
+- Upsert 8 templates.
 - Update **WelcomeNewUser.vue** to render the page:
 - Now that the view is implemented, extract sub-components, testable logic, and composables, and write tests.
 - ## Import graph / SPA bundles

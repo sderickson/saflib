@@ -1,9 +1,8 @@
 {
   "name": "@saflib/ops-vue",
-  "description": "Admin frontend for ops tokens (machine credentials for the ops API)",
+  "description": "Admin pages and admin-shell widgets for SAF's ops features (health, issues, logs, metrics, backups, analytics, tokens)",
   "private": true,
   "type": "module",
-  "main": "./index.ts",
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
@@ -11,10 +10,33 @@
     "typecheck": "vue-tsc -b"
   },
   "dependencies": {
+    "@mdi/js": "^7.4.47",
     "@saflib/ops-spec": "*",
+    "@saflib/ory-kratos-vue": "*",
     "@saflib/sdk": "*",
     "@saflib/vue": "*",
-    "@tanstack/vue-query": "*"
+    "@tanstack/vue-query": "*",
+    "vue-router": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "exports": {
+    "./pages/*.vue": "./pages/*.vue",
+    "./components/*.vue": "./components/*.vue",
+    "./composables/*": "./composables/*.ts",
+    "./types/*": "./types/*.ts",
+    "./mdi-icons": "./mdi-icons.ts",
+    "./strings": "./strings.ts"
+  },
+  "imports": {
+    "#i18n.ts": "./i18n.ts",
+    "#internal/*": "./internal/*",
+    "#pages/*": "./pages/*",
+    "#components/*": "./components/*",
+    "#composables/*": "./composables/*",
+    "#types/*": "./types/*",
+    "#test-app.ts": "./test-app.ts"
+  },
+  "saf": {
+    "kind": "vue"
+  }
 }

@@ -16,7 +16,7 @@ import type { RepoReadOptions } from "./get-commit.ts";
 import {
   loadPackageManifests,
   manifestByPackageName,
-} from "./package-manifests.ts";
+} from "@saflib/review/packages/package-manifests";
 
 import { getByHash } from "@saflib/dev-site-db/queries/analyzed-commits/get-by-hash";
 import { listByCommit } from "@saflib/dev-site-db/queries/package-metrics/list-by-commit";

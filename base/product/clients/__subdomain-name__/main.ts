@@ -1,4 +1,4 @@
-import { createSpaMain } from "@saflib/vue";
+import { createSpaMain } from "@saflib/vue/lib/spa-bootstrap";
 import Spa from "./__SubdomainName__Spa.vue";
 import "@saflib/base-clients-common/style-imports";
 import { create__SubdomainName__Router } from "./router.ts";

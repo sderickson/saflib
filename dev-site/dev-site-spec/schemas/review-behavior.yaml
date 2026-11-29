@@ -1,0 +1,8 @@
+type: object
+description: A test covering an export, and whether the branch added or removed it.
+properties:
+  name: { type: string }
+  change: { type: string, enum: [ added, removed, unchanged ] }
+  file_path: { type: string }
+  line: { type: [ integer, "null" ] }
+required: [ name, change, file_path, line ]

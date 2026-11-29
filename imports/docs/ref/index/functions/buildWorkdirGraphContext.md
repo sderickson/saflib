@@ -4,7 +4,7 @@
 
 # Function: buildWorkdirGraphContext()
 
-> **buildWorkdirGraphContext**(`options`): `Promise`\<[`WorkdirGraphContext`](../interfaces/WorkdirGraphContext.md)>\>
+> **buildWorkdirGraphContext**(`options`): `Promise`\<[`WorkdirGraphContext`](../interfaces/WorkdirGraphContext.md)\>
 
 Walk the tree once and build import/export specialties for graph analysis.
 

@@ -20,7 +20,7 @@
 
 ### concurrency\_key
 
-> **concurrency\_key**: `null` \| `string`
+> **concurrency\_key**: `string` \| `null`
 
 ---
 
@@ -32,7 +32,7 @@
 
 ### dedupe\_key
 
-> **dedupe\_key**: `null` \| `string`
+> **dedupe\_key**: `string` \| `null`
 
 ---
 
@@ -44,13 +44,13 @@
 
 ### finished\_at
 
-> **finished\_at**: `null` \| `Date`
+> **finished\_at**: `Date` \| `null`
 
 ---
 
 ### heartbeat\_at
 
-> **heartbeat\_at**: `null` \| `Date`
+> **heartbeat\_at**: `Date` \| `null`
 
 ---
 
@@ -80,7 +80,7 @@
 
 ### parent\_job\_id
 
-> **parent\_job\_id**: `null` \| `string`
+> **parent\_job\_id**: `string` \| `null`
 
 ---
 
@@ -98,7 +98,7 @@
 
 ### result
 
-> **result**: `null` \| [`JobResult`](JobResult.md)
+> **result**: [`JobResult`](JobResult.md) \| `null`
 
 ---
 
@@ -110,7 +110,7 @@
 
 ### started\_at
 
-> **started\_at**: `null` \| `Date`
+> **started\_at**: `Date` \| `null`
 
 ---
 

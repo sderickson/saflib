@@ -2,9 +2,9 @@
 
 ---
 
-# Variable: countByStatusJob()
+# Variable: countByStatusJob
 
-> `const` **countByStatusJob**: (`dbKey`) => `Promise`\<`ReturnsError`\<`JobStatusCount`[], `never`>>\>\>
+> `const` **countByStatusJob**: (`dbKey`) => `Promise`\<`ReturnsError`\<`JobStatusCount`[], `never`\>\>
 
 Counts of jobs grouped by status (for the `jobs_queue_depth` gauge).
 Statuses with zero jobs are omitted.

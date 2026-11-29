@@ -36,7 +36,7 @@ Error returned by `handleClientMethod` so that Tanstack errors are always instan
 
 ### cause?
 
-> `optional` **cause**: `unknown`
+> `optional` **cause?**: `unknown`
 
 #### Inherited from
 
@@ -52,7 +52,7 @@ Error returned by `handleClientMethod` so that Tanstack errors are always instan
 
 ### fields
 
-> **fields**: `Record`\<`string`, `unknown`>\>
+> **fields**: `Record`\<`string`, `unknown`\>
 
 ---
 
@@ -78,7 +78,7 @@ Error returned by `handleClientMethod` so that Tanstack errors are always instan
 
 ### stack?
 
-> `optional` **stack**: `string`
+> `optional` **stack?**: `string`
 
 #### Inherited from
 

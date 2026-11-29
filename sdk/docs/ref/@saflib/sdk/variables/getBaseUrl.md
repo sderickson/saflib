@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: getBaseUrl()
+# Variable: getBaseUrl
 
 > `const` **getBaseUrl**: (`serviceSubdomain`) => `string`
 

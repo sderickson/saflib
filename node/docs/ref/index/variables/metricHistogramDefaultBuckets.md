@@ -2,6 +2,10 @@
 
 ---
 
-# Variable: metricHistogramDefaultBuckets
+# ~~Variable: metricHistogramDefaultBuckets~~
 
-> `const` **metricHistogramDefaultBuckets**: `number`[]
+> `const` **metricHistogramDefaultBuckets**: `number`[] = `latencyBuckets`
+
+## Deprecated
+
+Use [latencyBuckets](latencyBuckets.md). Kept as an alias for existing imports.

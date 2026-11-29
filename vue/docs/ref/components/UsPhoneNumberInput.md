@@ -6,6 +6,10 @@
 
 US phone number input that displays +1 formatting in the field and emits values in E.164 format for API calls.
 
+```ts
+import UsPhoneNumberInput from "@saflib/vue/components/UsPhoneNumberInput.vue";
+```
+
 Source: `components/UsPhoneNumberInput.vue`
 
 ## Models

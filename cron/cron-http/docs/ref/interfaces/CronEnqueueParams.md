@@ -11,7 +11,7 @@ so `@saflib/cron-http` does not import `@saflib/jobs-http`.
 
 ### dedupeKey?
 
-> `optional` **dedupeKey**: `string`
+> `optional` **dedupeKey?**: `string`
 
 Defaults to `cron:{jobName}`.
 
@@ -43,13 +43,13 @@ Target background operationId from the job's declarative enqueue config.
 
 ### priority?
 
-> `optional` **priority**: `number`
+> `optional` **priority?**: `number`
 
 ---
 
 ### request?
 
-> `optional` **request**: [`CronJobRequest`](CronJobRequest.md)
+> `optional` **request?**: [`CronJobRequest`](CronJobRequest.md)
 
 ---
 

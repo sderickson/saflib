@@ -20,7 +20,8 @@ To run this workflow automatically, tell the agent to:
 
 When run, the workflow will:
 
-- Upsert the table stub and export lines (`schema.ts`, and `schemas/index.ts` when that barrel exists).
+- Upsert 2 templates.
+- Upsert 3 templates.
 - Update example.ts to add the new table, or modify it.
 - Run `npm run typecheck`
 - Run `npm run generate`

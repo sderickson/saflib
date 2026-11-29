@@ -50,6 +50,20 @@ paths:
   /api/workflows/{id}/preview-diff:
     post:
       $ref: "./routes/workflow-runs/preview-workflow-diff.yaml#/previewWorkflowDiff"
+  /api/review:
+    get:
+      $ref: "./routes/review/get.yaml#/getBranchReview"
+  /api/review/package:
+    get:
+      $ref: "./routes/review/package.yaml#/getBranchReviewPackage"
+  /api/review/narrative:
+    get:
+      $ref: "./routes/review/narrative.yaml#/getReviewNarrative"
+    put:
+      $ref: "./routes/review/narrative.yaml#/putReviewNarrative"
+  /api/review/bundle:
+    get:
+      $ref: "./routes/review/bundle.yaml#/getReviewBundleItems"
   # END WORKFLOW AREA
 
 components:
@@ -63,6 +77,28 @@ components:
 
     Commit:
       $ref: "./schemas/commit.yaml"
+    BranchReview:
+      $ref: "./schemas/branch-review.yaml"
+    BranchReviewPackage:
+      $ref: "./schemas/branch-review-package.yaml"
+    ReviewPackage:
+      $ref: "./schemas/review-package.yaml"
+    ReviewItem:
+      $ref: "./schemas/review-item.yaml"
+    ReviewItemSide:
+      $ref: "./schemas/review-item-side.yaml"
+    ReviewBehavior:
+      $ref: "./schemas/review-behavior.yaml"
+    ReviewChangeCounts:
+      $ref: "./schemas/review-change-counts.yaml"
+    ReviewFile:
+      $ref: "./schemas/review-file.yaml"
+    ReviewCommit:
+      $ref: "./schemas/review-commit.yaml"
+    ReviewNarrative:
+      $ref: "./schemas/review-narrative.yaml"
+    ReviewBundle:
+      $ref: "./schemas/review-bundle.yaml"
     CommitSummary:
       $ref: "./schemas/commit-summary.yaml"
     PackageMetrics:

@@ -5,12 +5,12 @@ agent credentials) and runs the right `docker compose` invocation for the full
 stack or standalone dev-site.
 
 Run commands from your product’s `dev/` directory (e.g. `my-product/dev`), or
-pass `--cwd`. The reference layout is [`saflib/base/product/dev`](../../base/product/dev) when
+pass `--cwd`. The reference layout is [`saflib/base/product/dev`](../../base/product/dev/docker-compose.yaml) when
 working inside the saflib repo itself.
 
 ## Typical `package.json` scripts
 
-Copy from [`saflib/base/product/dev/package.json`](../../base/product/dev/package.json). Omit
+Copy from `saflib/base/product/dev/package.json`. Omit
 `saf-dev-site sync-node-modules` from `dev`/`up` if you do not use saf-docker
 named `node_modules` volumes:
 

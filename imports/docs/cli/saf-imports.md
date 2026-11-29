@@ -20,6 +20,14 @@ Commands:
   tsconfig                        TypeScript project-reference helpers for
                                   package tsconfig.json files
   spa                             Analyze and measure SPA client route bundles
+  boundaries [options]            Check package boundaries: undeclared workspace
+                                  imports, relative imports leaving a package,
+                                  runtime package cycles, and
+                                  safImports.boundaries.rules
+  map [options]                   Show the product's packages by layer and
+                                  feature with their dependencies; --package
+                                  <name> for one package's imports, users and
+                                  code by directory
   help [command]                  display help for command
 ```
 
@@ -31,3 +39,5 @@ Commands:
 - [snapshot](./saf-imports/snapshot.md)
 - [tsconfig](./saf-imports/tsconfig.md)
 - [spa](./saf-imports/spa.md)
+- [boundaries](./saf-imports/boundaries.md)
+- [map](./saf-imports/map.md)

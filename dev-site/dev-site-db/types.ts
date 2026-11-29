@@ -20,6 +20,12 @@ export type {
   BlobTableColumnFact,
   BlobSpecialty,
 } from "./schemas/blob-facts.ts";
+export type {
+  ReviewBundle,
+  ReviewBundleKind,
+  ReviewNarrativeDocument,
+  ReviewNarrativeEntity,
+} from "./schemas/review-narratives.ts";
 export {
   blobFactExports,
   blobFactImports,

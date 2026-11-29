@@ -4,4 +4,4 @@
 
 # Type Alias: Error
 
-> **Error** = `components`\[`"schemas"`\]\[`"Error"`\]
+> **Error** = [`components`](../../dist/operations/cancelJob/interfaces/components.md)\[`"schemas"`\]\[`"Error"`\]

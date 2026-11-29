@@ -1,6 +1,6 @@
 import type { RouteRecordRaw, RouterHistory } from "vue-router";
 import { createRouter, createWebHistory } from "vue-router";
-import { PageNotFound } from "@saflib/vue/components";
+import PageNotFound from "@saflib/vue/components/PageNotFound.vue";
 import { authLinks } from "@saflib/ory-kratos-sdk/links";
 
 // BEGIN WORKFLOW AREA page-imports FOR vue/add-view

@@ -2,9 +2,9 @@
 
 ---
 
-# Variable: cancelByOriginalRequestIdJob()
+# Variable: cancelByOriginalRequestIdJob
 
-> `const` **cancelByOriginalRequestIdJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`object`[], `never`>>\>\>
+> `const` **cancelByOriginalRequestIdJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`object`[], `never`\>\>
 
 Cancel every pending/retrying job in a chain
 (`terminal_reason: cancelled-by-chain`). Running and terminal jobs are left

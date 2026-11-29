@@ -47,6 +47,29 @@ Shared server-side analytics behavior: merges `getSafContext()`-derived fields i
 
 ---
 
+### captureAnonymous()
+
+> **captureAnonymous**(`event`): `void`
+
+An event from someone not signed in (e.g. a browser event on a public
+page): counted and logged like any other, with a fresh id per event.
+
+#### Parameters
+
+| Parameter | Type                                          |
+| --------- | --------------------------------------------- |
+| `event`   | [`CommonEvent`](../interfaces/CommonEvent.md) |
+
+#### Returns
+
+`void`
+
+#### Implementation of
+
+[`AnalyticsService`](../interfaces/AnalyticsService.md).[`captureAnonymous`](../interfaces/AnalyticsService.md#captureanonymous)
+
+---
+
 ### emitCapture()
 
 > `abstract` `protected` **emitCapture**(`event`): `void`
@@ -68,7 +91,7 @@ Shared server-side analytics behavior: merges `getSafContext()`-derived fields i
 
 ### getCapturePropertiesFromSafContext()
 
-> `protected` **getCapturePropertiesFromSafContext**(`ctx`): `Record`\<`string`, `unknown`>\>
+> `protected` **getCapturePropertiesFromSafContext**(`ctx`): `Record`\<`string`, `unknown`\>
 
 Fields merged under capture `context` / PostHog `properties` from the current SafContext.
 Subclasses do not override this for normal HTTP use; extend only if you add more keys.
@@ -107,7 +130,7 @@ Subclasses do not override this for normal HTTP use; extend only if you add more
 
 ### shutdown()
 
-> `abstract` **shutdown**(): `void` \| `Promise`\<`void`>\>
+> `abstract` **shutdown**(): `void` \| `Promise`\<`void`\>
 
 #### Returns
 

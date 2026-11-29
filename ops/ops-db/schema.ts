@@ -1,5 +1,6 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
 import type { Expect, Equal } from "@saflib/drizzle";
+import type { BackupStats } from "@saflib/ops-objects/schemas/BackupStats";
 
 /** Every scope an ops token can hold. */
 /**
@@ -7,12 +8,15 @@ import type { Expect, Equal } from "@saflib/drizzle";
  * `ops:alerts-ingest`: only posting alerts (Alertmanager's webhook token).
  * `ops:exchange`: trade this token for a short-lived one (never granted to
  * the exchanged token itself).
+ * `ops:query`: read-only SQL over the logs DB (broader than the curated
+ * endpoints, so not part of `ops:read`).
  */
 export const opsTokenScopes = [
   "ops:read",
   "ops:triage",
   "ops:alerts-ingest",
   "ops:exchange",
+  "ops:query",
 ] as const;
 
 export type OpsTokenScope = (typeof opsTokenScopes)[number];
@@ -45,7 +49,7 @@ export interface OpsToken {
   exchanged_from: string | null;
 }
 
-export const opsTokens = sqliteTable("ops_tokens", {
+export const opsTokens = sqliteTable("ops_token", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   token_prefix: text("token_prefix").notNull(),
@@ -92,7 +96,7 @@ export interface OpsBoot {
   new_build: boolean;
 }
 
-export const opsBoots = sqliteTable("ops_boots", {
+export const opsBoots = sqliteTable("ops_boot", {
   id: text("id").primaryKey(),
   service_name: text("service_name").notNull(),
   // Millisecond resolution: restarts can land within the same second.
@@ -128,7 +132,7 @@ export interface OpsGraphKey {
   revoked_at: Date | null;
 }
 
-export const opsGraphKeys = sqliteTable("ops_graph_keys", {
+export const opsGraphKeys = sqliteTable("ops_graph_key", {
   id: text("id").primaryKey(),
   secret: text("secret").notNull(),
   created_at: integer("created_at", { mode: "timestamp_ms" }).notNull(),
@@ -165,7 +169,7 @@ export interface OpsAlert {
   resolved_by: string | null;
 }
 
-export const opsAlerts = sqliteTable("ops_alerts", {
+export const opsAlerts = sqliteTable("ops_alert", {
   id: text("id").primaryKey(),
   fingerprint: text("fingerprint").notNull().unique(),
   alertname: text("alertname").notNull(),
@@ -219,7 +223,7 @@ export interface OpsDependencyCheck {
   report: string;
 }
 
-export const opsDependencyChecks = sqliteTable("ops_dependency_checks", {
+export const opsDependencyChecks = sqliteTable("ops_dependency_check", {
   id: text("id").primaryKey(),
   checked_at: integer("checked_at", { mode: "timestamp_ms" }).notNull(),
   lockfile_hash: text("lockfile_hash").notNull(),
@@ -227,3 +231,71 @@ export const opsDependencyChecks = sqliteTable("ops_dependency_checks", {
 });
 
 export type OpsDependencyCheckTest1 = Expect<Equal<OpsDependencyCheck, typeof opsDependencyChecks.$inferSelect>>;
+
+export const opsBackupTags = ["daily", "deploy", "pre-migration", "manual"] as const;
+export type OpsBackupTag = (typeof opsBackupTags)[number];
+export const opsBackupStatuses = ["running", "ok", "suspicious", "failed"] as const;
+export type OpsBackupStatus = (typeof opsBackupStatuses)[number];
+
+/**
+ * One backup of one database: made (VACUUM INTO), checked, compressed and
+ * uploaded to the backups store. `claim_key` makes each scheduled backup
+ * happen once even with two processes (blue/green) running.
+ */
+export interface OpsBackup {
+  id: string;
+  database: string;
+  tag: OpsBackupTag;
+  claim_key: string;
+  started_at: Date;
+  finished_at: Date | null;
+  status: OpsBackupStatus;
+  /** Compressed size, as stored. */
+  size_bytes: number | null;
+  raw_bytes: number | null;
+  /** sha256 of the stored (compressed) object. */
+  sha256: string | null;
+  object_key: string | null;
+  /** The database's latest migration at backup time. */
+  migration: string | null;
+  /** Per-table row counts and created/updated ranges. */
+  stats: BackupStats | null;
+  /** Why the backup is suspicious (or which checks failed). */
+  problems: string[] | null;
+  error: string | null;
+  /** Last read-back: the stored object downloaded and its hash compared. */
+  verified_at: Date | null;
+  verified_ok: boolean | null;
+  /** Removed by retention. */
+  deleted_at: Date | null;
+  /** The live database file it was taken from (where a restore puts it back). */
+  source_path: string | null;
+}
+
+export const opsBackups = sqliteTable(
+  "ops_backup",
+  {
+    id: text("id").primaryKey(),
+    database: text("database").notNull(),
+    tag: text("tag", { enum: opsBackupTags }).notNull(),
+    claim_key: text("claim_key").notNull().unique(),
+    started_at: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+    finished_at: integer("finished_at", { mode: "timestamp_ms" }),
+    status: text("status", { enum: opsBackupStatuses }).notNull(),
+    size_bytes: integer("size_bytes"),
+    raw_bytes: integer("raw_bytes"),
+    sha256: text("sha256"),
+    object_key: text("object_key"),
+    migration: text("migration"),
+    stats: text("stats", { mode: "json" }).$type<BackupStats>(),
+    problems: text("problems", { mode: "json" }).$type<string[]>(),
+    error: text("error"),
+    verified_at: integer("verified_at", { mode: "timestamp_ms" }),
+    verified_ok: integer("verified_ok", { mode: "boolean" }),
+    deleted_at: integer("deleted_at", { mode: "timestamp_ms" }),
+    source_path: text("source_path"),
+  },
+  (t) => [index("ops_backup_database_started_idx").on(t.database, t.started_at)],
+);
+
+export type OpsBackupTest1 = Expect<Equal<OpsBackup, typeof opsBackups.$inferSelect>>;

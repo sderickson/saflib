@@ -20,7 +20,7 @@ To run this workflow automatically, tell the agent to:
 
 When run, the workflow will:
 
-- Upsert 5 templates.
+- Upsert 6 templates.
 - Change working directory to dossier/sdk
 - Run `npm install`
 - Run `npm run typecheck`

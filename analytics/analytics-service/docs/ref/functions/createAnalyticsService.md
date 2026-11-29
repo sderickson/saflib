@@ -4,16 +4,16 @@
 
 # Function: createAnalyticsService()
 
-> **createAnalyticsService**(`_options`): [`AnalyticsService`](../interfaces/AnalyticsService.md)
+> **createAnalyticsService**(`_options?`): [`AnalyticsService`](../interfaces/AnalyticsService.md)
 
 Creates an in-memory analytics service.
 For PostHog, use `@saflib/vendors-posthog`.
 
 ## Parameters
 
-| Parameter  | Type                                                                                |
-| ---------- | ----------------------------------------------------------------------------------- |
-| `_options` | [`CreateAnalyticsServiceOptions`](../type-aliases/CreateAnalyticsServiceOptions.md) |
+| Parameter   | Type                                                                                |
+| ----------- | ----------------------------------------------------------------------------------- |
+| `_options?` | [`CreateAnalyticsServiceOptions`](../type-aliases/CreateAnalyticsServiceOptions.md) |
 
 ## Returns
 

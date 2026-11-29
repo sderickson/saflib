@@ -22,14 +22,13 @@ When run, the workflow will:
 
 - Upsert 20 templates.
 - Upsert 21 templates.
-- Upsert 22 templates.
 - Add admin to CLIENT_SUBDOMAINS in product-name/dev/env.dev
-- Add admin to CLIENT_SUBDOMAINS in deploy/env.product-name.prod-local
+- Add admin to CLIENT_SUBDOMAINS in product-name/deploy/env.monolith.prod-local
 - Change working directory to product-name/clients/admin
 - Run `npm install`
-- Change working directory to product-name/clients/build
+- Change working directory to ../build
 - Run `npm install @saflib/product-name-admin-spa`
-- Change working directory to product-name/clients/build
+- Change working directory to .
 - Run `npm exec saf-imports tsconfig generate -- --write`
 
 ## Help Docs

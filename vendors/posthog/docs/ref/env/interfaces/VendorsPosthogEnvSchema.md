@@ -63,7 +63,7 @@ The environment of the deployment. Generally should avoid using this, consider i
 
 ### POSTHOG\_PROJECT\_API\_KEY?
 
-> `optional` **POSTHOG\_PROJECT\_API\_KEY**: `string`
+> `optional` **POSTHOG\_PROJECT\_API\_KEY?**: `string`
 
 PostHog project API key for server-side capture. Omit, leave empty, or set to "mock" to use the in-memory analytics implementation (no network).
 
@@ -71,7 +71,7 @@ PostHog project API key for server-side capture. Omit, leave empty, or set to "m
 
 ### POSTHOG\_PROJECT\_HOST?
 
-> `optional` **POSTHOG\_PROJECT\_HOST**: `string`
+> `optional` **POSTHOG\_PROJECT\_HOST?**: `string`
 
 PostHog ingest host for server-side capture. Defaults to https://us.i.posthog.com when unset.
 

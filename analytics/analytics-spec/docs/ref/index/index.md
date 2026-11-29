@@ -17,7 +17,6 @@
 | [AnalyticsRequestBody](type-aliases/AnalyticsRequestBody.md)   | -           |
 | [AnalyticsRequestQuery](type-aliases/AnalyticsRequestQuery.md) | -           |
 | [AnalyticsResponseBody](type-aliases/AnalyticsResponseBody.md) | -           |
-| [ProductEventRecord](type-aliases/ProductEventRecord.md)       | -           |
 
 ## Variables
 

@@ -8,13 +8,13 @@
 
 ### clientName?
 
-> `optional` **clientName**: `string`
+> `optional` **clientName?**: `string`
 
 When set, calls setClientName inside `mountTestApp`.
 
 ---
 
-### createRouter()
+### createRouter
 
 > **createRouter**: (`options?`) => `RouterClassic`
 
@@ -33,4 +33,4 @@ When set, calls setClientName inside `mountTestApp`.
 
 ### strings
 
-> **strings**: [`I18nMessages`](../../interfaces/I18nMessages.md)
+> **strings**: `I18nMessages`

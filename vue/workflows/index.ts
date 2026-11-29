@@ -3,6 +3,7 @@ import { AddE2eTestWorkflowDefinition } from "./add-e2e-test.ts";
 import { AddSpaViewWorkflowDefinition } from "./add-view.ts";
 import { AddSpaWorkflowDefinition } from "./add-spa.ts";
 import { AddStaticSiteWorkflowDefinition } from "./add-static-site.ts";
+import { InitVueLibraryWorkflowDefinition } from "./init-library.ts";
 // END WORKFLOW AREA
 
 import type { WorkflowDefinition } from "@saflib/workflows";
@@ -13,6 +14,7 @@ export {
   AddSpaViewWorkflowDefinition,
   AddSpaWorkflowDefinition,
   AddStaticSiteWorkflowDefinition,
+  InitVueLibraryWorkflowDefinition,
   // END WORKFLOW AREA
 };
 
@@ -22,6 +24,7 @@ const workflowDefinitions: WorkflowDefinition[] = [
   AddSpaViewWorkflowDefinition,
   AddSpaWorkflowDefinition,
   AddStaticSiteWorkflowDefinition,
+  InitVueLibraryWorkflowDefinition,
   // END WORKFLOW AREA
 ];
 

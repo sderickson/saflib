@@ -15,13 +15,13 @@ forcing saflib version bumps. Consumers narrow as they need.
 
 ## Indexable
 
-\[`key`: `string`\]: `unknown`
+> \[`key`: `string`\]: `unknown`
 
 ## Properties
 
 ### flow?
 
-> `optional` **flow**: `object`
+> `optional` **flow?**: `object`
 
 #### Index Signature
 
@@ -29,37 +29,37 @@ forcing saflib version bumps. Consumers narrow as they need.
 
 #### active?
 
-> `optional` **active**: `string`
+> `optional` **active?**: `string`
 
 #### expires\_at?
 
-> `optional` **expires\_at**: `string`
+> `optional` **expires\_at?**: `string`
 
 #### id?
 
-> `optional` **id**: `string`
+> `optional` **id?**: `string`
 
 #### issued\_at?
 
-> `optional` **issued\_at**: `string`
+> `optional` **issued\_at?**: `string`
 
 #### request\_url?
 
-> `optional` **request\_url**: `string`
+> `optional` **request\_url?**: `string`
 
 #### state?
 
-> `optional` **state**: `string`
+> `optional` **state?**: `string`
 
 #### type?
 
-> `optional` **type**: `"browser"` \| `"api"`
+> `optional` **type?**: `"browser"` \| `"api"`
 
 ---
 
 ### identity?
 
-> `optional` **identity**: `object`
+> `optional` **identity?**: `object`
 
 #### Index Signature
 
@@ -67,45 +67,45 @@ forcing saflib version bumps. Consumers narrow as they need.
 
 #### id?
 
-> `optional` **id**: `string`
+> `optional` **id?**: `string`
 
 #### schema\_id?
 
-> `optional` **schema\_id**: `string`
+> `optional` **schema\_id?**: `string`
 
 #### traits?
 
-> `optional` **traits**: `Record`\<`string`, `unknown`>\>
+> `optional` **traits?**: `Record`\<`string`, `unknown`\>
 
 ---
 
 ### request\_cookies?
 
-> `optional` **request\_cookies**: `Record`\<`string`, `string`>\>
+> `optional` **request\_cookies?**: `Record`\<`string`, `string`\>
 
 ---
 
 ### request\_headers?
 
-> `optional` **request\_headers**: `Record`\<`string`, `string`[]\>
+> `optional` **request\_headers?**: `Record`\<`string`, `string`[]\>
 
 ---
 
 ### request\_method?
 
-> `optional` **request\_method**: `string`
+> `optional` **request\_method?**: `string`
 
 ---
 
 ### request\_url?
 
-> `optional` **request\_url**: `string`
+> `optional` **request\_url?**: `string`
 
 ---
 
 ### session?
 
-> `optional` **session**: `object`
+> `optional` **session?**: `object`
 
 #### Index Signature
 
@@ -113,8 +113,8 @@ forcing saflib version bumps. Consumers narrow as they need.
 
 #### id?
 
-> `optional` **id**: `string`
+> `optional` **id?**: `string`
 
 #### identity\_id?
 
-> `optional` **identity\_id**: `string`
+> `optional` **identity\_id?**: `string`

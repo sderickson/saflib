@@ -6,6 +6,7 @@ import { addPrepareCommand } from "./prepare.ts";
 import { addComposeCommand } from "./compose.ts";
 import { addSyncNodeModulesCommand } from "./sync-node-modules.ts";
 import { addVolumeCommand } from "./volume.ts";
+import { addReviewCommand } from "./review.ts";
 
 const program = new Command()
   .name("saf-dev-site")
@@ -17,6 +18,7 @@ addPrepareCommand(program);
 addSyncNodeModulesCommand(program);
 addComposeCommand(program);
 addVolumeCommand(program);
+addReviewCommand(program);
 
 setupContext({ serviceName: "saf-dev-site" }, () => {
   program.parseAsync(process.argv).catch((error: unknown) => {

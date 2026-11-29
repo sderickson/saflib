@@ -6,12 +6,13 @@
   "description": "All-in-one set of helper methods and documents for creating Vue SPAs for SAF applications",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./dev-product-events": "./src/dev-product-events.ts",
-    "./useResolvedHref": "./src/useResolvedHref.ts",
-    "./components": "./components/index.ts",
-    "./composables/useAsyncPageErrorComponent": "./composables/useAsyncPageErrorComponent.ts",
+    "./components/*.vue": "./components/*.vue",
+    "./components/admin/admin-section-route": "./components/admin/admin-section-route.ts",
+    "./components/strings": "./components/strings.ts",
+    "./composables/*": "./composables/*.ts",
+    "./lib/*": "./lib/*.ts",
     "./types": "./types.ts",
+    "./mdi-icons": "./mdi-icons.ts",
     "./fixtures": "./fixtures/index.ts",
     "./testing": "./testing/index.ts",
     "./testing/vitest-setup": "./testing/vitest-setup.js",
@@ -39,11 +40,11 @@
     "@tanstack/vue-query": "^5.85.9",
     "@vue/devtools-kit": "^8.0.0",
     "@vue/tsconfig": "^0.9.1",
+    "sass-embedded": "^1.0.0",
     "vue": "^3.5.20",
     "vue-i18n": "^11.1.11",
     "vue-router": "^5.0.0",
-    "vuetify": "^4.1.6",
-    "sass-embedded": "^1.0.0"
+    "vuetify": "^4.1.6"
   },
   "devDependencies": {
     "@saflib/ory-kratos-sdk": "*",
@@ -59,5 +60,13 @@
   "sideEffects": [
     "**/*.css",
     "**/*.scss"
-  ]
+  ],
+  "imports": {
+    "#internal/*": "./internal/*",
+    "#lib/*": "./lib/*",
+    "#components/*": "./components/*",
+    "#composables/*": "./composables/*",
+    "#testing/*": "./testing/*",
+    "#types.ts": "./types.ts"
+  }
 }

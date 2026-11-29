@@ -8,7 +8,7 @@
 
 ## Properties
 
-### connect()
+### connect
 
 > **connect**: (`options?`) => [`DbKey`](DbKey.md)
 
@@ -28,7 +28,7 @@
 
 ### dataDir?
 
-> `optional` **dataDir**: `string` \| () => `string`
+> `optional` **dataDir?**: `string` \| (() => `string`)
 
 Absolute data directory. Defaults to `<dirname(packageUrl)>/data`.
 Use a function when the root can change (tests / seal data mounts).

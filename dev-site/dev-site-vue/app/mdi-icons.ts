@@ -3,8 +3,14 @@
  * Webfont CSS is unreliable in SPAs; use the SVG iconset instead.
  */
 import {
+  mdiConsole,
+  mdiAlert,
   mdiApi,
   mdiArrowDown,
+  mdiArrowLeft,
+  mdiCodeTags,
+  mdiLinkVariant,
+  mdiMagnify,
   mdiCheck,
   mdiCheckCircle,
   mdiChevronDoubleUp,
@@ -49,8 +55,14 @@ import {
 } from "@mdi/js";
 
 export const mdiIconPaths: Record<string, string> = {
+  "mdi-console": mdiConsole,
+  "mdi-alert": mdiAlert,
   "mdi-api": mdiApi,
   "mdi-arrow-down": mdiArrowDown,
+  "mdi-arrow-left": mdiArrowLeft,
+  "mdi-code-tags": mdiCodeTags,
+  "mdi-link-variant": mdiLinkVariant,
+  "mdi-magnify": mdiMagnify,
   "mdi-check": mdiCheck,
   "mdi-check-circle": mdiCheckCircle,
   "mdi-chevron-double-up": mdiChevronDoubleUp,

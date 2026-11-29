@@ -2,7 +2,7 @@
 
 ---
 
-# Type Alias: ErrorReporter()
+# Type Alias: ErrorReporter
 
 > **ErrorReporter** = (`error`, `options?`) => `void`
 

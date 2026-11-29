@@ -2,7 +2,7 @@
 
 ---
 
-# ~~Variable: sentryCallback()~~
+# ~~Variable: sentryCallback~~
 
 > `const` **sentryCallback**: (`app`) => `void`
 

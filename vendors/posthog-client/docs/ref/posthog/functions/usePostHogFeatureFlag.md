@@ -4,7 +4,7 @@
 
 # Function: usePostHogFeatureFlag()
 
-> **usePostHogFeatureFlag**(`feature`): `Ref`\<`FeatureFlag`>\>
+> **usePostHogFeatureFlag**(`feature`): `Ref`\<`FeatureFlag`\>
 
 ## Parameters
 

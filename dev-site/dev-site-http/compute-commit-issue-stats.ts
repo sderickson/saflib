@@ -11,7 +11,7 @@ import {
 } from "@saflib/monorepo";
 import type { ReturnsError } from "@saflib/utils";
 import type { GitCommandError } from "@saflib/git";
-import { listTreeCached, readBlobsCached } from "./git-cache.ts";
+import { listTreeCached, readBlobsCached } from "@saflib/review/git/git-cache";
 import {
   blobFactExports,
   blobFactImports,
@@ -43,7 +43,7 @@ import {
   packageForPath,
   packageRootsFromPackageJsonPaths,
   parsePackageName,
-} from "./classify.ts";
+} from "@saflib/review/packages/classify";
 import { assemblePackageDbInventory, type PackageDbInventory } from "./assemble-package-db-inventory.ts";
 import {
   exportUsedByKey,

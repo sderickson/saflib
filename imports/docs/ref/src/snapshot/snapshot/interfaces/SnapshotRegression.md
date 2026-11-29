@@ -8,13 +8,13 @@
 
 ### current?
 
-> `optional` **current**: `number`
+> `optional` **current?**: `number`
 
 ---
 
 ### deltaPct?
 
-> `optional` **deltaPct**: `number`
+> `optional` **deltaPct?**: `number`
 
 ---
 
@@ -32,4 +32,4 @@
 
 ### prior?
 
-> `optional` **prior**: `number`
+> `optional` **prior?**: `number`

@@ -47,6 +47,29 @@ Shared server-side analytics behavior: merges `getSafContext()`-derived fields i
 
 ---
 
+### captureAnonymous()
+
+> **captureAnonymous**(`event`): `void`
+
+An event from someone not signed in (e.g. a browser event on a public
+page): counted and logged like any other, with a fresh id per event.
+
+#### Parameters
+
+| Parameter | Type                                          |
+| --------- | --------------------------------------------- |
+| `event`   | [`CommonEvent`](../interfaces/CommonEvent.md) |
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+[`AnalyticsServiceBase`](AnalyticsServiceBase.md).[`captureAnonymous`](AnalyticsServiceBase.md#captureanonymous)
+
+---
+
 ### emitCapture()
 
 > `protected` **emitCapture**(`event`): `void`
@@ -72,7 +95,7 @@ Shared server-side analytics behavior: merges `getSafContext()`-derived fields i
 
 ### getCapturePropertiesFromSafContext()
 
-> `protected` **getCapturePropertiesFromSafContext**(`ctx`): `Record`\<`string`, `unknown`>\>
+> `protected` **getCapturePropertiesFromSafContext**(`ctx`): `Record`\<`string`, `unknown`\>
 
 Fields merged under capture `context` / PostHog `properties` from the current SafContext.
 Subclasses do not override this for normal HTTP use; extend only if you add more keys.

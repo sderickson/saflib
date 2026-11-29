@@ -4,4 +4,4 @@
 
 # Type Alias: authority
 
-> **authority** = `components`\[`"schemas"`\]\[`"authority"`\]
+> **authority** = [`components`](../../../operations/cancelJob/interfaces/components.md)\[`"schemas"`\]\[`"authority"`\]

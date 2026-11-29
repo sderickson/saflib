@@ -16,7 +16,7 @@ SPA shell + route page-chunk snapshot.
 
 ### shellCssGzipBytes?
 
-> `optional` **shellCssGzipBytes**: `number`
+> `optional` **shellCssGzipBytes?**: `number`
 
 ---
 

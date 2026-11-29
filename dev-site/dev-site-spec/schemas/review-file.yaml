@@ -1,0 +1,10 @@
+type: object
+description: A file the branch changed.
+properties:
+  path: { type: string }
+  old_path: { type: string }
+  status: { type: string, enum: [ added, removed, modified, renamed ] }
+  added_lines: { type: [ integer, "null" ] }
+  removed_lines: { type: [ integer, "null" ] }
+  generated: { type: boolean, description: "Generated output; left out of line totals." }
+required: [ path, status, added_lines, removed_lines ]

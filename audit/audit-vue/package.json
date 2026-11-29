@@ -5,8 +5,9 @@
   "type": "module",
   "main": "./index.ts",
   "exports": {
-    ".": "./index.ts",
-    "./pages/*": "./pages/*"
+    "./pages/*.vue": "./pages/*.vue",
+    "./mdi-icons": "./mdi-icons.ts",
+    "./strings": "./strings.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -15,16 +16,28 @@
     "typecheck": "vue-tsc -b"
   },
   "dependencies": {
+    "@mdi/js": "^7.4.47",
     "@saflib/audit-sdk": "*",
     "@saflib/audit-spec": "*",
+    "@saflib/ory-kratos-vue": "*",
     "@saflib/sdk": "*",
     "@saflib/vue": "*",
     "@tanstack/vue-query": "*",
-    "vue": "*"
+    "vue": "*",
+    "vue-router": "*"
   },
   "devDependencies": {
     "@saflib/vitest": "*",
     "@vue/test-utils": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "imports": {
+    "#i18n.ts": "./i18n.ts",
+    "#internal/*": "./internal/*",
+    "#pages/*": "./pages/*",
+    "#test-app.ts": "./test-app.ts"
+  },
+  "saf": {
+    "kind": "vue"
+  }
 }

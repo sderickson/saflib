@@ -4,7 +4,7 @@
 
 # Function: enqueueOnBehalfOf()
 
-> **enqueueOnBehalfOf**(`params`, `options?`): `Promise`\<[`EnqueueResult`](../interfaces/EnqueueResult.md)>\>
+> **enqueueOnBehalfOf**(`params`, `options?`): `Promise`\<[`EnqueueResult`](../interfaces/EnqueueResult.md)\>
 
 Enqueue under an explicit user + authority evidence — typically after attributing
 an inbound event (webhook, etc.) to a stored product resource.

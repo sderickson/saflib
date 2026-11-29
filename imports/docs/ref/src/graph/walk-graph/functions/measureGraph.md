@@ -4,7 +4,7 @@
 
 # Function: measureGraph()
 
-> **measureGraph**(`entryPath`, `options`): [`MeasureGraphResult`](../../../types/interfaces/MeasureGraphResult.md)
+> **measureGraph**(`entryPath`, `options?`): [`MeasureGraphResult`](../../../types/interfaces/MeasureGraphResult.md)
 
 Walk the static import graph from `entryPath` and count first-party modules,
 total lines, and distinct external npm package roots.
@@ -14,7 +14,7 @@ total lines, and distinct external npm package roots.
 | Parameter   | Type                                                                      |
 | ----------- | ------------------------------------------------------------------------- |
 | `entryPath` | `string`                                                                  |
-| `options`   | [`MeasureGraphOptions`](../../../types/interfaces/MeasureGraphOptions.md) |
+| `options?`  | [`MeasureGraphOptions`](../../../types/interfaces/MeasureGraphOptions.md) |
 
 ## Returns
 

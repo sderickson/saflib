@@ -6,3 +6,4 @@
 - [vue/add-spa](./add-spa.md)
 - [vue/add-static-site](./add-static-site.md)
 - [vue/add-view](./add-view.md)
+- [vue/init-library](./init-library.md)

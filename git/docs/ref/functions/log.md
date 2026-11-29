@@ -4,7 +4,7 @@
 
 # Function: log()
 
-> **log**(`repoRoot`, `options`): `ReturnsError`\<[`GitCommit`](../interfaces/GitCommit.md)[], [`GitCommandError`](../classes/GitCommandError.md)>\>
+> **log**(`repoRoot`, `options?`): `ReturnsError`\<[`GitCommit`](../interfaces/GitCommit.md)[], [`GitCommandError`](../classes/GitCommandError.md)\>
 
 Walk commits on `ref` (default `HEAD`), newest first — same order as
 `git log`. Uses `--first-parent` so merge commits don't fan the walk out.
@@ -17,7 +17,7 @@ strings themselves.
 | Parameter  | Type                                        |
 | ---------- | ------------------------------------------- |
 | `repoRoot` | `string`                                    |
-| `options`  | [`LogOptions`](../interfaces/LogOptions.md) |
+| `options?` | [`LogOptions`](../interfaces/LogOptions.md) |
 
 ## Returns
 

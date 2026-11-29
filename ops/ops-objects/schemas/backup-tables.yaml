@@ -1,0 +1,4 @@
+type: object
+description: Per table in a backed-up database, by table name.
+additionalProperties:
+  $ref: "./backup-table-stats.yaml"

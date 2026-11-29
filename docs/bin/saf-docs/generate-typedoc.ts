@@ -1,3 +1,4 @@
+import { publicSourceFiles } from "./public-entries.ts";
 import { execSync } from "node:child_process";
 import { type MonorepoContext } from "@saflib/monorepo/workspace";
 import {
@@ -64,6 +65,12 @@ function rewriteMediaLinksToOriginalDocs(packageDir: string) {
   if (updated !== content) writeFileSync(refIndex, updated);
 }
 
+/** Whether `file` matches a one-star export target (`./lib/*.ts`). */
+export function matchesGlob(file: string, target: string): boolean {
+  const [pre, post] = target.split("*") as [string, string];
+  return file.startsWith(pre) && file.endsWith(post ?? "") && file.length > pre.length + (post ?? "").length;
+}
+
 export function generateTypeDoc(options: GenerateTypeDocOptions) {
   const { monorepoContext, packageName } = options;
   const currentPackageJson = monorepoContext.monorepoPackageJsons[packageName];
@@ -107,6 +114,14 @@ export function generateTypeDoc(options: GenerateTypeDocOptions) {
     .filter((entrypoint) => !entrypoint.endsWith(".json"))
     .filter((entrypoint) => !entrypoint.endsWith(".yaml"))
     .filter((entrypoint) => !entrypoint.endsWith(".yml"))
+    // A glob export (`./lib/*`) means the files it reaches, not its tests.
+    .flatMap((entrypoint) =>
+      entrypoint.includes("*")
+        ? publicSourceFiles(currentPackageDir)
+            .filter((f) => matchesGlob(`./${f}`, entrypoint))
+            .map((f) => `./${f}`)
+        : [entrypoint],
+    )
     .map((entrypoint) => {
       return `--entryPoints ${entrypoint}`;
     });

@@ -12,13 +12,13 @@
 
 ### Constructor
 
-> **new AssertionUnknownKeyError**(`message`): `AssertionUnknownKeyError`
+> **new AssertionUnknownKeyError**(`message?`): `AssertionUnknownKeyError`
 
 #### Parameters
 
-| Parameter | Type     | Default value                        |
-| --------- | -------- | ------------------------------------ |
-| `message` | `string` | `"Unknown identity assertion keyId"` |
+| Parameter  | Type     | Default value                        |
+| ---------- | -------- | ------------------------------------ |
+| `message?` | `string` | `"Unknown identity assertion keyId"` |
 
 #### Returns
 
@@ -32,7 +32,7 @@
 
 ### cause?
 
-> `optional` **cause**: `unknown`
+> `optional` **cause?**: `unknown`
 
 #### Inherited from
 
@@ -62,7 +62,7 @@
 
 ### stack?
 
-> `optional` **stack**: `string`
+> `optional` **stack?**: `string`
 
 #### Inherited from
 
@@ -152,6 +152,28 @@ a();
 #### Inherited from
 
 [`AssertionError`](AssertionError.md).[`captureStackTrace`](AssertionError.md#capturestacktrace)
+
+---
+
+### isError()
+
+> `static` **isError**(`error`): `error is Error`
+
+Indicates whether the argument provided is a built-in Error instance or not.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `error`   | `unknown` |
+
+#### Returns
+
+`error is Error`
+
+#### Inherited from
+
+[`AssertionError`](AssertionError.md).[`isError`](AssertionError.md#iserror)
 
 ---
 

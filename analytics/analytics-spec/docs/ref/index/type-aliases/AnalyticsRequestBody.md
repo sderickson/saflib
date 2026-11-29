@@ -4,4 +4,4 @@
 
 # Type Alias: AnalyticsRequestBody
 
-> **AnalyticsRequestBody** = `ExtractRequestBody`\<`operations`>\>
+> **AnalyticsRequestBody** = `ExtractRequestBody`\<`operations`\>

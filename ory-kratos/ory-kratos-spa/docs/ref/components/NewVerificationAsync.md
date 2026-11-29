@@ -1,4 +1,4 @@
-**@saflib/vue**
+**@saflib/ory-kratos-spa**
 
 ---
 

@@ -1027,6 +1027,362 @@
           }
         }
       }
+    },
+    "/api/review": {
+      "get": {
+        "summary": "Branch review",
+        "operationId": "getBranchReview",
+        "x-public": true,
+        "description": "What `head` changed since its fork point with `base`, per package: public interface, data model, internals, tests and dependencies. Computed from the code (no scan needed) and cached per commit pair.\n",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "main"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "HEAD"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "review"
+                  ],
+                  "properties": {
+                    "review": {
+                      "$ref": "#/components/schemas/branch-review"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/review/package": {
+      "get": {
+        "summary": "One package in a branch review",
+        "operationId": "getBranchReviewPackage",
+        "x-public": true,
+        "description": "Every change item and changed file for one package in the review.",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "main"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "HEAD"
+            }
+          },
+          {
+            "name": "package",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The package's changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "review_package"
+                  ],
+                  "properties": {
+                    "review_package": {
+                      "$ref": "#/components/schemas/branch-review-package"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The package didn't change in this review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/review/narrative": {
+      "get": {
+        "summary": "The branch's review narrative",
+        "operationId": "getReviewNarrative",
+        "x-public": true,
+        "description": "The overview and bundles written for the branch, plus commits no bundle claims yet.",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "main"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "HEAD"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The narrative (null when none is written yet).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "narrative",
+                    "unassigned"
+                  ],
+                  "properties": {
+                    "narrative": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/review-narrative"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "unassigned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Hashes of branch commits in no bundle."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Write the branch's review narrative",
+        "operationId": "putReviewNarrative",
+        "x-public": true,
+        "tags": [
+          "block-html-exempt"
+        ],
+        "description": "Replace the narrative with `markdown` in the authoring format (see `dev-site-http/review/narrative-format.ts`). Commit prefixes must name commits on the branch.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "markdown"
+                ],
+                "properties": {
+                  "markdown": {
+                    "type": "string"
+                  },
+                  "base": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "narrative",
+                    "unassigned"
+                  ],
+                  "properties": {
+                    "narrative": {
+                      "$ref": "#/components/schemas/review-narrative"
+                    },
+                    "unassigned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The markdown has problems (listed in the message), or unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/review/bundle": {
+      "get": {
+        "summary": "Changes made by one bundle",
+        "operationId": "getReviewBundleItems",
+        "x-public": true,
+        "description": "Every review item that a bundle's commits touched, across packages. The bundle `unassigned` means commits no bundle claims.\n",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "main"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "HEAD"
+            }
+          },
+          {
+            "name": "bundle",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/review-item"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bundle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1039,6 +1395,39 @@
       },
       "Commit": {
         "$ref": "#/components/schemas/commit"
+      },
+      "BranchReview": {
+        "$ref": "#/components/schemas/branch-review"
+      },
+      "BranchReviewPackage": {
+        "$ref": "#/components/schemas/branch-review-package"
+      },
+      "ReviewPackage": {
+        "$ref": "#/components/schemas/review-package"
+      },
+      "ReviewItem": {
+        "$ref": "#/components/schemas/review-item"
+      },
+      "ReviewItemSide": {
+        "$ref": "#/components/schemas/review-item-side"
+      },
+      "ReviewBehavior": {
+        "$ref": "#/components/schemas/review-behavior"
+      },
+      "ReviewChangeCounts": {
+        "$ref": "#/components/schemas/review-change-counts"
+      },
+      "ReviewFile": {
+        "$ref": "#/components/schemas/review-file"
+      },
+      "ReviewCommit": {
+        "$ref": "#/components/schemas/review-commit"
+      },
+      "ReviewNarrative": {
+        "$ref": "#/components/schemas/review-narrative"
+      },
+      "ReviewBundle": {
+        "$ref": "#/components/schemas/review-bundle"
       },
       "CommitSummary": {
         "$ref": "#/components/schemas/commit-summary"
@@ -2753,6 +3142,721 @@
           "step_index",
           "kind",
           "applied"
+        ]
+      },
+      "review-commit": {
+        "type": "object",
+        "description": "One commit on the reviewed branch.",
+        "properties": {
+          "hash": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "authored_at": {
+            "type": "string"
+          },
+          "files": {
+            "type": "integer",
+            "description": "Files it changed."
+          }
+        },
+        "required": [
+          "hash",
+          "subject",
+          "authored_at",
+          "files"
+        ]
+      },
+      "review-change-counts": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "integer"
+          },
+          "removed": {
+            "type": "integer"
+          },
+          "moved": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "changed",
+          "removed",
+          "moved"
+        ]
+      },
+      "review-package": {
+        "type": "object",
+        "description": "One package's row in a branch review.",
+        "properties": {
+          "package_name": {
+            "type": "string"
+          },
+          "directory": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed"
+            ]
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "interface": {
+                "$ref": "#/components/schemas/review-change-counts"
+              },
+              "data_model": {
+                "$ref": "#/components/schemas/review-change-counts"
+              },
+              "docs": {
+                "$ref": "#/components/schemas/review-change-counts",
+                "description": "The package's own written docs (not shared feature docs or the generated reference)."
+              },
+              "internals": {
+                "$ref": "#/components/schemas/review-change-counts"
+              },
+              "behaviors": {
+                "$ref": "#/components/schemas/review-change-counts"
+              },
+              "dependencies": {
+                "$ref": "#/components/schemas/review-change-counts"
+              }
+            },
+            "required": [
+              "interface",
+              "data_model",
+              "docs",
+              "internals",
+              "behaviors",
+              "dependencies"
+            ]
+          },
+          "files": {
+            "type": "object",
+            "properties": {
+              "changed": {
+                "type": "integer"
+              },
+              "added_lines": {
+                "type": "integer"
+              },
+              "removed_lines": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "changed",
+              "added_lines",
+              "removed_lines"
+            ]
+          },
+          "violations": {
+            "type": "integer",
+            "description": "Layer rule breaks from this package at head."
+          },
+          "doc_findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Package-level doc gaps (reference docs missing or older than the last public change; written docs)."
+          },
+          "symbol_doc_findings": {
+            "type": "integer",
+            "description": "Public symbols with doc findings."
+          },
+          "used_by_base": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Packages outside the template, whether base depends on it (directly or through others); null for base's own."
+          }
+        },
+        "required": [
+          "package_name",
+          "directory",
+          "kind",
+          "description",
+          "change",
+          "counts",
+          "files",
+          "violations",
+          "doc_findings",
+          "symbol_doc_findings",
+          "used_by_base"
+        ]
+      },
+      "review-item-side": {
+        "type": "object",
+        "description": "One side (base or head) of a branch review item.",
+        "properties": {
+          "file_path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Repo-relative file."
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "end_line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Short display, e.g. a signature, `POST /path` or a column definition."
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The full contract compared for changes (surface, YAML, SQL, definition)."
+          },
+          "doc": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Export kind (`function`, `interface`, …) or other subtype."
+          },
+          "entry_points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Package entry points that expose it; empty when internal."
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "Hash of the reviewable content."
+          }
+        },
+        "required": [
+          "file_path",
+          "line",
+          "end_line",
+          "title",
+          "body",
+          "doc",
+          "kind",
+          "entry_points",
+          "fingerprint"
+        ]
+      },
+      "review-behavior": {
+        "type": "object",
+        "description": "A test covering an export, and whether the branch added or removed it.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "unchanged"
+            ]
+          },
+          "file_path": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "change",
+          "file_path",
+          "line"
+        ]
+      },
+      "review-item": {
+        "type": "object",
+        "description": "One change in a branch, computed from the code. `id` is stable across commits (kind, package and name), so notes and review marks can refer to it.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "export:@saflib/ops-http:runBackup"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "export",
+              "cli",
+              "route",
+              "schema",
+              "table",
+              "column",
+              "migration",
+              "test",
+              "dependency",
+              "doc"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "interface",
+              "data-model",
+              "docs",
+              "internals",
+              "behaviors",
+              "dependencies"
+            ]
+          },
+          "package_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed",
+              "moved"
+            ]
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For `changed`, which parts (`contract`, `doc`, `visibility`)."
+          },
+          "before": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/review-item-side"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/review-item-side"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moved_from": {
+            "type": "string"
+          },
+          "moved_to": {
+            "type": "string"
+          },
+          "behaviors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-behavior"
+            }
+          },
+          "parent": {
+            "type": "string",
+            "description": "Columns: the table's item id; a component's props: the component's."
+          },
+          "covers": {
+            "type": "string",
+            "description": "Tests and generated reference pages: the id of the symbol they're about (the review shows them inside it)."
+          },
+          "doc_mentions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Symbols: ids of changed written docs that mention it."
+          },
+          "violation": {
+            "type": "string",
+            "description": "Dependencies: the layer rule it breaks at head."
+          },
+          "commits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hashes of the branch commits that changed it, oldest first."
+          },
+          "doc_findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Public symbols, where its docs fall short (no doc comment; docs mention it but weren't updated)."
+          },
+          "used_by": {
+            "type": "object",
+            "description": "Exports at head, where they're used (pages, API handlers, jobs, CLI commands), and whether the template (base) reaches them.",
+            "required": [
+              "entries",
+              "in_base",
+              "files",
+              "package_used_by_base",
+              "external",
+              "unused_outside"
+            ],
+            "properties": {
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "label",
+                    "file_path"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "page",
+                        "route",
+                        "job",
+                        "cli"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "file_path": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "in_base": {
+                "type": "boolean"
+              },
+              "files": {
+                "type": "integer",
+                "description": "Files that use it, directly or not."
+              },
+              "package_used_by_base": {
+                "type": "boolean",
+                "description": "Whether base depends on its package at all."
+              },
+              "external": {
+                "type": "integer",
+                "description": "Non-test files in other packages that import it directly."
+              },
+              "unused_outside": {
+                "type": "boolean",
+                "description": "Public, but nothing outside its package imports it: a candidate to stop exporting (move it under internal/). Not set for apps, test helpers or workflow and config entry points."
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "section",
+          "package_name",
+          "name",
+          "change",
+          "changed",
+          "before",
+          "after"
+        ]
+      },
+      "branch-review": {
+        "type": "object",
+        "description": "What a branch added, changed, removed and moved, per package, against its fork point.",
+        "properties": {
+          "base": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ref",
+              "hash"
+            ],
+            "description": "The base ref and its fork point with head."
+          },
+          "head": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ref",
+              "hash"
+            ]
+          },
+          "analyzer_version": {
+            "type": "string"
+          },
+          "built_ms": {
+            "type": "integer"
+          },
+          "commits": {
+            "type": "array",
+            "description": "The branch's commits, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/review-commit"
+            }
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-package"
+            }
+          },
+          "distribution": {
+            "type": "object",
+            "properties": {
+              "packages_added": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "packages_removed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "moves": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/review-item"
+                }
+              },
+              "dependencies": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/review-item"
+                }
+              }
+            },
+            "required": [
+              "packages_added",
+              "packages_removed",
+              "moves",
+              "dependencies"
+            ]
+          }
+        },
+        "required": [
+          "base",
+          "head",
+          "analyzer_version",
+          "built_ms",
+          "commits",
+          "packages",
+          "distribution"
+        ]
+      },
+      "review-file": {
+        "type": "object",
+        "description": "A file the branch changed.",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "old_path": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "modified",
+              "renamed"
+            ]
+          },
+          "added_lines": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "removed_lines": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "generated": {
+            "type": "boolean",
+            "description": "Generated output; left out of line totals."
+          }
+        },
+        "required": [
+          "path",
+          "status",
+          "added_lines",
+          "removed_lines"
+        ]
+      },
+      "branch-review-package": {
+        "type": "object",
+        "description": "One package's changes in a branch review.",
+        "properties": {
+          "package": {
+            "$ref": "#/components/schemas/review-package"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-item"
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-file"
+            }
+          }
+        },
+        "required": [
+          "package",
+          "items",
+          "files"
+        ]
+      },
+      "review-bundle": {
+        "type": "object",
+        "description": "A group of commits with one purpose (feature, fix, refactoring or upkeep).",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Stable id within the branch."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature",
+              "fix",
+              "refactor",
+              "chore"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Markdown: what it does and why."
+          },
+          "commits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Full commit hashes, oldest first."
+          }
+        },
+        "required": [
+          "slug",
+          "kind",
+          "title",
+          "summary",
+          "commits"
+        ]
+      },
+      "review-narrative": {
+        "type": "object",
+        "description": "The author's account of a branch for review (the PR description), and its bundles.",
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "overview": {
+            "type": "string",
+            "description": "Markdown."
+          },
+          "bundles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-bundle"
+            }
+          },
+          "markdown": {
+            "type": "string",
+            "description": "The whole narrative in its authoring format."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "branch",
+          "base",
+          "title",
+          "overview",
+          "bundles",
+          "markdown",
+          "updated_at"
         ]
       },
       "login": {

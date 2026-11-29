@@ -13,7 +13,7 @@ Paths that stay inside the package (e.g. `./tsconfig.app.json`).
 | Parameter    | Type                    |
 | ------------ | ----------------------- |
 | `packageDir` | `string`                |
-| `refPath`    | `undefined` \| `string` |
+| `refPath`    | `string` \| `undefined` |
 
 ## Returns
 

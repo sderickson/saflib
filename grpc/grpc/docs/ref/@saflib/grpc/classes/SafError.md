@@ -140,13 +140,13 @@
 
 ### getExtension()
 
-> **getExtension**\<`T`>\>(`fieldInfo`): `T`
+> **getExtension**\<`T`\>(`fieldInfo`): `T`
 
 #### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
+| Type Parameter                    |
+| --------------------------------- |
+| <a id="type-parameter-t"></a> `T` |
 
 #### Parameters
 
@@ -166,11 +166,11 @@
 
 ### getJsPbMessageId()
 
-> **getJsPbMessageId**(): `undefined` \| `string`
+> **getJsPbMessageId**(): `string` \| `undefined`
 
 #### Returns
 
-`undefined` \| `string`
+`string` \| `undefined`
 
 #### Inherited from
 
@@ -266,13 +266,13 @@
 
 ### setExtension()
 
-> **setExtension**\<`T`>\>(`fieldInfo`, `value`): `void`
+> **setExtension**\<`T`\>(`fieldInfo`, `value`): `void`
 
 #### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
+| Type Parameter                      |
+| ----------------------------------- |
+| <a id="type-parameter-t-1"></a> `T` |
 
 #### Parameters
 
@@ -315,11 +315,11 @@
 
 ##### code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ##### message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 #### Overrides
 
@@ -366,13 +366,13 @@
 
 ### addToRepeatedWrapperField()
 
-> `static` **addToRepeatedWrapperField**\<`T`>\>(`msg`, `fieldNumber`, `value`, `ctor`, `index?`): `T`
+> `static` **addToRepeatedWrapperField**\<`T`\>(`msg`, `fieldNumber`, `value`, `ctor`, `index?`): `T`
 
 #### Type Parameters
 
-| Type Parameter          |
-| ----------------------- |
-| `T` _extends_ `Message` |
+| Type Parameter                                          |
+| ------------------------------------------------------- |
+| <a id="type-parameter-t-2"></a> `T` _extends_ `Message` |
 
 #### Parameters
 
@@ -380,8 +380,8 @@
 | ------------- | ------------------ |
 | `msg`         | `Message`          |
 | `fieldNumber` | `number`           |
-| `value`       | `undefined` \| `T` |
-| `ctor`        | () => `T`          |
+| `value`       | `T` \| `undefined` |
+| `ctor`        | new () => `T`      |
 | `index?`      | `number`           |
 
 #### Returns
@@ -456,7 +456,7 @@
 
 ### bytesListAsU8()
 
-> `static` **bytesListAsU8**(`strList`): `Uint8Array`\<`ArrayBufferLike`>\>[]
+> `static` **bytesListAsU8**(`strList`): `Uint8Array`\<`ArrayBufferLike`\>[]
 
 #### Parameters
 
@@ -476,13 +476,13 @@
 
 ### clone()
 
-> `static` **clone**\<`T`>\>(`msg`): `T`
+> `static` **clone**\<`T`\>(`msg`): `T`
 
 #### Type Parameters
 
-| Type Parameter          |
-| ----------------------- |
-| `T` _extends_ `Message` |
+| Type Parameter                                          |
+| ------------------------------------------------------- |
+| <a id="type-parameter-t-3"></a> `T` _extends_ `Message` |
 
 #### Parameters
 
@@ -502,13 +502,13 @@
 
 ### cloneMessage()
 
-> `static` **cloneMessage**\<`T`>\>(`msg`): `T`
+> `static` **cloneMessage**\<`T`\>(`msg`): `T`
 
 #### Type Parameters
 
-| Type Parameter          |
-| ----------------------- |
-| `T` _extends_ `Message` |
+| Type Parameter                                          |
+| ------------------------------------------------------- |
+| <a id="type-parameter-t-4"></a> `T` _extends_ `Message` |
 
 #### Parameters
 
@@ -669,13 +669,13 @@
 
 ### difference()
 
-> `static` **difference**\<`T`>\>(`m1`, `m2`): `T`
+> `static` **difference**\<`T`\>(`m1`, `m2`): `T`
 
 #### Type Parameters
 
-| Type Parameter          |
-| ----------------------- |
-| `T` _extends_ `Message` |
+| Type Parameter                                          |
+| ------------------------------------------------------- |
+| <a id="type-parameter-t-5"></a> `T` _extends_ `Message` |
 
 #### Parameters
 
@@ -735,7 +735,7 @@
 
 ### getField()
 
-> `static` **getField**(`msg`, `fieldNumber`): `null` \| `FieldValue`
+> `static` **getField**(`msg`, `fieldNumber`): `FieldValue` \| `null`
 
 #### Parameters
 
@@ -746,7 +746,7 @@
 
 #### Returns
 
-`null` \| `FieldValue`
+`FieldValue` \| `null`
 
 #### Inherited from
 
@@ -756,13 +756,13 @@
 
 ### getFieldWithDefault()
 
-> `static` **getFieldWithDefault**\<`T`>\>(`msg`, `fieldNumber`, `defaultValue`): `T`
+> `static` **getFieldWithDefault**\<`T`\>(`msg`, `fieldNumber`, `defaultValue`): `T`
 
 #### Type Parameters
 
-| Type Parameter |
-| -------------- |
-| `T`            |
+| Type Parameter                      |
+| ----------------------------------- |
+| <a id="type-parameter-t-6"></a> `T` |
 
 #### Parameters
 
@@ -784,7 +784,7 @@
 
 ### getMapField()
 
-> `static` **getMapField**(`msg`, `fieldNumber`, `noLazyCreate`, `valueCtor?`): `Map`\<`any`, `any`>\>
+> `static` **getMapField**(`msg`, `fieldNumber`, `noLazyCreate`, `valueCtor?`): `Map`\<`any`, `any`\>
 
 #### Parameters
 
@@ -807,7 +807,7 @@
 
 ### getOptionalFloatingPointField()
 
-> `static` **getOptionalFloatingPointField**(`msg`, `fieldNumber`): `undefined` \| `number`
+> `static` **getOptionalFloatingPointField**(`msg`, `fieldNumber`): `number` \| `undefined`
 
 #### Parameters
 
@@ -818,7 +818,7 @@
 
 #### Returns
 
-`undefined` \| `number`
+`number` \| `undefined`
 
 #### Inherited from
 
@@ -849,21 +849,21 @@
 
 ### getRepeatedWrapperField()
 
-> `static` **getRepeatedWrapperField**\<`T`>\>(`msg`, `ctor`, `fieldNumber`): `T`[]
+> `static` **getRepeatedWrapperField**\<`T`\>(`msg`, `ctor`, `fieldNumber`): `T`[]
 
 #### Type Parameters
 
-| Type Parameter          |
-| ----------------------- |
-| `T` _extends_ `Message` |
+| Type Parameter                                          |
+| ------------------------------------------------------- |
+| <a id="type-parameter-t-7"></a> `T` _extends_ `Message` |
 
 #### Parameters
 
-| Parameter     | Type      |
-| ------------- | --------- |
-| `msg`         | `Message` |
-| `ctor`        | () => `T` |
-| `fieldNumber` | `number`  |
+| Parameter     | Type          |
+| ------------- | ------------- |
+| `msg`         | `Message`     |
+| `ctor`        | new () => `T` |
+| `fieldNumber` | `number`      |
 
 #### Returns
 
@@ -877,22 +877,22 @@
 
 ### getWrapperField()
 
-> `static` **getWrapperField**\<`T`>\>(`msg`, `ctor`, `fieldNumber`, `required?`): `T`
+> `static` **getWrapperField**\<`T`\>(`msg`, `ctor`, `fieldNumber`, `required?`): `T`
 
 #### Type Parameters
 
-| Type Parameter          |
-| ----------------------- |
-| `T` _extends_ `Message` |
+| Type Parameter                                          |
+| ------------------------------------------------------- |
+| <a id="type-parameter-t-8"></a> `T` _extends_ `Message` |
 
 #### Parameters
 
-| Parameter     | Type      |
-| ------------- | --------- |
-| `msg`         | `Message` |
-| `ctor`        | () => `T` |
-| `fieldNumber` | `number`  |
-| `required?`   | `number`  |
+| Parameter     | Type          |
+| ------------- | ------------- |
+| `msg`         | `Message`     |
+| `ctor`        | new () => `T` |
+| `fieldNumber` | `number`      |
+| `required?`   | `number`      |
 
 #### Returns
 
@@ -916,8 +916,8 @@
 | `data`            | `MessageArray`         |
 | `messageId`       | `string` \| `number`   |
 | `suggestedPivot`  | `number`               |
-| `repeatedFields?` | `null` \| `number`[]   |
-| `oneofFields?`    | `null` \| `number`[][] |
+| `repeatedFields?` | `number`[] \| `null`   |
+| `oneofFields?`    | `number`[][] \| `null` |
 
 #### Returns
 
@@ -1041,13 +1041,13 @@
 
 ### setRepeatedWrapperField()
 
-> `static` **setRepeatedWrapperField**\<`T`>\>(`msg`, `fieldNumber`, `value?`): `void`
+> `static` **setRepeatedWrapperField**\<`T`\>(`msg`, `fieldNumber`, `value?`): `void`
 
 #### Type Parameters
 
-| Type Parameter          |
-| ----------------------- |
-| `T` _extends_ `Message` |
+| Type Parameter                                          |
+| ------------------------------------------------------- |
+| <a id="type-parameter-t-9"></a> `T` _extends_ `Message` |
 
 #### Parameters
 
@@ -1069,13 +1069,13 @@
 
 ### setWrapperField()
 
-> `static` **setWrapperField**\<`T`>\>(`msg`, `fieldNumber`, `value?`): `void`
+> `static` **setWrapperField**\<`T`\>(`msg`, `fieldNumber`, `value?`): `void`
 
 #### Type Parameters
 
-| Type Parameter          |
-| ----------------------- |
-| `T` _extends_ `Message` |
+| Type Parameter                                           |
+| -------------------------------------------------------- |
+| <a id="type-parameter-t-10"></a> `T` _extends_ `Message` |
 
 #### Parameters
 
@@ -1165,13 +1165,13 @@
 
 ### toObjectList()
 
-> `static` **toObjectList**\<`T`>\>(`field`, `toObjectFn`, `includeInstance?`): `object`[]
+> `static` **toObjectList**\<`T`\>(`field`, `toObjectFn`, `includeInstance?`): `object`[]
 
 #### Type Parameters
 
-| Type Parameter          |
-| ----------------------- |
-| `T` _extends_ `Message` |
+| Type Parameter                                           |
+| -------------------------------------------------------- |
+| <a id="type-parameter-t-11"></a> `T` _extends_ `Message` |
 
 #### Parameters
 

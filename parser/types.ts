@@ -27,6 +27,26 @@ export interface ExportEntry {
    * (including bare re-exports like `export { a }`).
    */
   docstring: string | null;
+  /** The whole leading JSDoc prose (paragraphs and `@tags`), or `null`. */
+  doc?: string | null;
+  /**
+   * The full contract, untruncated, for change detection: every interface
+   * member, every enum member, a class's constructor and public members, a
+   * const's full initializer (capped). `null` for bare re-exports.
+   */
+  surface?: string | null;
+  /** 1-based first and last line of the declaration. */
+  line?: number;
+  endLine?: number;
+}
+
+/** One `export … from "…"` found by {@link extractReExports}. */
+export interface ReExportEntry {
+  specifier: string;
+  /** `null` for `export * from`; otherwise exported name → name in the target module. */
+  names: Array<{ exported: string; local: string }> | null;
+  /** `export * as ns from`: the namespace name. */
+  namespace?: string;
 }
 
 /**
@@ -38,6 +58,8 @@ export interface ExportEntry {
  */
 export interface TestCaseEntry {
   fullName: string;
+  /** 1-based line of the `it` / `test` call. */
+  line?: number;
 }
 
 /** One static import / re-export-from found by {@link extractImports}. */
@@ -62,6 +84,8 @@ export interface DrizzleTableColumn {
    * `*Entity` interface property in the same file), or `null` when absent.
    */
   docstring: string | null;
+  /** The column's builder chain, whitespace collapsed (e.g. `text("id").primaryKey()`). */
+  definition?: string;
 }
 
 /** One drizzle `sqliteTable` / `pgTable` / `mysqlTable` found by {@link extractDrizzleTables}. */
@@ -76,4 +100,7 @@ export interface DrizzleTableEntry {
    */
   docstring: string | null;
   columns: DrizzleTableColumn[];
+  /** 1-based first and last line of the table definition. */
+  line?: number;
+  endLine?: number;
 }

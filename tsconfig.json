@@ -17,9 +17,6 @@
       "path": "./analytics/analytics-spec"
     },
     {
-      "path": "./analytics/analytics-vue"
-    },
-    {
       "path": "./audit/audit-db"
     },
     {
@@ -101,7 +98,13 @@
       "path": "./base/product/dev"
     },
     {
+      "path": "./base/product/lib/__objects-name__"
+    },
+    {
       "path": "./base/product/lib/__package-name__"
+    },
+    {
+      "path": "./base/product/lib/__vue-library-name__"
     },
     {
       "path": "./base/product/security"
@@ -332,25 +335,13 @@
       "path": "./node-log/node-log-http"
     },
     {
-      "path": "./node-log/node-log-sdk"
-    },
-    {
       "path": "./node-log/node-log-spec"
-    },
-    {
-      "path": "./node-log/node-log-vue"
     },
     {
       "path": "./node-metrics/node-metrics-http"
     },
     {
-      "path": "./node-metrics/node-metrics-sdk"
-    },
-    {
       "path": "./node-metrics/node-metrics-spec"
-    },
-    {
-      "path": "./node-metrics/node-metrics-vue"
     },
     {
       "path": "./notify"
@@ -371,6 +362,9 @@
       "path": "./ops/ops-http"
     },
     {
+      "path": "./ops/ops-objects"
+    },
+    {
       "path": "./ops/ops-spec"
     },
     {
@@ -384,6 +378,12 @@
     },
     {
       "path": "./ory-kratos/ory-kratos-spa"
+    },
+    {
+      "path": "./ory-kratos/ory-kratos-spec"
+    },
+    {
+      "path": "./ory-kratos/ory-kratos-vue"
     },
     {
       "path": "./parser"
@@ -402,6 +402,12 @@
     },
     {
       "path": "./product-workflows"
+    },
+    {
+      "path": "./rate-limit"
+    },
+    {
+      "path": "./review"
     },
     {
       "path": "./sdk"

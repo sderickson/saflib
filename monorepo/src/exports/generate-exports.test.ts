@@ -1,3 +1,5 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -50,6 +52,20 @@ describe("collectPublicExportRepoPaths", () => {
     expect(paths).toContain(
       "saflib/base/product/clients/common/components/base-layout/BaseLayout.vue",
     );
+  });
+
+  it("includes Vue files reached by a glob that keeps the extension", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "saf-exports-"));
+    try {
+      mkdirSync(path.join(dir, "pages"));
+      mkdirSync(path.join(dir, "internal"));
+      writeFileSync(path.join(dir, "package.json"), JSON.stringify({ exports: { "./pages/*.vue": "./pages/*.vue" } }));
+      writeFileSync(path.join(dir, "pages/UsersAsync.vue"), "<template />");
+      writeFileSync(path.join(dir, "internal/UsersPage.vue"), "<template />");
+      expect(collectPublicExportRepoPaths(dir, "")).toEqual(["pages/UsersAsync.vue"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

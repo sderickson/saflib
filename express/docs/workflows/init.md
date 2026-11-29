@@ -22,7 +22,7 @@ When run, the workflow will:
 
 - Upsert 6 templates.
 - Upsert 7 templates.
-- Add @saflib/saflib-dossier-http dependency to the composition root
+- Add @saflib/express-dossier-http dependency to the composition root
 - Change working directory to dossier/http
 - Run `npm install`
 - Run `npm run typecheck`

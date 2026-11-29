@@ -47,6 +47,7 @@ export function extractTestCases(source: string): TestCaseEntry[] {
       if (title !== undefined) {
         entries.push({
           fullName: [...describeStack, title].join(NAME_SEP),
+          line: sf.getLineAndCharacterOfPosition(call.node.getStart(sf)).line + 1,
         });
       }
       return;

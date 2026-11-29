@@ -6,6 +6,6 @@
 
 ## Functions
 
-| Function                                              | Description |
-| ----------------------------------------------------- | ----------- |
-| [recordProductEvent](functions/recordProductEvent.md) | -           |
+| Function                                              | Description                                                                 |
+| ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| [recordProductEvent](functions/recordProductEvent.md) | Send a browser product event to the product's API (`POST /product-events`). |

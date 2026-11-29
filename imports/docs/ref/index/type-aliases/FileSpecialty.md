@@ -4,74 +4,48 @@
 
 # Type Alias: FileSpecialty
 
-> **FileSpecialty** = \{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"source"`; `localExportUsages?`: `string`[]; \} \| \{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"test"`; `localExportUsages?`: `string`[]; `testCases`: [`FileTestCaseFact`](../interfaces/FileTestCaseFact.md)[]; \} \| \{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"sql-table"`; `localExportUsages?`: `string`[]; `tables`: [`FileTableFact`](../interfaces/FileTableFact.md)[]; \}
+> **FileSpecialty** = \{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"source"`; `localExportUsages?`: `string`[]; `reExports?`: [`FileReExportFact`](../interfaces/FileReExportFact.md)[]; \} \| \{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"test"`; `localExportUsages?`: `string`[]; `reExports?`: [`FileReExportFact`](../interfaces/FileReExportFact.md)[]; `testCases`: [`FileTestCaseFact`](../interfaces/FileTestCaseFact.md)[]; \} \| \{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"sql-table"`; `localExportUsages?`: `string`[]; `reExports?`: [`FileReExportFact`](../interfaces/FileReExportFact.md)[]; `tables`: [`FileTableFact`](../interfaces/FileTableFact.md)[]; \}
 
 Discriminated specialty for one file. `exports` and `imports` are on every
 kind; kind-only props are `testCases` (test) and `tables` (sql-table).
 `localExportUsages` is optional for older blob_facts rows (pre analyzer v8).
 
-## Type declaration
+## Union Members
 
-\{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"source"`; `localExportUsages?`: `string`[]; \}
+### Type Literal
 
-### exports
+\{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"source"`; `localExportUsages?`: `string`[]; `reExports?`: [`FileReExportFact`](../interfaces/FileReExportFact.md)[]; \}
+
+#### exports
 
 > **exports**: [`FileExportFact`](../interfaces/FileExportFact.md)[]
 
-### imports
+#### imports
 
 > **imports**: [`FileImportFact`](../interfaces/FileImportFact.md)[]
 
-### kind
+#### kind
 
 > **kind**: `"source"`
 
-### localExportUsages?
+#### localExportUsages?
 
-> `optional` **localExportUsages**: `string`[]
+> `optional` **localExportUsages?**: `string`[]
 
 Export names referenced as values elsewhere in this file.
 
-\{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"test"`; `localExportUsages?`: `string`[]; `testCases`: [`FileTestCaseFact`](../interfaces/FileTestCaseFact.md)[]; \}
+#### reExports?
 
-### exports
+> `optional` **reExports?**: [`FileReExportFact`](../interfaces/FileReExportFact.md)[]
 
-> **exports**: [`FileExportFact`](../interfaces/FileExportFact.md)[]
+---
 
-### imports
+### Type Literal
 
-> **imports**: [`FileImportFact`](../interfaces/FileImportFact.md)[]
+\{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"test"`; `localExportUsages?`: `string`[]; `reExports?`: [`FileReExportFact`](../interfaces/FileReExportFact.md)[]; `testCases`: [`FileTestCaseFact`](../interfaces/FileTestCaseFact.md)[]; \}
 
-### kind
+---
 
-> **kind**: `"test"`
+### Type Literal
 
-### localExportUsages?
-
-> `optional` **localExportUsages**: `string`[]
-
-### testCases
-
-> **testCases**: [`FileTestCaseFact`](../interfaces/FileTestCaseFact.md)[]
-
-\{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"sql-table"`; `localExportUsages?`: `string`[]; `tables`: [`FileTableFact`](../interfaces/FileTableFact.md)[]; \}
-
-### exports
-
-> **exports**: [`FileExportFact`](../interfaces/FileExportFact.md)[]
-
-### imports
-
-> **imports**: [`FileImportFact`](../interfaces/FileImportFact.md)[]
-
-### kind
-
-> **kind**: `"sql-table"`
-
-### localExportUsages?
-
-> `optional` **localExportUsages**: `string`[]
-
-### tables
-
-> **tables**: [`FileTableFact`](../interfaces/FileTableFact.md)[]
+\{ `exports`: [`FileExportFact`](../interfaces/FileExportFact.md)[]; `imports`: [`FileImportFact`](../interfaces/FileImportFact.md)[]; `kind`: `"sql-table"`; `localExportUsages?`: `string`[]; `reExports?`: [`FileReExportFact`](../interfaces/FileReExportFact.md)[]; `tables`: [`FileTableFact`](../interfaces/FileTableFact.md)[]; \}

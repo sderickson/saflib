@@ -15,7 +15,7 @@ Do not make direct changes to the file.
 
 #### delete?
 
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get
 
@@ -33,23 +33,23 @@ Admin list of queued jobs with optional filters and offset pagination. Mounted o
 
 ##### get.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### get.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### get.parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### get.parameters.query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ##### get.parameters.query.created\_after?
 
-> `optional` **created\_after**: `string`
+> `optional` **created\_after?**: `string`
 
 ###### Description
 
@@ -57,7 +57,7 @@ Only include jobs with created_at greater than or equal to this instant.
 
 ##### get.parameters.query.created\_before?
 
-> `optional` **created\_before**: `string`
+> `optional` **created\_before?**: `string`
 
 ###### Description
 
@@ -65,7 +65,7 @@ Only include jobs with created_at less than or equal to this instant.
 
 ##### get.parameters.query.limit?
 
-> `optional` **limit**: `number`
+> `optional` **limit?**: `number`
 
 ###### Description
 
@@ -73,7 +73,7 @@ Page size (default implementation-defined).
 
 ##### get.parameters.query.offset?
 
-> `optional` **offset**: `number`
+> `optional` **offset?**: `number`
 
 ###### Description
 
@@ -81,7 +81,7 @@ Number of matching jobs to skip before returning results.
 
 ##### get.parameters.query.operation\_id?
 
-> `optional` **operation\_id**: `string`
+> `optional` **operation\_id?**: `string`
 
 ###### Description
 
@@ -89,7 +89,7 @@ Filter by target operationId.
 
 ##### get.parameters.query.original\_request\_id?
 
-> `optional` **original\_request\_id**: `string`
+> `optional` **original\_request\_id?**: `string`
 
 ###### Description
 
@@ -97,7 +97,7 @@ Filter by chain-root request id.
 
 ##### get.parameters.query.status?
 
-> `optional` **status**: `"pending"` \| `"running"` \| `"retrying"` \| `"succeeded"` \| `"dead"` \| `"cancelled"`
+> `optional` **status?**: `"pending"` \| `"running"` \| `"retrying"` \| `"succeeded"` \| `"dead"` \| `"cancelled"`
 
 ###### Description
 
@@ -105,7 +105,7 @@ Filter by job status.
 
 ##### get.parameters.query.user\_id?
 
-> `optional` **user\_id**: `string`
+> `optional` **user\_id?**: `string`
 
 ###### Description
 
@@ -113,7 +113,7 @@ Filter by acting user id.
 
 ##### get.requestBody?
 
-> `optional` **requestBody**: `undefined`
+> `optional` **requestBody?**: `undefined`
 
 ##### get.responses
 
@@ -165,7 +165,7 @@ Unauthorized - missing or invalid auth headers, or not logged in.
 
 ##### get.responses.401.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -173,7 +173,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### get.responses.401.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -211,7 +211,7 @@ Forbidden - site admin privileges required.
 
 ##### get.responses.403.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -219,7 +219,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### get.responses.403.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -241,11 +241,11 @@ The requested resource could not be found.
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -253,23 +253,23 @@ The requested resource could not be found.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post
 
@@ -287,19 +287,19 @@ Internal-surface enqueue. Auth is the M1 signed assertion path (not site-admin-o
 
 ##### post.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### post.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### post.parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### post.parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 ##### post.requestBody
 
@@ -315,7 +315,7 @@ Internal-surface enqueue. Auth is the M1 signed assertion path (not site-admin-o
 
 ##### post.requestBody.content.application/json.concurrency\_key?
 
-> `optional` **concurrency\_key**: `null` \| `string`
+> `optional` **concurrency\_key?**: `string` \| `null`
 
 ###### Description
 
@@ -329,7 +329,7 @@ matter: Mt4k_wZ7;
 
 ##### post.requestBody.content.application/json.dedupe\_key?
 
-> `optional` **dedupe\_key**: `null` \| `string`
+> `optional` **dedupe\_key?**: `string` \| `null`
 
 ###### Description
 
@@ -343,7 +343,7 @@ matter: Mt4k_wZ7: claim;
 
 ##### post.requestBody.content.application/json.delay\_ms?
 
-> `optional` **delay\_ms**: `number`
+> `optional` **delay\_ms?**: `number`
 
 ###### Description
 
@@ -357,7 +357,7 @@ Relative delay in milliseconds from enqueue time before the job becomes claimabl
 
 ##### post.requestBody.content.application/json.on\_behalf\_of?
 
-> `optional` **on\_behalf\_of**: `object`
+> `optional` **on\_behalf\_of?**: `object`
 
 ###### Description
 
@@ -367,13 +367,154 @@ Explicit authority override for enqueueOnBehalfOf. When present, both user_id an
 
 > **authority**: \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \} \| \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \} \| \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
 
 \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"request"`
+
+###### Example
+
+```ts
+request
+@enum {string}
+```
+
+###### request\_id
+
+> **request\_id**: `string`
+
+###### Description
+
+Originating request id (e.g. X-Request-ID).
+
+###### Example
+
+```ts
+r - abc123;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+User who made the originating request.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"resource"`
+
+###### Example
+
+```ts
+resource
+@enum {string}
+```
+
+###### resource\_id
+
+> **resource\_id**: `string`
+
+###### Description
+
+Short id of the resource row that authorized the chain.
+
+###### Example
+
+```ts
+Ch7k_mN2;
+```
+
+###### resource\_kind
+
+> **resource\_kind**: `string`
+
+###### Description
+
+Product-specific resource type for `resource_id` (e.g. `channel_subscription`, `importer`). Tells consumers which table or domain object to resolve.
+
+###### Example
+
+```ts
+channel_subscription;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Owner of the resource whose authority is used.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
+
+###### cron\_job\_name
+
+> **cron\_job\_name**: `string`
+
+###### Description
+
+Name of the cron job that enqueued this chain.
+
+###### Example
+
+```ts
+recoverySweep;
+```
+
+###### kind
+
+> **kind**: `"cron"`
+
+###### Example
+
+```ts
+cron
+@enum {string}
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Admin who enabled the cron job (`enabled_by`).
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
 
 ###### Description
 
@@ -409,7 +550,7 @@ jobsDemoStepB;
 
 ##### post.requestBody.content.application/json.priority?
 
-> `optional` **priority**: `number`
+> `optional` **priority?**: `number`
 
 ###### Description
 
@@ -431,7 +572,7 @@ Capped request payload for the target operation (serialized size ≤ 16 KB inclu
 
 ##### post.requestBody.content.application/json.request.body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ###### Description
 
@@ -439,7 +580,7 @@ JSON request body for the target operation, when any.
 
 ##### post.requestBody.content.application/json.request.path\_params?
 
-> `optional` **path\_params**: `object`
+> `optional` **path\_params?**: `object`
 
 ###### Index Signature
 
@@ -451,7 +592,7 @@ Path template substitutions keyed by parameter name.
 
 ##### post.requestBody.content.application/json.request.query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ###### Index Signature
 
@@ -463,7 +604,7 @@ Query string parameters keyed by name.
 
 ##### post.requestBody.content.application/json.run\_at?
 
-> `optional` **run\_at**: `string`
+> `optional` **run\_at?**: `string`
 
 Format: date-time
 
@@ -519,13 +660,154 @@ Number of delivery attempts consumed so far (0 before first claim).
 
 > **authority**: \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \} \| \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \} \| \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
 
 \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"request"`
+
+###### Example
+
+```ts
+request
+@enum {string}
+```
+
+###### request\_id
+
+> **request\_id**: `string`
+
+###### Description
+
+Originating request id (e.g. X-Request-ID).
+
+###### Example
+
+```ts
+r - abc123;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+User who made the originating request.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"resource"`
+
+###### Example
+
+```ts
+resource
+@enum {string}
+```
+
+###### resource\_id
+
+> **resource\_id**: `string`
+
+###### Description
+
+Short id of the resource row that authorized the chain.
+
+###### Example
+
+```ts
+Ch7k_mN2;
+```
+
+###### resource\_kind
+
+> **resource\_kind**: `string`
+
+###### Description
+
+Product-specific resource type for `resource_id` (e.g. `channel_subscription`, `importer`). Tells consumers which table or domain object to resolve.
+
+###### Example
+
+```ts
+channel_subscription;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Owner of the resource whose authority is used.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
+
+###### cron\_job\_name
+
+> **cron\_job\_name**: `string`
+
+###### Description
+
+Name of the cron job that enqueued this chain.
+
+###### Example
+
+```ts
+recoverySweep;
+```
+
+###### kind
+
+> **kind**: `"cron"`
+
+###### Example
+
+```ts
+cron
+@enum {string}
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Admin who enabled the cron job (`enabled_by`).
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
 
 ###### Description
 
@@ -533,7 +815,7 @@ Root grant for the job chain (copied verbatim by children). Discriminated on `ki
 
 ##### post.responses.200.content.application/json.job.concurrency\_key
 
-> **concurrency\_key**: `null` \| `string`
+> **concurrency\_key**: `string` \| `null`
 
 ###### Description
 
@@ -563,7 +845,7 @@ When the job row was created.
 
 ##### post.responses.200.content.application/json.job.dedupe\_key
 
-> **dedupe\_key**: `null` \| `string`
+> **dedupe\_key**: `string` \| `null`
 
 ###### Description
 
@@ -591,7 +873,7 @@ startJobsDemo;
 
 ##### post.responses.200.content.application/json.job.finished\_at
 
-> **finished\_at**: `null` \| `string`
+> **finished\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -663,7 +945,7 @@ r - abc123;
 
 ##### post.responses.200.content.application/json.job.parent\_job\_id
 
-> **parent\_job\_id**: `null` \| `string`
+> **parent\_job\_id**: `string` \| `null`
 
 ###### Description
 
@@ -709,7 +991,7 @@ Capped request payload delivered to the target operation (serialized size ≤ 16
 
 ##### post.responses.200.content.application/json.job.request.body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ###### Description
 
@@ -717,7 +999,7 @@ JSON request body for the target operation, when any.
 
 ##### post.responses.200.content.application/json.job.request.path\_params?
 
-> `optional` **path\_params**: `object`
+> `optional` **path\_params?**: `object`
 
 ###### Index Signature
 
@@ -729,7 +1011,7 @@ Path template substitutions keyed by parameter name.
 
 ##### post.responses.200.content.application/json.job.request.query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ###### Index Signature
 
@@ -741,13 +1023,60 @@ Query string parameters keyed by name.
 
 ##### post.responses.200.content.application/json.job.result
 
-> **result**: `null` \| \{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
+> **result**: \{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \} \| `null`
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
+
+\{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \}
+
+###### error\_body?
+
+> `optional` **error\_body?**: `string` \| `null`
+
+###### Description
+
+Capped error response body recorded only on failure.
+
+###### Example
+
+```ts
+{"error":"upstream timeout"}
+```
+
+###### status\_code?
+
+> `optional` **status\_code?**: `number`
+
+###### Description
+
+HTTP status code from the delivery attempt, when available.
+
+###### Example
+
+```ts
+500;
+```
+
+###### terminal\_reason?
+
+> `optional` **terminal\_reason?**: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`
+
+###### Description
+
+Why the job became terminal. Null when the job succeeded or result is from a non-terminal retryable failure mid-flight.
+
+###### Example
+
+```ts
+exhausted
+@enum {string|null}
+```
+
+---
 
 `null`
-
-\{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
 
 ###### Description
 
@@ -771,7 +1100,7 @@ Earliest time the job may be claimed for delivery.
 
 ##### post.responses.200.content.application/json.job.started\_at
 
-> **started\_at**: `null` \| `string`
+> **started\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -860,13 +1189,154 @@ Number of delivery attempts consumed so far (0 before first claim).
 
 > **authority**: \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \} \| \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \} \| \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
 
 \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"request"`
+
+###### Example
+
+```ts
+request
+@enum {string}
+```
+
+###### request\_id
+
+> **request\_id**: `string`
+
+###### Description
+
+Originating request id (e.g. X-Request-ID).
+
+###### Example
+
+```ts
+r - abc123;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+User who made the originating request.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"resource"`
+
+###### Example
+
+```ts
+resource
+@enum {string}
+```
+
+###### resource\_id
+
+> **resource\_id**: `string`
+
+###### Description
+
+Short id of the resource row that authorized the chain.
+
+###### Example
+
+```ts
+Ch7k_mN2;
+```
+
+###### resource\_kind
+
+> **resource\_kind**: `string`
+
+###### Description
+
+Product-specific resource type for `resource_id` (e.g. `channel_subscription`, `importer`). Tells consumers which table or domain object to resolve.
+
+###### Example
+
+```ts
+channel_subscription;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Owner of the resource whose authority is used.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
+
+###### cron\_job\_name
+
+> **cron\_job\_name**: `string`
+
+###### Description
+
+Name of the cron job that enqueued this chain.
+
+###### Example
+
+```ts
+recoverySweep;
+```
+
+###### kind
+
+> **kind**: `"cron"`
+
+###### Example
+
+```ts
+cron
+@enum {string}
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Admin who enabled the cron job (`enabled_by`).
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
 
 ###### Description
 
@@ -874,7 +1344,7 @@ Root grant for the job chain (copied verbatim by children). Discriminated on `ki
 
 ##### post.responses.201.content.application/json.job.concurrency\_key
 
-> **concurrency\_key**: `null` \| `string`
+> **concurrency\_key**: `string` \| `null`
 
 ###### Description
 
@@ -904,7 +1374,7 @@ When the job row was created.
 
 ##### post.responses.201.content.application/json.job.dedupe\_key
 
-> **dedupe\_key**: `null` \| `string`
+> **dedupe\_key**: `string` \| `null`
 
 ###### Description
 
@@ -932,7 +1402,7 @@ startJobsDemo;
 
 ##### post.responses.201.content.application/json.job.finished\_at
 
-> **finished\_at**: `null` \| `string`
+> **finished\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -1004,7 +1474,7 @@ r - abc123;
 
 ##### post.responses.201.content.application/json.job.parent\_job\_id
 
-> **parent\_job\_id**: `null` \| `string`
+> **parent\_job\_id**: `string` \| `null`
 
 ###### Description
 
@@ -1050,7 +1520,7 @@ Capped request payload delivered to the target operation (serialized size ≤ 16
 
 ##### post.responses.201.content.application/json.job.request.body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ###### Description
 
@@ -1058,7 +1528,7 @@ JSON request body for the target operation, when any.
 
 ##### post.responses.201.content.application/json.job.request.path\_params?
 
-> `optional` **path\_params**: `object`
+> `optional` **path\_params?**: `object`
 
 ###### Index Signature
 
@@ -1070,7 +1540,7 @@ Path template substitutions keyed by parameter name.
 
 ##### post.responses.201.content.application/json.job.request.query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ###### Index Signature
 
@@ -1082,13 +1552,60 @@ Query string parameters keyed by name.
 
 ##### post.responses.201.content.application/json.job.result
 
-> **result**: `null` \| \{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
+> **result**: \{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \} \| `null`
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
+
+\{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \}
+
+###### error\_body?
+
+> `optional` **error\_body?**: `string` \| `null`
+
+###### Description
+
+Capped error response body recorded only on failure.
+
+###### Example
+
+```ts
+{"error":"upstream timeout"}
+```
+
+###### status\_code?
+
+> `optional` **status\_code?**: `number`
+
+###### Description
+
+HTTP status code from the delivery attempt, when available.
+
+###### Example
+
+```ts
+500;
+```
+
+###### terminal\_reason?
+
+> `optional` **terminal\_reason?**: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`
+
+###### Description
+
+Why the job became terminal. Null when the job succeeded or result is from a non-terminal retryable failure mid-flight.
+
+###### Example
+
+```ts
+exhausted
+@enum {string|null}
+```
+
+---
 
 `null`
-
-\{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
 
 ###### Description
 
@@ -1112,7 +1629,7 @@ Earliest time the job may be claimed for delivery.
 
 ##### post.responses.201.content.application/json.job.started\_at
 
-> **started\_at**: `null` \| `string`
+> **started\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -1181,7 +1698,7 @@ Request payload exceeds the 16 KB serialized size cap.
 
 ##### post.responses.400.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -1189,7 +1706,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.400.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -1227,7 +1744,7 @@ Unauthorized - missing or invalid assertion.
 
 ##### post.responses.401.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -1235,7 +1752,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.401.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -1273,7 +1790,7 @@ Forbidden - calling operation is not allowed to enqueue the target (trigger-map 
 
 ##### post.responses.403.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -1281,7 +1798,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.403.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -1319,7 +1836,7 @@ Unknown operationId, or the target operation is not tagged `background`.
 
 ##### post.responses.422.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -1327,7 +1844,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.422.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -1365,7 +1882,7 @@ Spawn cap exceeded for this originalRequestId chain.
 
 ##### post.responses.429.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -1373,7 +1890,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.429.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -1395,11 +1912,11 @@ The requested resource could not be found.
 
 #### put?
 
-> `optional` **put**: `undefined`
+> `optional` **put?**: `undefined`
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`
 
 ---
 
@@ -1409,7 +1926,7 @@ The requested resource could not be found.
 
 #### delete?
 
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get
 
@@ -1427,11 +1944,11 @@ Admin detail for a single job, including the raw enqueue assertion token (`autho
 
 ##### get.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### get.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### get.parameters.path
 
@@ -1447,11 +1964,11 @@ Short id of the job to retrieve.
 
 ##### get.parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 ##### get.requestBody?
 
-> `optional` **requestBody**: `undefined`
+> `optional` **requestBody?**: `undefined`
 
 ##### get.responses
 
@@ -1545,13 +2062,154 @@ Number of delivery attempts consumed so far (0 before first claim).
 
 > **authority**: \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \} \| \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \} \| \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
 
 \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"request"`
+
+###### Example
+
+```ts
+request
+@enum {string}
+```
+
+###### request\_id
+
+> **request\_id**: `string`
+
+###### Description
+
+Originating request id (e.g. X-Request-ID).
+
+###### Example
+
+```ts
+r - abc123;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+User who made the originating request.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"resource"`
+
+###### Example
+
+```ts
+resource
+@enum {string}
+```
+
+###### resource\_id
+
+> **resource\_id**: `string`
+
+###### Description
+
+Short id of the resource row that authorized the chain.
+
+###### Example
+
+```ts
+Ch7k_mN2;
+```
+
+###### resource\_kind
+
+> **resource\_kind**: `string`
+
+###### Description
+
+Product-specific resource type for `resource_id` (e.g. `channel_subscription`, `importer`). Tells consumers which table or domain object to resolve.
+
+###### Example
+
+```ts
+channel_subscription;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Owner of the resource whose authority is used.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
+
+###### cron\_job\_name
+
+> **cron\_job\_name**: `string`
+
+###### Description
+
+Name of the cron job that enqueued this chain.
+
+###### Example
+
+```ts
+recoverySweep;
+```
+
+###### kind
+
+> **kind**: `"cron"`
+
+###### Example
+
+```ts
+cron
+@enum {string}
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Admin who enabled the cron job (`enabled_by`).
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
 
 ###### Description
 
@@ -1559,7 +2217,7 @@ Root grant for the job chain (copied verbatim by children). Discriminated on `ki
 
 ##### get.responses.200.content.application/json.job.concurrency\_key
 
-> **concurrency\_key**: `null` \| `string`
+> **concurrency\_key**: `string` \| `null`
 
 ###### Description
 
@@ -1589,7 +2247,7 @@ When the job row was created.
 
 ##### get.responses.200.content.application/json.job.dedupe\_key
 
-> **dedupe\_key**: `null` \| `string`
+> **dedupe\_key**: `string` \| `null`
 
 ###### Description
 
@@ -1617,7 +2275,7 @@ startJobsDemo;
 
 ##### get.responses.200.content.application/json.job.finished\_at
 
-> **finished\_at**: `null` \| `string`
+> **finished\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -1689,7 +2347,7 @@ r - abc123;
 
 ##### get.responses.200.content.application/json.job.parent\_job\_id
 
-> **parent\_job\_id**: `null` \| `string`
+> **parent\_job\_id**: `string` \| `null`
 
 ###### Description
 
@@ -1735,7 +2393,7 @@ Capped request payload delivered to the target operation (serialized size ≤ 16
 
 ##### get.responses.200.content.application/json.job.request.body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ###### Description
 
@@ -1743,7 +2401,7 @@ JSON request body for the target operation, when any.
 
 ##### get.responses.200.content.application/json.job.request.path\_params?
 
-> `optional` **path\_params**: `object`
+> `optional` **path\_params?**: `object`
 
 ###### Index Signature
 
@@ -1755,7 +2413,7 @@ Path template substitutions keyed by parameter name.
 
 ##### get.responses.200.content.application/json.job.request.query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ###### Index Signature
 
@@ -1767,13 +2425,60 @@ Query string parameters keyed by name.
 
 ##### get.responses.200.content.application/json.job.result
 
-> **result**: `null` \| \{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
+> **result**: \{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \} \| `null`
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
+
+\{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \}
+
+###### error\_body?
+
+> `optional` **error\_body?**: `string` \| `null`
+
+###### Description
+
+Capped error response body recorded only on failure.
+
+###### Example
+
+```ts
+{"error":"upstream timeout"}
+```
+
+###### status\_code?
+
+> `optional` **status\_code?**: `number`
+
+###### Description
+
+HTTP status code from the delivery attempt, when available.
+
+###### Example
+
+```ts
+500;
+```
+
+###### terminal\_reason?
+
+> `optional` **terminal\_reason?**: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`
+
+###### Description
+
+Why the job became terminal. Null when the job succeeded or result is from a non-terminal retryable failure mid-flight.
+
+###### Example
+
+```ts
+exhausted
+@enum {string|null}
+```
+
+---
 
 `null`
-
-\{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
 
 ###### Description
 
@@ -1797,7 +2502,7 @@ Earliest time the job may be claimed for delivery.
 
 ##### get.responses.200.content.application/json.job.started\_at
 
-> **started\_at**: `null` \| `string`
+> **started\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -1866,7 +2571,7 @@ Unauthorized - missing or invalid auth headers, or not logged in.
 
 ##### get.responses.401.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -1874,7 +2579,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### get.responses.401.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -1912,7 +2617,7 @@ Forbidden - site admin privileges required.
 
 ##### get.responses.403.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -1920,7 +2625,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### get.responses.403.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -1958,7 +2663,7 @@ Job not found.
 
 ##### get.responses.404.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -1966,7 +2671,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### get.responses.404.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -1988,11 +2693,11 @@ The requested resource could not be found.
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -2000,35 +2705,35 @@ The requested resource could not be found.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post?
 
-> `optional` **post**: `undefined`
+> `optional` **post?**: `undefined`
 
 #### put?
 
-> `optional` **put**: `undefined`
+> `optional` **put?**: `undefined`
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`
 
 ---
 
@@ -2038,19 +2743,19 @@ The requested resource could not be found.
 
 #### delete?
 
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get?
 
-> `optional` **get**: `undefined`
+> `optional` **get?**: `undefined`
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -2058,33 +2763,33 @@ The requested resource could not be found.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post
 
 > **post**: `object`
 
-Cancel a pending or retrying job
+Cancel a pending, retrying or dead job
 
 ##### Description
 
-Cancels a pending or retrying job (`terminal_reason: cancelled-by-admin`). Running jobs are not interrupted (409). Mounted as monolith chrome (`site-admin-only`).
+Cancels a pending or retrying job (`terminal_reason: cancelled-by-admin`), or gives up on a dead one (`terminal_reason: given-up-by-admin`, keeping its last status code and error body) so it no longer counts as failed. Running jobs are not interrupted (409). Mounted as monolith chrome (`site-admin-only`).
 
 ##### post.parameters
 
@@ -2092,11 +2797,11 @@ Cancels a pending or retrying job (`terminal_reason: cancelled-by-admin`). Runni
 
 ##### post.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### post.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### post.parameters.path
 
@@ -2112,11 +2817,11 @@ Short id of the job to cancel.
 
 ##### post.parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 ##### post.requestBody?
 
-> `optional` **requestBody**: `undefined`
+> `optional` **requestBody?**: `undefined`
 
 ##### post.responses
 
@@ -2160,13 +2865,154 @@ Number of delivery attempts consumed so far (0 before first claim).
 
 > **authority**: \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \} \| \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \} \| \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
 
 \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"request"`
+
+###### Example
+
+```ts
+request
+@enum {string}
+```
+
+###### request\_id
+
+> **request\_id**: `string`
+
+###### Description
+
+Originating request id (e.g. X-Request-ID).
+
+###### Example
+
+```ts
+r - abc123;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+User who made the originating request.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"resource"`
+
+###### Example
+
+```ts
+resource
+@enum {string}
+```
+
+###### resource\_id
+
+> **resource\_id**: `string`
+
+###### Description
+
+Short id of the resource row that authorized the chain.
+
+###### Example
+
+```ts
+Ch7k_mN2;
+```
+
+###### resource\_kind
+
+> **resource\_kind**: `string`
+
+###### Description
+
+Product-specific resource type for `resource_id` (e.g. `channel_subscription`, `importer`). Tells consumers which table or domain object to resolve.
+
+###### Example
+
+```ts
+channel_subscription;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Owner of the resource whose authority is used.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
+
+###### cron\_job\_name
+
+> **cron\_job\_name**: `string`
+
+###### Description
+
+Name of the cron job that enqueued this chain.
+
+###### Example
+
+```ts
+recoverySweep;
+```
+
+###### kind
+
+> **kind**: `"cron"`
+
+###### Example
+
+```ts
+cron
+@enum {string}
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Admin who enabled the cron job (`enabled_by`).
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
 
 ###### Description
 
@@ -2174,7 +3020,7 @@ Root grant for the job chain (copied verbatim by children). Discriminated on `ki
 
 ##### post.responses.200.content.application/json.job.concurrency\_key
 
-> **concurrency\_key**: `null` \| `string`
+> **concurrency\_key**: `string` \| `null`
 
 ###### Description
 
@@ -2204,7 +3050,7 @@ When the job row was created.
 
 ##### post.responses.200.content.application/json.job.dedupe\_key
 
-> **dedupe\_key**: `null` \| `string`
+> **dedupe\_key**: `string` \| `null`
 
 ###### Description
 
@@ -2232,7 +3078,7 @@ startJobsDemo;
 
 ##### post.responses.200.content.application/json.job.finished\_at
 
-> **finished\_at**: `null` \| `string`
+> **finished\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -2304,7 +3150,7 @@ r - abc123;
 
 ##### post.responses.200.content.application/json.job.parent\_job\_id
 
-> **parent\_job\_id**: `null` \| `string`
+> **parent\_job\_id**: `string` \| `null`
 
 ###### Description
 
@@ -2350,7 +3196,7 @@ Capped request payload delivered to the target operation (serialized size ≤ 16
 
 ##### post.responses.200.content.application/json.job.request.body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ###### Description
 
@@ -2358,7 +3204,7 @@ JSON request body for the target operation, when any.
 
 ##### post.responses.200.content.application/json.job.request.path\_params?
 
-> `optional` **path\_params**: `object`
+> `optional` **path\_params?**: `object`
 
 ###### Index Signature
 
@@ -2370,7 +3216,7 @@ Path template substitutions keyed by parameter name.
 
 ##### post.responses.200.content.application/json.job.request.query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ###### Index Signature
 
@@ -2382,13 +3228,60 @@ Query string parameters keyed by name.
 
 ##### post.responses.200.content.application/json.job.result
 
-> **result**: `null` \| \{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
+> **result**: \{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \} \| `null`
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
+
+\{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \}
+
+###### error\_body?
+
+> `optional` **error\_body?**: `string` \| `null`
+
+###### Description
+
+Capped error response body recorded only on failure.
+
+###### Example
+
+```ts
+{"error":"upstream timeout"}
+```
+
+###### status\_code?
+
+> `optional` **status\_code?**: `number`
+
+###### Description
+
+HTTP status code from the delivery attempt, when available.
+
+###### Example
+
+```ts
+500;
+```
+
+###### terminal\_reason?
+
+> `optional` **terminal\_reason?**: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`
+
+###### Description
+
+Why the job became terminal. Null when the job succeeded or result is from a non-terminal retryable failure mid-flight.
+
+###### Example
+
+```ts
+exhausted
+@enum {string|null}
+```
+
+---
 
 `null`
-
-\{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
 
 ###### Description
 
@@ -2412,7 +3305,7 @@ Earliest time the job may be claimed for delivery.
 
 ##### post.responses.200.content.application/json.job.started\_at
 
-> **started\_at**: `null` \| `string`
+> **started\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -2481,7 +3374,7 @@ Unauthorized - missing or invalid auth headers, or not logged in.
 
 ##### post.responses.401.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -2489,7 +3382,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.401.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -2527,7 +3420,7 @@ Forbidden - site admin privileges required.
 
 ##### post.responses.403.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -2535,7 +3428,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.403.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -2573,7 +3466,7 @@ Job not found.
 
 ##### post.responses.404.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -2581,7 +3474,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.404.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -2619,7 +3512,7 @@ Job is running (or otherwise not cancellable) and was not interrupted.
 
 ##### post.responses.409.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -2627,7 +3520,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.409.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -2649,11 +3542,11 @@ The requested resource could not be found.
 
 #### put?
 
-> `optional` **put**: `undefined`
+> `optional` **put?**: `undefined`
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`
 
 ---
 
@@ -2663,19 +3556,19 @@ The requested resource could not be found.
 
 #### delete?
 
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get?
 
-> `optional` **get**: `undefined`
+> `optional` **get?**: `undefined`
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -2683,23 +3576,23 @@ The requested resource could not be found.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post
 
@@ -2717,11 +3610,11 @@ Moves a dead or cancelled job back to pending with a full attempt-counter reset.
 
 ##### post.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### post.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### post.parameters.path
 
@@ -2737,11 +3630,11 @@ Short id of the job to retry.
 
 ##### post.parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 ##### post.requestBody?
 
-> `optional` **requestBody**: `undefined`
+> `optional` **requestBody?**: `undefined`
 
 ##### post.responses
 
@@ -2785,13 +3678,154 @@ Number of delivery attempts consumed so far (0 before first claim).
 
 > **authority**: \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \} \| \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \} \| \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
 
 \{ `kind`: `"request"`; `request_id`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"request"`
+
+###### Example
+
+```ts
+request
+@enum {string}
+```
+
+###### request\_id
+
+> **request\_id**: `string`
+
+###### Description
+
+Originating request id (e.g. X-Request-ID).
+
+###### Example
+
+```ts
+r - abc123;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+User who made the originating request.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `kind`: `"resource"`; `resource_id`: `string`; `resource_kind`: `string`; `user_id`: `string`; \}
 
+###### kind
+
+> **kind**: `"resource"`
+
+###### Example
+
+```ts
+resource
+@enum {string}
+```
+
+###### resource\_id
+
+> **resource\_id**: `string`
+
+###### Description
+
+Short id of the resource row that authorized the chain.
+
+###### Example
+
+```ts
+Ch7k_mN2;
+```
+
+###### resource\_kind
+
+> **resource\_kind**: `string`
+
+###### Description
+
+Product-specific resource type for `resource_id` (e.g. `channel_subscription`, `importer`). Tells consumers which table or domain object to resolve.
+
+###### Example
+
+```ts
+channel_subscription;
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Owner of the resource whose authority is used.
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
+
+---
+
+###### Type Literal
+
 \{ `cron_job_name`: `string`; `kind`: `"cron"`; `user_id`: `string`; \}
+
+###### cron\_job\_name
+
+> **cron\_job\_name**: `string`
+
+###### Description
+
+Name of the cron job that enqueued this chain.
+
+###### Example
+
+```ts
+recoverySweep;
+```
+
+###### kind
+
+> **kind**: `"cron"`
+
+###### Example
+
+```ts
+cron
+@enum {string}
+```
+
+###### user\_id
+
+> **user\_id**: `string`
+
+###### Description
+
+Admin who enabled the cron job (`enabled_by`).
+
+###### Example
+
+```ts
+Us7k_pQ2;
+```
 
 ###### Description
 
@@ -2799,7 +3833,7 @@ Root grant for the job chain (copied verbatim by children). Discriminated on `ki
 
 ##### post.responses.200.content.application/json.job.concurrency\_key
 
-> **concurrency\_key**: `null` \| `string`
+> **concurrency\_key**: `string` \| `null`
 
 ###### Description
 
@@ -2829,7 +3863,7 @@ When the job row was created.
 
 ##### post.responses.200.content.application/json.job.dedupe\_key
 
-> **dedupe\_key**: `null` \| `string`
+> **dedupe\_key**: `string` \| `null`
 
 ###### Description
 
@@ -2857,7 +3891,7 @@ startJobsDemo;
 
 ##### post.responses.200.content.application/json.job.finished\_at
 
-> **finished\_at**: `null` \| `string`
+> **finished\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -2929,7 +3963,7 @@ r - abc123;
 
 ##### post.responses.200.content.application/json.job.parent\_job\_id
 
-> **parent\_job\_id**: `null` \| `string`
+> **parent\_job\_id**: `string` \| `null`
 
 ###### Description
 
@@ -2975,7 +4009,7 @@ Capped request payload delivered to the target operation (serialized size ≤ 16
 
 ##### post.responses.200.content.application/json.job.request.body?
 
-> `optional` **body**: `unknown`
+> `optional` **body?**: `unknown`
 
 ###### Description
 
@@ -2983,7 +4017,7 @@ JSON request body for the target operation, when any.
 
 ##### post.responses.200.content.application/json.job.request.path\_params?
 
-> `optional` **path\_params**: `object`
+> `optional` **path\_params?**: `object`
 
 ###### Index Signature
 
@@ -2995,7 +4029,7 @@ Path template substitutions keyed by parameter name.
 
 ##### post.responses.200.content.application/json.job.request.query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ###### Index Signature
 
@@ -3007,13 +4041,60 @@ Query string parameters keyed by name.
 
 ##### post.responses.200.content.application/json.job.result
 
-> **result**: `null` \| \{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
+> **result**: \{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \} \| `null`
 
-###### Type declaration
+###### Union Members
+
+###### Type Literal
+
+\{ `error_body?`: `string` \| `null`; `status_code?`: `number`; `terminal_reason?`: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`; \}
+
+###### error\_body?
+
+> `optional` **error\_body?**: `string` \| `null`
+
+###### Description
+
+Capped error response body recorded only on failure.
+
+###### Example
+
+```ts
+{"error":"upstream timeout"}
+```
+
+###### status\_code?
+
+> `optional` **status\_code?**: `number`
+
+###### Description
+
+HTTP status code from the delivery attempt, when available.
+
+###### Example
+
+```ts
+500;
+```
+
+###### terminal\_reason?
+
+> `optional` **terminal\_reason?**: `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"` \| `"given-up-by-admin"` \| `null`
+
+###### Description
+
+Why the job became terminal. Null when the job succeeded or result is from a non-terminal retryable failure mid-flight.
+
+###### Example
+
+```ts
+exhausted
+@enum {string|null}
+```
+
+---
 
 `null`
-
-\{ `error_body?`: `null` \| `string`; `status_code?`: `number`; `terminal_reason?`: `null` \| `"exhausted"` \| `"permanent-status"` \| `"rejected-by-endpoint"` \| `"auth-unresolvable"` \| `"cancelled-by-admin"` \| `"cancelled-by-chain"`; \}
 
 ###### Description
 
@@ -3037,7 +4118,7 @@ Earliest time the job may be claimed for delivery.
 
 ##### post.responses.200.content.application/json.job.started\_at
 
-> **started\_at**: `null` \| `string`
+> **started\_at**: `string` \| `null`
 
 Format: date-time
 
@@ -3106,7 +4187,7 @@ Unauthorized - missing or invalid auth headers, or not logged in.
 
 ##### post.responses.401.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -3114,7 +4195,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.401.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -3152,7 +4233,7 @@ Forbidden - site admin privileges required.
 
 ##### post.responses.403.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -3160,7 +4241,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.403.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -3198,7 +4279,7 @@ Job not found.
 
 ##### post.responses.404.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -3206,7 +4287,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.404.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -3244,7 +4325,7 @@ Job is not dead or cancelled and cannot be retried.
 
 ##### post.responses.409.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -3252,7 +4333,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.409.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -3274,11 +4355,11 @@ The requested resource could not be found.
 
 #### put?
 
-> `optional` **put**: `undefined`
+> `optional` **put?**: `undefined`
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`
 
 ---
 
@@ -3288,19 +4369,19 @@ The requested resource could not be found.
 
 #### delete?
 
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get?
 
-> `optional` **get**: `undefined`
+> `optional` **get?**: `undefined`
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -3308,23 +4389,23 @@ The requested resource could not be found.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post
 
@@ -3342,19 +4423,19 @@ Cancels every non-terminal, non-running job that shares the given `original_requ
 
 ##### post.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### post.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### post.parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### post.parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 ##### post.requestBody
 
@@ -3432,7 +4513,7 @@ Unauthorized - missing or invalid auth headers, or not logged in.
 
 ##### post.responses.401.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -3440,7 +4521,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.401.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -3478,7 +4559,7 @@ Forbidden - site admin privileges required.
 
 ##### post.responses.403.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -3486,7 +4567,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.403.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -3508,8 +4589,8 @@ The requested resource could not be found.
 
 #### put?
 
-> `optional` **put**: `undefined`
+> `optional` **put?**: `undefined`
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`

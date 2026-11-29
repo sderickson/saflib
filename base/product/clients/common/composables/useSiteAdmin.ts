@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import { useKratosSession } from "@saflib/ory-kratos-sdk";
-import { useOpsAccess } from "@saflib/ops-vue";
+import { useOpsAccess } from "@saflib/ops-vue/composables/useOpsAccess";
 
 /**
  * True when the signed-in user is a site admin (nav chrome only; the server

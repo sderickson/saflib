@@ -1,11 +1,11 @@
-import { createSpaMain } from "@saflib/vue";
+import { createSpaMain } from "@saflib/vue/lib/spa-bootstrap";
 import Spa from "./AccountSpa.vue";
 import "@saflib/base-clients-common/style-imports";
 import { vuetifyConfig } from "@saflib/base-clients-common/vuetify-config";
 import { createAccountRouter } from "./router.ts";
 import { account_strings } from "./strings.ts";
 import { BaseAsyncPageError } from "@saflib/base-clients-common/components";
-import { createClientErrorCallback } from "@saflib/errors-vue/lib/createClientErrorCallback.ts";
+import { createSentryCallback } from "@saflib/vendors-sentry-client/createSentryCallback";
 import "@saflib/base-clients-common/clients/events";
 
 export const main = createSpaMain({
@@ -15,6 +15,6 @@ export const main = createSpaMain({
   createRouter: createAccountRouter,
   strings: account_strings,
   asyncPageError: BaseAsyncPageError,
-  callback: createClientErrorCallback({ source: "account" }),
+  callback: createSentryCallback({ source: "account" }),
   vuetifyConfig,
 });

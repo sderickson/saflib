@@ -14,7 +14,7 @@
 
 ### issues
 
-> **issues**: [`PackageIssue`](PackageIssue.md)[]
+> **issues**: [`PackageIssue`](../../src/issues/package-issues/interfaces/PackageIssue.md)[]
 
 ---
 

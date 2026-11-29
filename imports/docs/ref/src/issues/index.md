@@ -4,27 +4,6 @@
 
 # src/issues
 
-## Type Aliases
-
-| Type Alias                                             | Description |
-| ------------------------------------------------------ | ----------- |
-| [IssueCountsByKind](type-aliases/IssueCountsByKind.md) | -           |
-
-## Variables
-
-| Variable                                                  | Description                                      |
-| --------------------------------------------------------- | ------------------------------------------------ |
-| [DEBT\_ISSUE\_KINDS](variables/DEBT_ISSUE_KINDS.md)       | All issue kinds count toward architectural debt. |
-| [PACKAGE\_ISSUE\_KINDS](variables/PACKAGE_ISSUE_KINDS.md) | -                                                |
-
-## Functions
-
-| Function                                                          | Description |
-| ----------------------------------------------------------------- | ----------- |
-| [countIssuesByKind](functions/countIssuesByKind.md)               | -           |
-| [debtCountFromIssueCounts](functions/debtCountFromIssueCounts.md) | -           |
-| [emptyIssueCountsByKind](functions/emptyIssueCountsByKind.md)     | -           |
-
 ## References
 
 ### analyzePackageFromWorkdirContext
@@ -53,7 +32,31 @@ Re-exports [buildWorkdirGraphContext](../../index/functions/buildWorkdirGraphCon
 
 ### collectPackageIssues
 
-Re-exports [collectPackageIssues](../../index/functions/collectPackageIssues.md)
+Re-exports [collectPackageIssues](package-issues/functions/collectPackageIssues.md)
+
+---
+
+### countIssuesByKind
+
+Re-exports [countIssuesByKind](package-issues/functions/countIssuesByKind.md)
+
+---
+
+### DEBT\_ISSUE\_KINDS
+
+Re-exports [DEBT_ISSUE_KINDS](package-issues/variables/DEBT_ISSUE_KINDS.md)
+
+---
+
+### debtCountFromIssueCounts
+
+Re-exports [debtCountFromIssueCounts](package-issues/functions/debtCountFromIssueCounts.md)
+
+---
+
+### emptyIssueCountsByKind
+
+Re-exports [emptyIssueCountsByKind](package-issues/functions/emptyIssueCountsByKind.md)
 
 ---
 
@@ -69,33 +72,45 @@ Re-exports [isScaffoldTemplatePath](../../index/functions/isScaffoldTemplatePath
 
 ---
 
+### IssueCountsByKind
+
+Re-exports [IssueCountsByKind](package-issues/type-aliases/IssueCountsByKind.md)
+
+---
+
 ### isTestSourcePath
 
 Re-exports [isTestSourcePath](../../index/functions/isTestSourcePath.md)
 
 ---
 
+### PACKAGE\_ISSUE\_KINDS
+
+Re-exports [PACKAGE_ISSUE_KINDS](package-issues/variables/PACKAGE_ISSUE_KINDS.md)
+
+---
+
 ### PackageDetailForIssues
 
-Re-exports [PackageDetailForIssues](../../index/interfaces/PackageDetailForIssues.md)
+Re-exports [PackageDetailForIssues](package-issues/interfaces/PackageDetailForIssues.md)
 
 ---
 
 ### PackageIssue
 
-Re-exports [PackageIssue](../../index/interfaces/PackageIssue.md)
+Re-exports [PackageIssue](package-issues/interfaces/PackageIssue.md)
 
 ---
 
 ### PackageIssueKind
 
-Re-exports [PackageIssueKind](../../index/type-aliases/PackageIssueKind.md)
+Re-exports [PackageIssueKind](package-issues/type-aliases/PackageIssueKind.md)
 
 ---
 
 ### UsedBy
 
-Re-exports [UsedBy](../../index/type-aliases/UsedBy.md)
+Re-exports [UsedBy](package-issues/type-aliases/UsedBy.md)
 
 ---
 

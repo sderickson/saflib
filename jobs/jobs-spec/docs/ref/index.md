@@ -15,7 +15,6 @@
 | [modules/operations/listJobs](modules/operations/listJobs/index.md)                                       | -           |
 | [modules/operations/retryJob](modules/operations/retryJob/index.md)                                       | -           |
 | [modules/schemas/authority](modules/schemas/authority/index.md)                                           | -           |
-| [modules/schemas/Error](modules/schemas/Error/index.md)                                                   | -           |
 | [modules/schemas/Job](modules/schemas/Job/index.md)                                                       | -           |
 | [modules/schemas/operation\_id](modules/schemas/operation_id/index.md)                                    | -           |
 | [modules/schemas/original\_request\_id](modules/schemas/original_request_id/index.md)                     | -           |

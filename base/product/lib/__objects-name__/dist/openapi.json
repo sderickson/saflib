@@ -1,0 +1,29 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "__objects-name__",
+    "version": "1.0.0",
+    "description": "Business objects shared across layers: the DB stores them (typed JSON columns), and API specs alias them through pkg: refs. No paths: this is not an API.\n"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Example": {
+        "$ref": "#/components/schemas/example"
+      },
+      "example": {
+        "type": "object",
+        "description": "An example object; replace it with the package's real ones.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What it's called."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  }
+}

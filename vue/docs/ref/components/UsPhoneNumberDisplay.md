@@ -4,6 +4,10 @@
 
 # UsPhoneNumberDisplay
 
+```ts
+import UsPhoneNumberDisplay from "@saflib/vue/components/UsPhoneNumberDisplay.vue";
+```
+
 Source: `components/UsPhoneNumberDisplay.vue`
 
 ## Props

@@ -12,12 +12,6 @@ Re-exports [recordProductEvent](../requests/record-product-event/functions/recor
 
 ---
 
-### useListProductEvents
-
-Re-exports [useListProductEvents](../requests/list-product-events/functions/useListProductEvents.md)
-
----
-
 ### useRecordProductEvent
 
 Re-exports [useRecordProductEvent](../requests/use-record-product-event/functions/useRecordProductEvent.md)

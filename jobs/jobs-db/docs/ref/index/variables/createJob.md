@@ -2,9 +2,9 @@
 
 ---
 
-# Variable: createJob()
+# Variable: createJob
 
-> `const` **createJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`CreateJobData`, [`JobSpawnCapExceededError`](../../errors/classes/JobSpawnCapExceededError.md)>>\>\>
+> `const` **createJob**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<`CreateJobData`, [`JobSpawnCapExceededError`](../../errors/classes/JobSpawnCapExceededError.md)\>\>
 
 ## Parameters
 

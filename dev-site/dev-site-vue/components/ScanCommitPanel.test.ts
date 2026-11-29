@@ -23,12 +23,13 @@ describe("ScanCommitPanel", () => {
       propsData: { subdomain: "test", commitHash: HASH },
     });
 
-  it("prompts to scan when no job targets the commit", async () => {
+  it("starts a scan by itself when no job targets the commit, once", async () => {
     jobs = [];
     const wrapper = mount();
     await vi.waitFor(() => {
-      expect(wrapper.text()).toContain("This commit hasn’t been scanned yet");
+      expect(wrapper.emitted("scan")).toHaveLength(1);
     });
+    expect(wrapper.text()).toContain("This commit hasn’t been scanned");
     expect(inlineScanCommits.has(HASH)).toBe(true);
     wrapper.unmount();
     expect(inlineScanCommits.has(HASH)).toBe(false);

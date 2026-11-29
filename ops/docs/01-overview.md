@@ -2,6 +2,8 @@
 
 `ops` is the **agent-facing ops API** for SAF products: a small set of read-mostly endpoints, authenticated by a machine token, that let a maintenance agent (or a human with `curl`) check on a running product without a user session, a dashboard, or database access.
 
+For an agent (or person) checking on a product with a token, start with the [agent runbook](./02-agent-runbook.md). Backups, and how to look at or restore one: [backups](./03-backups.md).
+
 It is being built in phases; see [`plans/agent-maintainable-ops.md`](../../plans/agent-maintainable-ops.md). Today it provides ops tokens, health checks, deploy history, persisted logs, grouped issues, and a digest. Logs, issues, metrics, audit, alerts, and dependency status follow.
 
 ## Packages
@@ -64,6 +66,8 @@ Then `npm run ops-session` once, and `npm run ops -- /ops/digest` for the next h
 
 `@saflib/ops-vue` provides admin pages that call the same `/ops/*` endpoints as agents, authenticated by the admin's session instead of a token: every ops read and triage operation declares `security: [{ ops-token: [...] }, { session: [site-admin] }]`. A request with an `Authorization: Bearer` header is checked as a token (never falling back to the session); any other request needs a site-admin session with MFA. Session requests get CSRF protection; token requests don't need it. Triage and acks from the pages are recorded as `user:<id>`.
 
+Import each from its own module: pages as `@saflib/ops-vue/pages/<Name>Async.vue`, the admin-shell widgets (`OpsOverview`, `HealthPill`, `TrafficChip`, `BuildChip`) as `@saflib/ops-vue/components/<Name>.vue`, and composables from `@saflib/ops-vue/composables/<name>`. Everything else (each page's implementation, loaders, charts) is under `internal/` and isn't exported. Props and types are in the [reference](../ops-vue/docs/ref/index.md).
+
 - `IssuesAsync`: open / resolved / ignored issues (the tab is in `?status=`); expand one for its details and recent occurrences (messages and stacks as plain text), and resolve, ignore (7 days or indefinitely) or reopen it.
 - `AlertsAsync`: firing alerts, or the last 7 days (`?view=recent`); acknowledge, or resolve by hand (`POST /ops/alerts/{id}/resolve`, recorded in `resolved_by`) an alert Alertmanager will never resolve, such as one from a replaced host. If it's still firing, the next delivery sets it firing again.
 - `OpsTokensAsync`: active tokens, or all of them (expired and revoked too); create and revoke.
@@ -71,7 +75,7 @@ Then `npm run ops-session` once, and `npm run ops -- /ops/digest` for the next h
 - `LogsAsync`: log search (`/ops/logs`).
 - `OpsTokensAsync`: mint and revoke tokens (`/admin/ops-tokens`, session only).
 - `useOpsAccess(apiSubdomain, enabled)`: whether the signed-in user is a site admin, from the public `GET /ops/access` (which only ever describes the caller). Layouts use it for an "Admin" nav link instead of baking admin emails into client code.
-- `OpsDigestPanel`: the digest for the admin home page (health, traffic vs. the previous day, firing alerts, new and regressed issues, the alerting heartbeat) plus graphs, each a signed graph link minted with `OpsGraph`.
+- `OpsOverview`: the admin Overview page: one attention list, status rows (green, yellow, red, or a neutral to-do) including products' own tile providers, and the last 24 hours as interactive sparklines (or this process's totals when Prometheus is off).
 
 Hub's API routes `/ops/*` around Caddy's `forward_auth`; Express still sees the admin's session because it looks the session up from the Kratos session cookie when the edge didn't stamp the identity header.
 

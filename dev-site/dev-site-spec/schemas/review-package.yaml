@@ -1,0 +1,35 @@
+type: object
+description: One package's row in a branch review.
+properties:
+  package_name: { type: string }
+  directory: { type: string }
+  kind: { type: string }
+  description: { type: [ string, "null" ] }
+  change: { type: string, enum: [ added, removed, changed ] }
+  counts:
+    type: object
+    properties:
+      interface: { $ref: "./review-change-counts.yaml" }
+      data_model: { $ref: "./review-change-counts.yaml" }
+      docs: { $ref: "./review-change-counts.yaml", description: "The package's own written docs (not shared feature docs or the generated reference)." }
+      internals: { $ref: "./review-change-counts.yaml" }
+      behaviors: { $ref: "./review-change-counts.yaml" }
+      dependencies: { $ref: "./review-change-counts.yaml" }
+    required: [ interface, data_model, docs, internals, behaviors, dependencies ]
+  files:
+    type: object
+    properties:
+      changed: { type: integer }
+      added_lines: { type: integer }
+      removed_lines: { type: integer }
+    required: [ changed, added_lines, removed_lines ]
+  violations: { type: integer, description: "Layer rule breaks from this package at head." }
+  doc_findings:
+    type: array
+    items: { type: string }
+    description: Package-level doc gaps (reference docs missing or older than the last public change; written docs).
+  symbol_doc_findings: { type: integer, description: "Public symbols with doc findings." }
+  used_by_base:
+    type: [ boolean, "null" ]
+    description: Packages outside the template, whether base depends on it (directly or through others); null for base's own.
+required: [ package_name, directory, kind, description, change, counts, files, violations, doc_findings, symbol_doc_findings, used_by_base ]

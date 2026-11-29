@@ -13,6 +13,7 @@ import type { JobTriggerMap } from "./annotate-spec-inventory-jobs.ts";
 
 // BEGIN WORKFLOW AREA router-imports FOR express/add-handler
 import { createCommitsRouter } from "./routes/commits/index.ts";
+import { createReviewRouter } from "./routes/review/index.ts";
 import { createScanRouter } from "./routes/scan/index.ts";
 import { createCheckoutRouter } from "./routes/checkout/index.ts";
 import { createRepoRouter } from "./routes/repo/index.ts";
@@ -115,6 +116,7 @@ function defaultRouterMounts(): HttpRouterMount[] {
   return [
     // BEGIN WORKFLOW AREA default-router-mounts FOR express/add-handler
     { kind: "router", createRouter: createCommitsRouter },
+    { kind: "router", createRouter: createReviewRouter },
     { kind: "router", createRouter: createScanRouter },
     { kind: "router", createRouter: createCheckoutRouter },
     { kind: "router", createRouter: createRepoRouter },

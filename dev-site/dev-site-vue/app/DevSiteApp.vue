@@ -14,6 +14,13 @@
       <v-spacer />
       <ScanStatus />
       <v-btn
+        :variant="navActive('review') ? 'tonal' : 'text'"
+        :color="navActive('review') ? 'primary' : undefined"
+        to="/review"
+      >
+        Review
+      </v-btn>
+      <v-btn
         :variant="navActive('history') ? 'tonal' : 'text'"
         :color="navActive('history') ? 'primary' : undefined"
         to="/history"
@@ -51,8 +58,9 @@ import ScanStatus from "../components/ScanStatus.vue";
 const title = inject<string>("devSiteTitle", "Dev Site");
 const route = useRoute();
 
-function navActive(section: "history" | "checkout" | "build"): boolean {
+function navActive(section: "review" | "history" | "checkout" | "build"): boolean {
   const p = route.path;
+  if (section === "review") return p === "/review";
   if (section === "history") {
     return p === "/history" || p.startsWith("/history/");
   }
@@ -71,6 +79,13 @@ function navActive(section: "history" | "checkout" | "build"): boolean {
 </script>
 
 <style>
+/*
+ * The app bar stays put and the main area (`.dev-site-main`; Vuetify 4's
+ * v-main has no inner wrapper) is the one scroll container:
+ * ordinary pages scroll here with no setup of their own. Pages that fill
+ * the viewport with their own scrolling panes (Checkout, Plans) set
+ * `height: 100%` on their root and never overflow, so this doesn't affect them.
+ */
 html,
 body,
 #app {
@@ -85,13 +100,6 @@ body,
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-.dev-site-main > .v-main__wrap {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
+  overflow-y: auto;
 }
 </style>

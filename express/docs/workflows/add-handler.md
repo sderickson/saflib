@@ -21,7 +21,7 @@ To run this workflow automatically, tell the agent to:
 When run, the workflow will:
 
 - Change working directory to ../common
-- Change working directory to
+- Change working directory to ../express
 - Upsert 5 templates.
 - Implement the example-handler route handler.
 - Update the generated example-handler.test.ts file following the testing guide patterns.

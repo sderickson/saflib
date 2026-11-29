@@ -10,19 +10,19 @@ Serial workspace typecheck timing.
 
 ### peakRssMb?
 
-> `optional` **peakRssMb**: `number`
+> `optional` **peakRssMb?**: `number`
 
 ---
 
 ### reason?
 
-> `optional` **reason**: `string`
+> `optional` **reason?**: `string`
 
 ---
 
 ### rootBuildWallMs?
 
-> `optional` **rootBuildWallMs**: `number`
+> `optional` **rootBuildWallMs?**: `number`
 
 Warm 2nd-run wall time for root `npm run typecheck` (`vue-tsc -b`).
 
@@ -36,18 +36,18 @@ Warm 2nd-run wall time for root `npm run typecheck` (`vue-tsc -b`).
 
 ### status?
 
-> `optional` **status**: `"ok"` \| `"failed"` \| `"skipped"`
+> `optional` **status?**: `"ok"` \| `"failed"` \| `"skipped"`
 
 ---
 
 ### warmSinglePackage?
 
-> `optional` **warmSinglePackage**: `string`
+> `optional` **warmSinglePackage?**: `string`
 
 ---
 
 ### warmSinglePackageWallMs?
 
-> `optional` **warmSinglePackageWallMs**: `number`
+> `optional` **warmSinglePackageWallMs?**: `number`
 
 Warm 2nd-run wall time for a single-package pilot (repo `safImports.snapshot.warmTypecheckPackageDir`).

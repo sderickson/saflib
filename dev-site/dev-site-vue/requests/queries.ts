@@ -310,3 +310,71 @@ export function useRepoDiff(
     },
   });
 }
+
+/** The branch review of `head` against its fork point with `base` (built on the server, cached per commit pair). */
+export function useBranchReview(
+  subdomain: string,
+  base: MaybeRefOrGetter<string>,
+  head: MaybeRefOrGetter<string>,
+) {
+  const client = createDevSiteClient(subdomain);
+  return useQuery<DevSiteResponseBody["getBranchReview"][200], TanstackError>({
+    queryKey: ["dev-site", "review", base, head],
+    staleTime: 30_000,
+    queryFn: () =>
+      handleClientMethod(
+        client.GET("/api/review", { params: { query: { base: toValue(base), head: toValue(head) } } }),
+      ),
+  });
+}
+
+/** Every change item and changed file for one package in the branch review. */
+export function useBranchReviewPackage(
+  subdomain: string,
+  base: MaybeRefOrGetter<string>,
+  head: MaybeRefOrGetter<string>,
+  packageName: MaybeRefOrGetter<string | null>,
+) {
+  const client = createDevSiteClient(subdomain);
+  return useQuery<DevSiteResponseBody["getBranchReviewPackage"][200], TanstackError>({
+    queryKey: ["dev-site", "review-package", base, head, packageName],
+    enabled: () => Boolean(toValue(packageName)),
+    staleTime: 30_000,
+    queryFn: () =>
+      handleClientMethod(
+        client.GET("/api/review/package", {
+          params: { query: { base: toValue(base), head: toValue(head), package: toValue(packageName)! } },
+        }),
+      ),
+  });
+}
+
+/** The branch's narrative (overview + bundles), and commits no bundle claims. */
+export function useReviewNarrative(subdomain: string, base: MaybeRefOrGetter<string>, head: MaybeRefOrGetter<string>) {
+  const client = createDevSiteClient(subdomain);
+  return useQuery<DevSiteResponseBody["getReviewNarrative"][200], TanstackError>({
+    queryKey: ["dev-site", "review-narrative", base, head],
+    staleTime: 30_000,
+    queryFn: () =>
+      handleClientMethod(client.GET("/api/review/narrative", { params: { query: { base: toValue(base), head: toValue(head) } } })),
+  });
+}
+
+/** Every change a bundle's commits made (`unassigned` for commits in no bundle). */
+export function useReviewBundleItems(
+  subdomain: string,
+  base: MaybeRefOrGetter<string>,
+  head: MaybeRefOrGetter<string>,
+  bundle: MaybeRefOrGetter<string | null>,
+) {
+  const client = createDevSiteClient(subdomain);
+  return useQuery<DevSiteResponseBody["getReviewBundleItems"][200], TanstackError>({
+    queryKey: ["dev-site", "review-bundle", base, head, bundle],
+    enabled: () => Boolean(toValue(bundle)),
+    staleTime: 30_000,
+    queryFn: () =>
+      handleClientMethod(
+        client.GET("/api/review/bundle", { params: { query: { base: toValue(base), head: toValue(head), bundle: toValue(bundle)! } } }),
+      ),
+  });
+}
