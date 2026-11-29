@@ -6,13 +6,14 @@
 
 ## Status
 
-- **Phase:** 0 (not started).
+- **Phase:** 1 done; 2 next.
 - **Last updated:** 2026-11-29
-- **Next action:** Phase 1 (data model, ops API route, `ops:report` scope).
+- **Next action:** Phase 2 (reporter CLI with Trivy and nmap parsers). Decide
+  where the reporter lives first (open question below).
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
-| 1 | Scan reports: table, `POST`/`GET /ops/security-scans`, `ops:report` token scope | todo |
+| 1 | Scan reports: table, `POST`/`GET /ops/security-scans`, `ops:report` token scope | done |
 | 2 | Reporter CLI, with Trivy and nmap parsers | todo |
 | 3 | Admin: Status → Security tab, Overview row, staleness alert through the notifier | todo |
 | 4 | Scans in the template: the scan jobs and their config move into `base/` | todo |
@@ -123,6 +124,16 @@ favor of the notifier.
   without touching the product.
 - 2026-11-29: A dedicated `ops:report` scope, so the secret given to a runner
   can only write scan reports.
+- 2026-11-29 (phase 1): Findings carry an optional `rule` (CVE, ZAP alert id,
+  testssl check, test name) so one finding can be followed across runs. The
+  API returns findings under `untrusted`, as with alert annotations, and the
+  report route is HTML-check exempt. History is its own route
+  (`GET /ops/security-scans/history?kind=&target=`) rather than a flag on the
+  list. Reports are pruned on arrival (180 days), always keeping each scan's
+  latest so a scan that stopped reporting still shows and can read as stale.
+  `received_at` is stored beside the runner's `ran_at`; staleness uses
+  `ran_at`. Report posts aren't audited (machine ingest, like the
+  Alertmanager webhook; `reported_by` records the token); the two reads are.
 
 ## Open questions
 

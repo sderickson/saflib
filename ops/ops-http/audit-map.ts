@@ -18,7 +18,8 @@ const act = (eventType: string, resourceType = "ops_api"): OpsAuditMapEntry => (
  * (`{ ...opsAuditMap, ...productEntries }`). Every change is recorded,
  * whoever makes it; reads are recorded when a token (an agent) makes them.
  * Not audited: `GET /ops/health` and `/ops/access` (polled), the signed
- * graph images (no caller to attribute), and Alertmanager's webhook.
+ * graph images (no caller to attribute), and the machine ingests: Alertmanager's
+ * webhook and scan runners' reports.
  */
 export const opsAuditMap: Record<string, OpsAuditMapEntry> = {
   // Tokens
@@ -30,6 +31,8 @@ export const opsAuditMap: Record<string, OpsAuditMapEntry> = {
   "GET /ops/deploys": read("ops_api.deploys.read"),
   "GET /ops/audit": read("ops_api.audit.read"),
   "GET /ops/backups": read("ops_api.backups.read"),
+  "GET /ops/security-scans": read("ops_api.security_scans.read"),
+  "GET /ops/security-scans/history": read("ops_api.security_scan_history.read"),
   "GET /ops/dependencies": read("ops_api.dependencies.read"),
   "GET /ops/logs": read("ops_api.logs.read"),
   "GET /ops/logs/groups": read("ops_api.log_groups.read"),

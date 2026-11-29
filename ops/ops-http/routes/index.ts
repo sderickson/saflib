@@ -40,6 +40,11 @@ import {
 } from "./graphs.ts";
 import { getOpsAccessHandler } from "./get-ops-access.ts";
 import { getOpsDependenciesHandler } from "./get-ops-dependencies.ts";
+import {
+  listOpsSecurityScanHistoryHandler,
+  listOpsSecurityScansHandler,
+  reportOpsSecurityScanHandler,
+} from "./security-scans.ts";
 import { ackOpsAlertHandler, listOpsAlertsHandler, receiveOpsAlertsHandler, resolveOpsAlertHandler } from "./alerts.ts";
 
 /** Routes with full paths (`/ops/*`, `/admin/ops-tokens*`). */
@@ -56,6 +61,9 @@ export function createOpsRoutes(opsTokenResolver: SecurityResolver) {
   router.get("/ops/digest", getOpsDigestHandler);
   router.get("/ops/deploys", listOpsDeploysHandler);
   router.get("/ops/audit", listOpsAuditEventsHandler);
+  router.get("/ops/security-scans", listOpsSecurityScansHandler);
+  router.post("/ops/security-scans", reportOpsSecurityScanHandler);
+  router.get("/ops/security-scans/history", listOpsSecurityScanHistoryHandler);
   router.get("/ops/backups", listOpsBackupsHandler);
   router.post("/ops/backups/run", runOpsBackupsHandler);
   router.post("/ops/backups/maintenance", runOpsBackupsMaintenanceHandler);

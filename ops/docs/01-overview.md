@@ -21,7 +21,7 @@ The base product wires these through `@saflib/base-ops` (`base/product/service/o
 
 - Format `safops_` + 32 random bytes (base64url). The prefix lets secret scanners recognize leaked tokens.
 - Only the SHA-256 is stored. The plaintext is returned once, by `POST /admin/ops-tokens`.
-- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), and `ops:exchange` (trade the token for a short-lived one; see below).
+- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), `ops:report` (only posting security scan reports; a scan runner's token), `ops:query` (read-only SQL over the logs DB), and `ops:exchange` (trade the token for a short-lived one; see below).
 - Optional expiry; revocation is permanent. Creating and revoking tokens is audit-logged.
 - Ops API reads are audit-logged against the token: `auth_method: ops_token`, `actor_user_id: ops_token:<id>` (via `opsMachineActor`, passed to `createAuditRecorder({ resolveMachineActor })`). `GET /ops/health` is not audited, since uptime checks poll it.
 - Requests are rate limited per token (default 120/min), and failed authentications per client IP (default 20/min).
@@ -194,6 +194,15 @@ sudo chown -R 65534 /opt/alertmanager/secrets && sudo chmod 700 /opt/alertmanage
 ```
 
 A product on the same host gets its own route (`saf_app="<app>"`) and receiver pointing at its webhook, with its own token file.
+
+## Security scans
+
+Scan runners (CI today; any machine that can make an HTTPS request) post each scan's result to `POST /ops/security-scans`, with a token whose only scope is `ops:report`. One report covers one scan of one target: `kind` (`zap`, `testssl`, `nmap`, `trivy` or `canary`), `target` (a host, an image or a VM), a `status` (`pass`, `warn` or `fail`), the parsed `findings` (at most 200) and a `summary` counting all of them by severity. The runner decides the status; the app stores what it's told. Reports are kept 180 days, except each scan's latest, which is kept however old so a scan that stopped reporting still shows.
+
+- `GET /ops/security-scans` (`ops:read`): the latest report per kind and target.
+- `GET /ops/security-scans/history?kind=&target=` (`ops:read`): one scan's reports, newest first.
+
+Findings quote scanner output (package names, URLs, alert text), so they're returned under `untrusted`, and the report route is exempt from the HTML body check.
 
 ## Dependencies
 

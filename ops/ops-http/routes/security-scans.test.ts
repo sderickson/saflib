@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import request from "supertest";
+import { createToken, opsDb, type OpsTokenScope } from "@saflib/ops-db";
+import { throwError } from "@saflib/utils";
+import { createApp } from "../http.ts";
+
+async function setup() {
+  const dbKey = opsDb.connect();
+  const app = createApp({ dbKey });
+  const token = async (scopes: OpsTokenScope[]) => {
+    const { token } = await throwError(createToken(dbKey, { name: "t", scopes, createdBy: null }));
+    return { authorization: `Bearer ${token}` };
+  };
+  return { app, reporter: await token(["ops:report"]), reader: await token(["ops:read"]) };
+}
+
+const report = (overrides: Record<string, unknown> = {}) => ({
+  kind: "trivy",
+  target: "app",
+  status: "fail",
+  findings: [{ severity: "high", title: "openssl <script> overread", rule: "CVE-2026-1234", location: "libssl3", fixable: true }],
+  summary: { critical: 0, high: 1, medium: 0, low: 4, info: 0 },
+  ran_at: "2026-11-27T03:00:00Z",
+  image_digest: "sha256:abc",
+  ...overrides,
+});
+
+describe("/ops/security-scans", () => {
+  it("records a report and lists the latest per scan, findings under untrusted", async () => {
+    const { app, reporter, reader } = await setup();
+    const posted = await request(app).post("/ops/security-scans").set(reporter).send(report()).expect(200);
+    expect(posted.body.scan).toMatchObject({ kind: "trivy", target: "app", status: "fail", image_digest: "sha256:abc" });
+    expect(posted.body.scan.reported_by).toBeTruthy();
+
+    await request(app)
+      .post("/ops/security-scans")
+      .set(reporter)
+      .send(report({ status: "pass", findings: [], summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }, ran_at: "2026-11-28T03:00:00Z" }))
+      .expect(200);
+    await request(app).post("/ops/security-scans").set(reporter).send(report({ kind: "nmap", target: "vm-1" })).expect(200);
+
+    const latest = await request(app).get("/ops/security-scans").set(reader).expect(200);
+    expect(latest.body.scans.map((s: { kind: string; status: string }) => [s.kind, s.status])).toEqual([
+      ["nmap", "fail"],
+      ["trivy", "pass"],
+    ]);
+
+    const history = await request(app)
+      .get("/ops/security-scans/history")
+      .query({ kind: "trivy", target: "app" })
+      .set(reader)
+      .expect(200);
+    expect(history.body.scans.map((s: { status: string }) => s.status)).toEqual(["pass", "fail"]);
+    expect(history.body.scans[1].untrusted.findings[0]).toMatchObject({ title: "openssl <script> overread", fixable: true });
+  });
+
+  it("only lets a report token write, and only read tokens read", async () => {
+    const { app, reporter, reader } = await setup();
+    await request(app).post("/ops/security-scans").set(reader).send(report()).expect(403);
+    await request(app).get("/ops/security-scans").set(reporter).expect(403);
+  });
+
+  it("rejects a malformed report", async () => {
+    const { app, reporter } = await setup();
+    await request(app).post("/ops/security-scans").set(reporter).send(report({ kind: "nessus" })).expect(400);
+    await request(app).post("/ops/security-scans").set(reporter).send(report({ findings: [{ title: "no severity" }] })).expect(400);
+  });
+});
