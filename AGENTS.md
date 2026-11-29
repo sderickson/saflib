@@ -1,0 +1,45 @@
+# Working in saflib
+
+saflib is the SAF framework: libraries (`<feature>/<feature>-<layer>` packages
+such as `ops/ops-http`), the product template (`base/`, copied into new
+products), and the workflows that scaffold both. Each package's docs are in its
+`docs/` folder (`docs/ref` is generated from doc comments; don't edit it by
+hand). Principles are in [best-practices.md](./best-practices.md).
+
+## Use workflows for standard changes
+
+Framework work goes everywhere, but it's made of standard pieces: a package, an
+export, a query, a route, a page, a library of pages. Each has a workflow that
+writes it the way SAF expects; use it even in the middle of a bigger task:
+
+```bash
+npm exec saf-workflow list            # add -- --details for arguments
+npm exec saf-workflow kickoff <workflow> <args>   # from the package it changes
+npm exec saf-workflow next                        # after each step
+```
+
+If a piece you need has no workflow, that's worth noting: it's a candidate for
+one.
+
+## Conventions worth knowing
+
+- No barrels: packages export folders by glob (`"./lib/*": "./lib/*.ts"`;
+  Vue components keep `.vue`), and code consumers shouldn't import lives
+  under `internal/` (reached in the package as `#internal/*`).
+- Library pages are translatable: an `i18n.ts`, a `strings.ts` aggregate the
+  SPAs register, and `t()` for every string.
+- Interface details go in doc comments (they become the reference); written
+  docs give guidance and link to `docs/ref`.
+- Don't name products that use saflib anywhere in saflib.
+
+## Before calling work done
+
+```bash
+npm run typecheck                              # from the monorepo root
+npm exec saf-imports boundaries
+npm exec -- saf-analyze-package --since main   # from saflib
+```
+
+Fix what the last one reports: reference docs behind the code (run
+`npm exec saf-docs generate` in the package), missing doc comments, layer
+violations, and exports nothing else uses.

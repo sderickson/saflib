@@ -10,6 +10,9 @@ export const ROOT_SCAFFOLD_FILES = [
   "eslint.config.js",
   "vitest.config.ts",
   "tsconfig.json",
+  // Agent instructions: workflows for standard changes, checks before done.
+  "AGENTS.md",
+  "CLAUDE.md",
 ] as const;
 
 export function resolveScaffoldRoot(saflibPath: string): string {
