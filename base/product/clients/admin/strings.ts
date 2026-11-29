@@ -1,6 +1,7 @@
 import { base_common_strings } from "@saflib/base-clients-common/strings";
 import { audit_vue_strings } from "@saflib/audit-vue/strings";
 import { cron_vue_strings } from "@saflib/cron-vue/strings";
+import { email_vue_strings } from "@saflib/email-vue/strings";
 import { jobs_vue_strings } from "@saflib/jobs-vue/strings";
 import { ops_vue_strings } from "@saflib/ops-vue/strings";
 import { ory_kratos_vue_strings } from "@saflib/ory-kratos-vue/strings";
@@ -18,6 +19,7 @@ export const admin_strings = {
   ...ops_vue_strings,
   ...jobs_vue_strings,
   ...cron_vue_strings,
+  ...email_vue_strings,
   ...audit_vue_strings,
   ...ory_kratos_vue_strings,
   home,

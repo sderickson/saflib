@@ -1,9 +1,8 @@
 {
   "name": "@saflib/email-vue",
-  "description": "Test frontend for the email service",
+  "description": "Admin pages for the email service: sent emails, and the last mock email",
   "private": true,
   "type": "module",
-  "main": "./index.ts",
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
@@ -18,5 +17,17 @@
     "@saflib/cron-spec": "*",
     "@tanstack/vue-query": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "exports": {
+    "./pages/*.vue": "./pages/*.vue",
+    "./strings": "./strings.ts"
+  },
+  "imports": {
+    "#i18n.ts": "./i18n.ts",
+    "#internal/*": "./internal/*",
+    "#pages/*": "./pages/*"
+  },
+  "saf": {
+    "kind": "vue"
+  }
 }

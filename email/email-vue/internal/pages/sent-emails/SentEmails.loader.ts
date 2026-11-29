@@ -1,5 +1,5 @@
 import { inject, ref, type InjectionKey } from "vue";
-import { useSentEmailsQuery } from "../../requests/queries.ts";
+import { useSentEmailsQuery } from "#internal/requests/queries.ts";
 
 export function useSentEmailsLoader() {
   const userEmailFilter = ref("");

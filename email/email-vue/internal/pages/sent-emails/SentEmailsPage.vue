@@ -1,17 +1,17 @@
 <template>
   <ContentWidth variant="full">
-    <h1 class="text-h4 mb-4">{{ strings.title }}</h1>
+    <h1 class="text-h4 mb-4">{{ t(strings.title) }}</h1>
 
     <v-text-field
       v-model="userEmailFilter"
-      :label="strings.filter_label"
+      :label="t(strings.filter_label)"
       clearable
       density="compact"
       class="mb-4"
       hide-details
     />
 
-    <v-alert v-if="emails.length === 0" type="info">{{ strings.no_emails }}</v-alert>
+    <v-alert v-if="emails.length === 0" type="info">{{ t(strings.no_emails) }}</v-alert>
 
     <v-row v-else>
       <v-col cols="12" md="4">
@@ -44,7 +44,7 @@
             <v-switch
               v-if="selectedEmail.text && selectedEmail.html"
               v-model="showTextVersion"
-              :label="strings.email_details.text"
+              :label="t(strings.email_details.text)"
               density="compact"
               hide-details
               class="flex-shrink-0"
@@ -52,39 +52,39 @@
           </v-card-title>
           <v-card-text>
             <div v-if="selectedEmail.time_sent" class="mb-2">
-              <strong>Time Sent:</strong>
+              <strong>{{ t(strings.time_sent) }}:</strong>
               {{ new Date(selectedEmail.time_sent).toLocaleString() }}
             </div>
             <div
               v-if="selectedEmail.to && selectedEmail.to.length > 0"
               class="mb-2"
             >
-              <strong>{{ strings.email_details.to }}</strong
+              <strong>{{ t(strings.email_details.to) }}</strong
               >: {{ formatRecipients(selectedEmail.to) }}
             </div>
             <div
               v-if="selectedEmail.cc && selectedEmail.cc.length > 0"
               class="mb-2"
             >
-              <strong>{{ strings.email_details.cc }}</strong
+              <strong>{{ t(strings.email_details.cc) }}</strong
               >: {{ formatRecipients(selectedEmail.cc) }}
             </div>
             <div
               v-if="selectedEmail.bcc && selectedEmail.bcc.length > 0"
               class="mb-2"
             >
-              <strong>{{ strings.email_details.bcc }}</strong
+              <strong>{{ t(strings.email_details.bcc) }}</strong
               >: {{ formatRecipients(selectedEmail.bcc) }}
             </div>
             <div v-if="selectedEmail.from" class="mb-2">
-              <strong>{{ strings.email_details.from }}</strong
+              <strong>{{ t(strings.email_details.from) }}</strong
               >: {{ formatRecipients(selectedEmail.from) }}
             </div>
             <div
               v-if="selectedEmail.reply_to && selectedEmail.reply_to.length > 0"
               class="mb-2"
             >
-              <strong>{{ strings.email_details.replyTo }}</strong
+              <strong>{{ t(strings.email_details.replyTo) }}</strong
               >: {{ selectedEmail.reply_to.join(", ") }}
             </div>
             <hr />
@@ -106,9 +106,12 @@
 </template>
 
 <script setup lang="ts">
+import { useReverseT } from "#i18n.ts";
 import { computed, ref, watch } from "vue";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { sent_emails as strings } from "./SentEmails.strings.ts";
+
+const { t } = useReverseT();
 import { useSentEmailsPageLoader } from "./SentEmails.loader.ts";
 import {
   formatRecipients,

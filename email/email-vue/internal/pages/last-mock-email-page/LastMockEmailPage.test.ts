@@ -1,15 +1,15 @@
 import { describe, it, expect, vi } from "vitest";
 import { stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
-import LastMockEmailPageAsync from "./LastMockEmailPageAsync.vue";
+import LastMockEmailPageAsync from "#pages/LastMockEmailPageAsync.vue";
 import type { Component } from "vue";
 import { http, HttpResponse } from "msw";
 import type { EmailResponseBody } from "@saflib/email-spec";
 import { last_mock_email_page as strings } from "./LastMockEmailPage.strings.ts";
 import { getElementByString } from "@saflib/vue/testing";
 import type { VueWrapper } from "@vue/test-utils";
-import { mountTestApp } from "../test-app.ts";
-import { router } from "../test_router.ts";
+import { mountTestApp } from "#internal/pages/test-app.ts";
+import { router } from "#internal/pages/test_router.ts";
 
 const mockEmails: EmailResponseBody["listSentEmails"][200] = [
   {
