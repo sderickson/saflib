@@ -3,6 +3,7 @@ import { OpenapiInitWorkflowDefinition } from "./init.ts";
 import { OpenApiSchemaWorkflowDefinition } from "./add-schema.ts";
 import { OpenApiRouteWorkflowDefinition } from "./add-route.ts";
 import { AddEventWorkflowDefinition } from "./add-event.ts";
+import { InitObjectsWorkflowDefinition } from "./init-objects.ts";
 // END WORKFLOW AREA
 import type { WorkflowDefinition } from "@saflib/workflows";
 
@@ -12,6 +13,7 @@ export {
   OpenApiSchemaWorkflowDefinition,
   OpenApiRouteWorkflowDefinition,
   AddEventWorkflowDefinition,
+  InitObjectsWorkflowDefinition,
   // END WORKFLOW AREA
 };
 
@@ -21,6 +23,7 @@ const workflowDefinitions: WorkflowDefinition[] = [
   OpenApiSchemaWorkflowDefinition,
   OpenApiRouteWorkflowDefinition,
   AddEventWorkflowDefinition,
+  InitObjectsWorkflowDefinition,
   // END WORKFLOW AREA
 ];
 

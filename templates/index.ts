@@ -77,6 +77,20 @@ export const packageStubRoot = path.join(
   "__package-name__",
 );
 
+/** Golden Vue library shell for `vue/init-library` (glob exports, `internal/`, i18n). */
+export const vueLibraryStubRoot = path.join(
+  templatesProductRoot,
+  "lib",
+  "__vue-library-name__",
+);
+
+/** Golden objects package (shared OpenAPI schemas, no paths) for `openapi/init-objects`. */
+export const objectsStubRoot = path.join(
+  templatesProductRoot,
+  "lib",
+  "__objects-name__",
+);
+
 /**
  * @deprecated Prefer {@link templatesProductRoot} — init now copies product,
  * platform, and scaffold as separate roots.

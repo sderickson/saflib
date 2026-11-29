@@ -1,0 +1,7 @@
+type: object
+description: An example object; replace it with the package's real ones.
+properties:
+  name:
+    type: string
+    description: What it's called.
+required: [name]

@@ -1,0 +1,33 @@
+{
+  "name": "template-vue-library",
+  "saf": {
+    "kind": "vue"
+  },
+  "description": "TODO: which pages and components this library provides, and for which SPA",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "vue-tsc -b"
+  },
+  "dependencies": {
+    "@mdi/js": "^7.4.47",
+    "@saflib/vue": "*"
+  },
+  "exports": {
+    "./pages/*.vue": "./pages/*.vue",
+    "./components/*.vue": "./components/*.vue",
+    "./strings": "./strings.ts",
+    "./mdi-icons": "./mdi-icons.ts"
+  },
+  "imports": {
+    "#i18n.ts": "./i18n.ts",
+    "#test-app.ts": "./test-app.ts",
+    "#internal/*": "./internal/*",
+    "#pages/*": "./pages/*",
+    "#components/*": "./components/*"
+  },
+  "sideEffects": false
+}
