@@ -73,6 +73,9 @@
       "path": "../../service-workflows"
     },
     {
+      "path": "../../vendors/sentry-node-workflows"
+    },
+    {
       "path": "../../vue-workflows"
     },
     {

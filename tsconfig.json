@@ -461,6 +461,9 @@
       "path": "./vendors/sentry-node"
     },
     {
+      "path": "./vendors/sentry-node-workflows"
+    },
+    {
       "path": "./vite"
     },
     {

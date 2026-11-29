@@ -16,6 +16,7 @@ import processesWorkflows from "@saflib/processes-workflows";
 import productWorkflows from "@saflib/product-workflows";
 import sdkWorkflows from "@saflib/sdk-workflows";
 import serviceWorkflows from "@saflib/service-workflows";
+import sentryNodeWorkflows from "@saflib/vendors-sentry-node-workflows";
 import vueWorkflows from "@saflib/vue-workflows";
 
 /**
@@ -39,5 +40,6 @@ export const registry: WorkflowDefinition<any, any>[] = [
   ...productWorkflows,
   ...sdkWorkflows,
   ...serviceWorkflows,
+  ...sentryNodeWorkflows,
   ...vueWorkflows,
 ];
