@@ -4,6 +4,7 @@ import { setupContext } from "@saflib/commander";
 // BEGIN WORKFLOW AREA cli-imports FOR commander/add-command
 
 import { addReportScanCommand } from "./report-scan.ts";
+import { addRunScansCommand } from "./run-scans.ts";
 // END WORKFLOW AREA
 
 const program = new Command()
@@ -13,6 +14,7 @@ const program = new Command()
 // BEGIN WORKFLOW AREA cli-commands FOR commander/add-command
 
 addReportScanCommand(program);
+addRunScansCommand(program);
 // END WORKFLOW AREA
 
 setupContext(
