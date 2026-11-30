@@ -36,6 +36,11 @@ export interface OpsSecurityScanEntity {
   reported_by: string;
   /** The commit the scanned build came from, when known. */
   commit: string | null;
+  /**
+   * For image scans, the image as scanned, with its tag. `target` is the
+   * image without it, so a version bump reports into the same scan.
+   */
+  image: string | null;
   /** The scanned image's digest, for image scans. */
   image_digest: string | null;
   /** A link to the tool's full report, if the runner keeps one. */
@@ -57,6 +62,7 @@ export const opsSecurityScanTable = sqliteTable(
     received_at: integer("received_at", { mode: "timestamp" }).notNull(),
     reported_by: text("reported_by").notNull(),
     commit: text("commit"),
+    image: text("image"),
     image_digest: text("image_digest"),
     report_url: text("report_url"),
   },

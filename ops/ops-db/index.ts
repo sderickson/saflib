@@ -66,6 +66,7 @@ export { ackSecurityScanRules } from "./queries/ops-security-scans/ack-security-
 export type { AckSecurityScanRulesParams } from "./queries/ops-security-scans/ack-security-scan-rules.ts";
 export { listSecurityScanAcks } from "./queries/ops-security-scans/list-security-scan-acks.ts";
 export { removeSecurityScanAck } from "./queries/ops-security-scans/remove-security-scan-ack.ts";
+export { removeSecurityScan } from "./queries/ops-security-scans/remove-security-scan.ts";
 export { opsTokenScopes } from "./schema.ts";
 export type { OpsAlert, OpsBoot, OpsDependencyCheck, OpsGraphKey, OpsNotifierState, OpsToken, OpsTokenScope } from "./schema.ts";
 

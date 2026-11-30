@@ -106,6 +106,13 @@
       "when": 1796067795107,
       "tag": "0014_equal_lady_ursula",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1796077088324,
+      "tag": "0015_round_scarlet_spider",
+      "breakpoints": true
     }
   ]
 }

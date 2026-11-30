@@ -84,6 +84,8 @@ paths:
       $ref: "./routes/security-scans.yaml#/listOpsSecurityScans"
     post:
       $ref: "./routes/security-scans.yaml#/reportOpsSecurityScan"
+    delete:
+      $ref: "./routes/security-scans.yaml#/removeOpsSecurityScan"
   /ops/security-scans/history:
     get:
       $ref: "./routes/security-scans.yaml#/listOpsSecurityScanHistory"

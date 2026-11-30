@@ -45,6 +45,7 @@ import {
   listOpsSecurityScanHistoryHandler,
   listOpsSecurityScansHandler,
   removeOpsSecurityScanAckHandler,
+  removeOpsSecurityScanHandler,
   reportOpsSecurityScanHandler,
 } from "./security-scans.ts";
 import { ackOpsAlertHandler, listOpsAlertsHandler, receiveOpsAlertsHandler, resolveOpsAlertHandler } from "./alerts.ts";
@@ -65,6 +66,7 @@ export function createOpsRoutes(opsTokenResolver: SecurityResolver) {
   router.get("/ops/audit", listOpsAuditEventsHandler);
   router.get("/ops/security-scans", listOpsSecurityScansHandler);
   router.post("/ops/security-scans", reportOpsSecurityScanHandler);
+  router.delete("/ops/security-scans", removeOpsSecurityScanHandler);
   router.get("/ops/security-scans/history", listOpsSecurityScanHistoryHandler);
   router.post("/ops/security-scans/acks", ackOpsSecurityScanFindingsHandler);
   router.delete("/ops/security-scans/acks/:id", removeOpsSecurityScanAckHandler);

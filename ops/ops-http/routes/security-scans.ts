@@ -6,8 +6,10 @@ import {
   listSecurityScanAcks,
   listSecurityScanHistory,
   OpsSecurityScanAckNotFoundError,
+  OpsSecurityScanNotFoundError,
   pruneSecurityScans,
   recordSecurityScan,
+  removeSecurityScan,
   removeSecurityScanAck,
   type OpsSecurityScanAckEntity,
   type OpsSecurityScanEntity,
@@ -36,6 +38,7 @@ export function mapSecurityScan(row: OpsSecurityScanEntity): OpsSecurityScanResp
     received_at: row.received_at.toISOString(),
     reported_by: row.reported_by,
     commit: row.commit,
+    image: row.image,
     image_digest: row.image_digest,
     report_url: row.report_url,
     untrusted: { findings: row.findings },
@@ -75,6 +78,7 @@ export const reportOpsSecurityScanHandler = createHandler(async function (req, r
       received_at: now,
       reported_by: caller.id,
       commit: body.commit ?? null,
+      image: body.image ?? null,
       image_digest: body.image_digest ?? null,
       report_url: body.report_url ?? null,
     }),
@@ -147,5 +151,18 @@ export const removeOpsSecurityScanAckHandler = createHandler(async function (req
     throw error satisfies never;
   }
   const response: OpsResponseBody["removeOpsSecurityScanAck"][200] = { ack: mapSecurityScanAck(result) };
+  res.status(200).json(response);
+});
+
+export const removeOpsSecurityScanHandler = createHandler(async function (req, res) {
+  const { dbKey } = opsServiceStorage.getStore()!;
+  const kind = String(req.query.kind) as OpsSecurityScanKind;
+  const target = String(req.query.target);
+  const { result, error } = await removeSecurityScan(dbKey, kind, target);
+  if (error) {
+    if (error instanceof OpsSecurityScanNotFoundError) throw createError(404, `No ${kind} scan of ${target}`);
+    throw error satisfies never;
+  }
+  const response: OpsResponseBody["removeOpsSecurityScan"][200] = result;
   res.status(200).json(response);
 });

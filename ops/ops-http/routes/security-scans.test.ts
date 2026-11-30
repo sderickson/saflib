@@ -123,4 +123,21 @@ describe("/ops/security-scans", () => {
     await request(app).post("/ops/security-scans/acks").set(triager).send(ack(400)).expect(400);
     await request(app).post("/ops/security-scans/acks").set(reader).send(ack(30)).expect(403);
   });
+
+  it("removes a retired scan, with ops:triage", async () => {
+    const { app, reporter, reader, triager } = await setup();
+    await request(app).post("/ops/security-scans").set(reporter).send(report({ target: "prom/prometheus", image: "prom/prometheus:v3.16.0" })).expect(200);
+    await request(app).post("/ops/security-scans").set(reporter).send(report({ target: "prom/prometheus:v3.5.0" })).expect(200);
+    const retired = { kind: "trivy", target: "prom/prometheus:v3.5.0" };
+
+    await request(app).delete("/ops/security-scans").query(retired).set(reader).expect(403);
+    const removed = await request(app).delete("/ops/security-scans").query(retired).set(triager).expect(200);
+    expect(removed.body).toEqual({ reports: 1 });
+    await request(app).delete("/ops/security-scans").query(retired).set(triager).expect(404);
+
+    const { body } = await request(app).get("/ops/security-scans").set(reader).expect(200);
+    expect(body.scans.map((s: { target: string; image: string | null }) => [s.target, s.image])).toEqual([
+      ["prom/prometheus", "prom/prometheus:v3.16.0"],
+    ]);
+  });
 });

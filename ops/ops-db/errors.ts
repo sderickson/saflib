@@ -23,5 +23,8 @@ export class OpsBackupNotAcknowledgeableError extends OpsDatabaseError {}
 /** Another process already claimed that backup (same claim key). */
 export class OpsBackupAlreadyClaimedError extends OpsDatabaseError {}
 
+/** No security scan reports for that kind and target. */
+export class OpsSecurityScanNotFoundError extends OpsDatabaseError {}
+
 /** No security scan acknowledgement with that id. */
 export class OpsSecurityScanAckNotFoundError extends OpsDatabaseError {}

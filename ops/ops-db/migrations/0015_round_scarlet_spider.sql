@@ -1,0 +1,1 @@
+ALTER TABLE `ops_security_scan` ADD `image` text;

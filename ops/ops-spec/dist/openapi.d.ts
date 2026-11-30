@@ -104,7 +104,11 @@ export interface paths {
          * @description A scan runner posts one report per scan of one target, with a token holding `ops:report` (which can do nothing else). The reporter has already parsed the tool's output into findings and a status. Reports older than 180 days are pruned, except each scan's latest.
          */
         post: operations["reportOpsSecurityScan"];
-        delete?: never;
+        /**
+         * Remove a security scan
+         * @description Forgets a scan that no longer runs (a host or image that's gone): deletes all its reports and acknowledgements, so it stops showing and can't go stale. If it reports again, it starts over.
+         */
+        delete: operations["removeOpsSecurityScan"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1242,6 +1246,8 @@ export interface components {
             /** @description The id of the ops token that posted it. */
             reported_by: string;
             commit: string | null;
+            /** @description For image scans, the image as scanned, with its tag (`target` is the image without it, so a version bump reports into the same scan). */
+            image: string | null;
             image_digest: string | null;
             /** @description The tool's full report, if the runner keeps one. */
             report_url: string | null;
@@ -1846,6 +1852,8 @@ export interface operations {
                     /** Format: date-time */
                     ran_at: string;
                     commit?: string;
+                    /** @description For image scans, the image as scanned, with its tag. */
+                    image?: string;
                     image_digest?: string;
                     report_url?: string;
                 };
@@ -1874,6 +1882,68 @@ export interface operations {
             };
             /** @description The token lacks the required scope. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    removeOpsSecurityScan: {
+        parameters: {
+            query: {
+                kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+                target: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description How many reports were deleted. */
+                        reports: number;
+                    };
+                };
+            };
+            /** @description Missing, malformed, unknown, revoked or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The token lacks the required scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No reports for that kind and target. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

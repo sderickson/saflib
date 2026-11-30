@@ -12,6 +12,7 @@ export function makeScanParams(overrides: Partial<RecordSecurityScanParams> = {}
     received_at: new Date("2026-11-27T03:05:00Z"),
     reported_by: "tok_1",
     commit: null,
+    image: null,
     image_digest: null,
     report_url: null,
     ...overrides,
