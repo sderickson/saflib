@@ -25,6 +25,8 @@ export interface ReportScanOptions {
   zapRules?: string;
   commit?: string;
   imageDigest?: string;
+  /** For image scans, the image as scanned, with its tag. */
+  image?: string;
   reportUrl?: string;
   /** When the scan ran (ISO 8601); defaults to now. */
   ranAt?: string;
@@ -72,6 +74,7 @@ export function buildReport(
     ...parse(options.kind as ParsedKind, contents, options, inputs),
     ran_at: ranAt.toISOString(),
     ...(options.commit ? { commit: options.commit } : {}),
+    ...(options.image ? { image: options.image.slice(0, 200) } : {}),
     ...(options.imageDigest ? { image_digest: options.imageDigest } : {}),
     ...(options.reportUrl ? { report_url: options.reportUrl } : {}),
   };
@@ -122,6 +125,7 @@ export const addReportScanCommand = (program: Command) => {
     .option("--allowed-ports <ports>", "nmap: ports allowed to be open, e.g. 22,80,443,53/udp")
     .option("--zap-rules <path>", "zap: the host's rules file (the one passed to zap-baseline.py -c)")
     .option("--commit <sha>", "The commit the scanned build came from")
+    .option("--image <ref>", "For image scans, the image as scanned, with its tag")
     .option("--image-digest <digest>", "The scanned image's digest")
     .option("--report-url <url>", "A link to the full report")
     .option("--ran-at <iso>", "When the scan ran (default: now)")

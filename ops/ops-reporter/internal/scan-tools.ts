@@ -42,6 +42,19 @@ export interface ScanOutput {
   allowedPorts?: string;
   zapRules?: string;
   imageDigest?: string;
+  /** For image scans, the image as scanned, with its tag. */
+  image?: string;
+}
+
+/**
+ * The image without its tag or digest (`prom/prometheus:v3.16.0` →
+ * `prom/prometheus`), so a version bump reports into the same scan. A
+ * registry port (`host:5000/app`) stays.
+ */
+export function imageName(image: string): string {
+  const name = image.split("@")[0]!;
+  const colon = name.lastIndexOf(":");
+  return colon > name.lastIndexOf("/") ? name.slice(0, colon) : name;
 }
 
 const slug = (s: string) => s.replace(/^https?:\/\//, "").replace(/[^a-zA-Z0-9.-]+/g, "_").slice(0, 80);
@@ -168,10 +181,15 @@ export async function planScans(
     const ignoreFile = config.trivy.ignoreFile;
     // Trivy reads it from the mounted out dir.
     if (ignoreFile) await deps.copyFile(ignoreFile, path.join(outDir, "trivyignore"));
-    for (const { image, strict } of await resolveTrivyImages(config.trivy, deps)) {
+    const images = await resolveTrivyImages(config.trivy, deps);
+    const names = images.map(({ image }) => imageName(image));
+    for (const { image, strict } of images) {
+      const repo = imageName(image);
+      // Two tags of one image in use are two scans, so they keep their tags.
+      const shared = names.filter((n) => n === repo).length > 1;
       jobs.push({
         kind: "trivy",
-        target: image.slice(0, 200),
+        target: (shared ? image : repo).slice(0, 200),
         run: async () => {
           // Pulling with the host's docker uses its registry login.
           const pull = await deps.exec("docker", ["pull", "-q", image]);
@@ -190,7 +208,7 @@ export async function planScans(
             image,
           ]);
           if (r.code !== 0) throw new Error(`Trivy failed: ${tail(r.stderr)}`);
-          return { file, strict, ...(digest ? { imageDigest: digest } : {}) };
+          return { file, strict, image, ...(digest ? { imageDigest: digest } : {}) };
         },
       });
     }

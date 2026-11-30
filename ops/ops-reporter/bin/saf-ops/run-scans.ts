@@ -72,6 +72,7 @@ export async function runRunScans(options: RunScansOptions, deps: RunScansDeps):
           file: output.file,
           strict: output.strict,
           allowedPorts: output.allowedPorts,
+          image: output.image,
           imageDigest: output.imageDigest,
           commit: options.commit,
         },

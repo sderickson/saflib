@@ -56,7 +56,7 @@ function setup(config: object, overrides: { failTestssl?: boolean; env?: Record<
   writeFileSync(path.join(dir, "env.remote"), "CONTAINER_REGISTRY=ghcr.io/acme\n");
   writeFileSync(path.join(dir, "trivy.ignore"), "CVE-2026-1 exp:2027-01-11\n");
   const { exec, calls } = fakeTools(overrides);
-  const posted: { url: string; token: string; body: { kind: string; target: string; status: string; image_digest?: string } }[] = [];
+  const posted: { url: string; token: string; body: { kind: string; target: string; status: string; image?: string; image_digest?: string } }[] = [];
   const lines: string[] = [];
   const deps: RunScansDeps = {
     exec,
@@ -90,13 +90,15 @@ describe("runRunScans", () => {
     expect(code).toBe(0);
     expect(t.posted.map((p) => [p.body.kind, p.body.target, p.body.status])).toEqual([
       ["zap", "app.acme.test", "warn"],
-      ["trivy", "ghcr.io/acme/acme-monolith:latest", "fail"],
+      // Named without the tag, so a version bump reports into the same scan.
+      ["trivy", "ghcr.io/acme/acme-monolith", "fail"],
       // Vendor images only warn.
-      ["trivy", "prom/node-exporter:v1.13.1", "warn"],
+      ["trivy", "prom/node-exporter", "warn"],
       ["canary", "production", "fail"],
     ]);
     expect(t.posted.every((p) => p.url === "https://api.acme.test/ops/security-scans" && p.token === "Bearer safops_a")).toBe(true);
     expect(t.posted[1]!.body.image_digest).toBe("sha256:abc");
+    expect(t.posted[2]!.body.image).toBe("prom/node-exporter:v1.13.1");
     // The rules file was applied: the ignored alert isn't in the report.
     expect(t.lines).toContain("zap app.acme.test: warn (0 critical, 0 high, 0 medium, 2 low)");
     expect(t.calls.find((c) => c[1] === "compose")).toContain("--no-env-resolution");
