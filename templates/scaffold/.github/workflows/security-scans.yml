@@ -1,0 +1,45 @@
+# Weekly security scans: ZAP, Trivy (the product's scans.json) and nmap,
+# testssl, Trivy (the platform's). `saf-ops run-scans` runs each tool in Docker
+# and reports every result to the admin (Status → Security), which alerts when a
+# scan fails or stops reporting. This file only schedules it: any machine with
+# Node and Docker can run the same command.
+#
+# Secrets: one ops token per product, scope ops:report only (admin → Ops
+# tokens), named as each scans.json's `tokenEnv` says.
+name: Security scans
+
+on:
+  schedule:
+    - cron: "0 8 * * 1" # Mondays 08:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: security-scans-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  scans:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    env:
+      SAF_OPS_TOKEN___PRODUCT_NAME__: ${{ secrets.SAF_OPS_TOKEN___PRODUCT_NAME__ }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-node-deps
+
+      # Trivy pulls the images with the runner's docker login.
+      - name: Log in to the container registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Platform scans (nmap, testssl, Trivy)
+        run: npm exec saf-ops -- run-scans --config deploy/security/scans.json --out scan-reports/platform --commit "${{ github.sha }}"
+
+      - name: __product-name__ scans (ZAP, Trivy)
+        if: always()
+        run: npm exec saf-ops -- run-scans --config __product-name__/security/scans.json --only zap,trivy --out scan-reports/__product-name__ --commit "${{ github.sha }}"

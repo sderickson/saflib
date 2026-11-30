@@ -17,7 +17,8 @@
     "@saflib/security": "*"
   },
   "devDependencies": {
-    "@saflib/monorepo": "*"
+    "@saflib/monorepo": "*",
+    "@saflib/ops-reporter": "*"
   },
   "sideEffects": false
 }

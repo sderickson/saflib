@@ -1,0 +1,18 @@
+{
+  "$comment": "This product's security scans, run by `npm exec saf-ops -- run-scans --config __product-name__/security/scans.json` (weekly in CI; the canary daily). Each result is reported to the admin's Status → Security. The VM-wide scans (nmap, testssl) are in the platform deploy's security/scans.json.",
+  "report": [{ "url": "https://api.__domain-name__", "tokenEnv": "SAF_OPS_TOKEN___PRODUCT_NAME__" }],
+  "zap": [
+    { "host": "__domain-name__", "rules": "zap/static.tsv" },
+    { "host": "app.__domain-name__", "rules": "zap/spa.tsv" },
+    { "host": "auth.__domain-name__", "rules": "zap/spa.tsv" },
+    { "host": "account.__domain-name__", "rules": "zap/spa.tsv" },
+    { "host": "admin.__domain-name__", "rules": "zap/spa.tsv" },
+    { "host": "api.__domain-name__", "rules": "zap/api.tsv" }
+  ],
+  "trivy": {
+    "composeFiles": ["../deploy/remote-assets/docker-compose.blue-green.yaml"],
+    "envFile": "../deploy/env.remote",
+    "strictPrefixes": ["$CONTAINER_REGISTRY/"]
+  },
+  "canary": { "dir": ".", "env": { "DOMAIN": "__domain-name__" } }
+}

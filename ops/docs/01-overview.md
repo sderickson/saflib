@@ -216,7 +216,9 @@ Findings quote scanner output (package names, URLs, alert text), so they're retu
 - `SecurityScansAsync` is the Status section's Security tab: each scan's latest result, worst first, with its findings and history on expand.
 - `saf_security_scan_failed{kind,target}` and `saf_security_scan_stale{kind,target}` feed `SafSecurityScanFailed` (30m) and `SafSecurityScanStale` (1h) in `saf-default.rules.yml`, so the notifier hears about both. The cadence lives in the app; the rules only read the flag.
 
-Runners report with `saf-ops report-scan` from [`@saflib/ops-reporter`](../ops-reporter/docs/01-overview.md), which parses the tool's output (Trivy and nmap so far) into findings and a status.
+New products get the scans from the template: `security/scans.json` in the product and in the platform deploy, and weekly and daily CI workflows that call `saf-ops run-scans`.
+
+Runners report with `saf-ops run-scans` or `saf-ops report-scan` from [`@saflib/ops-reporter`](../ops-reporter/docs/01-overview.md), which parse each tool's output (ZAP, testssl, nmap, Trivy and the Playwright canary) into findings and a status.
 
 ## Dependencies
 

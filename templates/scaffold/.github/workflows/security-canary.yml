@@ -1,0 +1,38 @@
+# Daily production canary: the product's @canary Playwright specs against
+# production, reported to the admin (Status → Security) by `saf-ops run-scans`.
+# A failed or missing run shows there and alerts through the notifier.
+name: Security canary
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # daily 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-canary-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  canary:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      CI: true
+      SAF_OPS_TOKEN___PRODUCT_NAME__: ${{ secrets.SAF_OPS_TOKEN___PRODUCT_NAME__ }}
+      SECURITY_CANARY_KRATOS_EMAIL: ${{ secrets.SECURITY_CANARY_KRATOS_EMAIL }}
+      SECURITY_CANARY_KRATOS_PASSWORD: ${{ secrets.SECURITY_CANARY_KRATOS_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-node-deps
+
+      - name: Install Playwright (Chromium)
+        run: npx playwright install --with-deps chromium
+        working-directory: __product-name__/security
+
+      - name: Canary
+        run: npm exec saf-ops -- run-scans --config __product-name__/security/scans.json --only canary --out scan-reports/canary --commit "${{ github.sha }}"

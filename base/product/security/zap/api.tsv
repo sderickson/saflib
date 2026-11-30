@@ -1,0 +1,4 @@
+# ZAP baseline rules for the API: <rule id>	<IGNORE|INFO|WARN|FAIL>	(why). Tab-separated.
+# Ignore only what you've checked is fine here, and say why; anything else stays a finding.
+10015	IGNORE	(Re-examine Cache-control: noisy for JSON responses)
+10049	IGNORE	(Non-Storable Content: JSON responses mustn't be cached)
