@@ -161,7 +161,7 @@ sum(rate(http_request_duration_seconds_count{status_code="5xx"}[5m])) / sum(rate
 
 `POST /ops/metrics/graph-links {query, start?, end?, step?, width?, height?, title?}` (`ops:read`) returns `svg_url` and `png_url` for a line graph. They work without a token, so they can go in `<img>` tags in GitHub, Slack or email. Relative times are resolved when minted, and the HMAC signature covers every parameter, so a link shows exactly one graph; changing anything returns 403. Images render through the same proxy and limits, are `immutable`-cacheable, and are rate limited (60/minute per IP). Signing keys are in ops-db, created on first use; `revokeGraphKey` breaks every link a key signed. Rendering is a small built-in SVG line renderer (UTC axis, up to 10 lines), and PNGs use resvg with a bundled DejaVu font, since images have no system fonts.
 
-To add a product on a host, put its scrape config in the platform's `prometheus/scrape.d/<app>.yml` (DNS discovery on `<app>-monolith`, relabelled `saf_app: <app>`), as hub's is.
+To add a product on a host, put its scrape config in the platform's `prometheus/scrape.d/<app>.yml` (DNS discovery on `<app>-monolith`, relabelled `saf_app: <app>`, and `metric_relabel_configs` turning the app's `saf_color` label into `instance: <app>-<color>`), as hub's is. Without that, `instance` is the container's address and every deploy starts new series, which every long-window query then reads.
 
 ## Alerts
 

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import client from "@prometheus-io/client";
-import { observeDbQuery, statusClass } from "./metrics.ts";
+import { collectSystemMetrics, observeDbQuery, statusClass } from "./metrics.ts";
+import { setServiceName } from "./context.ts";
 
 describe("statusClass", () => {
   it("groups status codes into classes", () => {
@@ -18,5 +19,21 @@ describe("observeDbQuery", () => {
     expect(text).toMatch(/db_query_duration_seconds_count\{[^}]*outcome="ok"[^}]*\} 1/);
     expect(text).toMatch(/db_query_duration_seconds_count\{[^}]*outcome="error"[^}]*\} 1/);
     expect(text).toMatch(/le="0.005",[^}]*outcome="ok"[^}]*\} 1|outcome="ok",le="0.005"\} 1/);
+  });
+});
+
+describe("collectSystemMetrics", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    client.register.setDefaultLabels({});
+  });
+
+  it("labels every series with the blue-green color", async () => {
+    vi.stubEnv("SAF_COLOR", "green");
+    setServiceName("test");
+    collectSystemMetrics();
+    observeDbQuery(0.01, "ok");
+    expect(await client.register.getSingleMetricAsString("db_query_duration_seconds")).toMatch(/saf_color="green"/);
+    expect(await client.register.metrics()).toMatch(/process_cpu_seconds_total\{[^}]*saf_color="green"/);
   });
 });
