@@ -188,7 +188,7 @@ function selectAll(s: OpsSecurityScanResponse) {
 
 const ackNote = ref("");
 const ackDays = ref(90);
-const dayOptions = [30, 90, 180, 365].map((days) => ({ value: days, title: t(strings.days, { days }) }));
+const dayOptions = [7, 14, 30, 90, 180, 365].map((days) => ({ value: days, title: t(strings.days, { days }) }));
 const ack = useAckOpsSecurityScanFindings();
 function acknowledge(s: OpsSecurityScanResponse) {
   ack.mutate(
