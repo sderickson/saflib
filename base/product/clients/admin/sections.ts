@@ -13,6 +13,7 @@ import HealthAsync from "@saflib/ops-vue/pages/HealthAsync.vue";
 import IssuesAsync from "@saflib/ops-vue/pages/IssuesAsync.vue";
 import LogsAsync from "@saflib/ops-vue/pages/LogsAsync.vue";
 import OpsMetricsAsync from "@saflib/ops-vue/pages/OpsMetricsAsync.vue";
+import SecurityScansAsync from "@saflib/ops-vue/pages/SecurityScansAsync.vue";
 import ProcessMetricsAsync from "@saflib/ops-vue/pages/ProcessMetricsAsync.vue";
 import AnalyticsExploreAsync from "@saflib/ops-vue/pages/AnalyticsExploreAsync.vue";
 import AnalyticsTrendsAsync from "@saflib/ops-vue/pages/AnalyticsTrendsAsync.vue";
@@ -69,6 +70,7 @@ export const adminSections = {
     tabs: [
       { label: "Health", path: adminLinks.statusHealth.path, component: HealthAsync },
       { label: "Dependencies", path: adminLinks.opsDependencies.path, component: DependenciesAsync },
+      { label: "Security", path: adminLinks.statusSecurity.path, component: SecurityScansAsync },
       { label: "Build", path: adminLinks.statusBuild.path, component: BuildAsync, props: { repos: adminRepos } },
       {
         label: "Self-test",

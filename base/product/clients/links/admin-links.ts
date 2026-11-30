@@ -64,6 +64,10 @@ export const adminLinks: LinkMap = {
     subdomain,
     path: "/status/build",
   },
+  statusSecurity: {
+    subdomain,
+    path: "/status/security",
+  },
   opsMetricsProcess: {
     subdomain,
     path: "/ops-metrics/process",

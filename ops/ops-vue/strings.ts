@@ -11,6 +11,7 @@ import { ops_issues } from "#internal/pages/Issues.strings.ts";
 import { ops_logs } from "#internal/pages/Logs.strings.ts";
 import { ops_metrics } from "#internal/pages/OpsMetrics.strings.ts";
 import { ops_tokens } from "#internal/pages/OpsTokens.strings.ts";
+import { ops_security_scans } from "#internal/pages/SecurityScans.strings.ts";
 
 /**
  * All of ops-vue's copy, for translation: SPAs that use these pages spread
@@ -31,4 +32,5 @@ export const ops_vue_strings = {
   ops_logs,
   ops_metrics,
   ops_tokens,
+  ops_security_scans,
 };

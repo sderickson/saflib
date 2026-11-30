@@ -6,6 +6,7 @@ import IssuesAsync from "#pages/IssuesAsync.vue";
 import AlertsAsync from "#pages/AlertsAsync.vue";
 import OpsMetricsAsync from "#pages/OpsMetricsAsync.vue";
 import DependenciesAsync from "#pages/DependenciesAsync.vue";
+import SecurityScansAsync from "#pages/SecurityScansAsync.vue";
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -16,6 +17,7 @@ export const router = createRouter({
     { path: "/ops/alerts", component: AlertsAsync },
     { path: "/ops/metrics", component: OpsMetricsAsync },
     { path: "/ops/dependencies", component: DependenciesAsync },
+    { path: "/ops/security", component: SecurityScansAsync },
     { path: "/analytics", component: AnalyticsExploreAsync },
     { path: "/", redirect: "/ops/tokens" },
   ],

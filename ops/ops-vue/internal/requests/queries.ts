@@ -428,3 +428,29 @@ export function useRunOpsBackups() {
     },
   });
 }
+
+/** The latest report of each security scan (kind and target), with staleness. */
+export function useOpsSecurityScans() {
+  const client = getClient();
+  return useQuery<OpsResponseBody["listOpsSecurityScans"][200], TanstackError>({
+    queryKey: ["ops", "security-scans"],
+    queryFn: () => handleClientMethod(client.GET("/ops/security-scans", {})),
+  });
+}
+
+/** One scan's past reports, newest first; fetched once `scan` is set. */
+export function useOpsSecurityScanHistory(scan: Ref<{ kind: string; target: string } | null>) {
+  const client = getClient();
+  return useQuery<OpsResponseBody["listOpsSecurityScanHistory"][200], TanstackError>({
+    queryKey: computed(() => ["ops", "security-scans", "history", scan.value?.kind, scan.value?.target]),
+    queryFn: () => {
+      const { kind, target } = scan.value!;
+      return handleClientMethod(
+        client.GET("/ops/security-scans/history", {
+          params: { query: { kind: kind as "trivy", target, limit: 20 } },
+        }),
+      );
+    },
+    enabled: computed(() => scan.value !== null),
+  });
+}

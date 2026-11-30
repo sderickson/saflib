@@ -13275,6 +13275,14 @@ The tool's full report, if the runner keeps one.
 
 The id of the ops token that posted it.
 
+##### post.responses.200.content.application/json.scan.stale?
+
+> `optional` **stale?**: `boolean`
+
+###### Description
+
+On the latest-per-scan list only: no report has arrived within the scan's cadence plus a grace period (8 days for the weekly scans, 2 for the daily canary). A scan that stops reporting looks like a clean one, so treat stale as failing.
+
 ##### post.responses.200.content.application/json.scan.status
 
 > **status**: `"warn"` \| `"fail"` \| `"pass"`

@@ -1112,6 +1112,90 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 
 > **traffic**: `string`
 
+### ops\_security\_scans
+
+> **ops\_security\_scans**: `object`
+
+#### ops\_security\_scans.commit
+
+> **commit**: `string`
+
+#### ops\_security\_scans.documentTitle
+
+> **documentTitle**: `string`
+
+#### ops\_security\_scans.fail
+
+> **fail**: `string`
+
+#### ops\_security\_scans.findings
+
+> **findings**: `string`
+
+#### ops\_security\_scans.fixable
+
+> **fixable**: `string`
+
+#### ops\_security\_scans.history
+
+> **history**: `string`
+
+#### ops\_security\_scans.image
+
+> **image**: `string`
+
+#### ops\_security\_scans.intro
+
+> **intro**: `string`
+
+#### ops\_security\_scans.loadingHistory
+
+> **loadingHistory**: `string`
+
+#### ops\_security\_scans.noFindings
+
+> **noFindings**: `string`
+
+#### ops\_security\_scans.none
+
+> **none**: `string`
+
+#### ops\_security\_scans.pass
+
+> **pass**: `string`
+
+#### ops\_security\_scans.ran
+
+> **ran**: `string`
+
+#### ops\_security\_scans.report
+
+> **report**: `string`
+
+#### ops\_security\_scans.scan
+
+> **scan**: `string`
+
+#### ops\_security\_scans.shown
+
+> **shown**: `string`
+
+#### ops\_security\_scans.stale
+
+> **stale**: `string`
+
+#### ops\_security\_scans.status
+
+> **status**: `string`
+
+#### ops\_security\_scans.title
+
+> **title**: `string`
+
+#### ops\_security\_scans.warn
+
+> **warn**: `string`
+
 ### ops\_tokens
 
 > **ops\_tokens**: `object`
