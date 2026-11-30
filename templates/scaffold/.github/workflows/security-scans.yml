@@ -33,12 +33,24 @@ jobs:
           submodules: recursive
       - uses: ./.github/actions/setup-node-deps
 
+      # A stock runner has ~14GB free; app images (and Trivy's copies and
+      # databases) outgrow it. Drop toolchains these scans don't use.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h /
+
       # Trivy pulls the images with the runner's docker login.
       - name: Log in to the container registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Platform scans (nmap, testssl, Trivy)
         run: npm exec saf-ops -- run-scans --config deploy/security/scans.json --out scan-reports/platform --commit "${{ github.sha }}"
+
+      # The platform's images aren't needed for the product's scans.
+      - name: Free the platform scans' images
+        if: ${{ !cancelled() }}
+        run: docker image prune -af > /dev/null && df -h /
 
       - name: __product-name__ scans (ZAP, Trivy)
         if: always()
