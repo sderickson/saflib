@@ -150,6 +150,18 @@ describe("S3ObjectStore", () => {
     expect(sent.filter((s) => s.name === "CreateBucket")).toHaveLength(1);
   });
 
+  it("creates a missing bucket before the first upload with ensureBucket", async () => {
+    const { client, sent, objects } = fakeClient({ bucketExists: false });
+    const store = new S3ObjectStore({ bucketName: "files", ensureBucket: true, client });
+
+    await store.uploadFile("a.txt", Readable.from(["x"]));
+    await store.uploadFile("b.txt", Readable.from(["y"]));
+
+    expect(sent.filter((s) => s.name === "CreateBucket")).toHaveLength(1);
+    expect(sent.filter((s) => s.name === "HeadBucket")).toHaveLength(1);
+    expect(objects.has("b.txt")).toBe(true);
+  });
+
   it("leaves an existing bucket alone", async () => {
     const { client, sent } = fakeClient({ bucketExists: true });
     const store = new S3ObjectStore({ bucketName: "files", client });

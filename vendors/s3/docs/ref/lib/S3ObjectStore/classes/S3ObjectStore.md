@@ -40,6 +40,12 @@ Spaces, and others that speak the S3 API. Create one with
 
 ---
 
+### ensureBucket
+
+> `protected` `readonly` **ensureBucket**: `boolean`
+
+---
+
 ### keyPrefix
 
 > `protected` `readonly` **keyPrefix**: `string`

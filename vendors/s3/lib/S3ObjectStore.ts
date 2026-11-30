@@ -41,6 +41,12 @@ export interface S3ObjectStoreOptions {
    * virtual-hosted URL on the client's endpoint.
    */
   publicUrlBase?: string;
+  /**
+   * Before the first upload, create the bucket if it doesn't exist (see
+   * {@link S3ObjectStore.upsertContainer}). Needs keys allowed to create
+   * buckets. Default false.
+   */
+  ensureBucket?: boolean;
   /** Client to use; defaults to the shared {@link getS3Client}. */
   client?: S3Client;
 }
@@ -63,6 +69,7 @@ export class S3ObjectStore extends ObjectStore {
   protected readonly keyPrefix: string;
   protected readonly publicRead: boolean;
   protected readonly publicUrlBase: string | undefined;
+  protected readonly ensureBucket: boolean;
   private readonly injectedClient: S3Client | undefined;
   private bucketChecked = false;
 
@@ -72,6 +79,7 @@ export class S3ObjectStore extends ObjectStore {
     this.keyPrefix = this.normalizePath(options.keyPrefix ?? "");
     this.publicRead = options.publicRead ?? false;
     this.publicUrlBase = options.publicUrlBase?.replace(/\/+$/, "");
+    this.ensureBucket = options.ensureBucket ?? false;
     this.injectedClient = options.client;
   }
 
@@ -127,6 +135,10 @@ export class S3ObjectStore extends ObjectStore {
       throw error;
     }
     const { mimetype, ...rest } = metadata ?? {};
+    if (this.ensureBucket) {
+      const upserted = await this.upsertContainer();
+      if (upserted.error) return { error: upserted.error };
+    }
     try {
       await new Upload({
         client: this.client,

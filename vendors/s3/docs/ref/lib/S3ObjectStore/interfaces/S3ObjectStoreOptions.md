@@ -22,6 +22,16 @@ Client to use; defaults to the shared [getS3Client](../../client/functions/getS3
 
 ---
 
+### ensureBucket?
+
+> `optional` **ensureBucket**: `boolean`
+
+Before the first upload, create the bucket if it doesn't exist (see
+[S3ObjectStore.upsertContainer](../classes/S3ObjectStore.md#upsertcontainer)). Needs keys allowed to create
+buckets. Default false.
+
+---
+
 ### keyPrefix?
 
 > `optional` **keyPrefix**: `string`
