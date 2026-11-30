@@ -6,8 +6,10 @@
 
 > **isRecoveringFromStaleBuild**(`error`): `boolean`
 
-True when `error` is a chunk-load failure and the page is reloading into the
-new build because of it, so reporting it would only be deploy noise.
+True when `error` is a page (or its CSS) that failed to load because the
+tab was left open across a deploy, and the page is already reloading into
+the new build: reporting it would only be deploy noise. `createVueApp`
+sets up that reload when given a router.
 
 ## Parameters
 

@@ -17,7 +17,7 @@ Sets up:
 
 Mutation errors are shown in the snackbar by default. With a router, a tab
 left open across a deploy reloads into the new build when a page it hasn't
-loaded yet is gone (see installStaleBuildReload).
+loaded yet is gone.
 
 ## Parameters
 
