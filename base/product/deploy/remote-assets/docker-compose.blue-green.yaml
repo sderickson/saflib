@@ -45,7 +45,9 @@ services:
       # The platform Kratos's SQLite directory, so app backups include
       # identities (the app user needs write access for SQLite's -shm file).
       - /opt/kratos/data:/kratos-data
+    # Production-only settings, then secrets (later files win).
     env_file:
+      - ./env.monolith
       - ./.env.__product-name__.secrets
     stop_grace_period: 30s
     healthcheck:
