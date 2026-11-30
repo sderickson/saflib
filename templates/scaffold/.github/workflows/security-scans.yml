@@ -2,7 +2,8 @@
 # testssl, Trivy (the platform's). `saf-ops run-scans` runs each tool in Docker
 # and reports every result to the admin (Scans), which alerts when a
 # scan fails or stops reporting. This file only schedules it: any machine with
-# Node and Docker can run the same command.
+# Node and Docker can run the same command. Each tool runs as its own job,
+# side by side, on its own runner.
 #
 # Secrets: one ops token per product, scope ops:report only (admin → Ops
 # tokens), named as each scans.json's `tokenEnv` says.
@@ -22,9 +23,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  scans:
+  scan:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "nmap", config: deploy/security/scans.json, only: nmap }
+          - { name: "testssl", config: deploy/security/scans.json, only: testssl }
+          - { name: "Trivy (platform images)", config: deploy/security/scans.json, only: trivy }
+          - { name: "ZAP (__product-name__)", config: __product-name__/security/scans.json, only: zap }
+          - { name: "Trivy (__product-name__ images)", config: __product-name__/security/scans.json, only: trivy }
     env:
       SAF_OPS_TOKEN___PRODUCT_NAME__: ${{ secrets.SAF_OPS_TOKEN___PRODUCT_NAME__ }}
     steps:
@@ -36,22 +47,15 @@ jobs:
       # A stock runner has ~14GB free; app images (and Trivy's copies and
       # databases) outgrow it. Drop toolchains these scans don't use.
       - name: Free disk space
+        if: ${{ matrix.only == 'trivy' }}
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift
           df -h /
 
       # Trivy pulls the images with the runner's docker login.
       - name: Log in to the container registry
+        if: ${{ matrix.only == 'trivy' }}
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Platform scans (nmap, testssl, Trivy)
-        run: npm exec saf-ops -- run-scans --config deploy/security/scans.json --out scan-reports/platform --commit "${{ github.sha }}"
-
-      # The platform's images aren't needed for the product's scans.
-      - name: Free the platform scans' images
-        if: ${{ !cancelled() }}
-        run: docker image prune -af > /dev/null && df -h /
-
-      - name: __product-name__ scans (ZAP, Trivy)
-        if: always()
-        run: npm exec saf-ops -- run-scans --config __product-name__/security/scans.json --only zap,trivy --out scan-reports/__product-name__ --commit "${{ github.sha }}"
+      - name: Scan and report
+        run: npm exec saf-ops -- run-scans --config ${{ matrix.config }} --only ${{ matrix.only }} --out scan-reports --commit "${{ github.sha }}"

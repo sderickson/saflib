@@ -239,8 +239,10 @@ scaffold's CI gets a weekly and a daily workflow that each just call
   `saf_security_scan_failed`; history keeps what reports said. Tool ignore
   files stay for false positives and out-of-scope URLs.
 - 2026-11-30: The first production run hit "no space left on device" on a
-  stock runner (the app image plus Trivy's Java DB), so the workflow frees
-  unused toolchains first and prunes the platform's images between steps.
+  stock runner (the app image plus Trivy's Java DB). The workflow now runs
+  each tool and config as its own matrix job (its own runner, side by side,
+  which is also how the old per-tool workflow looked in Actions), and the
+  Trivy jobs free unused toolchains first.
 
 ## Open questions
 
