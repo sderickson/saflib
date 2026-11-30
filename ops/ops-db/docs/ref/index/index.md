@@ -17,82 +17,160 @@
 
 ## Interfaces
 
-| Interface                                                        | Description                                                                                                                                                                                                         |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ClaimNotificationParams](interfaces/ClaimNotificationParams.md) | -                                                                                                                                                                                                                   |
-| [CreateTokenParams](interfaces/CreateTokenParams.md)             | -                                                                                                                                                                                                                   |
-| [IncomingAlert](interfaces/IncomingAlert.md)                     | One alert as Alertmanager's webhook (version 4) sends it.                                                                                                                                                           |
-| [ListAlertsParams](interfaces/ListAlertsParams.md)               | -                                                                                                                                                                                                                   |
-| [ListBootsParams](interfaces/ListBootsParams.md)                 | -                                                                                                                                                                                                                   |
-| [OpsAlert](interfaces/OpsAlert.md)                               | An alert received from Alertmanager, one row per alert fingerprint (its label set). Re-firing after a resolve updates the row and clears the ack.                                                                   |
-| [OpsBackup](interfaces/OpsBackup.md)                             | One backup of one database: made (VACUUM INTO), checked, compressed and uploaded to the backups store. `claim_key` makes each scheduled backup happen once even with two processes (blue/green) running.            |
-| [OpsBoot](interfaces/OpsBoot.md)                                 | One process start. Rows whose build or release differs from the previous start for the same service are deploys (`new_build`); the rest are restarts.                                                               |
-| [OpsDependencyCheck](interfaces/OpsDependencyCheck.md)           | One dependency check (OSV advisories, npm latest versions) of the deployed lockfile. `report` is the JSON report; the newest row is current.                                                                        |
-| [OpsGraphKey](interfaces/OpsGraphKey.md)                         | HMAC keys for signed graph links (`/ops/metrics/graph.*`). The newest active key signs; any active key verifies. Created on first use, so there is no secret to deploy. Revoking a key breaks every link it signed. |
-| [OpsNotifierState](interfaces/OpsNotifierState.md)               | Rate-limit and batching state for one notification channel (e.g. "email"). Events after `cursor` haven't been sent; the cursor only moves when a notification goes out, so rate-limited events roll into the next.  |
-| [OpsToken](interfaces/OpsToken.md)                               | A machine credential for the ops API. Only the SHA-256 of the token is stored; the plaintext is shown once, at creation.                                                                                            |
+| Interface                                              | Description                                                                                                                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [OpsAlert](interfaces/OpsAlert.md)                     | An alert received from Alertmanager, one row per alert fingerprint (its label set). Re-firing after a resolve updates the row and clears the ack.                                                                   |
+| [OpsBackup](interfaces/OpsBackup.md)                   | One backup of one database: made (VACUUM INTO), checked, compressed and uploaded to the backups store. `claim_key` makes each scheduled backup happen once even with two processes (blue/green) running.            |
+| [OpsBoot](interfaces/OpsBoot.md)                       | One process start. Rows whose build or release differs from the previous start for the same service are deploys (`new_build`); the rest are restarts.                                                               |
+| [OpsDependencyCheck](interfaces/OpsDependencyCheck.md) | One dependency check (OSV advisories, npm latest versions) of the deployed lockfile. `report` is the JSON report; the newest row is current.                                                                        |
+| [OpsGraphKey](interfaces/OpsGraphKey.md)               | HMAC keys for signed graph links (`/ops/metrics/graph.*`). The newest active key signs; any active key verifies. Created on first use, so there is no secret to deploy. Revoking a key breaks every link it signed. |
+| [OpsNotifierState](interfaces/OpsNotifierState.md)     | Rate-limit and batching state for one notification channel (e.g. "email"). Events after `cursor` haven't been sent; the cursor only moves when a notification goes out, so rate-limited events roll into the next.  |
+| [OpsToken](interfaces/OpsToken.md)                     | A machine credential for the ops API. Only the SHA-256 of the token is stored; the plaintext is shown once, at creation.                                                                                            |
 
 ## Type Aliases
 
-| Type Alias                                                         | Description                                                                 |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| [AckAlertResult](type-aliases/AckAlertResult.md)                   | -                                                                           |
-| [ClaimNotificationResult](type-aliases/ClaimNotificationResult.md) | -                                                                           |
-| [CountBootsSinceResult](type-aliases/CountBootsSinceResult.md)     | -                                                                           |
-| [CreateTokenResult](type-aliases/CreateTokenResult.md)             | The stored row plus the plaintext token, which is never retrievable again.  |
-| [FindActiveByHashResult](type-aliases/FindActiveByHashResult.md)   | -                                                                           |
-| [ListBootsResult](type-aliases/ListBootsResult.md)                 | -                                                                           |
-| [ListTokensResult](type-aliases/ListTokensResult.md)               | -                                                                           |
-| [OpsBackupStatus](type-aliases/OpsBackupStatus.md)                 | -                                                                           |
-| [OpsBackupTag](type-aliases/OpsBackupTag.md)                       | -                                                                           |
-| [OpsTokenScope](type-aliases/OpsTokenScope.md)                     | -                                                                           |
-| [RecordBootParams](type-aliases/RecordBootParams.md)               | -                                                                           |
-| [RecordBootResult](type-aliases/RecordBootResult.md)               | -                                                                           |
-| [ResolveAlertResult](type-aliases/ResolveAlertResult.md)           | -                                                                           |
-| [RevokeTokenResult](type-aliases/RevokeTokenResult.md)             | -                                                                           |
-| [TouchLastUsedResult](type-aliases/TouchLastUsedResult.md)         | `true` when the row was updated, `false` when it was recent enough already. |
+| Type Alias                                         | Description |
+| -------------------------------------------------- | ----------- |
+| [OpsBackupStatus](type-aliases/OpsBackupStatus.md) | -           |
+| [OpsBackupTag](type-aliases/OpsBackupTag.md)       | -           |
+| [OpsTokenScope](type-aliases/OpsTokenScope.md)     | -           |
 
 ## Variables
 
-| Variable                                                           | Description                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ackAlert](variables/ackAlert.md)                                  | -                                                                                                                                                                                                                                                                                                                                                                     |
-| [claimBackup](variables/claimBackup.md)                            | Claim a backup: insert a `running` row for `claimKey`. Each key is claimed once, so when two processes (blue/green) race, one gets OpsBackupAlreadyClaimedError and skips it.                                                                                                                                                                                         |
-| [claimNotification](variables/claimNotification.md)                | Claim the right to send one notification covering (expectedCursor, now]. Moves the cursor to `now` and counts the send. Compare-and-swap on the cursor, so only one process (e.g. one blue-green color) wins.                                                                                                                                                         |
-| [countBootsSince](variables/countBootsSince.md)                    | How many processes started since `since` (restarts and deploys).                                                                                                                                                                                                                                                                                                      |
-| [createToken](variables/createToken.md)                            | Mint and store a new ops token.                                                                                                                                                                                                                                                                                                                                       |
-| [failStaleBackups](variables/failStaleBackups.md)                  | Backups left `running` by a process that died mid-way: marked failed so they don't look in progress forever. Returns how many.                                                                                                                                                                                                                                        |
-| [findActiveByHash](variables/findActiveByHash.md)                  | The token with this hash, if it is neither revoked nor expired.                                                                                                                                                                                                                                                                                                       |
-| [findActiveGraphKey](variables/findActiveGraphKey.md)              | An active key by id, for verifying a link; undefined if unknown or revoked.                                                                                                                                                                                                                                                                                           |
-| [finishBackup](variables/finishBackup.md)                          | Record how a claimed backup ended.                                                                                                                                                                                                                                                                                                                                    |
-| [getBackup](variables/getBackup.md)                                | One backup by id (kept or removed by retention).                                                                                                                                                                                                                                                                                                                      |
-| [getLatestDependencyCheck](variables/getLatestDependencyCheck.md)  | The newest check, if any.                                                                                                                                                                                                                                                                                                                                             |
-| [getLatestPassedBackup](variables/getLatestPassedBackup.md)        | The newest kept backup of `database` that passed its checks (`ok`); undefined when there's none yet.                                                                                                                                                                                                                                                                  |
-| [getNotifierState](variables/getNotifierState.md)                  | The channel's state, created with the cursor at `now` on first use (so a new channel doesn't notify about history).                                                                                                                                                                                                                                                   |
-| [getOrCreateSigningKey](variables/getOrCreateSigningKey.md)        | The newest active signing key, creating one if there is none.                                                                                                                                                                                                                                                                                                         |
-| [LAST\_USED\_RESOLUTION\_MS](variables/LAST_USED_RESOLUTION_MS.md) | Writes at most once per this many ms per token, to keep reads cheap.                                                                                                                                                                                                                                                                                                  |
-| [listAlerts](variables/listAlerts.md)                              | -                                                                                                                                                                                                                                                                                                                                                                     |
-| [listBackups](variables/listBackups.md)                            | Kept backups started since `since` (default: all), newest first, at most `limit` (default 1000).                                                                                                                                                                                                                                                                      |
-| [listBackupsStartedBefore](variables/listBackupsStartedBefore.md)  | Kept backups started before `before` (retention candidates).                                                                                                                                                                                                                                                                                                          |
-| [listBoots](variables/listBoots.md)                                | Boots newest first.                                                                                                                                                                                                                                                                                                                                                   |
-| [listTokens](variables/listTokens.md)                              | Every token, newest first, including revoked and expired ones.                                                                                                                                                                                                                                                                                                        |
-| [markBackupsDeleted](variables/markBackupsDeleted.md)              | Mark backups as removed by retention (their stored objects deleted). Returns how many were marked.                                                                                                                                                                                                                                                                    |
-| [opsBackupStatuses](variables/opsBackupStatuses.md)                | -                                                                                                                                                                                                                                                                                                                                                                     |
-| [opsBackupTags](variables/opsBackupTags.md)                        | -                                                                                                                                                                                                                                                                                                                                                                     |
-| [opsDb](variables/opsDb.md)                                        | For managing connections to the ops database.                                                                                                                                                                                                                                                                                                                         |
-| [opsTokenScopes](variables/opsTokenScopes.md)                      | `ops:read`: every GET. `ops:triage`: issue status changes and alert acks. `ops:alerts-ingest`: only posting alerts (Alertmanager's webhook token). `ops:exchange`: trade this token for a short-lived one (never granted to the exchanged token itself). `ops:query`: read-only SQL over the logs DB (broader than the curated endpoints, so not part of `ops:read`). |
-| [pruneResolvedAlerts](variables/pruneResolvedAlerts.md)            | Delete resolved alerts that ended before `before`.                                                                                                                                                                                                                                                                                                                    |
-| [recordBackupVerification](variables/recordBackupVerification.md)  | Record a read-back of a stored backup: whether its hash still matched.                                                                                                                                                                                                                                                                                                |
-| [recordBoot](variables/recordBoot.md)                              | Record a process start. `new_build` is true when the build or release differs from the previous start of the same service (or there is none).                                                                                                                                                                                                                         |
-| [recordDependencyCheck](variables/recordDependencyCheck.md)        | Store a check and keep only the newest 30.                                                                                                                                                                                                                                                                                                                            |
-| [releaseNotification](variables/releaseNotification.md)            | Undo a claim whose send failed: put the cursor back so those events go out next time. Keeps `last_sent_at`, so a failing provider isn't hammered.                                                                                                                                                                                                                     |
-| [resolveAlert](variables/resolveAlert.md)                          | Mark an alert resolved by hand, for one Alertmanager will never resolve (e.g. its host is gone). If it is in fact still firing, the next webhook delivery sets it firing again. Resolving an already-resolved alert changes nothing.                                                                                                                                  |
-| [revokeGraphKey](variables/revokeGraphKey.md)                      | Revoke a key: every link it signed stops rendering.                                                                                                                                                                                                                                                                                                                   |
-| [revokeToken](variables/revokeToken.md)                            | Revoke a token by id, and any still-active tokens exchanged from it. Revocation is permanent.                                                                                                                                                                                                                                                                         |
-| [touchLastUsed](variables/touchLastUsed.md)                        | Record that a token was used, throttled to [LAST\_USED\_RESOLUTION\_MS](variables/LAST_USED_RESOLUTION_MS.md).                                                                                                                                                                                                                                                        |
-| [upsertAlerts](variables/upsertAlerts.md)                          | Record alerts from one webhook delivery. A fingerprint seen before updates its row; if it starts firing again (new `startsAt`), the ack is cleared. A delivery always wins over a manual resolve: if Alertmanager still says firing, the alert is firing again.                                                                                                       |
+| Variable                                            | Description                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [opsBackupStatuses](variables/opsBackupStatuses.md) | -                                                                                                                                                                                                                                                                                                                                                                     |
+| [opsBackupTags](variables/opsBackupTags.md)         | -                                                                                                                                                                                                                                                                                                                                                                     |
+| [opsDb](variables/opsDb.md)                         | For managing connections to the ops database.                                                                                                                                                                                                                                                                                                                         |
+| [opsTokenScopes](variables/opsTokenScopes.md)       | `ops:read`: every GET. `ops:triage`: issue status changes and alert acks. `ops:alerts-ingest`: only posting alerts (Alertmanager's webhook token). `ops:exchange`: trade this token for a short-lived one (never granted to the exchanged token itself). `ops:query`: read-only SQL over the logs DB (broader than the curated endpoints, so not part of `ops:read`). |
 
 ## References
+
+### ackAlert
+
+Re-exports [ackAlert](../queries/ops-alerts/alerts/variables/ackAlert.md)
+
+---
+
+### AckAlertResult
+
+Re-exports [AckAlertResult](../queries/ops-alerts/alerts/type-aliases/AckAlertResult.md)
+
+---
+
+### claimBackup
+
+Re-exports [claimBackup](../queries/ops-backups/claim-backup/variables/claimBackup.md)
+
+---
+
+### claimNotification
+
+Re-exports [claimNotification](../queries/ops-notifier/notifier-state/variables/claimNotification.md)
+
+---
+
+### ClaimNotificationParams
+
+Re-exports [ClaimNotificationParams](../queries/ops-notifier/notifier-state/interfaces/ClaimNotificationParams.md)
+
+---
+
+### ClaimNotificationResult
+
+Re-exports [ClaimNotificationResult](../queries/ops-notifier/notifier-state/type-aliases/ClaimNotificationResult.md)
+
+---
+
+### countBootsSince
+
+Re-exports [countBootsSince](../queries/ops-boots/list-boots/variables/countBootsSince.md)
+
+---
+
+### CountBootsSinceResult
+
+Re-exports [CountBootsSinceResult](../queries/ops-boots/list-boots/type-aliases/CountBootsSinceResult.md)
+
+---
+
+### createToken
+
+Re-exports [createToken](../queries/ops-tokens/create-token/variables/createToken.md)
+
+---
+
+### CreateTokenParams
+
+Re-exports [CreateTokenParams](../queries/ops-tokens/create-token/interfaces/CreateTokenParams.md)
+
+---
+
+### CreateTokenResult
+
+Re-exports [CreateTokenResult](../queries/ops-tokens/create-token/type-aliases/CreateTokenResult.md)
+
+---
+
+### failStaleBackups
+
+Re-exports [failStaleBackups](../queries/ops-backups/fail-stale-backups/variables/failStaleBackups.md)
+
+---
+
+### findActiveByHash
+
+Re-exports [findActiveByHash](../queries/ops-tokens/find-active-by-hash/variables/findActiveByHash.md)
+
+---
+
+### FindActiveByHashResult
+
+Re-exports [FindActiveByHashResult](../queries/ops-tokens/find-active-by-hash/type-aliases/FindActiveByHashResult.md)
+
+---
+
+### findActiveGraphKey
+
+Re-exports [findActiveGraphKey](../queries/ops-graph-keys/graph-keys/variables/findActiveGraphKey.md)
+
+---
+
+### finishBackup
+
+Re-exports [finishBackup](../queries/ops-backups/finish-backup/variables/finishBackup.md)
+
+---
+
+### getBackup
+
+Re-exports [getBackup](../queries/ops-backups/get-backup/variables/getBackup.md)
+
+---
+
+### getLatestDependencyCheck
+
+Re-exports [getLatestDependencyCheck](../queries/ops-dependency-checks/dependency-checks/variables/getLatestDependencyCheck.md)
+
+---
+
+### getLatestPassedBackup
+
+Re-exports [getLatestPassedBackup](../queries/ops-backups/get-latest-passed-backup/variables/getLatestPassedBackup.md)
+
+---
+
+### getNotifierState
+
+Re-exports [getNotifierState](../queries/ops-notifier/notifier-state/variables/getNotifierState.md)
+
+---
+
+### getOrCreateSigningKey
+
+Re-exports [getOrCreateSigningKey](../queries/ops-graph-keys/graph-keys/variables/getOrCreateSigningKey.md)
+
+---
 
 ### hashOpsToken
 
@@ -100,9 +178,81 @@ Re-exports [hashOpsToken](../tokens/functions/hashOpsToken.md)
 
 ---
 
+### IncomingAlert
+
+Re-exports [IncomingAlert](../queries/ops-alerts/alerts/interfaces/IncomingAlert.md)
+
+---
+
+### LAST\_USED\_RESOLUTION\_MS
+
+Re-exports [LAST_USED_RESOLUTION_MS](../queries/ops-tokens/touch-last-used/variables/LAST_USED_RESOLUTION_MS.md)
+
+---
+
+### listAlerts
+
+Re-exports [listAlerts](../queries/ops-alerts/alerts/variables/listAlerts.md)
+
+---
+
+### ListAlertsParams
+
+Re-exports [ListAlertsParams](../queries/ops-alerts/alerts/interfaces/ListAlertsParams.md)
+
+---
+
+### listBackups
+
+Re-exports [listBackups](../queries/ops-backups/list-backups/variables/listBackups.md)
+
+---
+
+### listBackupsStartedBefore
+
+Re-exports [listBackupsStartedBefore](../queries/ops-backups/list-backups-started-before/variables/listBackupsStartedBefore.md)
+
+---
+
+### listBoots
+
+Re-exports [listBoots](../queries/ops-boots/list-boots/variables/listBoots.md)
+
+---
+
+### ListBootsParams
+
+Re-exports [ListBootsParams](../queries/ops-boots/list-boots/interfaces/ListBootsParams.md)
+
+---
+
+### ListBootsResult
+
+Re-exports [ListBootsResult](../queries/ops-boots/list-boots/type-aliases/ListBootsResult.md)
+
+---
+
+### listTokens
+
+Re-exports [listTokens](../queries/ops-tokens/list-tokens/variables/listTokens.md)
+
+---
+
+### ListTokensResult
+
+Re-exports [ListTokensResult](../queries/ops-tokens/list-tokens/type-aliases/ListTokensResult.md)
+
+---
+
 ### looksLikeOpsToken
 
 Re-exports [looksLikeOpsToken](../tokens/functions/looksLikeOpsToken.md)
+
+---
+
+### markBackupsDeleted
+
+Re-exports [markBackupsDeleted](../queries/ops-backups/mark-backups-deleted/variables/markBackupsDeleted.md)
 
 ---
 
@@ -121,3 +271,93 @@ Re-exports [mintOpsToken](../tokens/functions/mintOpsToken.md)
 ### OPS\_TOKEN\_PREFIX
 
 Re-exports [OPS_TOKEN_PREFIX](../tokens/variables/OPS_TOKEN_PREFIX.md)
+
+---
+
+### pruneResolvedAlerts
+
+Re-exports [pruneResolvedAlerts](../queries/ops-alerts/alerts/variables/pruneResolvedAlerts.md)
+
+---
+
+### recordBackupVerification
+
+Re-exports [recordBackupVerification](../queries/ops-backups/record-backup-verification/variables/recordBackupVerification.md)
+
+---
+
+### recordBoot
+
+Re-exports [recordBoot](../queries/ops-boots/record-boot/variables/recordBoot.md)
+
+---
+
+### RecordBootParams
+
+Re-exports [RecordBootParams](../queries/ops-boots/record-boot/type-aliases/RecordBootParams.md)
+
+---
+
+### RecordBootResult
+
+Re-exports [RecordBootResult](../queries/ops-boots/record-boot/type-aliases/RecordBootResult.md)
+
+---
+
+### recordDependencyCheck
+
+Re-exports [recordDependencyCheck](../queries/ops-dependency-checks/dependency-checks/variables/recordDependencyCheck.md)
+
+---
+
+### releaseNotification
+
+Re-exports [releaseNotification](../queries/ops-notifier/notifier-state/variables/releaseNotification.md)
+
+---
+
+### resolveAlert
+
+Re-exports [resolveAlert](../queries/ops-alerts/alerts/variables/resolveAlert.md)
+
+---
+
+### ResolveAlertResult
+
+Re-exports [ResolveAlertResult](../queries/ops-alerts/alerts/type-aliases/ResolveAlertResult.md)
+
+---
+
+### revokeGraphKey
+
+Re-exports [revokeGraphKey](../queries/ops-graph-keys/graph-keys/variables/revokeGraphKey.md)
+
+---
+
+### revokeToken
+
+Re-exports [revokeToken](../queries/ops-tokens/revoke-token/variables/revokeToken.md)
+
+---
+
+### RevokeTokenResult
+
+Re-exports [RevokeTokenResult](../queries/ops-tokens/revoke-token/type-aliases/RevokeTokenResult.md)
+
+---
+
+### touchLastUsed
+
+Re-exports [touchLastUsed](../queries/ops-tokens/touch-last-used/variables/touchLastUsed.md)
+
+---
+
+### TouchLastUsedResult
+
+Re-exports [TouchLastUsedResult](../queries/ops-tokens/touch-last-used/type-aliases/TouchLastUsedResult.md)
+
+---
+
+### upsertAlerts
+
+Re-exports [upsertAlerts](../queries/ops-alerts/alerts/variables/upsertAlerts.md)

@@ -6,8 +6,8 @@
 
 ## Modules
 
-| Module                                        | Description |
-| --------------------------------------------- | ----------- |
-| [BackupStats](BackupStats/index.md)           | -           |
-| [BackupTables](BackupTables/index.md)         | -           |
-| [BackupTableStats](BackupTableStats/index.md) | -           |
+| Module                                                        | Description |
+| ------------------------------------------------------------- | ----------- |
+| [schemas/BackupStats](schemas/BackupStats/index.md)           | -           |
+| [schemas/BackupTables](schemas/BackupTables/index.md)         | -           |
+| [schemas/BackupTableStats](schemas/BackupTableStats/index.md) | -           |
