@@ -27,6 +27,7 @@ export interface BuildInput {
   hash: string;
 }
 
+/** Everything a build's image is made from, and the hash over it that tags the image. */
 export interface BuildInputs {
   build: Build;
   inputs: BuildInput[];
@@ -55,6 +56,7 @@ export interface BuildInputs {
   gitInvisibleContextFiles: string[];
 }
 
+/** Options for {@link computeBuildInputs}. */
 export interface ComputeInputsOptions {
   /** Docker build context; the monorepo root. */
   contextDir: string;

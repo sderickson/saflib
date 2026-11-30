@@ -114,3 +114,5 @@ Products created before `saf-docker build` keep their own copies of the dev and 
 2. **Templates**: replace hand-written upstream image names in `FROM` lines with `#{ image <package> }#`, and remove any `#{ git_hashes }#`.
 3. **Deploy**: move `deploy/Dockerfile.prod` to `deploy/builds/caddy/Dockerfile.template` (with `build.json` `{ "image": "<org>-caddy" }`), using `#{ image … }#` for client stages. Better: give each static site its own build that keeps only its built output, and have the caddy build only `COPY --from` them (see home-2026's `deploy/builds/`), so changing one site doesn't rebuild the others. Stage names may not put `__` next to `-`. Then switch the deploy package to `saf-deploy` (see `@saflib/deploy-cli`), which builds and pushes exactly the images `remote-assets/docker-compose.prod.yaml` runs.
 4. Check derived image names against anything that references them (compose files, remote scripts) with `saf-docker status`.
+
+The functions and types are in the [reference](./ref/index.md); the commands in [`cli`](./cli/index.md).
