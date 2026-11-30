@@ -77,10 +77,11 @@ export type ExtractResponseBody<Ops extends Record<string, any>> = {
  * ```
  */
 export type ExtractRequestBody<Ops extends Record<string, any>> = {
-  [OpKey in keyof Ops]: Ops[OpKey]["requestBody"] extends {
+  // NonNullable: an optional body (`required: false`) is typed `{…} | undefined`.
+  [OpKey in keyof Ops]: NonNullable<Ops[OpKey]["requestBody"]> extends {
     content: { "application/json": any };
   }
-    ? Ops[OpKey]["requestBody"]["content"]["application/json"]
+    ? NonNullable<Ops[OpKey]["requestBody"]>["content"]["application/json"]
     : never;
 };
 
