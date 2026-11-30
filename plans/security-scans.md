@@ -6,17 +6,17 @@
 
 ## Status
 
-- **Phase:** 3 done; 4 next.
+- **Phase:** 4 done; 5 next.
 - **Last updated:** 2026-11-29
-- **Next action:** Phase 4 (ZAP, testssl and canary parsers in
-  `ops-reporter`).
+- **Next action:** Phase 5 (`saf-ops run-scans`, the two config files and
+  the scaffold's CI calling it).
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
 | 1 | Scan reports: table, `POST`/`GET /ops/security-scans`, `ops:report` token scope | done |
 | 2 | Reporter CLI, with Trivy and nmap parsers | done |
 | 3 | Admin: Status → Security tab, Overview row, staleness alert through the notifier | done |
-| 4 | ZAP, testssl and prod-canary parsers | todo |
+| 4 | ZAP, testssl and prod-canary parsers | done |
 | 5 | `saf-ops run-scans` and scans in the template: config, ignore rules, CI calling the runner | todo |
 
 ## Context
@@ -183,6 +183,19 @@ scaffold's CI gets a weekly and a daily workflow that each just call
   script: testable with the tools faked, one dependency (Node and Docker),
   and it replaces the per-repo bash and Python helpers (collating, the nmap
   allowlist check, chat posts).
+
+- 2026-11-29 (phase 4): Fixtures are real tool output (ZAP and testssl
+  against a local Caddy container, a small Playwright run), scrubbed of local
+  paths. ZAP: high and medium alerts fail, low warn, informational pass;
+  ZAP's JSON keeps alerts its rules file ignores, so `report-scan` takes the
+  same file (`--zap-rules`) and applies it (`IGNORE` drops, `INFO`
+  downgrades, `WARN` caps, `FAIL` fails). testssl: critical/high fail,
+  medium warn, `OK`/`INFO` dropped, `WARN` (a check it couldn't run) kept as
+  info, `FATAL` is an error rather than a clean report; the `<#1>` chain
+  position is dropped from `rule`. Canary: a failed test fails, a flaky one
+  warns, a run error fails, and a run where nothing ran warns. The
+  `drwetter/testssl.sh` image no longer has a `latest` tag, so the runner
+  must pin one (`ghcr.io/testssl/testssl.sh:3.2` works).
 
 ## Open questions
 
