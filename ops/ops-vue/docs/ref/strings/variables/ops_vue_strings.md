@@ -184,6 +184,30 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 
 > **ops\_backups**: `object`
 
+#### ops\_backups.ack
+
+> **ack**: `string`
+
+#### ops\_backups.ack\_hint
+
+> **ack\_hint**: `string`
+
+#### ops\_backups.ack\_note
+
+> **ack\_note**: `string`
+
+#### ops\_backups.acked
+
+> **acked**: `string`
+
+#### ops\_backups.acked\_by\_admin
+
+> **acked\_by\_admin**: `string`
+
+#### ops\_backups.acked\_by\_token
+
+> **acked\_by\_token**: `string`
+
 #### ops\_backups.back\_up\_now
 
 > **back\_up\_now**: `string`

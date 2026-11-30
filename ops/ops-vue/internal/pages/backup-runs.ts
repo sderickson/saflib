@@ -11,9 +11,20 @@ export interface BackupRun {
   rows: number;
   /** false: a read-back didn't match; true: every database was read back and matched; else null. */
   verified: boolean | null;
+  /** Some of its backups failed or looked wrong and were acknowledged as expected. */
+  acknowledged: boolean;
 }
 
-const RANK = { ok: 0, suspicious: 1, running: 2, failed: 3 } as const;
+/**
+ * A backup's status once acknowledgements count: an acknowledged suspicious
+ * backup passed, and an acknowledged failure is set aside (`acked`).
+ */
+export function effectiveStatus(b: OpsBackupResponse): BackupRun["status"] | "acked" {
+  if (!b.acked_at) return b.status;
+  return b.status === "suspicious" ? "ok" : b.status === "failed" ? "acked" : b.status;
+}
+
+const RANK = { ok: 0, acked: 0, suspicious: 1, running: 2, failed: 3 } as const;
 const GAP_MS = 10 * 60_000;
 
 export const totalRows = (b: OpsBackupResponse) => Object.values(b.tables).reduce((s, t) => s + t.rows, 0);
@@ -29,12 +40,16 @@ export function groupBackupRuns(backups: OpsBackupResponse[]): BackupRun[] {
       last.backups.push(b);
       last.started_at = b.started_at;
     } else {
-      runs.push({ key: b.id, tag: b.tag, started_at: b.started_at, status: "ok", backups: [b], size_bytes: 0, rows: 0, verified: null });
+      runs.push({ key: b.id, tag: b.tag, started_at: b.started_at, status: "ok", backups: [b], size_bytes: 0, rows: 0, verified: null, acknowledged: false });
     }
   }
   for (const r of runs) {
     r.backups.sort((a, b) => a.database.localeCompare(b.database));
-    r.status = r.backups.reduce<BackupRun["status"]>((w, b) => (RANK[b.status] > RANK[w] ? b.status : w), "ok");
+    r.status = r.backups.reduce<BackupRun["status"]>((w, b) => {
+      const s = effectiveStatus(b);
+      return s !== "acked" && RANK[s] > RANK[w] ? s : w;
+    }, "ok");
+    r.acknowledged = r.backups.some((b) => b.acked_at);
     r.size_bytes = r.backups.reduce((s, b) => s + (b.size_bytes ?? 0), 0);
     r.rows = r.backups.reduce((s, b) => s + totalRows(b), 0);
     // A mismatch anywhere is a mismatch; verified only when every database was read back.
@@ -45,6 +60,28 @@ export function groupBackupRuns(backups: OpsBackupResponse[]): BackupRun[] {
         : null;
   }
   return runs;
+}
+
+/**
+ * A calendar day's tone: for each database, its last finished backup that
+ * day, so a failure fixed by a later run doesn't keep the day red.
+ * Acknowledged failures are left out and acknowledged suspicious backups
+ * count as checked.
+ */
+export function dayTone(backups: OpsBackupResponse[]): "ok" | "suspicious" | "failed" | "none" {
+  const latest = new Map<string, OpsBackupResponse>();
+  for (const b of backups) {
+    if (b.status === "running" || effectiveStatus(b) === "acked") continue;
+    const seen = latest.get(b.database);
+    if (!seen || b.started_at > seen.started_at) latest.set(b.database, b);
+  }
+  let tone: "ok" | "suspicious" | "failed" | "none" = "none";
+  const rank = { none: 0, ok: 1, suspicious: 2, failed: 3 } as const;
+  for (const b of latest.values()) {
+    const s = effectiveStatus(b) as "ok" | "suspicious" | "failed";
+    if (rank[s] > rank[tone]) tone = s;
+  }
+  return tone;
 }
 
 /**

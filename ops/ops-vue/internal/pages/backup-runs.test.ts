@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { OpsBackupResponse } from "@saflib/ops-spec";
-import { formatStatTime, groupBackupRuns, parseStatTime, tableDateRange } from "./backup-runs.ts";
+import { dayTone, formatStatTime, groupBackupRuns, parseStatTime, tableDateRange } from "./backup-runs.ts";
 
 const b = (database: string, at: string, tag = "daily", status: OpsBackupResponse["status"] = "ok", rows = 1): OpsBackupResponse => ({
   id: `${database}-${at}`,
@@ -19,7 +19,11 @@ const b = (database: string, at: string, tag = "daily", status: OpsBackupRespons
   error: null,
   verified_at: null,
   verified_ok: null,
+  acked_at: null,
+  acked_by: null,
+  ack_note: null,
 });
+const acked = (x: OpsBackupResponse): OpsBackupResponse => ({ ...x, acked_at: "2026-11-30T10:00:00Z", acked_by: "user:u1" });
 
 describe("groupBackupRuns", () => {
   it("groups each run's databases and sums them, worst status wins", () => {
@@ -34,6 +38,29 @@ describe("groupBackupRuns", () => {
       ["daily", ["audit", "main"], "suspicious", 200, 6],
       ["daily", ["main"], "ok", 100, 1],
     ]);
+  });
+});
+
+describe("acknowledgements", () => {
+  it("count an acknowledged suspicious backup as checked and set an acknowledged failure aside", () => {
+    const [run] = groupBackupRuns([acked(b("audit", "2026-11-30T09:05:00Z", "manual", "suspicious")), b("main", "2026-11-30T09:05:01Z", "manual")]);
+    expect(run).toMatchObject({ status: "ok", acknowledged: true });
+    const [failedRun] = groupBackupRuns([acked(b("main", "2026-11-30T06:26:00Z", "manual", "failed"))]);
+    expect(failedRun!.status).toBe("ok");
+  });
+});
+
+describe("dayTone", () => {
+  it("is each database's last backup that day, so a fixed failure doesn't keep the day red", () => {
+    expect(dayTone([b("main", "2026-11-30T06:26:00Z", "manual", "failed"), b("main", "2026-11-30T09:05:00Z", "manual")])).toBe("ok");
+    expect(dayTone([b("main", "2026-11-30T09:05:00Z"), b("audit", "2026-11-30T09:05:00Z", "daily", "suspicious")])).toBe("suspicious");
+    expect(dayTone([b("main", "2026-11-30T06:26:00Z", "manual", "failed")])).toBe("failed");
+    expect(dayTone([])).toBe("none");
+  });
+
+  it("leaves out acknowledged failures and counts acknowledged suspicious backups as checked", () => {
+    expect(dayTone([acked(b("main", "2026-11-30T06:26:00Z", "manual", "failed"))])).toBe("none");
+    expect(dayTone([acked(b("audit", "2026-11-30T09:05:00Z", "manual", "suspicious"))])).toBe("ok");
   });
 });
 
