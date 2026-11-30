@@ -58,6 +58,7 @@ export const opsAuditMap: Record<string, OpsAuditMapEntry> = {
   "POST /ops/issues/:id/reopen": act("ops_api.issue.reopen", "issue"),
   "POST /ops/backups/run": act("ops_api.backups.run"),
   "POST /ops/backups/maintenance": act("ops_api.backups.maintenance"),
+  "POST /ops/backups/:id/ack": act("ops_api.backup.ack", "backup"),
   "POST /ops/diagnostics/runs/:run_id/probes/:probe_id": act("ops_api.diagnostic_probe.run"),
   "POST /ops/diagnostics/clear": act("ops_api.diagnostics.clear"),
 };

@@ -1,0 +1,66 @@
+ackOpsBackup:
+  summary: Acknowledge a failed or suspicious backup
+  description: >
+    Says a failed or suspicious backup is expected (a database that rotates,
+    a failure already dealt with), with an optional note. An acknowledged
+    suspicious backup counts as passed; an acknowledged failure stops
+    counting. Either way it stops coloring the Backups calendar and the
+    Overview's Backups row. Acknowledging again updates who, when and the note.
+  operationId: ackOpsBackup
+  security:
+    - ops-token: [ "ops:triage" ]
+    - session: [ site-admin ]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            note:
+              type: string
+              maxLength: 500
+              description: Why it's expected.
+  responses:
+    "200":
+      description: The acknowledged backup.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ backup ]
+            properties:
+              backup:
+                $ref: "../../schemas/ops-backup.yaml"
+    "401":
+      description: "Unauthorized - missing or invalid auth headers, or not logged in."
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: "Forbidden - user does not have required privileges."
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No backup with that id.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "409":
+      description: The backup passed or is still running, so there's nothing to acknowledge.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

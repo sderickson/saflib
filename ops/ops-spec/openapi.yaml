@@ -185,4 +185,7 @@ paths:
     post:
       $ref: "./routes/tokens.yaml#/revokeOpsToken"
   # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  /ops/backups/{id}/ack:
+    post:
+      $ref: "./routes/backups/ack.yaml#/ackOpsBackup"
   # END WORKFLOW AREA

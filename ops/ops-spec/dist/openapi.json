@@ -1480,7 +1480,10 @@
           "problems",
           "error",
           "verified_at",
-          "verified_ok"
+          "verified_ok",
+          "acked_at",
+          "acked_by",
+          "ack_note"
         ],
         "properties": {
           "id": {
@@ -1506,7 +1509,7 @@
               "suspicious",
               "failed"
             ],
-            "description": "`suspicious`: stored, but a table went empty or shrank sharply since the last good backup (see `problems`)."
+            "description": "`suspicious`: stored, but the database nearly vanished since the previous backup (see `problems`)."
           },
           "started_at": {
             "type": "string",
@@ -1580,6 +1583,28 @@
               "boolean",
               "null"
             ]
+          },
+          "acked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When someone said this failed or suspicious backup is expected. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting.\n"
+          },
+          "acked_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who acknowledged it (`user:<id>` or `ops_token:<id>`)."
+          },
+          "ack_note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it's expected, if they said."
           }
         }
       },
@@ -7163,6 +7188,114 @@
           },
           "409": {
             "description": "Already revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/backups/{id}/ack": {
+      "post": {
+        "summary": "Acknowledge a failed or suspicious backup",
+        "description": "Says a failed or suspicious backup is expected (a database that rotates, a failure already dealt with), with an optional note. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting. Either way it stops coloring the Backups calendar and the Overview's Backups row. Acknowledging again updates who, when and the note.\n",
+        "operationId": "ackOpsBackup",
+        "security": [
+          {
+            "ops-token": [
+              "ops:triage"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Why it's expected."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The acknowledged backup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "backup"
+                  ],
+                  "properties": {
+                    "backup": {
+                      "$ref": "#/components/schemas/ops-backup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - missing or invalid auth headers, or not logged in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - user does not have required privileges.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No backup with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The backup passed or is still running, so there's nothing to acknowledge.",
             "content": {
               "application/json": {
                 "schema": {

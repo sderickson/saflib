@@ -785,6 +785,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/backups/{id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge a failed or suspicious backup
+         * @description Says a failed or suspicious backup is expected (a database that rotates, a failure already dealt with), with an optional note. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting. Either way it stops coloring the Backups calendar and the Overview's Backups row. Acknowledging again updates who, when and the note.
+         */
+        post: operations["ackOpsBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1204,7 +1224,7 @@ export interface components {
             /** @enum {string} */
             tag: "daily" | "deploy" | "pre-migration" | "manual";
             /**
-             * @description `suspicious`: stored, but a table went empty or shrank sharply since the last good backup (see `problems`).
+             * @description `suspicious`: stored, but the database nearly vanished since the previous backup (see `problems`).
              * @enum {string}
              */
             status: "running" | "ok" | "suspicious" | "failed";
@@ -1229,6 +1249,15 @@ export interface components {
              */
             verified_at: string | null;
             verified_ok: boolean | null;
+            /**
+             * Format: date-time
+             * @description When someone said this failed or suspicious backup is expected. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting.
+             */
+            acked_at: string | null;
+            /** @description Who acknowledged it (`user:<id>` or `ops_token:<id>`). */
+            acked_by: string | null;
+            /** @description Why it's expected, if they said. */
+            ack_note: string | null;
         };
         /** @description One audit log row: who did what, when and with what outcome. Includes sign-ins, sign-ups, recovery and settings changes from the identity service (`kratos.*` events) as well as admin and API actions. */
         "ops-audit-event": {
@@ -4053,6 +4082,73 @@ export interface operations {
                 };
             };
             /** @description Already revoked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    ackOpsBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Why it's expected. */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The acknowledged backup. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        backup: components["schemas"]["ops-backup"];
+                    };
+                };
+            };
+            /** @description Unauthorized - missing or invalid auth headers, or not logged in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Forbidden - user does not have required privileges. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No backup with that id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The backup passed or is still running, so there's nothing to acknowledge. */
             409: {
                 headers: {
                     [name: string]: unknown;
