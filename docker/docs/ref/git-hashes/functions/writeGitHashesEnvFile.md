@@ -4,13 +4,13 @@
 
 # Function: writeGitHashesEnvFile()
 
-> **writeGitHashesEnvFile**(`options`): `object`
+> **writeGitHashesEnvFile**(`options?`): `object`
 
 ## Parameters
 
-| Parameter | Type                                                          |
-| --------- | ------------------------------------------------------------- |
-| `options` | [`GitHashesEnvOptions`](../interfaces/GitHashesEnvOptions.md) |
+| Parameter  | Type                                                          |
+| ---------- | ------------------------------------------------------------- |
+| `options?` | [`GitHashesEnvOptions`](../interfaces/GitHashesEnvOptions.md) |
 
 ## Returns
 

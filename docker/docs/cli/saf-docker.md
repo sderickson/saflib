@@ -9,8 +9,10 @@ Options:
   -h, --help                       display help for command
 
 Commands:
-  prune                            Free unused Docker build cache before image
-                                   builds (avoids ENOSPC during npm ci).
+  prune [options]                  Free disk space: untag older input-tagged
+                                   versions of every build's images, remove
+                                   dangling images, and trim the build cache
+                                   (kept warm, up to a size cap).
   generate                         Generate all Dockerfiles from templates
                                    across the monorepo.
   sync-node-modules [options]      Delete named /app/node_modules volumes when

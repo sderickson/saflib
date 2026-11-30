@@ -13293,7 +13293,7 @@ Latest security scans
 
 ##### Description
 
-The latest report for each scan (kind and target): the product's current security state. Empty until a runner reports.
+The latest report for each scan (kind and target): the product's current security state, with each scan's `effective_status` once acknowledged findings are set aside, and the acknowledgements in force. Empty until a runner reports.
 
 ##### get.parameters
 
@@ -13338,6 +13338,14 @@ The latest report per kind and target.
 ##### get.responses.200.content.application/json
 
 > **application/json**: `object`
+
+##### get.responses.200.content.application/json.acks
+
+> **acks**: `object`[]
+
+###### Description
+
+Acknowledgements in force (lapsed ones are left out).
 
 ##### get.responses.200.content.application/json.scans
 
@@ -13679,6 +13687,14 @@ Recorded.
 
 > **commit**: `string` \| `null`
 
+##### post.responses.200.content.application/json.scan.effective\_status?
+
+> `optional` **effective\_status?**: `"warn"` \| `"fail"` \| `"pass"`
+
+###### Description
+
+On the latest-per-scan list only: the status once acknowledged findings are set aside (the worst `effect` among the rest). Same as `status` for reports whose findings carry no effects, or when the report was cut off before all of them.
+
 ##### post.responses.200.content.application/json.scan.id
 
 > **id**: `string`
@@ -13950,6 +13966,644 @@ The requested resource could not be found.
 ###### Index Signature
 
 \[`name`: `string`\]: `unknown`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
+### /ops/security-scans/acks
+
+> **/ops/security-scans/acks**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get?
+
+> `optional` **get?**: `undefined`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post
+
+> **post**: `object`
+
+Acknowledge security scan findings
+
+##### Description
+
+Accepts findings with these rules on one scan (kind and target) until a revisit date, with a note saying why (not exposed, no fix released yet). Until then they don't count toward the scan's `effective_status`, so they stop coloring the Overview's Security scans row and stop the alerts. Rules already acknowledged get the new note, date and who. Rules that the latest report doesn't have are fine: they cover the finding if it appears.
+
+##### post.parameters
+
+> **parameters**: `object`
+
+##### post.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### post.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### post.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### post.parameters.query?
+
+> `optional` **query?**: `undefined`
+
+##### post.requestBody
+
+> **requestBody**: `object`
+
+##### post.requestBody.content
+
+> **content**: `object`
+
+##### post.requestBody.content.application/json
+
+> **application/json**: `object`
+
+##### post.requestBody.content.application/json.kind
+
+> **kind**: `"zap"` \| `"testssl"` \| `"nmap"` \| `"trivy"` \| `"canary"`
+
+##### post.requestBody.content.application/json.note
+
+> **note**: `string`
+
+###### Description
+
+Why they're accepted.
+
+##### post.requestBody.content.application/json.rules
+
+> **rules**: `string`[]
+
+##### post.requestBody.content.application/json.target
+
+> **target**: `string`
+
+##### post.requestBody.content.application/json.until
+
+> **until**: `string`
+
+Format: date-time
+
+###### Description
+
+When to look again, at most a year out.
+
+##### post.responses
+
+> **responses**: `object`
+
+##### post.responses.200
+
+> **200**: `object`
+
+###### Description
+
+The acknowledgements.
+
+##### post.responses.200.content
+
+> **content**: `object`
+
+##### post.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.200.content.application/json.acks
+
+> **acks**: `object`[]
+
+##### post.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.400
+
+> **400**: `object`
+
+###### Description
+
+The revisit date is past or more than a year out.
+
+##### post.responses.400.content
+
+> **content**: `object`
+
+##### post.responses.400.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.400.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.400.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.400.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.401
+
+> **401**: `object`
+
+###### Description
+
+Unauthorized - missing or invalid auth headers, or not logged in.
+
+##### post.responses.401.content
+
+> **content**: `object`
+
+##### post.responses.401.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.401.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.401.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.401.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.403
+
+> **403**: `object`
+
+###### Description
+
+Forbidden - user does not have required privileges.
+
+##### post.responses.403.content
+
+> **content**: `object`
+
+##### post.responses.403.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.403.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.403.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.403.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
+### /ops/security-scans/acks/\{id\}
+
+> **/ops/security-scans/acks/\{id\}**: `object`
+
+#### delete
+
+> **delete**: `object`
+
+Withdraw a security scan acknowledgement
+
+##### Description
+
+The acknowledged findings count toward the scan's status again.
+
+##### delete.parameters
+
+> **parameters**: `object`
+
+##### delete.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### delete.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### delete.parameters.path
+
+> **path**: `object`
+
+##### delete.parameters.path.id
+
+> **id**: `string`
+
+##### delete.parameters.query?
+
+> `optional` **query?**: `undefined`
+
+##### delete.requestBody?
+
+> `optional` **requestBody?**: `undefined`
+
+##### delete.responses
+
+> **responses**: `object`
+
+##### delete.responses.200
+
+> **200**: `object`
+
+###### Description
+
+The withdrawn acknowledgement.
+
+##### delete.responses.200.content
+
+> **content**: `object`
+
+##### delete.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.200.content.application/json.ack
+
+> **ack**: `object`
+
+##### delete.responses.200.content.application/json.ack.acked\_at
+
+> **acked\_at**: `string`
+
+Format: date-time
+
+##### delete.responses.200.content.application/json.ack.acked\_by
+
+> **acked\_by**: `string`
+
+###### Description
+
+`user:<id>` (an admin) or `ops_token:<id>` (an agent).
+
+##### delete.responses.200.content.application/json.ack.id
+
+> **id**: `string`
+
+###### Example
+
+```ts
+K3m9_xR2;
+```
+
+##### delete.responses.200.content.application/json.ack.kind
+
+> **kind**: `"zap"` \| `"testssl"` \| `"nmap"` \| `"trivy"` \| `"canary"`
+
+##### delete.responses.200.content.application/json.ack.note
+
+> **note**: `string`
+
+###### Description
+
+Why it's accepted.
+
+###### Example
+
+```ts
+Prometheus isn't reachable from outside the host; no fixed release yet.
+```
+
+##### delete.responses.200.content.application/json.ack.rule
+
+> **rule**: `string`
+
+###### Description
+
+The findings' `rule`.
+
+###### Example
+
+```ts
+CVE - 2026 - 1234;
+```
+
+##### delete.responses.200.content.application/json.ack.target
+
+> **target**: `string`
+
+###### Description
+
+The scan's target, as its reports name it.
+
+###### Example
+
+```ts
+prom/prometheus:v3.16.0
+```
+
+##### delete.responses.200.content.application/json.ack.until
+
+> **until**: `string`
+
+Format: date-time
+
+###### Description
+
+When it lapses (the date to look again).
+
+##### delete.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### delete.responses.401
+
+> **401**: `object`
+
+###### Description
+
+Unauthorized - missing or invalid auth headers, or not logged in.
+
+##### delete.responses.401.content
+
+> **content**: `object`
+
+##### delete.responses.401.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.401.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### delete.responses.401.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### delete.responses.401.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### delete.responses.403
+
+> **403**: `object`
+
+###### Description
+
+Forbidden - user does not have required privileges.
+
+##### delete.responses.403.content
+
+> **content**: `object`
+
+##### delete.responses.403.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.403.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### delete.responses.403.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### delete.responses.403.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### delete.responses.404
+
+> **404**: `object`
+
+###### Description
+
+No acknowledgement with that id.
+
+##### delete.responses.404.content
+
+> **content**: `object`
+
+##### delete.responses.404.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.404.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### delete.responses.404.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### delete.responses.404.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### get?
+
+> `optional` **get?**: `undefined`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post?
+
+> `optional` **post?**: `undefined`
 
 #### put?
 

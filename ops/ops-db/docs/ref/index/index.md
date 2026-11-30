@@ -13,21 +13,23 @@
 | [OpsBackupNotAcknowledgeableError](classes/OpsBackupNotAcknowledgeableError.md) | Only a failed or suspicious backup can be acknowledged.       |
 | [OpsBackupNotFoundError](classes/OpsBackupNotFoundError.md)                     | No backup with that id.                                       |
 | [OpsDatabaseError](classes/OpsDatabaseError.md)                                 | Superclass for all handled ops db errors.                     |
+| [OpsSecurityScanAckNotFoundError](classes/OpsSecurityScanAckNotFoundError.md)   | No security scan acknowledgement with that id.                |
 | [OpsTokenAlreadyRevokedError](classes/OpsTokenAlreadyRevokedError.md)           | The token exists but was already revoked.                     |
 | [OpsTokenNotFoundError](classes/OpsTokenNotFoundError.md)                       | No token with that id.                                        |
 
 ## Interfaces
 
-| Interface                                                    | Description                                                                                                                                                                                                         |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [OpsAlert](interfaces/OpsAlert.md)                           | An alert received from Alertmanager, one row per alert fingerprint (its label set). Re-firing after a resolve updates the row and clears the ack.                                                                   |
-| [OpsBackup](interfaces/OpsBackup.md)                         | One backup of one database: made (VACUUM INTO), checked, compressed and uploaded to the backups store. `claim_key` makes each scheduled backup happen once even with two processes (blue/green) running.            |
-| [OpsBoot](interfaces/OpsBoot.md)                             | One process start. Rows whose build or release differs from the previous start for the same service are deploys (`new_build`); the rest are restarts.                                                               |
-| [OpsDependencyCheck](interfaces/OpsDependencyCheck.md)       | One dependency check (OSV advisories, npm latest versions) of the deployed lockfile. `report` is the JSON report; the newest row is current.                                                                        |
-| [OpsGraphKey](interfaces/OpsGraphKey.md)                     | HMAC keys for signed graph links (`/ops/metrics/graph.*`). The newest active key signs; any active key verifies. Created on first use, so there is no secret to deploy. Revoking a key breaks every link it signed. |
-| [OpsNotifierState](interfaces/OpsNotifierState.md)           | Rate-limit and batching state for one notification channel (e.g. "email"). Events after `cursor` haven't been sent; the cursor only moves when a notification goes out, so rate-limited events roll into the next.  |
-| [OpsSecurityScanEntity](interfaces/OpsSecurityScanEntity.md) | One report of one security scan of one target (a host, an image, a VM), posted by a runner through `POST /ops/security-scans`. The latest report per kind and target is the current state; older ones are history.  |
-| [OpsToken](interfaces/OpsToken.md)                           | A machine credential for the ops API. Only the SHA-256 of the token is stored; the plaintext is shown once, at creation.                                                                                            |
+| Interface                                                          | Description                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [OpsAlert](interfaces/OpsAlert.md)                                 | An alert received from Alertmanager, one row per alert fingerprint (its label set). Re-firing after a resolve updates the row and clears the ack.                                                                                                                                       |
+| [OpsBackup](interfaces/OpsBackup.md)                               | One backup of one database: made (VACUUM INTO), checked, compressed and uploaded to the backups store. `claim_key` makes each scheduled backup happen once even with two processes (blue/green) running.                                                                                |
+| [OpsBoot](interfaces/OpsBoot.md)                                   | One process start. Rows whose build or release differs from the previous start for the same service are deploys (`new_build`); the rest are restarts.                                                                                                                                   |
+| [OpsDependencyCheck](interfaces/OpsDependencyCheck.md)             | One dependency check (OSV advisories, npm latest versions) of the deployed lockfile. `report` is the JSON report; the newest row is current.                                                                                                                                            |
+| [OpsGraphKey](interfaces/OpsGraphKey.md)                           | HMAC keys for signed graph links (`/ops/metrics/graph.*`). The newest active key signs; any active key verifies. Created on first use, so there is no secret to deploy. Revoking a key breaks every link it signed.                                                                     |
+| [OpsNotifierState](interfaces/OpsNotifierState.md)                 | Rate-limit and batching state for one notification channel (e.g. "email"). Events after `cursor` haven't been sent; the cursor only moves when a notification goes out, so rate-limited events roll into the next.                                                                      |
+| [OpsSecurityScanAckEntity](interfaces/OpsSecurityScanAckEntity.md) | Someone's acknowledgement that one finding rule (a CVE, a ZAP alert id, a testssl check) on one scan (kind and target) is accepted until a revisit date: until then, findings with that rule don't count toward the scan's status. Acknowledging again replaces the note, date and who. |
+| [OpsSecurityScanEntity](interfaces/OpsSecurityScanEntity.md)       | One report of one security scan of one target (a host, an image, a VM), posted by a runner through `POST /ops/security-scans`. The latest report per kind and target is the current state; older ones are history.                                                                      |
+| [OpsToken](interfaces/OpsToken.md)                                 | A machine credential for the ops API. Only the SHA-256 of the token is stored; the plaintext is shown once, at creation.                                                                                                                                                                |
 
 ## Type Aliases
 
@@ -71,6 +73,18 @@ Re-exports [ackBackup](../queries/ops-backups/ack-backup/variables/ackBackup.md)
 ### AckBackupParams
 
 Re-exports [AckBackupParams](../queries/ops-backups/ack-backup/interfaces/AckBackupParams.md)
+
+---
+
+### ackSecurityScanRules
+
+Re-exports [ackSecurityScanRules](../queries/ops-security-scans/ack-security-scan-rules/variables/ackSecurityScanRules.md)
+
+---
+
+### AckSecurityScanRulesParams
+
+Re-exports [AckSecurityScanRulesParams](../queries/ops-security-scans/ack-security-scan-rules/interfaces/AckSecurityScanRulesParams.md)
 
 ---
 
@@ -260,6 +274,12 @@ Re-exports [listLatestSecurityScans](../queries/ops-security-scans/list-latest-s
 
 ---
 
+### listSecurityScanAcks
+
+Re-exports [listSecurityScanAcks](../queries/ops-security-scans/list-security-scan-acks/variables/listSecurityScanAcks.md)
+
+---
+
 ### listSecurityScanHistory
 
 Re-exports [listSecurityScanHistory](../queries/ops-security-scans/list-security-scan-history/variables/listSecurityScanHistory.md)
@@ -365,6 +385,12 @@ Re-exports [RecordSecurityScanParams](../queries/ops-security-scans/record-secur
 ### releaseNotification
 
 Re-exports [releaseNotification](../queries/ops-notifier/notifier-state/variables/releaseNotification.md)
+
+---
+
+### removeSecurityScanAck
+
+Re-exports [removeSecurityScanAck](../queries/ops-security-scans/remove-security-scan-ack/variables/removeSecurityScanAck.md)
 
 ---
 

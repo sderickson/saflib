@@ -1144,9 +1144,49 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 
 > **ops\_security\_scans**: `object`
 
+#### ops\_security\_scans.acked\_by\_admin
+
+> **acked\_by\_admin**: `string`
+
+#### ops\_security\_scans.acked\_by\_token
+
+> **acked\_by\_token**: `string`
+
+#### ops\_security\_scans.ackedUntil
+
+> **ackedUntil**: `string`
+
+#### ops\_security\_scans.ackFor
+
+> **ackFor**: `string`
+
+#### ops\_security\_scans.ackIntro
+
+> **ackIntro**: `string`
+
+#### ops\_security\_scans.ackNote
+
+> **ackNote**: `string`
+
+#### ops\_security\_scans.acknowledge
+
+> **acknowledge**: `string`
+
+#### ops\_security\_scans.acknowledgedCount
+
+> **acknowledgedCount**: `string`
+
 #### ops\_security\_scans.commit
 
 > **commit**: `string`
+
+#### ops\_security\_scans.counts
+
+> **counts**: `string`
+
+#### ops\_security\_scans.days
+
+> **days**: `string`
 
 #### ops\_security\_scans.documentTitle
 
@@ -1200,9 +1240,17 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 
 > **report**: `string`
 
+#### ops\_security\_scans.reported
+
+> **reported**: `string`
+
 #### ops\_security\_scans.scan
 
 > **scan**: `string`
+
+#### ops\_security\_scans.selectAll
+
+> **selectAll**: `string`
 
 #### ops\_security\_scans.shown
 
@@ -1223,6 +1271,10 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 #### ops\_security\_scans.warn
 
 > **warn**: `string`
+
+#### ops\_security\_scans.withdraw
+
+> **withdraw**: `string`
 
 ### ops\_tokens
 

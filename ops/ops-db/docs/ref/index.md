@@ -27,10 +27,13 @@
 | [queries/ops-dependency-checks/dependency-checks](queries/ops-dependency-checks/dependency-checks/index.md)             | -           |
 | [queries/ops-graph-keys/graph-keys](queries/ops-graph-keys/graph-keys/index.md)                                         | -           |
 | [queries/ops-notifier/notifier-state](queries/ops-notifier/notifier-state/index.md)                                     | -           |
+| [queries/ops-security-scans/ack-security-scan-rules](queries/ops-security-scans/ack-security-scan-rules/index.md)       | -           |
 | [queries/ops-security-scans/list-latest-security-scans](queries/ops-security-scans/list-latest-security-scans/index.md) | -           |
+| [queries/ops-security-scans/list-security-scan-acks](queries/ops-security-scans/list-security-scan-acks/index.md)       | -           |
 | [queries/ops-security-scans/list-security-scan-history](queries/ops-security-scans/list-security-scan-history/index.md) | -           |
 | [queries/ops-security-scans/prune-security-scans](queries/ops-security-scans/prune-security-scans/index.md)             | -           |
 | [queries/ops-security-scans/record-security-scan](queries/ops-security-scans/record-security-scan/index.md)             | -           |
+| [queries/ops-security-scans/remove-security-scan-ack](queries/ops-security-scans/remove-security-scan-ack/index.md)     | -           |
 | [queries/ops-tokens/create-token](queries/ops-tokens/create-token/index.md)                                             | -           |
 | [queries/ops-tokens/find-active-by-hash](queries/ops-tokens/find-active-by-hash/index.md)                               | -           |
 | [queries/ops-tokens/list-tokens](queries/ops-tokens/list-tokens/index.md)                                               | -           |

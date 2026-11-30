@@ -38,6 +38,21 @@ More about the finding, such as the installed and fixed versions.
 Installed 3.0.13, fixed in 3.0.14
 ```
 
+#### effect?
+
+> `optional` **effect?**: `"warn"` \| `"fail"`
+
+##### Description
+
+What this finding did to the scan's verdict, as the reporter judged it: `fail`, `warn`, or absent for none. The verdict is the worst effect, so acknowledging every finding with an effect clears the scan.
+
+##### Example
+
+```ts
+fail
+@enum {string}
+```
+
 #### fixable?
 
 > `optional` **fixable?**: `boolean`
