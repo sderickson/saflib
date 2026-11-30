@@ -6,10 +6,13 @@
 
 ## Status
 
-- **Phase:** 4 done; 5 next.
+- **Phase:** 5 done: everything in saflib is built. Left: adoption.
 - **Last updated:** 2026-11-29
-- **Next action:** Phase 5 (`saf-ops run-scans`, the two config files and
-  the scaffold's CI calling it).
+- **Next action:** A product adopts it: an `ops:report` token per product
+  (CI secret `SAF_OPS_TOKEN_<PRODUCT>`), its `security/scans.json` and the
+  platform's (from `base/`, with its real hosts, ports and ZAP rules), and the
+  two scaffold workflows in place of its own scan CI. Then check the "Done
+  when" list against a real week of reports.
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
@@ -17,7 +20,7 @@
 | 2 | Reporter CLI, with Trivy and nmap parsers | done |
 | 3 | Admin: Status → Security tab, Overview row, staleness alert through the notifier | done |
 | 4 | ZAP, testssl and prod-canary parsers | done |
-| 5 | `saf-ops run-scans` and scans in the template: config, ignore rules, CI calling the runner | todo |
+| 5 | `saf-ops run-scans` and scans in the template: config, ignore rules, CI calling the runner | done |
 
 ## Context
 
@@ -196,6 +199,20 @@ scaffold's CI gets a weekly and a daily workflow that each just call
   warns, a run error fails, and a run where nothing ran warns. The
   `drwetter/testssl.sh` image no longer has a `latest` tag, so the runner
   must pin one (`ghcr.io/testssl/testssl.sh:3.2` works).
+
+- 2026-11-29 (phase 5): Tools run from pinned images (ZAP 2.17.1, testssl
+  3.2 from ghcr, Trivy 0.70.0, nmap 7.98). Trivy pulls each image with the
+  host's docker login and scans it through the Docker socket, so private
+  registries need nothing extra. Images come from the compose files with
+  `config --images --no-env-resolution`, so the VM-only secrets files needn't
+  exist. Each product's token gets its own env var (`SAF_OPS_TOKEN_<PRODUCT>`,
+  from `__PRODUCT_NAME__`), so products sharing a repo or a platform don't
+  collide. The weekly job runs the platform's config then the product's
+  (`--only zap,trivy`); the daily one runs `--only canary`. `base-security`
+  depends on `@saflib/ops-reporter` at runtime, like its other tooling. The
+  starter ZAP rules ignore only what SAF's own setup causes (hashed-asset
+  caching, Vuetify's inline styles, the SPA spider hint). Checked for real:
+  all four Docker tools against a local Caddy container in `--dry-run`.
 
 ## Open questions
 
