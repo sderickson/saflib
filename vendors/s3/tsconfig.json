@@ -16,5 +16,19 @@
     "noEmit": false,
     "emitDeclarationOnly": true,
     "rootDir": "."
-  }
+  },
+  "references": [
+    {
+      "path": "../../env"
+    },
+    {
+      "path": "../../node"
+    },
+    {
+      "path": "../../object-store"
+    },
+    {
+      "path": "../../utils"
+    }
+  ]
 }
