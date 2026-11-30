@@ -25,8 +25,11 @@ their own. The host's disk snapshots are the second layer.
 ## Setting it up
 
 - `BACKUPS_GCS_BUCKET`: the bucket (create it with soft delete on; the app
-  writes, reads and deletes there). Without it, development uses a folder on
-  the ops data volume, and production shows "Not set up".
+  writes, reads and deletes there). Or `BACKUPS_S3_BUCKET` for an S3-compatible
+  bucket, such as a DigitalOcean Space, with `S3_ENDPOINT` and keys set (see
+  `@saflib/vendors-s3`); the app creates the bucket when it can (turn on
+  versioning for something like soft delete). Without either, development uses
+  a folder on the ops data volume, and production shows "Not set up".
 - `KRATOS_SQLITE_PATH`: Kratos's SQLite file, mounted into the app container
   (read via WAL, so the app user needs write access to its `-shm` file).
 - Retention: keep it well under whatever the product's terms promise about
