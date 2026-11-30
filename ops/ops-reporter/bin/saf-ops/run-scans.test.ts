@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { Exec } from "#internal/scan-tools.ts";
+import { SCAN_IMAGES, type Exec } from "#internal/scan-tools.ts";
 import { runRunScans, type RunScansDeps } from "./run-scans.ts";
 
 const fixtures = path.join(import.meta.dirname, "../../internal/fixtures");
@@ -54,6 +54,7 @@ function setup(config: object, overrides: { failTestssl?: boolean; env?: Record<
   writeFileSync(path.join(dir, "scans.json"), JSON.stringify(config));
   writeFileSync(path.join(dir, "zap-ignore.tsv"), "10049\tIGNORE\t(cacheable)\n");
   writeFileSync(path.join(dir, "env.remote"), "CONTAINER_REGISTRY=ghcr.io/acme\n");
+  writeFileSync(path.join(dir, "trivy.ignore"), "CVE-2026-1 exp:2027-01-11\n");
   const { exec, calls } = fakeTools(overrides);
   const posted: { url: string; token: string; body: { kind: string; target: string; status: string; image_digest?: string } }[] = [];
   const lines: string[] = [];
@@ -78,7 +79,7 @@ function setup(config: object, overrides: { failTestssl?: boolean; env?: Record<
 
 const productConfig = {
   zap: [{ host: "app.acme.test", rules: "zap-ignore.tsv" }],
-  trivy: { composeFiles: ["docker-compose.prod.yaml"], envFile: "env.remote", strictPrefixes: ["$CONTAINER_REGISTRY/"] },
+  trivy: { composeFiles: ["docker-compose.prod.yaml"], envFile: "env.remote", strictPrefixes: ["$CONTAINER_REGISTRY/"], ignoreFile: "trivy.ignore" },
   canary: { dir: ".", env: { DOMAIN: "acme.test" } },
 };
 
@@ -100,6 +101,9 @@ describe("runRunScans", () => {
     expect(t.lines).toContain("zap app.acme.test: warn (0 critical, 0 high, 0 medium, 2 low)");
     expect(t.calls.find((c) => c[1] === "compose")).toContain("--no-env-resolution");
     expect(t.calls).toContainEqual(["DOMAIN", "acme.test"]);
+    // The ignore file is copied next to the reports, where Trivy's container sees it.
+    expect(t.calls.find((c) => c.includes(SCAN_IMAGES.trivy))).toEqual(expect.arrayContaining(["--ignorefile", "/out/trivyignore"]));
+    expect(readFileSync(path.join(t.options.out, "trivyignore"), "utf-8")).toContain("CVE-2026-1");
     t.cleanup();
   });
 

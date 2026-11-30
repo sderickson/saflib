@@ -165,6 +165,9 @@ export async function planScans(
     }
   }
   if (want("trivy") && config.trivy) {
+    const ignoreFile = config.trivy.ignoreFile;
+    // Trivy reads it from the mounted out dir.
+    if (ignoreFile) await deps.copyFile(ignoreFile, path.join(outDir, "trivyignore"));
     for (const { image, strict } of await resolveTrivyImages(config.trivy, deps)) {
       jobs.push({
         kind: "trivy",
@@ -182,7 +185,9 @@ export async function planScans(
             "-v", `${outDir}:/out`,
             "-v", "saf-trivy-cache:/root/.cache",
             SCAN_IMAGES.trivy,
-            "image", "--image-src", "docker", "--scanners", "vuln", "--format", "json", "--output", `/out/${name}`, image,
+            "image", "--image-src", "docker", "--scanners", "vuln", "--format", "json", "--output", `/out/${name}`,
+            ...(ignoreFile ? ["--ignorefile", "/out/trivyignore"] : []),
+            image,
           ]);
           if (r.code !== 0) throw new Error(`Trivy failed: ${tail(r.stderr)}`);
           return { file, strict, ...(digest ? { imageDigest: digest } : {}) };

@@ -34,13 +34,29 @@ export function parseZapRules(tsv: string): Map<string, ZapRuleAction> {
   return rules;
 }
 
+/**
+ * A rules file's `OUTOFSCOPE` lines (`<rule ids, or *>\tOUTOFSCOPE\t<URL regex>`):
+ * URLs the listed rules shouldn't report on. Like ZAP, a regex matches from
+ * the start of the URL.
+ */
+export function parseZapOutOfScope(tsv: string): { ids: string[]; url: RegExp }[] {
+  const scopes: { ids: string[]; url: RegExp }[] = [];
+  for (const line of tsv.split("\n")) {
+    if (line.startsWith("#")) continue;
+    const [ids, action, pattern] = line.replace(/\r$/, "").split("\t");
+    if (action?.trim() !== "OUTOFSCOPE" || !ids || !pattern) continue;
+    scopes.push({ ids: ids.split(",").map((i) => i.trim()), url: new RegExp(`^(?:${pattern})`) });
+  }
+  return scopes;
+}
+
 /** Options for `parseZap`. */
 export interface ParseZapOptions {
   /**
    * The product's rules file for this host. ZAP's JSON report keeps alerts
    * the rules ignore, so they're applied here: `IGNORE` drops an alert,
    * `INFO` records it as info, `WARN` caps it at a warning, `FAIL` fails the
-   * scan whatever its risk.
+   * scan whatever its risk, and `OUTOFSCOPE` drops the URLs it matches.
    */
   rules?: string;
 }
@@ -66,6 +82,9 @@ export function parseZap(json: string, options: ParseZapOptions = {}): ParsedSca
     throw new Error("Not a ZAP JSON report (expected site)");
   }
   const rules = parseZapRules(options.rules ?? "");
+  const outOfScope = parseZapOutOfScope(options.rules ?? "");
+  const inScope = (rule: string, uri: string) =>
+    !outOfScope.some((o) => (o.ids.includes("*") || o.ids.includes(rule)) && o.url.test(uri));
   const findings: ScanFinding[] = [];
   let status: ParsedScan["status"] = "pass";
   const worsen = (s: ParsedScan["status"]) => {
@@ -76,13 +95,17 @@ export function parseZap(json: string, options: ParseZapOptions = {}): ParsedSca
       const rule = a.pluginid ?? "";
       const action = rules.get(rule);
       if (action === "IGNORE") continue;
+      const instances = a.instances ?? [];
+      const kept = instances.filter((i) => !i.uri || inScope(rule, i.uri));
+      // Every place it was seen is out of scope: not a finding.
+      if (instances.length > 0 && kept.length === 0) continue;
       const risk = RISK[a.riskcode ?? ""] ?? "info";
       const severity = action === "INFO" ? "info" : risk;
       if (action === "FAIL") worsen("fail");
       else if (action === "WARN") worsen(severity === "info" ? "pass" : "warn");
       else worsen(severity === "high" || severity === "medium" ? "fail" : severity === "low" ? "warn" : "pass");
-      const uris = (a.instances ?? []).map((i) => i.uri).filter((u): u is string => Boolean(u));
-      const count = Number(a.count ?? uris.length) || uris.length;
+      const uris = kept.map((i) => i.uri).filter((u): u is string => Boolean(u));
+      const count = kept.length < instances.length ? uris.length : Number(a.count ?? uris.length) || uris.length;
       const where = uris[0] ?? site["@name"] ?? "";
       findings.push({
         severity,

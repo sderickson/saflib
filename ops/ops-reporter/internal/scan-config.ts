@@ -26,9 +26,10 @@ export interface ScanConfig {
    * Trivy, per image: listed, or read from compose files (with `envFile` for
    * their variables). Images starting with a `strictPrefixes` entry are the
    * product's own and scanned strictly; `$VAR` in a prefix comes from the env
-   * file or the environment.
+   * file or the environment. `ignoreFile` is a `.trivyignore` (one id per
+   * line, `exp:YYYY-MM-DD` to lapse) applied to every image.
    */
-  trivy?: { images?: string[]; composeFiles?: string[]; envFile?: string; strictPrefixes?: string[] };
+  trivy?: { images?: string[]; composeFiles?: string[]; envFile?: string; strictPrefixes?: string[]; ignoreFile?: string };
   /**
    * The production canary: a Playwright suite, run with `npm run <script>`
    * (default `test:e2e:canary`) in `dir`, with `env` added (`DOMAIN`, say).
@@ -94,10 +95,12 @@ export function parseScanConfig(text: string, configPath: string): ScanConfig {
     const t = raw.trivy;
     if (!isObject(t)) throw new Error("trivy must be an object");
     if (t.envFile !== undefined && typeof t.envFile !== "string") throw new Error("trivy.envFile must be a path");
+    if (t.ignoreFile !== undefined && typeof t.ignoreFile !== "string") throw new Error("trivy.ignoreFile must be a path");
     config.trivy = {
       images: strings(t.images, "trivy.images"),
       composeFiles: strings(t.composeFiles, "trivy.composeFiles").map(at),
       ...(typeof t.envFile === "string" ? { envFile: at(t.envFile) } : {}),
+      ...(typeof t.ignoreFile === "string" ? { ignoreFile: at(t.ignoreFile) } : {}),
       strictPrefixes: strings(t.strictPrefixes, "trivy.strictPrefixes"),
     };
   }

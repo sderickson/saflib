@@ -43,6 +43,25 @@ describe("parseZap", () => {
     expect(parseZap(alert("1"), { rules: "10038\tFAIL\t(must be set)" }).status).toBe("fail");
   });
 
+  it("drops alerts seen only on out-of-scope URLs, as ZAP does", () => {
+    const two = JSON.stringify({
+      site: [
+        {
+          alerts: [
+            { pluginid: "10021", name: "X-Content-Type-Options Header Missing", riskcode: "1", count: "2", instances: [{ uri: "https://acme.test/cdn-cgi/l/email" }, { uri: "https://acme.test/" }] },
+            { pluginid: "10038", name: "CSP Header Not Set", riskcode: "2", count: "1", instances: [{ uri: "https://acme.test/cdn-cgi/x" }] },
+          ],
+        },
+      ],
+    });
+    const scan = parseZap(two, { rules: "*\tOUTOFSCOPE\t.*/cdn-cgi/.*\n" });
+    expect(scan.status).toBe("warn");
+    expect(scan.findings).toEqual([expect.objectContaining({ rule: "10021", location: "https://acme.test/" })]);
+    // Scoped to one rule, the others still report there; anchored like ZAP's.
+    expect(parseZap(two, { rules: "10021\tOUTOFSCOPE\t.*/cdn-cgi/.*\n" }).findings.map((f) => f.rule)).toEqual(["10038", "10021"]);
+    expect(parseZap(two, { rules: "*\tOUTOFSCOPE\t/cdn-cgi/.*\n" }).findings).toHaveLength(2);
+  });
+
   it("reads rules lines, skipping comments and other actions", () => {
     expect([...parseZapRules("# header\n10049\tIGNORE\t(x)\n\n10010\tOUTOFSCOPE\t.*\\.js\n10021\tFAIL\n")]).toEqual([
       ["10049", "IGNORE"],
