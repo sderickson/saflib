@@ -12,13 +12,13 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@saflib/ops-reporter": "*",
     "@saflib/ory-kratos-spa": "*",
     "@saflib/playwright": "*",
     "@saflib/security": "*"
   },
   "devDependencies": {
-    "@saflib/monorepo": "*",
-    "@saflib/ops-reporter": "*"
+    "@saflib/monorepo": "*"
   },
   "sideEffects": false
 }

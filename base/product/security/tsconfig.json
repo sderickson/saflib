@@ -25,6 +25,9 @@
   },
   "references": [
     {
+      "path": "../../../ops/ops-reporter"
+    },
+    {
       "path": "../../../ory-kratos/ory-kratos-spa"
     },
     {
