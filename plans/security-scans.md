@@ -8,7 +8,8 @@
 
 - **Phase:** 5 done: everything in saflib is built. Left: adoption.
 - **Last updated:** 2026-11-29
-- **Next action:** A product adopts it: an `ops:report` token per product
+- **Next action:** The first product is adopting it (its branch is lined
+  up; deploy, token, a dispatched run). In general, a product adopts it: an `ops:report` token per product
   (CI secret `SAF_OPS_TOKEN_<PRODUCT>`), its `security/scans.json` and the
   platform's (from `base/`, with its real hosts, ports and ZAP rules), and the
   two scaffold workflows in place of its own scan CI. Then check the "Done
@@ -213,6 +214,13 @@ scaffold's CI gets a weekly and a daily workflow that each just call
   starter ZAP rules ignore only what SAF's own setup causes (hashed-asset
   caching, Vuetify's inline styles, the SPA spider hint). Checked for real:
   all four Docker tools against a local Caddy container in `--dry-run`.
+
+- 2026-11-29 (adoption): Lining up the first product found three gaps,
+  fixed in the runner: a Trivy `ignoreFile` (a `.trivyignore` with expiring
+  entries), ZAP `OUTOFSCOPE` lines (ZAP's JSON keeps those alerts; dropped
+  as ZAP's own summary does, anchored at the URL's start), and Trivy secret
+  scanning (`--scanners vuln,secret`; a secret is fixable, and its `Match`
+  is never copied into a report).
 
 ## Open questions
 
