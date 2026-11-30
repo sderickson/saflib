@@ -172,7 +172,7 @@ scaffold's CI gets a weekly and a daily workflow that each just call
   `saf_security_scan_stale` gauge, so the rules only read flags and the
   cadence lives in one place. `stale` is on the latest list only, not on
   history rows. Only scans that have reported once can go stale; a product
-  with no reports at all gets a yellow row in production. Knowing which scans
+  with no reports at all gets a yellow row (in every environment, since every product should be scanned; first it was production only). Knowing which scans
   a product *should* have is phase 4's config. The Overview row is a tile
   provider like backups', so a red row also lands in the attention list.
   Alerts: `SafSecurityScanFailed` (30m) and `SafSecurityScanStale` (1h),

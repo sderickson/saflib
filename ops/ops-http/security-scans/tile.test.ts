@@ -37,3 +37,16 @@ describe("summarizeSecurityScans", () => {
     });
   });
 });
+
+describe("securityScansTile", () => {
+  it("warns when nothing has reported, in any environment", async () => {
+    const { opsDb } = await import("@saflib/ops-db");
+    const { securityScansTile } = await import("./tile.ts");
+    expect(process.env.DEPLOYMENT_NAME).not.toBe("production");
+    expect(await securityScansTile(opsDb.connect()).tiles({ since: now })).toMatchObject({
+      key: "security-scans",
+      value: "None reported",
+      tone: "warn",
+    });
+  });
+});

@@ -210,7 +210,7 @@ Scan runners (CI today; any machine that can make an HTTPS request) post each sc
 
 Findings quote scanner output (package names, URLs, alert text), so they're returned under `untrusted`, and the report route is exempt from the HTML body check.
 
-**Staleness.** A scan that stops reporting looks exactly like a clean one, so silence counts as failing. Each kind has a cadence plus grace: 8 days for the weekly scans, 2 for the daily canary. Past it, the scan is `stale`. Only scans that have reported at least once can go stale; in production, no reports at all shows as a warning.
+**Staleness.** A scan that stops reporting looks exactly like a clean one, so silence counts as failing. Each kind has a cadence plus grace: 8 days for the weekly scans, 2 for the daily canary. Past it, the scan is `stale`. Only scans that have reported at least once can go stale; a product with no reports at all shows a yellow row, in every environment, since every product should be scanned.
 
 - The Overview's "Security scans" row (key `security-scans`) is red when a scan's latest report failed or it went stale, yellow on warnings.
 - `SecurityScansAsync` is the Status section's Security tab: each scan's latest result, worst first, with its findings and history on expand.

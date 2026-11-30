@@ -32,7 +32,10 @@ export function summarizeSecurityScans(
   return { value: "All pass", detail: `${plural(scans.length, "scan")} reporting`, tone: "ok" };
 }
 
-/** Overview tile. With no reports yet it warns only in production. */
+/**
+ * Overview tile. Every product should be scanned, so it always shows, in
+ * every environment: with no reports yet it warns.
+ */
 export function securityScansTile(dbKey: DbKey, now: () => Date = () => new Date()): DigestTileProvider {
   const base = { key: "security-scans", group: "system" as const, label: "Security scans" };
   return {
@@ -41,8 +44,7 @@ export function securityScansTile(dbKey: DbKey, now: () => Date = () => new Date
     async tiles() {
       const scans = await throwError(listLatestSecurityScans(dbKey));
       if (scans.length === 0) {
-        if (process.env.DEPLOYMENT_NAME !== "production") return null;
-        return { ...base, value: "None reported", detail: "No scan has reported here yet", tone: "warn" };
+        return { ...base, value: "None reported", detail: "No scan has reported here yet (saf-ops run-scans)", tone: "warn" };
       }
       return { ...base, ...summarizeSecurityScans(scans, now()) };
     },
