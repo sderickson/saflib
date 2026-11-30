@@ -184,3 +184,5 @@ paths:
   /admin/ops-tokens/{id}/revoke:
     post:
       $ref: "./routes/tokens.yaml#/revokeOpsToken"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA
