@@ -37,7 +37,7 @@ export function parseNmap(xml: string, options: ParseNmapOptions): ParsedScan {
     const state = attr(/<status\b[^>]*>/.exec(host!)?.[0] ?? "", "state");
     if (state !== "up") {
       hostsDown++;
-      findings.push({ severity: "medium", title: clip(`${label} didn't respond`, 300), rule: "host-down", location: clip(label, 500) });
+      findings.push({ severity: "medium", title: clip(`${label} didn't respond`, 300), rule: "host-down", location: clip(label, 500), effect: "warn" });
       continue;
     }
     for (const [, portAttrs, body] of host!.matchAll(/<port\b([^>]*)>([\s\S]*?)<\/port>/g)) {
@@ -51,10 +51,10 @@ export function parseNmap(xml: string, options: ParseNmapOptions): ParsedScan {
         title: clip(`${ok ? "Open" : "Unexpected open"} port ${port}${service ? ` (${service})` : ""}`, 300),
         rule: ok ? "open-port" : "unexpected-open-port",
         location: clip(`${label}:${port}`, 500),
+        ...(ok ? {} : { effect: "fail" as const }),
       });
     }
   }
 
-  const status = unexpected > 0 ? "fail" : hostsDown > 0 ? "warn" : "pass";
-  return toParsedScan(status, findings);
+  return toParsedScan(findings);
 }

@@ -37,6 +37,10 @@ components:
       $ref: "./schemas/ops-backup.yaml"
     OpsSecurityScan:
       $ref: "./schemas/ops-security-scan.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    OpsSecurityScanAck:
+      $ref: "./schemas/ops-security-scan-ack.yaml"
+    # END WORKFLOW AREA
     OpsLogEntry:
       $ref: "./schemas/ops-log-entry.yaml"
     OpsLogGroup:
@@ -188,4 +192,10 @@ paths:
   /ops/backups/{id}/ack:
     post:
       $ref: "./routes/backups/ack.yaml#/ackOpsBackup"
+  /ops/security-scans/acks:
+    post:
+      $ref: "./routes/security-scans/ack.yaml#/ackOpsSecurityScanFindings"
+  /ops/security-scans/acks/{id}:
+    delete:
+      $ref: "./routes/security-scans/remove-ack.yaml#/removeOpsSecurityScanAck"
   # END WORKFLOW AREA

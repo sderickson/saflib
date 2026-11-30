@@ -1,0 +1,37 @@
+type: object
+description: >
+  Someone's acknowledgement that findings with one rule (a CVE, a ZAP alert
+  id, a testssl check) on one scan (kind and target) are accepted until a
+  revisit date. Until then they don't count toward the scan's
+  `effective_status`; after it, they count again unless acknowledged anew.
+additionalProperties: false
+required: [ id, kind, target, rule, note, until, acked_at, acked_by ]
+properties:
+  id:
+    type: string
+    example: "K3m9_xR2"
+  kind:
+    type: string
+    enum: [ zap, testssl, nmap, trivy, canary ]
+  target:
+    type: string
+    description: The scan's target, as its reports name it.
+    example: "prom/prometheus:v3.16.0"
+  rule:
+    type: string
+    description: The findings' `rule`.
+    example: "CVE-2026-1234"
+  note:
+    type: string
+    description: Why it's accepted.
+    example: "Prometheus isn't reachable from outside the host; no fixed release yet."
+  until:
+    type: string
+    format: date-time
+    description: When it lapses (the date to look again).
+  acked_at:
+    type: string
+    format: date-time
+  acked_by:
+    type: string
+    description: "`user:<id>` (an admin) or `ops_token:<id>` (an agent)."

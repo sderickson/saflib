@@ -228,6 +228,20 @@ scaffold's CI gets a weekly and a daily workflow that each just call
   Dependencies keeps `/ops-dependencies`. Each shows a badge from its
   Overview row.
 
+- 2026-11-30: Accepting a risk is an acknowledgement in the admin, not a
+  config edit: by rule on one scan, with a note and a revisit date (at most a
+  year), by an admin or an `ops:triage` token, audited. For the server to
+  recompute a verdict without knowing each tool's rules, every finding that
+  affects it carries an `effect` (`fail`/`warn`) set by the reporter, and the
+  status is the worst effect; reports keep findings with effects first, so a
+  cut-off report still has them (else the reported status stands).
+  `effective_status` drives the Overview row, the Scans page and
+  `saf_security_scan_failed`; history keeps what reports said. Tool ignore
+  files stay for false positives and out-of-scope URLs.
+- 2026-11-30: The first production run hit "no space left on device" on a
+  stock runner (the app image plus Trivy's Java DB), so the workflow frees
+  unused toolchains first and prunes the platform's images between steps.
+
 ## Open questions
 
 None right now.

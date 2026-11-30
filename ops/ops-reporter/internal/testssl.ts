@@ -59,12 +59,12 @@ export function parseTestssl(json: string): ParsedScan {
       ...(e.id ? { rule: clip(e.id.replace(/\s*<#\d+>$/, ""), 200) } : {}),
       ...(refs ? { detail: clip(refs, 2000) } : {}),
       ...(host ? { location: clip(e.port ? `${host}:${e.port}` : host, 500) } : {}),
+      ...(severity === "critical" || severity === "high"
+        ? { effect: "fail" as const }
+        : severity === "medium"
+          ? { effect: "warn" as const }
+          : {}),
     });
   }
-  const worst = findings.filter((f) => f.severity === "critical" || f.severity === "high").length
-    ? "fail"
-    : findings.some((f) => f.severity === "medium")
-      ? "warn"
-      : "pass";
-  return toParsedScan(worst, findings);
+  return toParsedScan(findings);
 }

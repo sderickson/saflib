@@ -1,14 +1,16 @@
-import { listLatestSecurityScans, type OpsSecurityScanEntity } from "@saflib/ops-db";
+import { listLatestSecurityScans, listSecurityScanAcks, type OpsSecurityScanEntity } from "@saflib/ops-db";
 import type { DbKey } from "@saflib/drizzle";
 import { throwError } from "@saflib/utils";
 import type { DigestTile, DigestTileProvider } from "../digest/tiles.ts";
 import { isSecurityScanStale } from "./staleness.ts";
+import { effectiveScanStatus, indexAcks } from "./effective-status.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * The Overview row for security scans, from each scan's latest report: red
- * when one failed or stopped reporting, yellow on warnings.
+ * The Overview row for security scans, from each scan's latest report (pass
+ * its effective status, so acknowledged findings don't count): red when one
+ * failed or stopped reporting, yellow on warnings.
  */
 export function summarizeSecurityScans(
   scans: Pick<OpsSecurityScanEntity, "kind" | "target" | "status" | "ran_at">[],
@@ -46,7 +48,9 @@ export function securityScansTile(dbKey: DbKey, now: () => Date = () => new Date
       if (scans.length === 0) {
         return { ...base, value: "None reported", detail: "No scan has reported here yet (saf-ops run-scans)", tone: "warn" };
       }
-      return { ...base, ...summarizeSecurityScans(scans, now()) };
+      const acked = indexAcks(await throwError(listSecurityScanAcks(dbKey, now())));
+      const effective = scans.map((s) => ({ ...s, status: effectiveScanStatus(s, acked) }));
+      return { ...base, ...summarizeSecurityScans(effective, now()) };
     },
   };
 }

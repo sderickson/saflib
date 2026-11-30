@@ -36,3 +36,11 @@ properties:
     type: boolean
     description: Whether a fix is available, when the tool says.
     example: true
+  effect:
+    type: string
+    enum: [ fail, warn ]
+    description: >
+      What this finding did to the scan's verdict, as the reporter judged it:
+      `fail`, `warn`, or absent for none. The verdict is the worst effect, so
+      acknowledging every finding with an effect clears the scan.
+    example: fail

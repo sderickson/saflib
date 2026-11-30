@@ -85,7 +85,9 @@ listOpsSecurityScans:
   summary: Latest security scans
   description: >
     The latest report for each scan (kind and target): the product's current
-    security state. Empty until a runner reports.
+    security state, with each scan's `effective_status` once acknowledged
+    findings are set aside, and the acknowledgements in force. Empty until a
+    runner reports.
   operationId: listOpsSecurityScans
   security:
     - ops-token: [ "ops:read" ]
@@ -97,12 +99,17 @@ listOpsSecurityScans:
         application/json:
           schema:
             type: object
-            required: [ scans ]
+            required: [ scans, acks ]
             properties:
               scans:
                 type: array
                 items:
                   $ref: "../schemas/ops-security-scan.yaml"
+              acks:
+                type: array
+                description: Acknowledgements in force (lapsed ones are left out).
+                items:
+                  $ref: "../schemas/ops-security-scan-ack.yaml"
     <<: *common-errors
 
 listOpsSecurityScanHistory:

@@ -61,6 +61,12 @@ export interface components {
              * @example true
              */
             fixable?: boolean;
+            /**
+             * @description What this finding did to the scan's verdict, as the reporter judged it: `fail`, `warn`, or absent for none. The verdict is the worst effect, so acknowledging every finding with an effect clears the scan.
+             * @example fail
+             * @enum {string}
+             */
+            effect?: "fail" | "warn";
         };
         /** @description How many findings a scan reported at each severity, counted before the stored findings are capped. */
         "security-scan-summary": {

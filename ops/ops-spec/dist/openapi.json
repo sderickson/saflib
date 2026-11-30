@@ -41,6 +41,9 @@
       "OpsSecurityScan": {
         "$ref": "#/components/schemas/ops-security-scan"
       },
+      "OpsSecurityScanAck": {
+        "$ref": "#/components/schemas/ops-security-scan-ack"
+      },
       "OpsLogEntry": {
         "$ref": "#/components/schemas/ops-log-entry"
       },
@@ -1313,6 +1316,15 @@
             "type": "boolean",
             "description": "Whether a fix is available, when the tool says.",
             "example": true
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "fail",
+              "warn"
+            ],
+            "description": "What this finding did to the scan's verdict, as the reporter judged it: `fail`, `warn`, or absent for none. The verdict is the worst effect, so acknowledging every finding with an effect clears the scan.\n",
+            "example": "fail"
           }
         }
       },
@@ -1397,6 +1409,15 @@
             "type": "boolean",
             "description": "On the latest-per-scan list only: no report has arrived within the scan's cadence plus a grace period (8 days for the weekly scans, 2 for the daily canary). A scan that stops reporting looks like a clean one, so treat stale as failing.\n"
           },
+          "effective_status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ],
+            "description": "On the latest-per-scan list only: the status once acknowledged findings are set aside (the worst `effect` among the rest). Same as `status` for reports whose findings carry no effects, or when the report was cut off before all of them.\n"
+          },
           "untrusted": {
             "type": "object",
             "required": [
@@ -1411,6 +1432,65 @@
                 }
               }
             }
+          }
+        }
+      },
+      "ops-security-scan-ack": {
+        "type": "object",
+        "description": "Someone's acknowledgement that findings with one rule (a CVE, a ZAP alert id, a testssl check) on one scan (kind and target) are accepted until a revisit date. Until then they don't count toward the scan's `effective_status`; after it, they count again unless acknowledged anew.\n",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "target",
+          "rule",
+          "note",
+          "until",
+          "acked_at",
+          "acked_by"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "K3m9_xR2"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "zap",
+              "testssl",
+              "nmap",
+              "trivy",
+              "canary"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "description": "The scan's target, as its reports name it.",
+            "example": "prom/prometheus:v3.16.0"
+          },
+          "rule": {
+            "type": "string",
+            "description": "The findings' `rule`.",
+            "example": "CVE-2026-1234"
+          },
+          "note": {
+            "type": "string",
+            "description": "Why it's accepted.",
+            "example": "Prometheus isn't reachable from outside the host; no fixed release yet."
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it lapses (the date to look again)."
+          },
+          "acked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acked_by": {
+            "type": "string",
+            "description": "`user:<id>` (an admin) or `ops_token:<id>` (an agent)."
           }
         }
       },
@@ -2783,7 +2863,7 @@
     "/ops/security-scans": {
       "get": {
         "summary": "Latest security scans",
-        "description": "The latest report for each scan (kind and target): the product's current security state. Empty until a runner reports.\n",
+        "description": "The latest report for each scan (kind and target): the product's current security state, with each scan's `effective_status` once acknowledged findings are set aside, and the acknowledgements in force. Empty until a runner reports.\n",
         "operationId": "listOpsSecurityScans",
         "security": [
           {
@@ -2805,13 +2885,21 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "scans"
+                    "scans",
+                    "acks"
                   ],
                   "properties": {
                     "scans": {
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/ops-security-scan"
+                      }
+                    },
+                    "acks": {
+                      "type": "array",
+                      "description": "Acknowledgements in force (lapsed ones are left out).",
+                      "items": {
+                        "$ref": "#/components/schemas/ops-security-scan-ack"
                       }
                     }
                   }
@@ -7296,6 +7384,215 @@
           },
           "409": {
             "description": "The backup passed or is still running, so there's nothing to acknowledge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/security-scans/acks": {
+      "post": {
+        "summary": "Acknowledge security scan findings",
+        "description": "Accepts findings with these rules on one scan (kind and target) until a revisit date, with a note saying why (not exposed, no fix released yet). Until then they don't count toward the scan's `effective_status`, so they stop coloring the Overview's Security scans row and stop the alerts. Rules already acknowledged get the new note, date and who. Rules that the latest report doesn't have are fine: they cover the finding if it appears.\n",
+        "operationId": "ackOpsSecurityScanFindings",
+        "security": [
+          {
+            "ops-token": [
+              "ops:triage"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "target",
+                  "rules",
+                  "note",
+                  "until"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "zap",
+                      "testssl",
+                      "nmap",
+                      "trivy",
+                      "canary"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "rules": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "Why they're accepted."
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When to look again, at most a year out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The acknowledgements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "acks"
+                  ],
+                  "properties": {
+                    "acks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ops-security-scan-ack"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The revisit date is past or more than a year out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - missing or invalid auth headers, or not logged in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - user does not have required privileges.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/security-scans/acks/{id}": {
+      "delete": {
+        "summary": "Withdraw a security scan acknowledgement",
+        "description": "The acknowledged findings count toward the scan's status again.",
+        "operationId": "removeOpsSecurityScanAck",
+        "security": [
+          {
+            "ops-token": [
+              "ops:triage"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The withdrawn acknowledgement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ack"
+                  ],
+                  "properties": {
+                    "ack": {
+                      "$ref": "#/components/schemas/ops-security-scan-ack"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - missing or invalid auth headers, or not logged in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - user does not have required privileges.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No acknowledgement with that id.",
             "content": {
               "application/json": {
                 "schema": {

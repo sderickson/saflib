@@ -9,15 +9,18 @@ describe("parseTrivy", () => {
   it("turns every vulnerability into a finding, worst first", () => {
     const scan = parseTrivy(fixture);
     expect(scan.summary).toEqual({ critical: 1, high: 1, medium: 1, low: 1, info: 0 });
-    expect(scan.findings[0]).toEqual({
+    // The fixable high fails the scan, so it comes before the unfixable critical, which warns.
+    expect(scan.findings[0]).toMatchObject({ rule: "CVE-2026-0001", detail: "installed 3.0.13-1, fixed in 3.0.14-1", fixable: true, effect: "fail" });
+    expect(scan.findings[1]).toEqual({
       severity: "critical",
       title: "zlib: heap overflow in inflate when a window is too large",
       rule: "CVE-2026-0002",
       detail: "installed 1:1.2.13",
       location: "zlib1g (registry.example.com/app:latest (debian 12.8))",
       fixable: false,
+      effect: "warn",
     });
-    expect(scan.findings[1]).toMatchObject({ rule: "CVE-2026-0001", detail: "installed 3.0.13-1, fixed in 3.0.14-1", fixable: true });
+    expect(scan.findings.slice(2).every((x) => x.effect === undefined)).toBe(true);
   });
 
   it("fails a strict target on a fixable high or critical finding", () => {
@@ -54,7 +57,7 @@ describe("parseTrivy", () => {
     const scan = parseTrivy(json);
     expect(scan.status).toBe("fail");
     expect(scan.findings).toEqual([
-      { severity: "critical", title: "Secret in the image: AWS Access Key ID", rule: "aws-access-key-id", location: "/app/.env, line 3", fixable: true },
+      { severity: "critical", title: "Secret in the image: AWS Access Key ID", rule: "aws-access-key-id", location: "/app/.env, line 3", fixable: true, effect: "fail" },
     ]);
     expect(JSON.stringify(scan)).not.toContain("AKIA");
     expect(parseTrivy(json, { strict: false }).status).toBe("warn");

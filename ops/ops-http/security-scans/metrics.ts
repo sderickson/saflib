@@ -1,8 +1,9 @@
 import client from "@prometheus-io/client";
 import type { DbKey } from "@saflib/drizzle";
-import { listLatestSecurityScans } from "@saflib/ops-db";
+import { listLatestSecurityScans, listSecurityScanAcks } from "@saflib/ops-db";
 import { throwError } from "@saflib/utils";
 import { isSecurityScanStale } from "./staleness.ts";
+import { effectiveScanStatus, indexAcks } from "./effective-status.ts";
 
 /** Get-or-create, so creating the router twice (tests) doesn't throw. */
 function gauge(name: string, help: string, collect: (g: client.Gauge<string>) => Promise<void>) {
@@ -22,13 +23,22 @@ function gauge(name: string, help: string, collect: (g: client.Gauge<string>) =>
  * Each scan's latest report as metrics, so the alert rules (and the notifier
  * behind them) see failures and silence:
  *
- * - `saf_security_scan_failed{kind,target}`: 1 when the latest report failed.
+ * - `saf_security_scan_failed{kind,target}`: 1 when the latest report failed
+ *   on findings nobody acknowledged (its effective status).
  * - `saf_security_scan_stale{kind,target}`: 1 when no report arrived within
  *   the kind's cadence plus grace.
  */
 export function registerSecurityScanMetrics(dbKey: DbKey) {
   let cache: { at: number; scans: Awaited<ReturnType<typeof read>> } | undefined;
-  const read = () => throwError(listLatestSecurityScans(dbKey)).catch(() => null);
+  const read = async () => {
+    try {
+      const scans = await throwError(listLatestSecurityScans(dbKey));
+      const acked = indexAcks(await throwError(listSecurityScanAcks(dbKey)));
+      return scans.map((s) => ({ ...s, status: effectiveScanStatus(s, acked) }));
+    } catch {
+      return null;
+    }
+  };
   // One read serves both gauges of a scrape.
   const latest = async () => {
     if (!cache || Date.now() - cache.at > 10_000) cache = { at: Date.now(), scans: await read() };

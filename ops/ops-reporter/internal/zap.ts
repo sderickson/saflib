@@ -86,10 +86,6 @@ export function parseZap(json: string, options: ParseZapOptions = {}): ParsedSca
   const inScope = (rule: string, uri: string) =>
     !outOfScope.some((o) => (o.ids.includes("*") || o.ids.includes(rule)) && o.url.test(uri));
   const findings: ScanFinding[] = [];
-  let status: ParsedScan["status"] = "pass";
-  const worsen = (s: ParsedScan["status"]) => {
-    if (s === "fail" || (s === "warn" && status === "pass")) status = s;
-  };
   for (const site of report.site) {
     for (const a of site.alerts ?? []) {
       const rule = a.pluginid ?? "";
@@ -101,9 +97,12 @@ export function parseZap(json: string, options: ParseZapOptions = {}): ParsedSca
       if (instances.length > 0 && kept.length === 0) continue;
       const risk = RISK[a.riskcode ?? ""] ?? "info";
       const severity = action === "INFO" ? "info" : risk;
-      if (action === "FAIL") worsen("fail");
-      else if (action === "WARN") worsen(severity === "info" ? "pass" : "warn");
-      else worsen(severity === "high" || severity === "medium" ? "fail" : severity === "low" ? "warn" : "pass");
+      const effect: ScanFinding["effect"] =
+        action === "FAIL"
+          ? "fail"
+          : action === "WARN"
+            ? severity === "info" ? undefined : "warn"
+            : severity === "high" || severity === "medium" ? "fail" : severity === "low" ? "warn" : undefined;
       const uris = kept.map((i) => i.uri).filter((u): u is string => Boolean(u));
       const count = kept.length < instances.length ? uris.length : Number(a.count ?? uris.length) || uris.length;
       const where = uris[0] ?? site["@name"] ?? "";
@@ -113,8 +112,9 @@ export function parseZap(json: string, options: ParseZapOptions = {}): ParsedSca
         ...(rule ? { rule: clip(rule, 200) } : {}),
         ...(a.desc ? { detail: clip(stripHtml(a.desc), 2000) } : {}),
         ...(where ? { location: clip(count > 1 ? `${where} (and ${count - 1} more)` : where, 500) } : {}),
+        ...(effect ? { effect } : {}),
       });
     }
   }
-  return toParsedScan(status, findings);
+  return toParsedScan(findings);
 }

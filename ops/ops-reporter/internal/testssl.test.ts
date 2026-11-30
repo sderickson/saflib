@@ -17,6 +17,7 @@ describe("parseTestssl", () => {
       title: "cert_chain_of_trust: failed (chain incomplete).",
       rule: "cert_chain_of_trust",
       location: "target.test:443",
+      effect: "fail",
     });
     // The chain position isn't part of the rule, so the finding can be followed across runs.
     expect(scan.findings.map((f) => f.rule)).toContain("intermediate_cert_expiration");

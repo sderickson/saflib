@@ -54,6 +54,7 @@ export function parsePlaywright(json: string): ParsedScan {
         const file = spec.file ?? suite.file;
         findings.push({
           severity: t.status === "unexpected" ? "high" : "low",
+          effect: t.status === "unexpected" ? "fail" : "warn",
           title: clip(t.status === "flaky" ? `Flaky: ${name}` : name, 300),
           rule: clip(name, 200),
           ...(error ? { detail: clip(stripAnsi(error), 2000) } : {}),
@@ -65,11 +66,10 @@ export function parsePlaywright(json: string): ParsedScan {
   };
   for (const suite of report.suites) walk(suite, []);
   for (const e of report.errors ?? []) {
-    findings.push({ severity: "high", title: "The test run itself failed", rule: "run-error", detail: clip(stripAnsi(e.message ?? ""), 2000) });
+    findings.push({ severity: "high", title: "The test run itself failed", rule: "run-error", effect: "fail", detail: clip(stripAnsi(e.message ?? ""), 2000) });
   }
   if (ran === 0 && !report.errors?.length) {
-    findings.push({ severity: "medium", title: "No test ran", rule: "no-tests" });
+    findings.push({ severity: "medium", title: "No test ran", rule: "no-tests", effect: "warn" });
   }
-  const status = findings.some((f) => f.severity === "high") ? "fail" : findings.length ? "warn" : "pass";
-  return toParsedScan(status, findings);
+  return toParsedScan(findings);
 }

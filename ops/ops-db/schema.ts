@@ -316,5 +316,6 @@ export const opsBackups = sqliteTable(
 export type OpsBackupTest1 = Expect<Equal<OpsBackup, typeof opsBackups.$inferSelect>>;
 
 // BEGIN SORTED WORKFLOW AREA schema-exports FOR drizzle/update-schema
+export * from "./schemas/security-scan-ack.ts";
 export * from "./schemas/security-scan.ts";
 // END WORKFLOW AREA

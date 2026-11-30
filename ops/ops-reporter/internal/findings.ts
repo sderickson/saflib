@@ -25,17 +25,30 @@ export function summarize(findings: ScanFinding[]): ScanReport["summary"] {
   return summary;
 }
 
+/** A finding's effect on the verdict: `fail`, `warn`, or none. */
+export type ScanEffect = NonNullable<ScanFinding["effect"]>;
+
+/** The verdict from findings' effects: the worst of them, or pass. */
+export function statusOf(findings: Pick<ScanFinding, "effect">[]): ScanStatus {
+  if (findings.some((f) => f.effect === "fail")) return "fail";
+  if (findings.some((f) => f.effect === "warn")) return "warn";
+  return "pass";
+}
+
 /**
- * Builds a parsed scan from all of a tool's findings: counts them all, then
- * keeps the worst `MAX_FINDINGS` (stable within a severity).
+ * Builds a parsed scan from all of a tool's findings, each carrying its
+ * `effect`: the status is the worst effect, every finding is counted, and
+ * the first `MAX_FINDINGS` are kept, those with effects first (so the server
+ * can tell what the verdict rests on), then by severity.
  */
-export function toParsedScan(status: ScanStatus, findings: ScanFinding[]): ParsedScan {
+export function toParsedScan(findings: ScanFinding[]): ParsedScan {
   const rank = (s: ScanSeverity) => SEVERITIES.indexOf(s);
+  const effectRank = (f: ScanFinding) => (f.effect === "fail" ? 0 : f.effect === "warn" ? 1 : 2);
   const sorted = findings
     .map((f, i) => ({ f, i }))
-    .sort((a, b) => rank(a.f.severity) - rank(b.f.severity) || a.i - b.i)
+    .sort((a, b) => effectRank(a.f) - effectRank(b.f) || rank(a.f.severity) - rank(b.f.severity) || a.i - b.i)
     .map(({ f }) => f);
-  return { status, findings: sorted.slice(0, MAX_FINDINGS), summary: summarize(findings) };
+  return { status: statusOf(findings), findings: sorted.slice(0, MAX_FINDINGS), summary: summarize(findings) };
 }
 
 /** Cuts a string from a tool's output to a field's limit. */

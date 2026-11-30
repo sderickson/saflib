@@ -43,6 +43,7 @@ describe("SecurityScansAsync", () => {
           }),
           scan({ id: "c", kind: "nmap", target: "vm-1" }),
         ],
+        acks: [],
       }),
     ),
     http.get(`${API}/ops/security-scans/history`, () =>
@@ -75,11 +76,82 @@ describe("SecurityScansAsync", () => {
 
 describe("SecurityScansAsync with no reports", () => {
   stubGlobals();
-  setupMockServer([http.get(`${API}/ops/security-scans`, () => HttpResponse.json({ scans: [] }))]);
+  setupMockServer([http.get(`${API}/ops/security-scans`, () => HttpResponse.json({ scans: [], acks: [] }))]);
 
   it("says how scans report", async () => {
     const wrapper = mountTestApp(SecurityScansAsync);
     await vi.waitFor(() => expect(wrapper.find("[data-test=scans-empty]").text()).toContain("saf-ops report-scan"));
+    wrapper.unmount();
+  });
+});
+
+describe("SecurityScansAsync acknowledging findings", () => {
+  stubGlobals();
+  let posted: Record<string, unknown> | undefined;
+  let removed: string | undefined;
+  const findings = [
+    { severity: "critical", title: "grpc", rule: "CVE-1", fixable: true, effect: "fail" },
+    { severity: "high", title: "docker", rule: "CVE-2", effect: "warn" },
+    { severity: "medium", title: "minor", rule: "CVE-3" },
+  ];
+  setupMockServer([
+    http.get(`${API}/ops/security-scans`, () =>
+      HttpResponse.json({
+        scans: [scan({ id: "p", target: "prom", status: "fail", effective_status: "warn", untrusted: { findings } })],
+        acks: [
+          {
+            id: "ack1",
+            kind: "trivy",
+            target: "prom",
+            rule: "CVE-1",
+            note: "Not exposed",
+            until: "2027-03-01T00:00:00.000Z",
+            acked_at: "2026-11-30T00:00:00.000Z",
+            acked_by: "ops_token:t",
+          },
+        ],
+      }),
+    ),
+    http.get(`${API}/ops/security-scans/history`, () => HttpResponse.json({ scans: [] })),
+    http.post(`${API}/ops/security-scans/acks`, async ({ request }) => {
+      posted = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({ acks: [] });
+    }),
+    http.delete(`${API}/ops/security-scans/acks/:id`, ({ params }) => {
+      removed = String(params.id);
+      return HttpResponse.json({
+        ack: { id: removed, kind: "trivy", target: "prom", rule: "CVE-1", note: "n", until: "2027-03-01T00:00:00.000Z", acked_at: "2026-11-30T00:00:00.000Z", acked_by: "user:1" },
+      });
+    }),
+  ]);
+
+  it("shows the effective status, acknowledges what counts with a note and date, and withdraws", async () => {
+    await router.push("/ops/security");
+    const wrapper = mountTestApp(SecurityScansAsync, { attachTo: document.body });
+    await vi.waitFor(() => expect(wrapper.find("[data-test=scan-row]").exists()).toBe(true));
+    const row = wrapper.find("[data-test=scan-row]");
+    expect(row.attributes("data-status")).toBe("warn");
+    expect(row.find("[data-test=scan-acknowledged]").text()).toBe("1 acknowledged");
+
+    await row.trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-test=scan-ack-bar]").exists()).toBe(true));
+    // Only the unacknowledged finding that counts can be picked.
+    expect(wrapper.findAll("[data-test=scan-finding-select]")).toHaveLength(1);
+    expect(wrapper.find("[data-test=scan-finding-acked]").text()).toContain("by an ops token: Not exposed");
+    const button = wrapper.find("[data-test=scan-ack]");
+    expect(button.attributes("disabled")).toBeDefined();
+
+    await wrapper.find("[data-test=scan-select-all]").trigger("click");
+    await wrapper.find("[data-test=scan-ack-note] input").setValue("Docker client code, unused");
+    await vi.waitFor(() => expect(wrapper.find("[data-test=scan-ack]").attributes("disabled")).toBeUndefined());
+    await wrapper.find("[data-test=scan-ack]").trigger("click");
+    await vi.waitFor(() => expect(posted).toBeDefined());
+    expect(posted).toMatchObject({ kind: "trivy", target: "prom", rules: ["CVE-2"], note: "Docker client code, unused" });
+    const days = (new Date(String(posted!.until)).getTime() - Date.now()) / 86_400_000;
+    expect(Math.round(days)).toBe(90);
+
+    await wrapper.find("[data-test=scan-ack-withdraw]").trigger("click");
+    await vi.waitFor(() => expect(removed).toBe("ack1"));
     wrapper.unmount();
   });
 });

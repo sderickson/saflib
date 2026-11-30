@@ -19,4 +19,18 @@ export const ops_security_scans = {
   fixable: "fix available",
   commit: "commit",
   image: "image",
+  acknowledgedCount: "{count} acknowledged",
+  reported: "reported {status}",
+  ackIntro:
+    "Findings that are expected (not exposed, no fix released yet) can be acknowledged until a date to look again. Until then they don't count toward the scan's status.",
+  selectAll: "Select all that count",
+  ackNote: "Why it's acceptable",
+  ackFor: "Revisit in",
+  days: "{days} days",
+  acknowledge: "Acknowledge ({count})",
+  ackedUntil: "Acknowledged until {until} by {who}: {note}",
+  acked_by_admin: "an admin",
+  acked_by_token: "an ops token",
+  withdraw: "Withdraw",
+  counts: "Counts toward the status",
 };

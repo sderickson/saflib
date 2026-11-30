@@ -95,7 +95,7 @@ export interface paths {
         };
         /**
          * Latest security scans
-         * @description The latest report for each scan (kind and target): the product's current security state. Empty until a runner reports.
+         * @description The latest report for each scan (kind and target): the product's current security state, with each scan's `effective_status` once acknowledged findings are set aside, and the acknowledgements in force. Empty until a runner reports.
          */
         get: operations["listOpsSecurityScans"];
         put?: never;
@@ -805,6 +805,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/security-scans/acks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge security scan findings
+         * @description Accepts findings with these rules on one scan (kind and target) until a revisit date, with a note saying why (not exposed, no fix released yet). Until then they don't count toward the scan's `effective_status`, so they stop coloring the Overview's Security scans row and stop the alerts. Rules already acknowledged get the new note, date and who. Rules that the latest report doesn't have are fine: they cover the finding if it appears.
+         */
+        post: operations["ackOpsSecurityScanFindings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/security-scans/acks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw a security scan acknowledgement
+         * @description The acknowledged findings count toward the scan's status again.
+         */
+        delete: operations["removeOpsSecurityScanAck"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -816,6 +856,7 @@ export interface components {
         OpsAuditEvent: components["schemas"]["ops-audit-event"];
         OpsBackup: components["schemas"]["ops-backup"];
         OpsSecurityScan: components["schemas"]["ops-security-scan"];
+        OpsSecurityScanAck: components["schemas"]["ops-security-scan-ack"];
         OpsLogEntry: components["schemas"]["ops-log-entry"];
         OpsLogGroup: components["schemas"]["ops-log-group"];
         OpsLogTemplate: components["schemas"]["ops-log-template"];
@@ -1177,6 +1218,12 @@ export interface components {
              * @example true
              */
             fixable?: boolean;
+            /**
+             * @description What this finding did to the scan's verdict, as the reporter judged it: `fail`, `warn`, or absent for none. The verdict is the worst effect, so acknowledging every finding with an effect clears the scan.
+             * @example fail
+             * @enum {string}
+             */
+            effect?: "fail" | "warn";
         };
         /** @description One report of one security scan of one target, posted by a scan runner. Findings come from the scanner's output (package names, URLs, alert text), so they are under `untrusted`. */
         "ops-security-scan": {
@@ -1200,10 +1247,46 @@ export interface components {
             report_url: string | null;
             /** @description On the latest-per-scan list only: no report has arrived within the scan's cadence plus a grace period (8 days for the weekly scans, 2 for the daily canary). A scan that stops reporting looks like a clean one, so treat stale as failing. */
             stale?: boolean;
+            /**
+             * @description On the latest-per-scan list only: the status once acknowledged findings are set aside (the worst `effect` among the rest). Same as `status` for reports whose findings carry no effects, or when the report was cut off before all of them.
+             * @enum {string}
+             */
+            effective_status?: "pass" | "warn" | "fail";
             untrusted: {
                 /** @description The stored findings (capped by the reporter; `summary` counts them all). */
                 findings: components["schemas"]["security-scan-finding"][];
             };
+        };
+        /** @description Someone's acknowledgement that findings with one rule (a CVE, a ZAP alert id, a testssl check) on one scan (kind and target) are accepted until a revisit date. Until then they don't count toward the scan's `effective_status`; after it, they count again unless acknowledged anew. */
+        "ops-security-scan-ack": {
+            /** @example K3m9_xR2 */
+            id: string;
+            /** @enum {string} */
+            kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+            /**
+             * @description The scan's target, as its reports name it.
+             * @example prom/prometheus:v3.16.0
+             */
+            target: string;
+            /**
+             * @description The findings' `rule`.
+             * @example CVE-2026-1234
+             */
+            rule: string;
+            /**
+             * @description Why it's accepted.
+             * @example Prometheus isn't reachable from outside the host; no fixed release yet.
+             */
+            note: string;
+            /**
+             * Format: date-time
+             * @description When it lapses (the date to look again).
+             */
+            until: string;
+            /** Format: date-time */
+            acked_at: string;
+            /** @description `user:<id>` (an admin) or `ops_token:<id>` (an agent). */
+            acked_by: string;
         };
         /** @description One table in a backup: its row count, and the earliest and latest `created_at` / `updated_at` values where those columns exist (as stored: epoch numbers or date strings). */
         "backup-table-stats": {
@@ -1709,6 +1792,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         scans: components["schemas"]["ops-security-scan"][];
+                        /** @description Acknowledgements in force (lapsed ones are left out). */
+                        acks: components["schemas"]["ops-security-scan-ack"][];
                     };
                 };
             };
@@ -4150,6 +4235,122 @@ export interface operations {
             };
             /** @description The backup passed or is still running, so there's nothing to acknowledge. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    ackOpsSecurityScanFindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+                    target: string;
+                    rules: string[];
+                    /** @description Why they're accepted. */
+                    note: string;
+                    /**
+                     * Format: date-time
+                     * @description When to look again, at most a year out.
+                     */
+                    until: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The acknowledgements. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acks: components["schemas"]["ops-security-scan-ack"][];
+                    };
+                };
+            };
+            /** @description The revisit date is past or more than a year out. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Unauthorized - missing or invalid auth headers, or not logged in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Forbidden - user does not have required privileges. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    removeOpsSecurityScanAck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The withdrawn acknowledgement. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ack: components["schemas"]["ops-security-scan-ack"];
+                    };
+                };
+            };
+            /** @description Unauthorized - missing or invalid auth headers, or not logged in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Forbidden - user does not have required privileges. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No acknowledgement with that id. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

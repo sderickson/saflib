@@ -17,9 +17,19 @@
           </thead>
           <tbody>
             <template v-for="s in scans" :key="s.id">
-              <tr class="scan-row" data-test="scan-row" :data-status="s.status" @click="toggle(s)">
+              <tr class="scan-row" data-test="scan-row" :data-status="effective(s)" @click="toggle(s)">
                 <td class="text-no-wrap">
-                  <v-chip :color="statusColor(s.status)" size="x-small">{{ t(strings[s.status]) }}</v-chip>
+                  <v-chip :color="statusColor(effective(s))" size="x-small">{{ t(strings[effective(s)]) }}</v-chip>
+                  <v-chip
+                    v-if="ackedCount(s) > 0"
+                    size="x-small"
+                    variant="outlined"
+                    class="ml-1"
+                    :title="t(strings.reported, { status: t(strings[s.status]) })"
+                    data-test="scan-acknowledged"
+                  >
+                    {{ t(strings.acknowledgedCount, { count: ackedCount(s) }) }}
+                  </v-chip>
                   <v-chip v-if="s.stale" color="error" size="x-small" variant="outlined" class="ml-1" data-test="scan-stale">
                     {{ t(strings.stale) }}
                   </v-chip>
@@ -45,9 +55,51 @@
                     <p v-if="s.untrusted.findings.length < total(s.summary)" class="text-caption text-medium-emphasis">
                       {{ t(strings.shown, { shown: s.untrusted.findings.length, total: total(s.summary) }) }}
                     </p>
+                    <div v-if="hasAckable(s)" class="scan-ack-bar mb-3" data-test="scan-ack-bar">
+                      <p class="text-caption text-medium-emphasis mb-2">{{ t(strings.ackIntro) }}</p>
+                      <div class="d-flex align-center flex-wrap ga-3">
+                        <v-btn size="small" variant="text" data-test="scan-select-all" @click="selectAll(s)">{{ t(strings.selectAll) }}</v-btn>
+                        <v-text-field
+                          v-model="ackNote"
+                          :label="t(strings.ackNote)"
+                          density="compact"
+                          hide-details
+                          maxlength="500"
+                          class="scan-ack-note"
+                          data-test="scan-ack-note"
+                        />
+                        <v-select
+                          v-model="ackDays"
+                          :items="dayOptions"
+                          :label="t(strings.ackFor)"
+                          density="compact"
+                          hide-details
+                          class="scan-ack-days"
+                        />
+                        <v-btn
+                          size="small"
+                          color="primary"
+                          :disabled="selected.size === 0 || !ackNote.trim()"
+                          :loading="ack.isPending.value"
+                          data-test="scan-ack"
+                          @click="acknowledge(s)"
+                        >
+                          {{ t(strings.acknowledge, { count: selected.size }) }}
+                        </v-btn>
+                      </div>
+                    </div>
                     <!-- Scanner output: plain interpolation only (escaped), never v-html. -->
                     <div v-for="(f, i) in s.untrusted.findings" :key="i" class="scan-finding" data-test="scan-finding">
                       <div class="d-flex align-baseline flex-wrap ga-2">
+                        <v-checkbox-btn
+                          v-if="ackable(s, f)"
+                          :model-value="selected.has(f.rule!)"
+                          density="compact"
+                          class="flex-grow-0"
+                          :title="t(strings.counts)"
+                          data-test="scan-finding-select"
+                          @update:model-value="toggleRule(f.rule!)"
+                        />
                         <v-chip :color="severityColor(f.severity)" size="x-small">{{ f.severity }}</v-chip>
                         <span class="scan-text">{{ f.title }}</span>
                         <v-chip v-if="f.fixable" size="x-small" variant="outlined">{{ t(strings.fixable) }}</v-chip>
@@ -56,6 +108,12 @@
                         {{ [f.rule, f.location].filter(Boolean).join(" · ") }}
                       </div>
                       <div v-if="f.detail" class="text-caption scan-text">{{ f.detail }}</div>
+                      <div v-if="ackFor(s, f)" class="text-caption text-success d-flex align-center flex-wrap ga-2" data-test="scan-finding-acked">
+                        <span class="scan-text">{{
+                          t(strings.ackedUntil, { until: formatDate(ackFor(s, f)!.until), who: ackedBy(ackFor(s, f)!.acked_by), note: ackFor(s, f)!.note })
+                        }}</span>
+                        <v-btn size="x-small" variant="text" data-test="scan-ack-withdraw" @click="withdraw(ackFor(s, f)!.id)">{{ t(strings.withdraw) }}</v-btn>
+                      </div>
                     </div>
                   </template>
 
@@ -83,15 +141,21 @@ import type { OpsSecurityScanResponse } from "@saflib/ops-spec";
 import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
 import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
-import { useOpsSecurityScanHistory } from "#internal/requests/queries.ts";
+import {
+  useAckOpsSecurityScanFindings,
+  useOpsSecurityScanHistory,
+  useRemoveOpsSecurityScanAck,
+} from "#internal/requests/queries.ts";
 import { useSecurityScansPageLoader } from "./SecurityScans.loader.ts";
 import { ops_security_scans as strings } from "./SecurityScans.strings.ts";
 
 const { t } = useReverseT();
 
 const { scansQuery } = useSecurityScansPageLoader();
+// The status once acknowledged findings are set aside.
+const effective = (s: OpsSecurityScanResponse) => s.effective_status ?? s.status;
 // Worst first: failed or stale, then warnings, then passes.
-const rank = (s: OpsSecurityScanResponse) => (s.status === "fail" || s.stale ? 0 : s.status === "warn" ? 1 : 2);
+const rank = (s: OpsSecurityScanResponse) => (effective(s) === "fail" || s.stale ? 0 : effective(s) === "warn" ? 1 : 2);
 const scans = computed(() => [...(scansQuery.data.value?.scans ?? [])].sort((a, b) => rank(a) - rank(b)));
 
 // One scan open at a time, so one history request.
@@ -99,7 +163,52 @@ const open = ref<{ kind: string; target: string } | null>(null);
 const isOpen = (s: OpsSecurityScanResponse) => open.value?.kind === s.kind && open.value.target === s.target;
 function toggle(s: OpsSecurityScanResponse) {
   open.value = isOpen(s) ? null : { kind: s.kind, target: s.target };
+  selected.value = new Set();
 }
+
+type Finding = OpsSecurityScanResponse["untrusted"]["findings"][number];
+const acks = computed(() => scansQuery.data.value?.acks ?? []);
+const ackFor = (s: OpsSecurityScanResponse, f: Finding) =>
+  f.rule ? acks.value.find((a) => a.kind === s.kind && a.target === s.target && a.rule === f.rule) : undefined;
+// Only findings that count toward the status are worth acknowledging.
+const ackable = (s: OpsSecurityScanResponse, f: Finding) => Boolean(f.rule && f.effect && !ackFor(s, f));
+const hasAckable = (s: OpsSecurityScanResponse) => s.untrusted.findings.some((f) => ackable(s, f));
+const ackedCount = (s: OpsSecurityScanResponse) => new Set(s.untrusted.findings.filter((f) => ackFor(s, f)).map((f) => f.rule)).size;
+const ackedBy = (by: string) => t(by.startsWith("ops_token:") ? strings.acked_by_token : strings.acked_by_admin);
+
+const selected = ref(new Set<string>());
+function toggleRule(rule: string) {
+  const next = new Set(selected.value);
+  if (!next.delete(rule)) next.add(rule);
+  selected.value = next;
+}
+function selectAll(s: OpsSecurityScanResponse) {
+  selected.value = new Set(s.untrusted.findings.filter((f) => ackable(s, f)).map((f) => f.rule!));
+}
+
+const ackNote = ref("");
+const ackDays = ref(90);
+const dayOptions = [30, 90, 180, 365].map((days) => ({ value: days, title: t(strings.days, { days }) }));
+const ack = useAckOpsSecurityScanFindings();
+function acknowledge(s: OpsSecurityScanResponse) {
+  ack.mutate(
+    {
+      kind: s.kind,
+      target: s.target,
+      rules: [...selected.value],
+      note: ackNote.value.trim(),
+      until: new Date(Date.now() + ackDays.value * 86_400_000).toISOString(),
+    },
+    {
+      onSuccess: () => {
+        selected.value = new Set();
+        ackNote.value = "";
+      },
+    },
+  );
+}
+const remove = useRemoveOpsSecurityScanAck();
+const withdraw = (id: string) => remove.mutate({ id });
 const historyQuery = useOpsSecurityScanHistory(open);
 const history = computed(() => historyQuery.data.value?.scans ?? null);
 
@@ -114,6 +223,7 @@ const counts = (c: Summary) =>
 const statusColor = (s: string) => ({ pass: "success", warn: "warning", fail: "error" })[s] ?? "grey";
 const severityColor = (s: string) => ({ critical: "error", high: "error", medium: "warning", low: "info" })[s] ?? "grey";
 const safeUrl = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
+const formatDate = (ts: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(ts));
 const formatTime = (ts: string) =>
   new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" }).format(new Date(ts));
 </script>
@@ -130,6 +240,19 @@ const formatTime = (ts: string) =>
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid #f2eee2;
+}
+.scan-ack-bar {
+  padding: 8px 12px;
+  border: 1px solid #f2eee2;
+  border-radius: 6px;
+  background: #fff;
+}
+.scan-ack-note {
+  min-width: 260px;
+  flex: 1 1 260px;
+}
+.scan-ack-days {
+  max-width: 150px;
 }
 .scan-text {
   white-space: pre-wrap;

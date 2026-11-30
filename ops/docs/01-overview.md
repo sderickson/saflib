@@ -22,7 +22,7 @@ The base product wires these through `@saflib/base-ops` (`base/product/service/o
 
 - Format `safops_` + 32 random bytes (base64url). The prefix lets secret scanners recognize leaked tokens.
 - Only the SHA-256 is stored. The plaintext is returned once, by `POST /admin/ops-tokens`.
-- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), `ops:report` (only posting security scan reports; a scan runner's token), `ops:query` (read-only SQL over the logs DB), and `ops:exchange` (trade the token for a short-lived one; see below).
+- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert, backup and scan-finding acknowledgement, and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), `ops:report` (only posting security scan reports; a scan runner's token), `ops:query` (read-only SQL over the logs DB), and `ops:exchange` (trade the token for a short-lived one; see below).
 - Optional expiry; revocation is permanent. Creating and revoking tokens is audit-logged.
 - Ops API reads are audit-logged against the token: `auth_method: ops_token`, `actor_user_id: ops_token:<id>` (via `opsMachineActor`, passed to `createAuditRecorder({ resolveMachineActor })`). `GET /ops/health` is not audited, since uptime checks poll it.
 - Requests are rate limited per token (default 120/min), and failed authentications per client IP (default 20/min).
@@ -203,17 +203,21 @@ A product on the same host gets its own route (`saf_app="<app>"`) and receiver p
 
 ## Security scans
 
-Scan runners (CI today; any machine that can make an HTTPS request) post each scan's result to `POST /ops/security-scans`, with a token whose only scope is `ops:report`. One report covers one scan of one target: `kind` (`zap`, `testssl`, `nmap`, `trivy` or `canary`), `target` (a host, an image or a VM), a `status` (`pass`, `warn` or `fail`), the parsed `findings` (at most 200) and a `summary` counting all of them by severity. The runner decides the status; the app stores what it's told. Reports are kept 180 days, except each scan's latest, which is kept however old so a scan that stopped reporting still shows.
+Scan runners (CI today; any machine that can make an HTTPS request) post each scan's result to `POST /ops/security-scans`, with a token whose only scope is `ops:report`. One report covers one scan of one target: `kind` (`zap`, `testssl`, `nmap`, `trivy` or `canary`), `target` (a host, an image or a VM), a `status` (`pass`, `warn` or `fail`), the parsed `findings` (at most 200) and a `summary` counting all of them by severity. Each finding that affected the verdict says so in its `effect` (`fail` or `warn`), and the status is the worst of them; the runner decides both, and the app stores what it's told. Reports are kept 180 days, except each scan's latest, which is kept however old so a scan that stopped reporting still shows.
 
-- `GET /ops/security-scans` (`ops:read`): the latest report per kind and target, each with `stale`.
+- `GET /ops/security-scans` (`ops:read`): the latest report per kind and target, each with `stale` and `effective_status`, plus the acknowledgements in force (`acks`).
 - `GET /ops/security-scans/history?kind=&target=` (`ops:read`): one scan's reports, newest first.
 
 Findings quote scanner output (package names, URLs, alert text), so they're returned under `untrusted`, and the report route is exempt from the HTML body check.
 
+**Acknowledging findings.** A finding that's expected (the service isn't exposed, no fixed release exists yet) can be acknowledged: by rule (a CVE, a ZAP alert id, a testssl check) on one scan, with a note and a date to look again, at most a year out. On the Scans page, open a scan, pick the findings that count and acknowledge them; agents use `POST /ops/security-scans/acks` (`ops:triage`), and `DELETE /ops/security-scans/acks/{id}` withdraws one. Both are in the audit log. Until the date, those findings don't count: a scan's `effective_status` is the worst `effect` among the rest, and it's what the Overview row, the Scans page and the failure alert use (history keeps what each report said). When the date passes, the finding counts again if the scan still reports it.
+
+Acknowledging is how to accept a risk: it's visible next to the finding, says who and why, lapses on its own and needs no deploy. Keep the tools' own ignore files (ZAP rules files, Trivy's `ignoreFile`) for what a tool gets wrong: false positives and out-of-scope URLs.
+
 **Staleness.** A scan that stops reporting looks exactly like a clean one, so silence counts as failing. Each kind has a cadence plus grace: 8 days for the weekly scans, 2 for the daily canary. Past it, the scan is `stale`. Only scans that have reported at least once can go stale; a product with no reports at all shows a yellow row, in every environment, since every product should be scanned.
 
-- The Overview's "Security scans" row (key `security-scans`) is red when a scan's latest report failed or it went stale, yellow on warnings.
-- `SecurityScansAsync` is the admin's Scans page (its own sidebar item, like Dependencies): each scan's latest result, worst first, with its findings and history on expand.
+- The Overview's "Security scans" row (key `security-scans`) is red when a scan's latest report failed (on findings nobody acknowledged) or it went stale, yellow on warnings.
+- `SecurityScansAsync` is the admin's Scans page (its own sidebar item, like Dependencies): each scan's latest result, worst first, with its findings, acknowledgements and history on expand.
 - `saf_security_scan_failed{kind,target}` and `saf_security_scan_stale{kind,target}` feed `SafSecurityScanFailed` (30m) and `SafSecurityScanStale` (1h) in `saf-default.rules.yml`, so the notifier hears about both. The cadence lives in the app; the rules only read the flag.
 
 New products get the scans from the template: `security/scans.json` in the product and in the platform deploy, and weekly and daily CI workflows that call `saf-ops run-scans`.

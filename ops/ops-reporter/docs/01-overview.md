@@ -14,7 +14,7 @@ npm exec saf-ops -- run-scans --config acme/security/scans.json --only canary # 
 
 New products get both files from the template, filled in with their domain:
 
-- **A product's `security/scans.json`:** its public hosts for ZAP, each with a rules file (`security/zap/*.tsv`, ZAP's `-c` format: ignore only what you've checked, and say why); the compose files Trivy reads its images from, with `strictPrefixes` marking the product's own images (the rest are vendor images, scanned non-strictly) and an optional `ignoreFile` (a `.trivyignore`; give each entry an `exp:` date so it gets another look); and the canary.
+- **A product's `security/scans.json`:** its public hosts for ZAP, each with a rules file (`security/zap/*.tsv`, ZAP's `-c` format: for alerts ZAP gets wrong, saying why; accept real risks by acknowledging them in the admin instead); the compose files Trivy reads its images from, with `strictPrefixes` marking the product's own images (the rest are vendor images, scanned non-strictly) and an optional `ignoreFile` (a `.trivyignore`; give each entry an `exp:` date so it gets another look); and the canary.
 - **The platform deploy's `security/scans.json`:** the VM for nmap, with its allowed ports; the hosts testssl checks; the server's own images. These scan the server, so `report` lists every product on it, each with the env var holding its token. Add one when you add a product.
 
 `report` entries name the env var that holds each product's `ops:report` token (`SAF_OPS_TOKEN_ACME`, say), so one runner can report to several products. One scan failing to run doesn't stop the others; the command exits 1 if any couldn't run or be reported (and, with `--exit-on-fail`, if any failed). `--dry-run` runs the scans and prints the results without reporting them. The tools' reports stay in `--out` (default `./scan-reports`) for anyone who wants the full output.
@@ -50,6 +50,6 @@ It needs `SAF_OPS_URL` (the product's API origin, e.g. `https://api.example.com`
 - **testssl.sh** (`--jsonfile` or `--jsonfile-pretty`): critical and high findings fail, medium ones warn; `OK` and `INFO` lines aren't findings. A check testssl couldn't run (`WARN`) is kept as info. A `FATAL` line (it couldn't connect, say) is an error, not a clean report.
 - **Canary** (Playwright `--reporter=json`): a failed test fails the run, a flaky one warns. A run that errored before its tests fails, and one where every test was skipped warns, since it checked nothing.
 
-A report carries at most 200 findings, worst first; its `summary` counts all of them.
+Each finding that fails or warns the scan carries that as its `effect`, and the status is the worst effect, so the product can set aside findings an admin acknowledged and work out what's left (see [acknowledging findings](../../docs/01-overview.md#security-scans)). A report carries at most 200 findings, those with effects first, then worst first; its `summary` counts all of them.
 
 The command's reference is in [`cli`](./cli/index.md).

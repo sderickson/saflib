@@ -77,8 +77,9 @@ export function parseTrivy(json: string, options: ParseTrivyOptions = {}): Parse
       });
     }
   }
-  const serious = findings.filter((f) => f.severity === "critical" || f.severity === "high");
-  const status =
-    strict && serious.some((f) => f.fixable) ? "fail" : serious.length > 0 ? "warn" : "pass";
-  return toParsedScan(status, findings);
+  for (const f of findings) {
+    if (f.severity !== "critical" && f.severity !== "high") continue;
+    f.effect = strict && f.fixable ? "fail" : "warn";
+  }
+  return toParsedScan(findings);
 }
