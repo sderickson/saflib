@@ -438,7 +438,7 @@ export function useOpsSecurityScans() {
   });
 }
 
-/** Invalidates what acknowledging scan findings changes. */
+/** Invalidates what acknowledging findings or removing a scan changes. */
 function invalidateSecurityScans(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: ["ops", "security-scans"] });
   // The Overview's Security scans row and the sidebar badges.
@@ -466,6 +466,20 @@ export function useRemoveOpsSecurityScanAck() {
   return useMutation<OpsResponseBody["removeOpsSecurityScanAck"][200], TanstackError, { id: string }>({
     mutationFn: ({ id }) =>
       handleClientMethod(client.DELETE("/ops/security-scans/acks/{id}", { params: { path: { id } } })),
+    onSuccess: () => invalidateSecurityScans(queryClient),
+  });
+}
+
+/** Forget a retired scan: its reports and acknowledgements. */
+export function useRemoveOpsSecurityScan() {
+  const client = getClient();
+  const queryClient = useQueryClient();
+  return useMutation<
+    OpsResponseBody["removeOpsSecurityScan"][200],
+    TanstackError,
+    { kind: OpsRequestBody["ackOpsSecurityScanFindings"]["kind"]; target: string }
+  >({
+    mutationFn: (query) => handleClientMethod(client.DELETE("/ops/security-scans", { params: { query } })),
     onSuccess: () => invalidateSecurityScans(queryClient),
   });
 }

@@ -132,6 +132,15 @@ openssl: buffer overread in X.509 name checks
 
 ---
 
+### image
+
+> **image**: `string` \| `null`
+
+For image scans, the image as scanned, with its tag. `target` is the
+image without it, so a version bump reports into the same scan.
+
+---
+
 ### image\_digest
 
 > **image\_digest**: `string` \| `null`

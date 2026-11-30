@@ -13281,9 +13281,267 @@ The requested resource could not be found.
 
 > **/ops/security-scans**: `object`
 
-#### delete?
+#### delete
 
-> `optional` **delete?**: `undefined`
+> **delete**: `object`
+
+Remove a security scan
+
+##### Description
+
+Forgets a scan that no longer runs (a host or image that's gone): deletes all its reports and acknowledgements, so it stops showing and can't go stale. If it reports again, it starts over.
+
+##### delete.parameters
+
+> **parameters**: `object`
+
+##### delete.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### delete.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### delete.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### delete.parameters.query
+
+> **query**: `object`
+
+##### delete.parameters.query.kind
+
+> **kind**: `"zap"` \| `"testssl"` \| `"nmap"` \| `"trivy"` \| `"canary"`
+
+##### delete.parameters.query.target
+
+> **target**: `string`
+
+##### delete.requestBody?
+
+> `optional` **requestBody?**: `undefined`
+
+##### delete.responses
+
+> **responses**: `object`
+
+##### delete.responses.200
+
+> **200**: `object`
+
+###### Description
+
+Removed.
+
+##### delete.responses.200.content
+
+> **content**: `object`
+
+##### delete.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.200.content.application/json.reports
+
+> **reports**: `number`
+
+###### Description
+
+How many reports were deleted.
+
+##### delete.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### delete.responses.401
+
+> **401**: `object`
+
+###### Description
+
+Missing, malformed, unknown, revoked or expired token.
+
+##### delete.responses.401.content
+
+> **content**: `object`
+
+##### delete.responses.401.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.401.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### delete.responses.401.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### delete.responses.401.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### delete.responses.403
+
+> **403**: `object`
+
+###### Description
+
+The token lacks the required scope.
+
+##### delete.responses.403.content
+
+> **content**: `object`
+
+##### delete.responses.403.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.403.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### delete.responses.403.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### delete.responses.403.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### delete.responses.404
+
+> **404**: `object`
+
+###### Description
+
+No reports for that kind and target.
+
+##### delete.responses.404.content
+
+> **content**: `object`
+
+##### delete.responses.404.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.404.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### delete.responses.404.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### delete.responses.404.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### delete.responses.429
+
+> **429**: `object`
+
+###### Description
+
+Rate limited.
+
+##### delete.responses.429.content
+
+> **content**: `object`
+
+##### delete.responses.429.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.429.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### delete.responses.429.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### delete.responses.429.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
 
 #### get
 
@@ -13579,6 +13837,14 @@ A scan runner posts one report per scan of one target, with a token holding `ops
 
 > **findings**: `object`[]
 
+##### post.requestBody.content.application/json.image?
+
+> `optional` **image?**: `string`
+
+###### Description
+
+For image scans, the image as scanned, with its tag.
+
 ##### post.requestBody.content.application/json.image\_digest?
 
 > `optional` **image\_digest?**: `string`
@@ -13698,6 +13964,14 @@ On the latest-per-scan list only: the status once acknowledged findings are set 
 ##### post.responses.200.content.application/json.scan.id
 
 > **id**: `string`
+
+##### post.responses.200.content.application/json.scan.image
+
+> **image**: `string` \| `null`
+
+###### Description
+
+For image scans, the image as scanned, with its tag (`target` is the image without it, so a version bump reports into the same scan).
 
 ##### post.responses.200.content.application/json.scan.image\_digest
 

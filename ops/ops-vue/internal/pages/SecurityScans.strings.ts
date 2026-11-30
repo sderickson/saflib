@@ -19,6 +19,11 @@ export const ops_security_scans = {
   fixable: "fix available",
   commit: "commit",
   image: "image",
+  digest: "digest",
+  removeScan: "Remove this scan",
+  removeConfirm: "Remove it, with its history and acknowledgements? Do this for a host or image that's gone; if it reports again, it comes back.",
+  remove: "Remove",
+  cancel: "Cancel",
   acknowledgedCount: "{count} acknowledged",
   reported: "reported {status}",
   ackIntro:

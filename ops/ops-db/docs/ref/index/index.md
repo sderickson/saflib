@@ -14,6 +14,7 @@
 | [OpsBackupNotFoundError](classes/OpsBackupNotFoundError.md)                     | No backup with that id.                                       |
 | [OpsDatabaseError](classes/OpsDatabaseError.md)                                 | Superclass for all handled ops db errors.                     |
 | [OpsSecurityScanAckNotFoundError](classes/OpsSecurityScanAckNotFoundError.md)   | No security scan acknowledgement with that id.                |
+| [OpsSecurityScanNotFoundError](classes/OpsSecurityScanNotFoundError.md)         | No security scan reports for that kind and target.            |
 | [OpsTokenAlreadyRevokedError](classes/OpsTokenAlreadyRevokedError.md)           | The token exists but was already revoked.                     |
 | [OpsTokenNotFoundError](classes/OpsTokenNotFoundError.md)                       | No token with that id.                                        |
 
@@ -385,6 +386,12 @@ Re-exports [RecordSecurityScanParams](../queries/ops-security-scans/record-secur
 ### releaseNotification
 
 Re-exports [releaseNotification](../queries/ops-notifier/notifier-state/variables/releaseNotification.md)
+
+---
+
+### removeSecurityScan
+
+Re-exports [removeSecurityScan](../queries/ops-security-scans/remove-security-scan/variables/removeSecurityScan.md)
 
 ---
 

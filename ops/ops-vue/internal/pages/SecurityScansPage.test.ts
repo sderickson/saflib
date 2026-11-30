@@ -18,6 +18,7 @@ const scan = (o: Record<string, unknown>) => ({
   received_at: "2026-11-28T03:01:00.000Z",
   reported_by: "tok",
   commit: null,
+  image: null,
   image_digest: null,
   report_url: null,
   stale: false,
@@ -152,6 +153,39 @@ describe("SecurityScansAsync acknowledging findings", () => {
 
     await wrapper.find("[data-test=scan-ack-withdraw]").trigger("click");
     await vi.waitFor(() => expect(removed).toBe("ack1"));
+    wrapper.unmount();
+  });
+});
+
+describe("SecurityScansAsync removing a scan", () => {
+  stubGlobals();
+  let removed: URLSearchParams | undefined;
+  setupMockServer([
+    http.get(`${API}/ops/security-scans`, () =>
+      HttpResponse.json({
+        scans: [scan({ id: "old", target: "prom/prometheus:v3.5.0", image: "prom/prometheus:v3.5.0", image_digest: "sha256:abc" })],
+        acks: [],
+      }),
+    ),
+    http.get(`${API}/ops/security-scans/history`, () => HttpResponse.json({ scans: [] })),
+    http.delete(`${API}/ops/security-scans`, ({ request }) => {
+      removed = new URL(request.url).searchParams;
+      return HttpResponse.json({ reports: 3 });
+    }),
+  ]);
+
+  it("shows the image as scanned, and removes the scan after asking once more", async () => {
+    await router.push("/ops/security");
+    const wrapper = mountTestApp(SecurityScansAsync, { attachTo: document.body });
+    await vi.waitFor(() => expect(wrapper.find("[data-test=scan-row]").exists()).toBe(true));
+    await wrapper.find("[data-test=scan-row]").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-test=scan-image]").text()).toBe("prom/prometheus:v3.5.0"));
+
+    expect(wrapper.find("[data-test=scan-remove-confirm]").exists()).toBe(false);
+    await wrapper.find("[data-test=scan-remove-start]").trigger("click");
+    await wrapper.find("[data-test=scan-remove-confirm]").trigger("click");
+    await vi.waitFor(() => expect(removed).toBeDefined());
+    expect(Object.fromEntries(removed!)).toEqual({ kind: "trivy", target: "prom/prometheus:v3.5.0" });
     wrapper.unmount();
   });
 });

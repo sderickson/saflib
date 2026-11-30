@@ -18,6 +18,7 @@ Options:
   --zap-rules <path>       zap: the host's rules file (the one passed to
                            zap-baseline.py -c)
   --commit <sha>           The commit the scanned build came from
+  --image <ref>            For image scans, the image as scanned, with its tag
   --image-digest <digest>  The scanned image's digest
   --report-url <url>       A link to the full report
   --ran-at <iso>           When the scan ran (default: now)

@@ -33,6 +33,7 @@
 | [queries/ops-security-scans/list-security-scan-history](queries/ops-security-scans/list-security-scan-history/index.md) | -           |
 | [queries/ops-security-scans/prune-security-scans](queries/ops-security-scans/prune-security-scans/index.md)             | -           |
 | [queries/ops-security-scans/record-security-scan](queries/ops-security-scans/record-security-scan/index.md)             | -           |
+| [queries/ops-security-scans/remove-security-scan](queries/ops-security-scans/remove-security-scan/index.md)             | -           |
 | [queries/ops-security-scans/remove-security-scan-ack](queries/ops-security-scans/remove-security-scan-ack/index.md)     | -           |
 | [queries/ops-tokens/create-token](queries/ops-tokens/create-token/index.md)                                             | -           |
 | [queries/ops-tokens/find-active-by-hash](queries/ops-tokens/find-active-by-hash/index.md)                               | -           |

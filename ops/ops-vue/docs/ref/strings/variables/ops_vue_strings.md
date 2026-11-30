@@ -1176,6 +1176,10 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 
 > **acknowledgedCount**: `string`
 
+#### ops\_security\_scans.cancel
+
+> **cancel**: `string`
+
 #### ops\_security\_scans.commit
 
 > **commit**: `string`
@@ -1187,6 +1191,10 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 #### ops\_security\_scans.days
 
 > **days**: `string`
+
+#### ops\_security\_scans.digest
+
+> **digest**: `string`
 
 #### ops\_security\_scans.documentTitle
 
@@ -1235,6 +1243,18 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 #### ops\_security\_scans.ran
 
 > **ran**: `string`
+
+#### ops\_security\_scans.remove
+
+> **remove**: `string`
+
+#### ops\_security\_scans.removeConfirm
+
+> **removeConfirm**: `string`
+
+#### ops\_security\_scans.removeScan
+
+> **removeScan**: `string`
 
 #### ops\_security\_scans.report
 

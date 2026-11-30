@@ -46,7 +46,8 @@
                 <td colspan="4">
                   <div class="text-caption text-medium-emphasis mb-2">
                     <template v-if="s.commit">{{ t(strings.commit) }} <code>{{ s.commit.slice(0, 10) }}</code> · </template>
-                    <template v-if="s.image_digest">{{ t(strings.image) }} <code>{{ s.image_digest.slice(0, 19) }}</code> · </template>
+                    <template v-if="s.image">{{ t(strings.image) }} <code data-test="scan-image">{{ s.image }}</code> · </template>
+                    <template v-if="s.image_digest">{{ t(strings.digest) }} <code>{{ s.image_digest.slice(0, 19) }}</code> · </template>
                     <!-- Runner-supplied URL: only followed if it's http(s). -->
                     <a v-if="safeUrl(s.report_url)" :href="safeUrl(s.report_url)!" target="_blank" rel="noopener noreferrer">{{ t(strings.report) }}</a>
                   </div>
@@ -124,6 +125,19 @@
                     <span :class="`text-${statusColor(h.status)}`">{{ t(strings[h.status]) }}</span>
                     <span class="text-medium-emphasis">{{ counts(h.summary) }}</span>
                   </div>
+
+                  <div class="mt-3 d-flex align-center flex-wrap ga-2" data-test="scan-remove">
+                    <template v-if="confirmingRemove">
+                      <span class="text-caption">{{ t(strings.removeConfirm) }}</span>
+                      <v-btn size="x-small" color="error" variant="tonal" :loading="removeScan.isPending.value" data-test="scan-remove-confirm" @click="removeIt(s)">
+                        {{ t(strings.remove) }}
+                      </v-btn>
+                      <v-btn size="x-small" variant="text" @click="confirmingRemove = false">{{ t(strings.cancel) }}</v-btn>
+                    </template>
+                    <v-btn v-else size="x-small" variant="text" class="text-medium-emphasis" data-test="scan-remove-start" @click="confirmingRemove = true">
+                      {{ t(strings.removeScan) }}
+                    </v-btn>
+                  </div>
                 </td>
               </tr>
             </template>
@@ -144,6 +158,7 @@ import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import {
   useAckOpsSecurityScanFindings,
   useOpsSecurityScanHistory,
+  useRemoveOpsSecurityScan,
   useRemoveOpsSecurityScanAck,
 } from "#internal/requests/queries.ts";
 import { useSecurityScansPageLoader } from "./SecurityScans.loader.ts";
@@ -164,6 +179,7 @@ const isOpen = (s: OpsSecurityScanResponse) => open.value?.kind === s.kind && op
 function toggle(s: OpsSecurityScanResponse) {
   open.value = isOpen(s) ? null : { kind: s.kind, target: s.target };
   selected.value = new Set();
+  confirmingRemove.value = false;
 }
 
 type Finding = OpsSecurityScanResponse["untrusted"]["findings"][number];
@@ -209,6 +225,20 @@ function acknowledge(s: OpsSecurityScanResponse) {
 }
 const remove = useRemoveOpsSecurityScanAck();
 const withdraw = (id: string) => remove.mutate({ id });
+// Removing asks once more, inline (no browser dialog).
+const confirmingRemove = ref(false);
+const removeScan = useRemoveOpsSecurityScan();
+function removeIt(s: OpsSecurityScanResponse) {
+  removeScan.mutate(
+    { kind: s.kind, target: s.target },
+    {
+      onSuccess: () => {
+        open.value = null;
+        confirmingRemove.value = false;
+      },
+    },
+  );
+}
 const historyQuery = useOpsSecurityScanHistory(open);
 const history = computed(() => historyQuery.data.value?.scans ?? null);
 
