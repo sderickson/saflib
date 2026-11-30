@@ -6,16 +6,16 @@
 
 ## Status
 
-- **Phase:** 2 done; 3 next.
+- **Phase:** 3 done; 4 next.
 - **Last updated:** 2026-11-29
-- **Next action:** Phase 3 (admin: Status → Security tab, Overview row,
-  staleness alert).
+- **Next action:** Phase 4 (the scan jobs and their config move into
+  `base/`, calling `saf-ops report-scan`).
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
 | 1 | Scan reports: table, `POST`/`GET /ops/security-scans`, `ops:report` token scope | done |
 | 2 | Reporter CLI, with Trivy and nmap parsers | done |
-| 3 | Admin: Status → Security tab, Overview row, staleness alert through the notifier | todo |
+| 3 | Admin: Status → Security tab, Overview row, staleness alert through the notifier | done |
 | 4 | Scans in the template: the scan jobs and their config move into `base/` | todo |
 | 5 | ZAP, testssl and prod-canary parsers | todo |
 
@@ -145,6 +145,21 @@ favor of the notifier.
   `fail`; a host that didn't answer warns. `report-scan` exits 0 once
   reported, whatever the scan found, unless `--exit-on-fail`; it exits 1 when
   it can't report.
+
+- 2026-11-29 (phase 3): Staleness is worked out in the app, not in the alert
+  rules: `SECURITY_SCAN_STALE_AFTER_DAYS` (8 for the weekly kinds, 2 for the
+  canary) drives the list's `stale` flag, the Overview row and the
+  `saf_security_scan_stale` gauge, so the rules only read flags and the
+  cadence lives in one place. `stale` is on the latest list only, not on
+  history rows. Only scans that have reported once can go stale; a product
+  with no reports at all gets a yellow row in production. Knowing which scans
+  a product *should* have is phase 4's config. The Overview row is a tile
+  provider like backups', so a red row also lands in the attention list.
+  Alerts: `SafSecurityScanFailed` (30m) and `SafSecurityScanStale` (1h),
+  both warnings. A runner's `report_url` is linked only when it's http(s).
+  Library pages have no workflow (`vue/add-view` needs an SPA package), so
+  the Security page follows the Dependencies page by hand: a candidate for
+  one.
 
 ## Open questions
 
