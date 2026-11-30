@@ -1393,6 +1393,10 @@
             ],
             "description": "The tool's full report, if the runner keeps one."
           },
+          "stale": {
+            "type": "boolean",
+            "description": "On the latest-per-scan list only: no report has arrived within the scan's cadence plus a grace period (8 days for the weekly scans, 2 for the daily canary). A scan that stops reporting looks like a clean one, so treat stale as failing.\n"
+          },
           "untrusted": {
             "type": "object",
             "required": [

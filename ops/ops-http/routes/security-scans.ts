@@ -11,6 +11,7 @@ import {
 import { throwError } from "@saflib/utils";
 import { opsServiceStorage } from "../context.ts";
 import type { OpsCaller } from "../auth/ops-token-resolver.ts";
+import { isSecurityScanStale } from "../security-scans/staleness.ts";
 
 /** How long scan reports are kept (each scan's latest is kept regardless). */
 export const SECURITY_SCAN_RETENTION_DAYS = 180;
@@ -62,7 +63,10 @@ export const reportOpsSecurityScanHandler = createHandler(async function (req, r
 export const listOpsSecurityScansHandler = createHandler(async function (_req, res) {
   const { dbKey } = opsServiceStorage.getStore()!;
   const rows = await throwError(listLatestSecurityScans(dbKey));
-  const response: OpsResponseBody["listOpsSecurityScans"][200] = { scans: rows.map(mapSecurityScan) };
+  const now = new Date();
+  const response: OpsResponseBody["listOpsSecurityScans"][200] = {
+    scans: rows.map((row) => ({ ...mapSecurityScan(row), stale: isSecurityScanStale(row, now) })),
+  };
   res.status(200).json(response);
 });
 

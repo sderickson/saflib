@@ -1178,6 +1178,8 @@ export interface components {
             image_digest: string | null;
             /** @description The tool's full report, if the runner keeps one. */
             report_url: string | null;
+            /** @description On the latest-per-scan list only: no report has arrived within the scan's cadence plus a grace period (8 days for the weekly scans, 2 for the daily canary). A scan that stops reporting looks like a clean one, so treat stale as failing. */
+            stale?: boolean;
             untrusted: {
                 /** @description The stored findings (capped by the reporter; `summary` counts them all). */
                 findings: components["schemas"]["security-scan-finding"][];

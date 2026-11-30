@@ -25,6 +25,8 @@ import type { OpsAuditSource } from "./audit/source.ts";
 import type { OpsBackupsConfig } from "./backups/runner.ts";
 import { startBackups } from "./backups/scheduler.ts";
 import { backupsTile } from "./backups/tile.ts";
+import { securityScansTile } from "./security-scans/tile.ts";
+import { registerSecurityScanMetrics } from "./security-scans/metrics.ts";
 
 export interface OpsRouterOptions {
   /** Connection to the ops database; connects with `dbOptions` when omitted. */
@@ -170,9 +172,10 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
       ...(options.dependencies ? (options.dependencies.acceptedAdvisories ?? []) : []),
     ],
   };
-  // Backups get a Status tile whether or not they're configured (production
-  // without them says so).
-  context.digestTiles = [backupsTile(context.backups), ...(options.digestTiles ?? [])];
+  // Backups and security scans get a Status tile whether or not they're set
+  // up (production without them says so).
+  context.digestTiles = [backupsTile(context.backups), securityScansTile(dbKey), ...(options.digestTiles ?? [])];
+  registerSecurityScanMetrics(dbKey);
   if (context.backups && process.env.NODE_ENV !== "test") {
     startBackups(context.backups, {
       // A deploy backup when this process is the first of a new build.

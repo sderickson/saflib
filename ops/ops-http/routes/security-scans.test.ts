@@ -54,6 +54,22 @@ describe("/ops/security-scans", () => {
     expect(history.body.scans[1].untrusted.findings[0]).toMatchObject({ title: "openssl <script> overread", fixable: true });
   });
 
+  it("flags scans that stopped reporting, on the list and the Overview", async () => {
+    const { app, reporter, reader } = await setup();
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    const clean = { status: "pass", findings: [], summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 } };
+    await request(app).post("/ops/security-scans").set(reporter).send(report({ ...clean, ran_at: daysAgo(10) })).expect(200);
+    await request(app).post("/ops/security-scans").set(reporter).send(report({ ...clean, kind: "canary", target: "prod", ran_at: daysAgo(1) })).expect(200);
+
+    const latest = await request(app).get("/ops/security-scans").set(reader).expect(200);
+    expect(latest.body.scans.map((s: { kind: string; stale: boolean }) => [s.kind, s.stale])).toEqual([
+      ["canary", false],
+      ["trivy", true],
+    ]);
+    const digest = (await request(app).get("/ops/digest").set(reader).expect(200)).body.digest;
+    expect(digest.tiles.find((t: { key: string }) => t.key === "security-scans")).toMatchObject({ tone: "bad", value: "1 scan stopped reporting" });
+  });
+
   it("only lets a report token write, and only read tokens read", async () => {
     const { app, reporter, reader } = await setup();
     await request(app).post("/ops/security-scans").set(reader).send(report()).expect(403);
