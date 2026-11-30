@@ -205,10 +205,16 @@ A product on the same host gets its own route (`saf_app="<app>"`) and receiver p
 
 Scan runners (CI today; any machine that can make an HTTPS request) post each scan's result to `POST /ops/security-scans`, with a token whose only scope is `ops:report`. One report covers one scan of one target: `kind` (`zap`, `testssl`, `nmap`, `trivy` or `canary`), `target` (a host, an image or a VM), a `status` (`pass`, `warn` or `fail`), the parsed `findings` (at most 200) and a `summary` counting all of them by severity. The runner decides the status; the app stores what it's told. Reports are kept 180 days, except each scan's latest, which is kept however old so a scan that stopped reporting still shows.
 
-- `GET /ops/security-scans` (`ops:read`): the latest report per kind and target.
+- `GET /ops/security-scans` (`ops:read`): the latest report per kind and target, each with `stale`.
 - `GET /ops/security-scans/history?kind=&target=` (`ops:read`): one scan's reports, newest first.
 
 Findings quote scanner output (package names, URLs, alert text), so they're returned under `untrusted`, and the report route is exempt from the HTML body check.
+
+**Staleness.** A scan that stops reporting looks exactly like a clean one, so silence counts as failing. Each kind has a cadence plus grace: 8 days for the weekly scans, 2 for the daily canary. Past it, the scan is `stale`. Only scans that have reported at least once can go stale; in production, no reports at all shows as a warning.
+
+- The Overview's "Security scans" row (key `security-scans`) is red when a scan's latest report failed or it went stale, yellow on warnings.
+- `SecurityScansAsync` is the Status section's Security tab: each scan's latest result, worst first, with its findings and history on expand.
+- `saf_security_scan_failed{kind,target}` and `saf_security_scan_stale{kind,target}` feed `SafSecurityScanFailed` (30m) and `SafSecurityScanStale` (1h) in `saf-default.rules.yml`, so the notifier hears about both. The cadence lives in the app; the rules only read the flag.
 
 Runners report with `saf-ops report-scan` from [`@saflib/ops-reporter`](../ops-reporter/docs/01-overview.md), which parses the tool's output (Trivy and nmap so far) into findings and a status.
 
