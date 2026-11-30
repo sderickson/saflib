@@ -9,6 +9,7 @@ import {
 } from "./executor.ts";
 import {
   computeBuildInputs,
+  OS_PATCH_ARG,
   inputTag,
   type BuildInputs,
   type WorkingTreeHashCache,
@@ -246,6 +247,7 @@ export async function buildImages(
         platform,
         skipAudit: true,
         hashCache,
+        now: options.now,
       },
       memo,
     );
@@ -476,7 +478,12 @@ export async function buildImages(
             dockerfile: path.relative(contextDir, build.dockerfilePath),
             tags: tags.map((t) => `${build.image}:${t}`),
             platform: flag,
-            buildArgs: { [BUILD_INFO_ARG]: JSON.stringify(info) },
+            buildArgs: {
+              [BUILD_INFO_ARG]: JSON.stringify(info),
+              ...(inputs.osPatchWeek
+                ? { [OS_PATCH_ARG]: inputs.osPatchWeek }
+                : {}),
+            },
             secrets,
             labels: {
               "org.opencontainers.image.revision": info.commits.root,

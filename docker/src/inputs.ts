@@ -35,6 +35,12 @@ export interface BuildInputs {
   /** `true` if any git input has uncommitted changes. */
   dirty: boolean;
   /**
+   * The ISO week (`2026-W49`) passed as {@link OS_PATCH_ARG}, when the
+   * Dockerfile declares it; also one of `inputs`, so the image is rebuilt
+   * weekly.
+   */
+  osPatchWeek?: string;
+  /**
    * `FROM` / `COPY --from` image references that are neither a stage in the
    * same Dockerfile nor a known build. Usually public base images (whose tag
    * is already covered by the Dockerfile's hash); a local image here means an
@@ -65,6 +71,39 @@ export interface ComputeInputsOptions {
    * working tree isn't changing.
    */
   hashCache?: WorkingTreeHashCache;
+  /** The clock {@link OS_PATCH_ARG} is read from. */
+  now?: () => Date;
+}
+
+/**
+ * A build arg a Dockerfile declares (`ARG SAF_OS_PATCH_WEEK`) above its
+ * `apt-get upgrade` layer to get the OS's security fixes weekly. saf-docker
+ * passes the current ISO week and counts it as an input, so that layer's cache
+ * and the image go stale after a week instead of never.
+ */
+export const OS_PATCH_ARG = "SAF_OS_PATCH_WEEK";
+
+/** The ISO 8601 week of `date` in UTC, e.g. `2026-W49`. */
+export function isoWeek(date: Date): string {
+  const d = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
+  );
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day); // the week's Thursday
+  const year = d.getUTCFullYear();
+  const week = Math.ceil(
+    ((d.getTime() - Date.UTC(year, 0, 1)) / 86_400_000 + 1) / 7,
+  );
+  return `${year}-W${String(week).padStart(2, "0")}`;
+}
+
+/** Whether `dockerfile` declares {@link OS_PATCH_ARG}. */
+export function declaresOsPatchArg(dockerfile: string): boolean {
+  return parseInstructions(dockerfile).some(
+    ({ keyword, args }) =>
+      keyword === "ARG" &&
+      args.split(/\s+/).some((a) => a.split("=")[0] === OS_PATCH_ARG),
+  );
 }
 
 /** See {@link ComputeInputsOptions.hashCache}. */
@@ -350,6 +389,12 @@ export function computeBuildInputs(
       hash: createHash("sha256").update(dockerfile).digest("hex"),
     },
   ];
+  const osPatchWeek = declaresOsPatchArg(dockerfile)
+    ? isoWeek((options.now ?? (() => new Date()))())
+    : undefined;
+  if (osPatchWeek) {
+    inputs.push({ kind: "scalar", key: OS_PATCH_ARG, hash: osPatchWeek });
+  }
   // The context's ignore rules decide what COPY sources contain.
   const rootIgnore = path.join(contextDir, ".dockerignore");
   if (existsSync(rootIgnore)) {
@@ -451,6 +496,7 @@ export function computeBuildInputs(
     ),
     inputHash: combineInputs(inputs),
     dirty,
+    osPatchWeek,
     externalImages,
     gitInvisibleContextFiles: gitInvisibleContextFiles.sort(),
   };

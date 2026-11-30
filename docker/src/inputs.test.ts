@@ -16,7 +16,9 @@ import { generateContextIgnore } from "./context-ignore.ts";
 import {
   combineInputs,
   computeBuildInputs,
+  declaresOsPatchArg,
   inputTag,
+  isoWeek,
   parseContextSources,
   parseImageReferences,
 } from "./inputs.ts";
@@ -47,6 +49,23 @@ describe("parseContextSources", () => {
 
   it("maps `.` to the whole context", () => {
     expect(parseContextSources("COPY . /app")).toEqual([""]);
+  });
+});
+
+describe("isoWeek", () => {
+  it("numbers weeks from the one holding the year's first Thursday", () => {
+    expect(isoWeek(new Date("2026-11-30T12:00:00Z"))).toBe("2026-W49");
+    expect(isoWeek(new Date("2027-01-01T00:00:00Z"))).toBe("2026-W53");
+    expect(isoWeek(new Date("2025-12-29T00:00:00Z"))).toBe("2026-W01");
+    expect(isoWeek(new Date("2026-01-04T23:59:59Z"))).toBe("2026-W01");
+  });
+});
+
+describe("declaresOsPatchArg", () => {
+  it("finds the ARG, alone or among others, with or without a default", () => {
+    expect(declaresOsPatchArg("FROM x\nARG SAF_OS_PATCH_WEEK\n")).toBe(true);
+    expect(declaresOsPatchArg("FROM x\nARG A=1 SAF_OS_PATCH_WEEK=none\n")).toBe(true);
+    expect(declaresOsPatchArg("FROM x\n# ARG SAF_OS_PATCH_WEEK\nARG SAF_OS_PATCH_WEEKS\n")).toBe(false);
   });
 });
 
