@@ -4,6 +4,9 @@
 
 # Interface: OpsBackupsConfig
 
+App-managed backups: which databases, where they go, how long they're kept,
+and when one looks wrong. Pass it as `createOpsRouter({ backups })`.
+
 ## Properties
 
 ### databases
