@@ -6,14 +6,15 @@
 
 ## Classes
 
-| Class                                                                   | Description                                                   |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [OpsAlertNotFoundError](classes/OpsAlertNotFoundError.md)               | No alert with that id.                                        |
-| [OpsBackupAlreadyClaimedError](classes/OpsBackupAlreadyClaimedError.md) | Another process already claimed that backup (same claim key). |
-| [OpsBackupNotFoundError](classes/OpsBackupNotFoundError.md)             | No backup with that id.                                       |
-| [OpsDatabaseError](classes/OpsDatabaseError.md)                         | Superclass for all handled ops db errors.                     |
-| [OpsTokenAlreadyRevokedError](classes/OpsTokenAlreadyRevokedError.md)   | The token exists but was already revoked.                     |
-| [OpsTokenNotFoundError](classes/OpsTokenNotFoundError.md)               | No token with that id.                                        |
+| Class                                                                           | Description                                                   |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [OpsAlertNotFoundError](classes/OpsAlertNotFoundError.md)                       | No alert with that id.                                        |
+| [OpsBackupAlreadyClaimedError](classes/OpsBackupAlreadyClaimedError.md)         | Another process already claimed that backup (same claim key). |
+| [OpsBackupNotAcknowledgeableError](classes/OpsBackupNotAcknowledgeableError.md) | Only a failed or suspicious backup can be acknowledged.       |
+| [OpsBackupNotFoundError](classes/OpsBackupNotFoundError.md)                     | No backup with that id.                                       |
+| [OpsDatabaseError](classes/OpsDatabaseError.md)                                 | Superclass for all handled ops db errors.                     |
+| [OpsTokenAlreadyRevokedError](classes/OpsTokenAlreadyRevokedError.md)           | The token exists but was already revoked.                     |
+| [OpsTokenNotFoundError](classes/OpsTokenNotFoundError.md)                       | No token with that id.                                        |
 
 ## Interfaces
 
@@ -58,6 +59,18 @@ Re-exports [ackAlert](../queries/ops-alerts/alerts/variables/ackAlert.md)
 ### AckAlertResult
 
 Re-exports [AckAlertResult](../queries/ops-alerts/alerts/type-aliases/AckAlertResult.md)
+
+---
+
+### ackBackup
+
+Re-exports [ackBackup](../queries/ops-backups/ack-backup/variables/ackBackup.md)
+
+---
+
+### AckBackupParams
+
+Re-exports [AckBackupParams](../queries/ops-backups/ack-backup/interfaces/AckBackupParams.md)
 
 ---
 
@@ -154,6 +167,12 @@ Re-exports [getBackup](../queries/ops-backups/get-backup/variables/getBackup.md)
 ### getLatestDependencyCheck
 
 Re-exports [getLatestDependencyCheck](../queries/ops-dependency-checks/dependency-checks/variables/getLatestDependencyCheck.md)
+
+---
+
+### getLatestInspectedBackup
+
+Re-exports [getLatestInspectedBackup](../queries/ops-backups/get-latest-inspected-backup/variables/getLatestInspectedBackup.md)
 
 ---
 

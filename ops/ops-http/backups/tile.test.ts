@@ -23,6 +23,9 @@ const b = (database: string, hoursAgo: number, status: OpsBackupStatus, extra: P
   verified_ok: null,
   deleted_at: null,
   source_path: null,
+  acked_at: null,
+  acked_by: null,
+  ack_note: null,
   ...extra,
 });
 
@@ -46,4 +49,22 @@ describe("summarizeBackups", () => {
     expect(summarizeBackups(["main"], [b("main", 80, "ok")], now).tone).toBe("bad");
     expect(summarizeBackups(["main"], [b("main", 2, "ok", { verified_ok: false })], now).tone).toBe("bad");
   });
+
+  it("keeps warning about a suspicious backup until it's acknowledged, even after newer ones pass", () => {
+    const flagged = b("audit", 30, "suspicious");
+    expect(summarizeBackups(["audit"], [b("audit", 2, "ok"), flagged], now)).toMatchObject({
+      tone: "warn",
+      detail: "audit: a backup looks wrong (acknowledge it if expected)",
+    });
+    const acked = { ...flagged, acked_at: now, acked_by: "user:u1" };
+    expect(summarizeBackups(["audit"], [b("audit", 2, "ok"), acked], now).tone).toBe("ok");
+    // An acknowledged suspicious backup counts as a good one.
+    expect(summarizeBackups(["audit"], [{ ...b("audit", 2, "suspicious"), acked_at: now }], now)).toMatchObject({ tone: "ok", value: "Last 2h ago" });
+  });
+
+  it("stops counting an acknowledged failure", () => {
+    const failed = { ...b("main", 1, "failed"), acked_at: now, acked_by: "ops_token:t" };
+    expect(summarizeBackups(["main"], [failed, b("main", 20, "ok")], now).tone).toBe("ok");
+  });
 });
+

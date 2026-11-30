@@ -11,10 +11,12 @@
 | [index](index/index.md)                                                                                                 | -           |
 | [instances](instances/index.md)                                                                                         | -           |
 | [queries/ops-alerts/alerts](queries/ops-alerts/alerts/index.md)                                                         | -           |
+| [queries/ops-backups/ack-backup](queries/ops-backups/ack-backup/index.md)                                               | -           |
 | [queries/ops-backups/claim-backup](queries/ops-backups/claim-backup/index.md)                                           | -           |
 | [queries/ops-backups/fail-stale-backups](queries/ops-backups/fail-stale-backups/index.md)                               | -           |
 | [queries/ops-backups/finish-backup](queries/ops-backups/finish-backup/index.md)                                         | -           |
 | [queries/ops-backups/get-backup](queries/ops-backups/get-backup/index.md)                                               | -           |
+| [queries/ops-backups/get-latest-inspected-backup](queries/ops-backups/get-latest-inspected-backup/index.md)             | -           |
 | [queries/ops-backups/get-latest-passed-backup](queries/ops-backups/get-latest-passed-backup/index.md)                   | -           |
 | [queries/ops-backups/list-backups](queries/ops-backups/list-backups/index.md)                                           | -           |
 | [queries/ops-backups/list-backups-started-before](queries/ops-backups/list-backups-started-before/index.md)             | -           |

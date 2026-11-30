@@ -272,6 +272,16 @@ export interface OpsBackup {
   deleted_at: Date | null;
   /** The live database file it was taken from (where a restore puts it back). */
   source_path: string | null;
+  /**
+   * When someone said a failed or suspicious backup is expected. An
+   * acknowledged suspicious backup counts as passed; an acknowledged failure
+   * stops counting as a problem. Null until acknowledged.
+   */
+  acked_at: Date | null;
+  /** Who acknowledged it: `user:<id>` or `ops_token:<id>`. */
+  acked_by: string | null;
+  /** Why it's expected, if they said. */
+  ack_note: string | null;
 }
 
 export const opsBackups = sqliteTable(
@@ -296,6 +306,9 @@ export const opsBackups = sqliteTable(
     verified_ok: integer("verified_ok", { mode: "boolean" }),
     deleted_at: integer("deleted_at", { mode: "timestamp_ms" }),
     source_path: text("source_path"),
+    acked_at: integer("acked_at", { mode: "timestamp_ms" }),
+    acked_by: text("acked_by"),
+    ack_note: text("ack_note"),
   },
   (t) => [index("ops_backup_database_started_idx").on(t.database, t.started_at)],
 );

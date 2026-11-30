@@ -12,6 +12,7 @@ import {
   OpsBackupAlreadyClaimedError,
   claimBackup,
   finishBackup,
+  getLatestInspectedBackup,
   getLatestPassedBackup,
   listBackups,
   listBackupsStartedBefore,
@@ -21,7 +22,7 @@ import {
   type OpsBackupTag,
 } from "@saflib/ops-db";
 import { throwError } from "@saflib/utils";
-import { compareStats, inspectSqlite } from "./inspect.ts";
+import { checkVanished, inspectSqlite } from "./inspect.ts";
 
 /** A SQLite database to back up. */
 export interface BackupDatabase {
@@ -29,6 +30,11 @@ export interface BackupDatabase {
   name: string;
   /** The live SQLite file (or a function, for paths known only at runtime; null skips it). */
   path: string | (() => string | null);
+  /**
+   * It empties itself on purpose (the audit log, rotated and shipped daily),
+   * so its size isn't checked; its integrity still is.
+   */
+  rotates?: boolean;
 }
 
 export interface OpsBackupsConfig {
@@ -40,8 +46,11 @@ export interface OpsBackupsConfig {
    * terms set on holding deleted data. Default 14 days.
    */
   retentionDays?: number;
-  /** A table shrinking by more than this since the last good backup makes it suspicious. Default 0.1. */
-  shrinkThreshold?: number;
+  /**
+   * A database whose total rows fall to this fraction of the previous
+   * backup's or less looks wrong (see `checkVanished`). Default 0.1.
+   */
+  vanishRatio?: number;
   /**
    * Where pre-migration snapshots land (see `enablePreMigrationBackups`);
    * the schedule uploads them as `pre-migration` backups.
@@ -104,8 +113,12 @@ export async function runBackup(
     const inspection = inspectSqlite(copy);
     const problems: string[] = [];
     if (inspection.integrity !== "ok") problems.push(`integrity_check: ${inspection.integrity}`);
-    const previous = await throwError(getLatestPassedBackup(ctx.dbKey, database.name));
-    problems.push(...compareStats(previous?.stats?.tables, inspection.tables, ctx.config.shrinkThreshold));
+    if (!database.rotates) {
+      // The previous inspected backup, passed or not: a real change is flagged
+      // once, and the next backup compares with the new size.
+      const previous = await throwError(getLatestInspectedBackup(ctx.dbKey, database.name));
+      problems.push(...checkVanished(previous?.stats?.tables, inspection.tables, ctx.config.vanishRatio));
+    }
 
     const compressed = `${copy}.zst`;
     const hash = createHash("sha256");

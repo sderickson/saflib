@@ -17,5 +17,8 @@ export class OpsAlertNotFoundError extends OpsDatabaseError {}
 /** No backup with that id. */
 export class OpsBackupNotFoundError extends OpsDatabaseError {}
 
+/** Only a failed or suspicious backup can be acknowledged. */
+export class OpsBackupNotAcknowledgeableError extends OpsDatabaseError {}
+
 /** Another process already claimed that backup (same claim key). */
 export class OpsBackupAlreadyClaimedError extends OpsDatabaseError {}

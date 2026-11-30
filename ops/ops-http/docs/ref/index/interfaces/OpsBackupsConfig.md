@@ -30,16 +30,17 @@ terms set on holding deleted data. Default 14 days.
 
 ---
 
-### shrinkThreshold?
-
-> `optional` **shrinkThreshold?**: `number`
-
-A table shrinking by more than this since the last good backup makes it suspicious. Default 0.1.
-
----
-
 ### store
 
 > **store**: `ObjectStore`
 
 The backups bucket (a store of its own, not the product's blobs).
+
+---
+
+### vanishRatio?
+
+> `optional` **vanishRatio?**: `number`
+
+A database whose total rows fall to this fraction of the previous
+backup's or less looks wrong (see `checkVanished`). Default 0.1.

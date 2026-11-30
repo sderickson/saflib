@@ -23,8 +23,10 @@ export function summarizeBackups(
   let newestPassed = 0;
   for (const db of databases) {
     const mine = finished.filter((b) => b.database === db);
-    const latest = mine[0];
-    const passed = mine.find((b) => b.status === "ok");
+    // An acknowledged failure no longer counts; an acknowledged suspicious backup passed.
+    const latest = mine.find((b) => !(b.status === "failed" && b.acked_at));
+    const passed = mine.find((b) => b.status === "ok" || (b.status === "suspicious" && b.acked_at));
+    const unacked = mine.find((b) => b.status === "suspicious" && !b.acked_at);
     if (!latest) {
       problems.push(`${db}: no backup yet`);
       worse("warn");
@@ -33,8 +35,11 @@ export function summarizeBackups(
     if (latest.status === "failed") {
       problems.push(`${db}: last backup failed`);
       worse("bad");
-    } else if (latest.status === "suspicious") {
-      problems.push(`${db}: last backup looks wrong`);
+    }
+    // Stays until someone acknowledges it: the next backup compares with this
+    // one, so it can pass even if the data really is gone.
+    if (unacked) {
+      problems.push(`${db}: a backup looks wrong (acknowledge it if expected)`);
       worse("warn");
     }
     if (!passed) continue;
