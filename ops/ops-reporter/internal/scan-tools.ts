@@ -185,7 +185,7 @@ export async function planScans(
             "-v", `${outDir}:/out`,
             "-v", "saf-trivy-cache:/root/.cache",
             SCAN_IMAGES.trivy,
-            "image", "--image-src", "docker", "--scanners", "vuln", "--format", "json", "--output", `/out/${name}`,
+            "image", "--image-src", "docker", "--scanners", "vuln,secret", "--format", "json", "--output", `/out/${name}`,
             ...(ignoreFile ? ["--ignorefile", "/out/trivyignore"] : []),
             image,
           ]);

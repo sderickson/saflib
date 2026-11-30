@@ -41,4 +41,22 @@ describe("parseTrivy", () => {
   it("rejects something that isn't a Trivy report", () => {
     expect(() => parseTrivy(JSON.stringify({ hello: "world" }))).toThrow(/Trivy/);
   });
+  it("reports a secret in the image without copying it, failing a strict target", () => {
+    const json = JSON.stringify({
+      SchemaVersion: 2,
+      Results: [
+        {
+          Target: "/app/.env",
+          Secrets: [{ RuleID: "aws-access-key-id", Category: "AWS", Severity: "CRITICAL", Title: "AWS Access Key ID", StartLine: 3, Match: "AWS_KEY=AKIAABCDEFGHIJKLMNOP" }],
+        },
+      ],
+    });
+    const scan = parseTrivy(json);
+    expect(scan.status).toBe("fail");
+    expect(scan.findings).toEqual([
+      { severity: "critical", title: "Secret in the image: AWS Access Key ID", rule: "aws-access-key-id", location: "/app/.env, line 3", fixable: true },
+    ]);
+    expect(JSON.stringify(scan)).not.toContain("AKIA");
+    expect(parseTrivy(json, { strict: false }).status).toBe("warn");
+  });
 });
