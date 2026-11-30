@@ -284,3 +284,36 @@ tests:
       - eval_time: 26h
         alertname: SafRecurringWorkStopped
         exp_alerts: []
+
+  # promtool evaluates every group each evaluation_interval (1m), ignoring the
+  # group's 5m, so summing these over a window can't be checked here.
+  - name: five-minute request totals sum over instances (colors)
+    interval: 1m
+    input_series:
+      # 6 requests/min on blue, then green takes over at 4/min; blue's counter
+      # stops when it does.
+      - series: 'http_request_duration_seconds_count{saf_app="hub", path="/x", status_code="2xx", instance="hub-blue"}'
+        values: "0+6x30"
+      - series: 'http_request_duration_seconds_count{saf_app="hub", path="/x", status_code="2xx", instance="hub-green"}'
+        values: "_x30 0+4x30"
+      - series: 'http_request_duration_seconds_bucket{saf_app="hub", path="/x", status_code="2xx", instance="hub-blue", le="0.1"}'
+        values: "0+5x30"
+      - series: 'http_request_duration_seconds_bucket{saf_app="hub", path="/x", status_code="2xx", instance="hub-blue", le="+Inf"}'
+        values: "0+6x30"
+    promql_expr_test:
+      - expr: saf:http_request_duration_seconds_count:increase5m
+        eval_time: 20m
+        exp_samples:
+          - labels: 'saf:http_request_duration_seconds_count:increase5m{saf_app="hub", path="/x", status_code="2xx"}'
+            value: 30
+      - expr: saf:http_request_duration_seconds_bucket:increase5m{le="0.1"}
+        eval_time: 20m
+        exp_samples:
+          - labels: 'saf:http_request_duration_seconds_bucket:increase5m{saf_app="hub", path="/x", status_code="2xx", le="0.1"}'
+            value: 25
+      # Green alone once blue stops.
+      - expr: saf:http_request_duration_seconds_count:increase5m
+        eval_time: 50m
+        exp_samples:
+          - labels: 'saf:http_request_duration_seconds_count:increase5m{saf_app="hub", path="/x", status_code="2xx"}'
+            value: 20

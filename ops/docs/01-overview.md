@@ -185,6 +185,7 @@ SAF's default rules are `ops/prometheus/saf-default.rules.yml`; the platform dep
 - **Performance:** a 2s p95 budget per path with traffic, and a 500ms DB-query p95.
 - **Capacity:** disk over 80% and 90%, filling within 3 days, memory under 10%, dropped log lines.
 - **Watchdog:** always firing, for the external heartbeat.
+- **Recording:** five-minute request totals (`saf:http_request_duration_seconds_count:increase5m` and `_bucket`, every label but `instance`). The digest's traffic, endpoints and activity read these for windows of an hour or more, a fraction of the raw histogram's samples; until the totals cover a window (the first day or week after they're loaded) it reads the raw series.
 
 `promtool test rules saf-default.rules.test.yml` (in Docker: `docker run --rm -v "$PWD:/r" -w /r --entrypoint promtool prom/prometheus:v3.16.0 test rules saf-default.rules.test.yml`) checks them; run it after changing a rule. Products add or tighten rules with their own file in the platform's `prometheus/rules/`.
 

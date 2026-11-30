@@ -3,6 +3,7 @@ import type { DbKey } from "@saflib/drizzle";
 import { countActiveUsers } from "@saflib/node-log-db";
 import { throwError } from "@saflib/utils";
 import { promGet, type OpsMetricsConfig } from "./prometheus.ts";
+import { requestIncrease, requestSeriesFor } from "./recorded.ts";
 
 type DigestActivity = NonNullable<OpsDigest["activity"]>;
 
@@ -47,7 +48,7 @@ export async function digestActivity(
       metrics,
       "/api/v1/query_range",
       new URLSearchParams({
-        query: `sum(increase(http_request_duration_seconds_count{${USER_REQUESTS_SELECTOR}}[${step}s]))`,
+        query: `sum(${requestIncrease(await requestSeriesFor(metrics, start, end), "count", `${step}s`, { matchers: USER_REQUESTS_SELECTOR })})`,
         start: String(start + step),
         end: String(end),
         step: String(step),

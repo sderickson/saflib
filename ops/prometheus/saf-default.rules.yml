@@ -1,4 +1,4 @@
-# SAF's default alert rules. The platform deploy loads this file (hub links to
+# SAF's default alert and recording rules. The platform deploy loads this file (hub links to
 # it); products add or tighten rules in their own files beside it.
 #
 # Scrapes are every 60s, so rate() windows are at least [5m] and `for:` is at
@@ -313,3 +313,17 @@ groups:
         annotations:
           summary: "Alerting pipeline heartbeat"
           description: "Always firing, by design."
+
+  # Five-minute request totals, for queries over long windows (the ops
+  # digest's traffic, endpoints and activity over a day or a week). Summing
+  # these reads one sample per series per 5 minutes, and none per instance,
+  # instead of every raw scrape of every instance's histogram. They start
+  # when the rules are loaded; readers fall back to the raw series until
+  # they cover the window. Each keeps every label but `instance`.
+  - name: saf-recording
+    interval: 5m
+    rules:
+      - record: saf:http_request_duration_seconds_count:increase5m
+        expr: sum without (instance) (increase(http_request_duration_seconds_count[5m]))
+      - record: saf:http_request_duration_seconds_bucket:increase5m
+        expr: sum without (instance) (increase(http_request_duration_seconds_bucket[5m]))

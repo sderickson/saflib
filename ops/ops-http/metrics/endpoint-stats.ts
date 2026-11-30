@@ -1,6 +1,7 @@
 import client from "@prometheus-io/client";
 import type { OpsDigest } from "@saflib/ops-spec";
 import { p95UpperMs } from "./process-stats.ts";
+import { requestIncrease, requestSeriesFor } from "./recorded.ts";
 import { promGet, type OpsMetricsConfig } from "./prometheus.ts";
 
 type Endpoints = OpsDigest["endpoints"];
@@ -68,14 +69,16 @@ type Vector = { metric: Record<string, string>; value: [number, string] }[];
 /** Per-route stats over the window from Prometheus. */
 export async function prometheusEndpointStats(config: OpsMetricsConfig, since: Date, now = new Date()): Promise<EndpointStat[]> {
   const end = Math.floor(now.getTime() / 1000);
-  const w = `${Math.max(300, end - Math.floor(since.getTime() / 1000))}s`;
-  const sel = '{path!="unspecified"}';
+  const seconds = Math.max(300, end - Math.floor(since.getTime() / 1000));
+  const w = `${seconds}s`;
+  const series = await requestSeriesFor(config, end - seconds, end);
   const run = async (query: string) =>
     ((await promGet(config, "/api/v1/query", new URLSearchParams({ query, time: String(end) }))) as { result?: Vector }).result ?? [];
+  const routed = 'path!="unspecified"';
   const [counts, errors, p95s] = await Promise.all([
-    run(`sum by (method, path) (increase(${HISTOGRAM}_count${sel}[${w}]))`),
-    run(`sum by (method, path) (increase(${HISTOGRAM}_count{path!="unspecified",status_code="5xx"}[${w}]))`),
-    run(`histogram_quantile(0.95, sum by (le, method, path) (increase(${HISTOGRAM}_bucket${sel}[${w}])))`),
+    run(`sum by (method, path) (${requestIncrease(series, "count", w, { matchers: routed })})`),
+    run(`sum by (method, path) (${requestIncrease(series, "count", w, { matchers: `${routed},status_code="5xx"` })})`),
+    run(`histogram_quantile(0.95, sum by (le, method, path) (${requestIncrease(series, "bucket", w, { matchers: routed })}))`),
   ]);
   const key = (m: Record<string, string>) => `${(m.method ?? "").toUpperCase()} ${m.path ?? ""}`;
   const errBy = new Map(errors.map((e) => [key(e.metric), Number(e.value[1])]));
