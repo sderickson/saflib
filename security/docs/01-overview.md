@@ -12,7 +12,7 @@
 
 Golden products ship `base/product/security/` out of the box. **Product owners** extend specs and maintain the threat model as surface area grows; helpers here stay stable across products.
 
-External scanners (ZAP, testssl.sh, nmap, Trivy) and the production canary run through `saf-ops run-scans` from [`@saflib/ops-reporter`](../../ops/ops-reporter/docs/01-overview.md), configured by `{product}/security/scans.json` (and the platform deploy's for the server-wide scans); results show in the admin's Status → Security.
+External scanners (ZAP, testssl.sh, nmap, Trivy) and the production canary run through `saf-ops run-scans` from [`@saflib/ops-reporter`](../../ops/ops-reporter/docs/01-overview.md), configured by `{product}/security/scans.json` (and the platform deploy's for the server-wide scans); results show in the admin's Scans page.
 
 ## Package layout
 

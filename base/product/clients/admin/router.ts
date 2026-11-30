@@ -12,6 +12,8 @@ import { scrollBehavior } from "@saflib/vue/lib/scroll-behavior";
 import SentEmailsAsync from "@saflib/email-vue/pages/SentEmailsAsync.vue";
 import UsersAsync from "@saflib/ory-kratos-vue/pages/UsersAsync.vue";
 import BackupsAsync from "@saflib/ops-vue/pages/BackupsAsync.vue";
+import DependenciesAsync from "@saflib/ops-vue/pages/DependenciesAsync.vue";
+import SecurityScansAsync from "@saflib/ops-vue/pages/SecurityScansAsync.vue";
 import OpsTokensAsync from "@saflib/ops-vue/pages/OpsTokensAsync.vue";
 import HomeAsync from "./pages/home/HomeAsync.vue";
 
@@ -38,6 +40,14 @@ export const createAdminRouter = (options?: {
     {
       path: adminLinks.backups.path,
       component: BackupsAsync,
+    },
+    {
+      path: adminLinks.opsDependencies.path,
+      component: DependenciesAsync,
+    },
+    {
+      path: adminLinks.scans.path,
+      component: SecurityScansAsync,
     },
     {
       path: adminLinks.users.path,

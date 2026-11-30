@@ -237,7 +237,7 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $labels.saf_app }}: the {{ $labels.kind }} scan of {{ $labels.target }} failed"
-          description: "See Status → Security (GET /ops/security-scans) for its findings. It clears when the next report passes."
+          description: "See the admin's Scans page (GET /ops/security-scans) for its findings. It clears when the next report passes."
 
       - alert: SafSecurityScanStale
         # The app works out staleness (weekly scans get 8 days, the canary 2),

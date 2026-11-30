@@ -95,7 +95,7 @@ with fixture tests:
 
 ### Admin
 
-- **Status → Security** tab in ops-vue: the latest result per kind and target
+- **Scans** page in ops-vue (its own sidebar item): the latest result per kind and target
   (status, when, counts), expand for findings, and history.
 - **Overview row** "Security scans": green when every scan passed recently,
   yellow on warnings, red on failures.
@@ -131,7 +131,7 @@ scaffold's CI gets a weekly and a daily workflow that each just call
 
 ## Done when
 
-- A product's weekly scans and daily canary appear on Status → Security within
+- A product's weekly scans and daily canary appear on the admin's Scans page within
   minutes of running, and the Overview reflects them.
 - Stopping the scans turns the Overview red within the grace period.
 - An agent with an ops token can read the latest results.
@@ -221,6 +221,12 @@ scaffold's CI gets a weekly and a daily workflow that each just call
   as ZAP's own summary does, anchored at the URL's start), and Trivy secret
   scanning (`--scanners vuln,secret`; a secret is fixable, and its `Match`
   is never copied into a report).
+
+- 2026-11-30: Scans and Dependencies are their own sidebar items rather than
+  tabs under Status: they're core parts of running a product, and Status is
+  for catch-all system information. The scans page moved to `/scans`;
+  Dependencies keeps `/ops-dependencies`. Each shows a badge from its
+  Overview row.
 
 ## Open questions
 

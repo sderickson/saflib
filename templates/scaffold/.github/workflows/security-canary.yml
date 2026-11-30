@@ -1,5 +1,5 @@
 # Daily production canary: the product's @canary Playwright specs against
-# production, reported to the admin (Status → Security) by `saf-ops run-scans`.
+# production, reported to the admin (Scans) by `saf-ops run-scans`.
 # A failed or missing run shows there and alerts through the notifier.
 name: Security canary
 

@@ -1,6 +1,6 @@
 # Weekly security scans: ZAP, Trivy (the product's scans.json) and nmap,
 # testssl, Trivy (the platform's). `saf-ops run-scans` runs each tool in Docker
-# and reports every result to the admin (Status → Security), which alerts when a
+# and reports every result to the admin (Scans), which alerts when a
 # scan fails or stops reporting. This file only schedules it: any machine with
 # Node and Docker can run the same command.
 #
