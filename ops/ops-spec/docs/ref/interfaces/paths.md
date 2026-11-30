@@ -6139,7 +6139,7 @@ Deploys (new builds) started in the window, newest first.
 
 ###### Description
 
-The slowest and least available endpoints with enough traffic to judge (at least 20 requests): over the window from Prometheus when it's set up, else this process since it started.
+The slowest and least available endpoints with enough traffic to judge (at least 20 requests), as the code running now serves them: from Prometheus since the last deploy (or the window's start, if that's later) when it's set up, else this process since it started. So a fix shows as soon as it's deployed, once the endpoint has had 20 requests.
 
 ##### get.responses.200.content.application/json.digest.endpoints.least\_available
 
@@ -6192,6 +6192,24 @@ Route template, e.g. `/matters/{id}`.
 ---
 
 `null`
+
+##### get.responses.200.content.application/json.digest.endpoints.since
+
+> **since**: `string`
+
+Format: date-time
+
+###### Description
+
+When the period these cover began.
+
+##### get.responses.200.content.application/json.digest.endpoints.since\_deploy
+
+> **since\_deploy**: `boolean`
+
+###### Description
+
+True when that's the last deploy rather than the window's start.
 
 ##### get.responses.200.content.application/json.digest.endpoints.slowest
 

@@ -1158,10 +1158,17 @@ export interface components {
             };
             /** @description Status tiles for the admin Overview: the ops API's own (health, alerts, issues, dependencies, deploys) plus any the product registers (background jobs, cron, audit log, and customer queues). A `bad` tile also appears in `summary.attention`. */
             tiles: components["schemas"]["ops-digest-tile"][];
-            /** @description The slowest and least available endpoints with enough traffic to judge (at least 20 requests): over the window from Prometheus when it's set up, else this process since it started. */
+            /** @description The slowest and least available endpoints with enough traffic to judge (at least 20 requests), as the code running now serves them: from Prometheus since the last deploy (or the window's start, if that's later) when it's set up, else this process since it started. So a fix shows as soon as it's deployed, once the endpoint has had 20 requests. */
             endpoints: {
                 /** @enum {string} */
                 source: "prometheus" | "process";
+                /**
+                 * Format: date-time
+                 * @description When the period these cover began.
+                 */
+                since: string;
+                /** @description True when that's the last deploy rather than the window's start. */
+                since_deploy: boolean;
                 slowest: components["schemas"]["ops-endpoint-stat"] | null;
                 least_available: components["schemas"]["ops-endpoint-stat"] | null;
             };

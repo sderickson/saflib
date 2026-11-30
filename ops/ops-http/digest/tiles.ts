@@ -114,7 +114,7 @@ const fmtPct = (p: number) => `${p >= 99.95 && p < 100 ? p.toFixed(2) : p.toLoca
 /** Slowest and least available endpoints, as Overview rows. */
 export function endpointTiles(e: OpsDigest["endpoints"]): DigestTile[] {
   const t = ENDPOINT_THRESHOLDS;
-  const where = e.source === "prometheus" ? "in window" : "since server start";
+  const where = e.source === "process" ? "since server start" : e.since_deploy ? "since the last deploy" : "in window";
   const none = { value: "Not enough traffic yet", detail: `Needs ${ENDPOINT_MIN_REQUESTS}+ requests per endpoint`, tone: "ok" as const };
   const slow = e.slowest;
   const avail = e.least_available;

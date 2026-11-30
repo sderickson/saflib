@@ -255,13 +255,22 @@ properties:
     type: object
     description: >
       The slowest and least available endpoints with enough traffic to
-      judge (at least 20 requests): over the window from Prometheus when it's
-      set up, else this process since it started.
-    required: [ source, slowest, least_available ]
+      judge (at least 20 requests), as the code running now serves them:
+      from Prometheus since the last deploy (or the window's start, if that's
+      later) when it's set up, else this process since it started. So a fix
+      shows as soon as it's deployed, once the endpoint has had 20 requests.
+    required: [ source, since, since_deploy, slowest, least_available ]
     properties:
       source:
         type: string
         enum: [ prometheus, process ]
+      since:
+        type: string
+        format: date-time
+        description: When the period these cover began.
+      since_deploy:
+        type: boolean
+        description: True when that's the last deploy rather than the window's start.
       slowest:
         oneOf:
           - $ref: "./ops-endpoint-stat.yaml"

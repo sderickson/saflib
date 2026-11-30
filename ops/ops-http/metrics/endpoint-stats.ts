@@ -24,11 +24,15 @@ const HISTOGRAM = "http_request_duration_seconds";
 const IGNORED_PATHS = new Set(["unspecified", "/metrics", "/health"]);
 
 /** Pick the slowest and least available routes from per-route stats. */
-export function pickEndpoints(stats: EndpointStat[], source: Endpoints["source"]): Endpoints {
+export function pickEndpoints(
+  stats: EndpointStat[],
+  source: Endpoints["source"],
+  period: Pick<Endpoints, "since" | "since_deploy">,
+): Endpoints {
   const judged = stats.filter((s) => s.requests >= ENDPOINT_MIN_REQUESTS && !IGNORED_PATHS.has(s.path));
   const slowest = [...judged].filter((s) => s.p95_ms !== null).sort((a, b) => b.p95_ms! - a.p95_ms! || b.requests - a.requests)[0] ?? null;
   const leastAvailable = [...judged].sort((a, b) => a.availability_pct - b.availability_pct || b.requests - a.requests)[0] ?? null;
-  return { source, slowest, least_available: leastAvailable };
+  return { source, ...period, slowest, least_available: leastAvailable };
 }
 
 /** Per-route stats from this process's own histogram, since it started. */
@@ -99,16 +103,25 @@ export async function prometheusEndpointStats(config: OpsMetricsConfig, since: D
 }
 
 /**
- * The digest's endpoints: Prometheus over the window when it's set up and
- * answering, else this process since it started. Never throws.
+ * The digest's endpoints as the code running now serves them: from
+ * Prometheus since `deployedAt` (the last deploy of a new build) or `since`,
+ * whichever is later, when it's set up and answering; else this process since
+ * it started. Then a fixed endpoint stops showing as soon as the fix is
+ * deployed. Never throws.
  */
-export async function digestEndpoints(config: OpsMetricsConfig | null, since: Date): Promise<Endpoints> {
+export async function digestEndpoints(config: OpsMetricsConfig | null, since: Date, deployedAt: Date | null): Promise<Endpoints> {
   if (config) {
+    const sinceDeploy = deployedAt !== null && deployedAt > since;
+    const from = sinceDeploy ? deployedAt : since;
     try {
-      return pickEndpoints(await prometheusEndpointStats(config, since), "prometheus");
+      return pickEndpoints(await prometheusEndpointStats(config, from), "prometheus", {
+        since: from.toISOString(),
+        since_deploy: sinceDeploy,
+      });
     } catch {
       // Fall through to this process's numbers.
     }
   }
-  return pickEndpoints(await processEndpointStats(), "process");
+  const started = new Date(Date.now() - process.uptime() * 1000);
+  return pickEndpoints(await processEndpointStats(), "process", { since: started.toISOString(), since_deploy: false });
 }
