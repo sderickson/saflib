@@ -8,16 +8,16 @@
 
 - **Phase:** 3 done; 4 next.
 - **Last updated:** 2026-11-29
-- **Next action:** Phase 4 (the scan jobs and their config move into
-  `base/`, calling `saf-ops report-scan`).
+- **Next action:** Phase 4 (ZAP, testssl and canary parsers in
+  `ops-reporter`).
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
 | 1 | Scan reports: table, `POST`/`GET /ops/security-scans`, `ops:report` token scope | done |
 | 2 | Reporter CLI, with Trivy and nmap parsers | done |
 | 3 | Admin: Status → Security tab, Overview row, staleness alert through the notifier | done |
-| 4 | Scans in the template: the scan jobs and their config move into `base/` | todo |
-| 5 | ZAP, testssl and prod-canary parsers | todo |
+| 4 | ZAP, testssl and prod-canary parsers | todo |
+| 5 | `saf-ops run-scans` and scans in the template: config, ignore rules, CI calling the runner | todo |
 
 ## Context
 
@@ -104,10 +104,26 @@ with fixture tests:
 
 ### Template
 
-The scan jobs move into `base/` (CI workflow for now, with the ignore rules
-and allowed-ports list as product config), calling the reporter, so new
-products get scans and report them from day one. Chat notifications go away in
-favor of the notifier.
+A `saf-ops run-scans` command (in `ops-reporter`) runs every scan a config
+file lists, each tool in its own Docker image (the canary through the
+product's Playwright suite with the JSON reporter), and reports each result.
+It needs only Node and Docker, so CI calls it today and a self-hosted runner
+calls the same command later; the tool calls are injectable, so it's tested
+without Docker.
+
+Config is split the way the scans are owned:
+
+- **Product, `security/scans.json`:** public hosts for ZAP (each with its
+  ignore-rules file), the compose files whose images Trivy scans, the image
+  prefix that marks first-party (strict) images, and whether the canary runs.
+- **Platform deploy, `deploy/security/scans.json`:** the VM's address and
+  allowed ports (nmap), the hosts testssl checks, and the products on the VM
+  to report each result to (URL and the env var holding its `ops:report`
+  token).
+
+`base/` gets both files with starter values and the ZAP ignore files, and the
+scaffold's CI gets a weekly and a daily workflow that each just call
+`run-scans`. Chat notifications go away in favor of the notifier.
 
 ## Done when
 
@@ -160,6 +176,13 @@ favor of the notifier.
   Library pages have no workflow (`vue/add-view` needs an SPA package), so
   the Security page follows the Dependencies page by hand: a candidate for
   one.
+
+- 2026-11-29 (phase 3 → 4): Phases 4 and 5 swapped: the runner needs the
+  ZAP, testssl and canary parsers, or new products would report two of five
+  scans. The runner is a `saf-ops run-scans` command rather than a bash
+  script: testable with the tools faked, one dependency (Node and Docker),
+  and it replaces the per-repo bash and Python helpers (collating, the nmap
+  allowlist check, chat posts).
 
 ## Open questions
 
