@@ -12,6 +12,15 @@ npm exec saf-ops -- report-scan --kind trivy --target app --file trivy.json --im
 
 nmap -Pn -p- -oX nmap.xml vm-1.example.com
 npm exec saf-ops -- report-scan --kind nmap --target vm-1 --file nmap.xml --allowed-ports 22,80,443
+
+zap-baseline.py -t https://app.example.com/ -J zap.json -c zap-rules.tsv
+npm exec saf-ops -- report-scan --kind zap --target app.example.com --file zap.json --zap-rules zap-rules.tsv
+
+testssl.sh --jsonfile testssl.json https://app.example.com
+npm exec saf-ops -- report-scan --kind testssl --target app.example.com --file testssl.json
+
+npx playwright test --config test/playwright.canary.config.ts --reporter=json > canary.json
+npm exec saf-ops -- report-scan --kind canary --target production --file canary.json
 ```
 
 It needs `SAF_OPS_URL` (the product's API origin, e.g. `https://api.example.com`) and `SAF_OPS_TOKEN` (an ops token whose only scope is `ops:report`, made on the admin's Ops tokens page). `--dry-run` prints the report instead of posting it, and needs neither. The command exits 0 once the report is posted, whatever the scan found, so a scan doesn't block the job; add `--exit-on-fail` to exit 1 on a failed scan. It exits 1 if the report can't be posted.
@@ -20,6 +29,9 @@ It needs `SAF_OPS_URL` (the product's API origin, e.g. `https://api.example.com`
 
 - **Trivy** (`--format json`): each vulnerability is a finding, `fixable` when Trivy knows a fixed version. On the product's own images, a fixable high or critical finding fails the scan and an unfixable one warns. Pass `--no-strict` for vendor images, where high and critical findings only warn.
 - **nmap** (`-oX`): each open port is a finding. Ports in `--allowed-ports` (`22` means TCP; write `53/udp` for UDP) are `info`; any other open port is `high` and fails the scan. A host that didn't respond warns, since nothing about it was seen.
+- **ZAP baseline** (`-J`): each alert is a finding at its risk. ZAP's JSON keeps alerts the rules file ignores, so pass the same file with `--zap-rules`: `IGNORE` drops an alert, `INFO` records it as info, `WARN` caps it at a warning, `FAIL` fails the scan. Otherwise a high or medium alert fails, a low one warns, and informational ones pass.
+- **testssl.sh** (`--jsonfile` or `--jsonfile-pretty`): critical and high findings fail, medium ones warn; `OK` and `INFO` lines aren't findings. A check testssl couldn't run (`WARN`) is kept as info. A `FATAL` line (it couldn't connect, say) is an error, not a clean report.
+- **Canary** (Playwright `--reporter=json`): a failed test fails the run, a flaky one warns. A run that errored before its tests fails, and one where every test was skipped warns, since it checked nothing.
 
 A report carries at most 200 findings, worst first; its `summary` counts all of them.
 

@@ -28,9 +28,20 @@ describe("buildReport", () => {
     expect(report.status).toBe("pass");
   });
 
+  it("applies the --zap-rules file it's given", async () => {
+    const zap = readFileSync(path.join(fixtures, "zap.json"), "utf-8");
+    const rules = readFileSync(path.join(fixtures, "zap-rules.tsv"), "utf-8");
+    expect(buildReport({ kind: "zap", target: "app", file: "z" }, zap, now).summary.info).toBe(1);
+    expect(buildReport({ kind: "zap", target: "app", file: "z" }, zap, now, { zapRules: rules }).summary.info).toBe(0);
+    const read: string[] = [];
+    const { d } = deps({ readFile: async (p) => (read.push(p), p === "rules.tsv" ? rules : zap) });
+    await runReportScan({ kind: "zap", target: "app", file: "zap.json", zapRules: "rules.tsv" }, d);
+    expect(read).toEqual(["rules.tsv", "zap.json"]);
+  });
+
   it("explains what's missing or wrong", () => {
     expect(() => buildReport({ kind: "nmap", target: "vm-1", file: "n.xml" }, nmap, now)).toThrow(/--allowed-ports/);
-    expect(() => buildReport({ kind: "zap", target: "x", file: "z" }, "", now)).toThrow(/--kind must be one of trivy, nmap/);
+    expect(() => buildReport({ kind: "burp", target: "x", file: "z" }, "", now)).toThrow(/--kind must be one of trivy, nmap, zap/);
     expect(() => buildReport({ kind: "trivy", target: "x", file: "t", ranAt: "yesterday" }, trivy, now)).toThrow(/--ran-at/);
   });
 });

@@ -17,22 +17,28 @@ describe("report-scan against the ops API", async () => {
   const { token: reportToken } = await throwError(createToken(dbKey, { name: "runner", scopes: ["ops:report"], createdBy: null }));
   const { token: readToken } = await throwError(createToken(dbKey, { name: "reader", scopes: ["ops:read"], createdBy: null }));
 
-  it("posts parsed Trivy and nmap reports that the API accepts and serves back", async () => {
+  it("posts a parsed report of every kind that the API accepts and serves back", async () => {
     const lines: string[] = [];
-    const deps = (file: string) => ({
+    const deps = {
       env: { SAF_OPS_URL: url, SAF_OPS_TOKEN: reportToken },
-      readFile: async () => readFileSync(path.join(fixtures, file), "utf-8"),
+      readFile: async (file: string) => readFileSync(path.join(fixtures, file), "utf-8"),
       out: (line: string) => lines.push(line),
-    });
-    await runReportScan({ kind: "trivy", target: "app", file: "trivy.json", imageDigest: "sha256:abc" }, deps("trivy.json"));
-    await runReportScan({ kind: "nmap", target: "vm-1", file: "nmap.xml", allowedPorts: "22,80,443" }, deps("nmap.xml"));
-    expect(lines).toHaveLength(2);
+    };
+    await runReportScan({ kind: "trivy", target: "app", file: "trivy.json", imageDigest: "sha256:abc" }, deps);
+    await runReportScan({ kind: "nmap", target: "vm-1", file: "nmap.xml", allowedPorts: "22,80,443" }, deps);
+    await runReportScan({ kind: "zap", target: "app.example.com", file: "zap.json", zapRules: "zap-rules.tsv" }, deps);
+    await runReportScan({ kind: "testssl", target: "app.example.com", file: "testssl.json" }, deps);
+    await runReportScan({ kind: "canary", target: "production", file: "playwright.json" }, deps);
+    expect(lines).toHaveLength(5);
 
     const res = await fetch(`${url}/ops/security-scans`, { headers: { authorization: `Bearer ${readToken}` } });
     const body = (await res.json()) as { scans: { kind: string; status: string; untrusted: { findings: unknown[] } }[] };
     expect(body.scans.map((s) => [s.kind, s.status, s.untrusted.findings.length])).toEqual([
+      ["canary", "fail", 1],
       ["nmap", "fail", 4],
+      ["testssl", "fail", 10],
       ["trivy", "fail", 4],
+      ["zap", "warn", 2],
     ]);
   });
 });

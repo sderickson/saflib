@@ -1,0 +1,195 @@
+{
+  "config": {
+    "version": "1.65.0",
+    "rootDir": "/repo/security/test",
+    "projects": [
+      {
+        "name": "chromium"
+      }
+    ]
+  },
+  "suites": [
+    {
+      "title": "canary.spec.ts",
+      "file": "canary.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "transport",
+          "file": "canary.spec.ts",
+          "line": 2,
+          "column": 6,
+          "specs": [
+            {
+              "title": "HSTS is set @canary",
+              "ok": true,
+              "tags": [
+                "canary"
+              ],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-30T02:34:33.044Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4e3dd37d8025f8a40c63-79c5bdf8274192863193",
+              "file": "canary.spec.ts",
+              "line": 3,
+              "column": 3
+            },
+            {
+              "title": "cookies are Secure @canary",
+              "ok": false,
+              "tags": [
+                "canary"
+              ],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 1,
+                      "error": {
+                        "message": "Error: session cookie flags\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: \u001b[32m\"Secure\"\u001b[39m\nReceived string:    \u001b[31m\"SameSite=Lax\"\u001b[39m",
+                        "stack": "Error: session cookie flags\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: \u001b[32m\"Secure\"\u001b[39m\nReceived string:    \u001b[31m\"SameSite=Lax\"\u001b[39m\n    at /repo/security/test/canary.spec.ts:4:99",
+                        "location": {
+                          "file": "/repo/security/test/canary.spec.ts",
+                          "column": 99,
+                          "line": 4
+                        },
+                        "snippet": " \u001b[90m 2 |\u001b[39m test\u001b[33m.\u001b[39mdescribe(\u001b[32m\"transport\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {\n \u001b[90m 3 |\u001b[39m   test(\u001b[32m\"HSTS is set @canary\"\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[35m1\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m1\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 4 |\u001b[39m   test(\u001b[32m\"cookies are Secure @canary\"\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[32m\"SameSite=Lax\"\u001b[39m\u001b[33m,\u001b[39m \u001b[32m\"session cookie flags\"\u001b[39m)\u001b[33m.\u001b[39mtoContain(\u001b[32m\"Secure\"\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m   |\u001b[39m                                                                                                   \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 5 |\u001b[39m   test\u001b[33m.\u001b[39mskip(\u001b[32m\"needs credentials @canary\"\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n \u001b[90m 6 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 7 |\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/repo/security/test/canary.spec.ts",
+                            "column": 99,
+                            "line": 4
+                          },
+                          "message": "Error: session cookie flags\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: \u001b[32m\"Secure\"\u001b[39m\nReceived string:    \u001b[31m\"SameSite=Lax\"\u001b[39m\n\n  2 | test.describe(\"transport\", () => {\n  3 |   test(\"HSTS is set @canary\", async () => { expect(1).toBe(1); });\n> 4 |   test(\"cookies are Secure @canary\", async () => { expect(\"SameSite=Lax\", \"session cookie flags\").toContain(\"Secure\"); });\n    |                                                                                                   ^\n  5 |   test.skip(\"needs credentials @canary\", async () => {});\n  6 | });\n  7 |\n    at /repo/security/test/canary.spec.ts:4:99"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-30T02:34:33.065Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/repo/security/test/results/canary-transport-cookies-are-Secure-canary/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/repo/security/test/canary.spec.ts",
+                        "column": 99,
+                        "line": 4
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "4e3dd37d8025f8a40c63-c64bfeb38e6579b36c65",
+              "file": "canary.spec.ts",
+              "line": 4,
+              "column": 3
+            },
+            {
+              "title": "needs credentials @canary",
+              "ok": true,
+              "tags": [
+                "canary"
+              ],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "location": {
+                        "file": "/repo/security/test/canary.spec.ts",
+                        "line": 5,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-30T02:34:33.076Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "location": {
+                            "file": "/repo/security/test/canary.spec.ts",
+                            "line": 5,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4e3dd37d8025f8a40c63-eccff456191ec7a664bf",
+              "file": "canary.spec.ts",
+              "line": 5,
+              "column": 8
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-30T02:34:32.763Z",
+    "duration": 320.21999999999997,
+    "expected": 1,
+    "skipped": 1,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
