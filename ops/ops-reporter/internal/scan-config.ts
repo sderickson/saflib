@@ -29,8 +29,11 @@ export interface ScanConfig {
    * file or the environment.
    */
   trivy?: { images?: string[]; composeFiles?: string[]; envFile?: string; strictPrefixes?: string[] };
-  /** The production canary: a Playwright suite, run with `npm run <script>` in `dir`. */
-  canary?: { dir: string; script?: string; target?: string };
+  /**
+   * The production canary: a Playwright suite, run with `npm run <script>`
+   * (default `test:e2e:canary`) in `dir`, with `env` added (`DOMAIN`, say).
+   */
+  canary?: { dir: string; script?: string; target?: string; env?: Record<string, string> };
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -101,7 +104,11 @@ export function parseScanConfig(text: string, configPath: string): ScanConfig {
   if (raw.canary !== undefined) {
     const c = raw.canary;
     if (!isObject(c) || typeof c.dir !== "string") throw new Error("canary needs a dir");
+    if (c.env !== undefined && (!isObject(c.env) || Object.values(c.env).some((v) => typeof v !== "string"))) {
+      throw new Error("canary.env must map names to strings");
+    }
     config.canary = {
+      ...(c.env ? { env: c.env as Record<string, string> } : {}),
       dir: at(c.dir),
       ...(typeof c.script === "string" ? { script: c.script } : {}),
       ...(typeof c.target === "string" ? { target: c.target } : {}),

@@ -201,7 +201,7 @@ export async function planScans(
         // A failing test exits non-zero; the report says which.
         const r = await deps.exec("npm", ["run", c.script ?? "test:e2e:canary", "--", "--reporter=json"], {
           cwd: c.dir,
-          env: { PLAYWRIGHT_JSON_OUTPUT_NAME: file },
+          env: { ...c.env, PLAYWRIGHT_JSON_OUTPUT_NAME: file },
         });
         await mustExist(deps, file, "The canary", r);
         return { file };

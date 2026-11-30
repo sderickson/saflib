@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Exec } from "#internal/scan-tools.ts";
@@ -18,6 +18,7 @@ function fakeTools(overrides: { failTestssl?: boolean } = {}) {
     };
     const ok = { code: 0, stdout: "", stderr: "" };
     if (command === "npm") {
+      if (options!.env!.DOMAIN) calls.push(["DOMAIN", options!.env!.DOMAIN]);
       copyFileSync(path.join(fixtures, "playwright.json"), options!.env!.PLAYWRIGHT_JSON_OUTPUT_NAME!);
       return { ...ok, code: 1 };
     }
@@ -63,7 +64,7 @@ function setup(config: object, overrides: { failTestssl?: boolean; env?: Record<
     remove: async (p) => rmSync(p, { force: true }),
     exists: async (p) => existsSync(p),
     copyFile: async (a, b) => copyFileSync(a, b),
-    makeOutDir: async (d) => void (await import("node:fs/promises")).mkdir(d, { recursive: true }),
+    makeOutDir: async (d) => void mkdirSync(d, { recursive: true }),
     fetch: (async (url: string, init: RequestInit) => {
       posted.push({ url, token: String((init.headers as Record<string, string>).authorization), body: JSON.parse(String(init.body)) });
       return new Response(JSON.stringify({ scan: { id: "s" } }), { status: 200 });
@@ -78,7 +79,7 @@ function setup(config: object, overrides: { failTestssl?: boolean; env?: Record<
 const productConfig = {
   zap: [{ host: "app.acme.test", rules: "zap-ignore.tsv" }],
   trivy: { composeFiles: ["docker-compose.prod.yaml"], envFile: "env.remote", strictPrefixes: ["$CONTAINER_REGISTRY/"] },
-  canary: { dir: "." },
+  canary: { dir: ".", env: { DOMAIN: "acme.test" } },
 };
 
 describe("runRunScans", () => {
@@ -98,6 +99,7 @@ describe("runRunScans", () => {
     // The rules file was applied: the ignored alert isn't in the report.
     expect(t.lines).toContain("zap app.acme.test: warn (0 critical, 0 high, 0 medium, 2 low)");
     expect(t.calls.find((c) => c[1] === "compose")).toContain("--no-env-resolution");
+    expect(t.calls).toContainEqual(["DOMAIN", "acme.test"]);
     t.cleanup();
   });
 
@@ -113,7 +115,7 @@ describe("runRunScans", () => {
       },
       { env: { ACME_OPS_TOKEN: "safops_a", BETA_OPS_TOKEN: "safops_b" } },
     );
-    expect(await runRunScans(t.options, t.deps)).toBe(0);
+    expect(await runRunScans(t.options, t.deps), t.lines.join("\n")).toBe(0);
     expect(t.posted.map((p) => [p.body.kind, p.url, p.token])).toEqual([
       ["testssl", "https://api.acme.test/ops/security-scans", "Bearer safops_a"],
       ["testssl", "https://api.beta.test/ops/security-scans", "Bearer safops_b"],
