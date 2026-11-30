@@ -3023,6 +3023,450 @@ The requested resource could not be found.
 
 ---
 
+### /ops/backups/\{id\}/ack
+
+> **/ops/backups/\{id\}/ack**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get?
+
+> `optional` **get?**: `undefined`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post
+
+> **post**: `object`
+
+Acknowledge a failed or suspicious backup
+
+##### Description
+
+Says a failed or suspicious backup is expected (a database that rotates, a failure already dealt with), with an optional note. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting. Either way it stops coloring the Backups calendar and the Overview's Backups row. Acknowledging again updates who, when and the note.
+
+##### post.parameters
+
+> **parameters**: `object`
+
+##### post.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### post.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### post.parameters.path
+
+> **path**: `object`
+
+##### post.parameters.path.id
+
+> **id**: `string`
+
+##### post.parameters.query?
+
+> `optional` **query?**: `undefined`
+
+##### post.requestBody?
+
+> `optional` **requestBody?**: `object`
+
+##### post.requestBody.content
+
+> **content**: `object`
+
+##### post.requestBody.content.application/json
+
+> **application/json**: `object`
+
+##### post.requestBody.content.application/json.note?
+
+> `optional` **note?**: `string`
+
+###### Description
+
+Why it's expected.
+
+##### post.responses
+
+> **responses**: `object`
+
+##### post.responses.200
+
+> **200**: `object`
+
+###### Description
+
+The acknowledged backup.
+
+##### post.responses.200.content
+
+> **content**: `object`
+
+##### post.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.200.content.application/json.backup
+
+> **backup**: `object`
+
+##### post.responses.200.content.application/json.backup.ack\_note
+
+> **ack\_note**: `string` \| `null`
+
+###### Description
+
+Why it's expected, if they said.
+
+##### post.responses.200.content.application/json.backup.acked\_at
+
+> **acked\_at**: `string` \| `null`
+
+Format: date-time
+
+###### Description
+
+When someone said this failed or suspicious backup is expected. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting.
+
+##### post.responses.200.content.application/json.backup.acked\_by
+
+> **acked\_by**: `string` \| `null`
+
+###### Description
+
+Who acknowledged it (`user:<id>` or `ops_token:<id>`).
+
+##### post.responses.200.content.application/json.backup.database
+
+> **database**: `string`
+
+##### post.responses.200.content.application/json.backup.error
+
+> **error**: `string` \| `null`
+
+##### post.responses.200.content.application/json.backup.finished\_at
+
+> **finished\_at**: `string` \| `null`
+
+Format: date-time
+
+##### post.responses.200.content.application/json.backup.id
+
+> **id**: `string`
+
+##### post.responses.200.content.application/json.backup.migration
+
+> **migration**: `string` \| `null`
+
+###### Description
+
+The database's latest migration when it was backed up.
+
+##### post.responses.200.content.application/json.backup.object\_key
+
+> **object\_key**: `string` \| `null`
+
+###### Description
+
+Where it is in the backups store (for restores).
+
+##### post.responses.200.content.application/json.backup.problems
+
+> **problems**: `string`[]
+
+##### post.responses.200.content.application/json.backup.raw\_bytes
+
+> **raw\_bytes**: `number` \| `null`
+
+##### post.responses.200.content.application/json.backup.sha256
+
+> **sha256**: `string` \| `null`
+
+##### post.responses.200.content.application/json.backup.size\_bytes
+
+> **size\_bytes**: `number` \| `null`
+
+###### Description
+
+Stored (compressed) size.
+
+##### post.responses.200.content.application/json.backup.started\_at
+
+> **started\_at**: `string`
+
+Format: date-time
+
+##### post.responses.200.content.application/json.backup.status
+
+> **status**: `"ok"` \| `"running"` \| `"suspicious"` \| `"failed"`
+
+###### Description
+
+`suspicious`: stored, but the database nearly vanished since the previous backup (see `problems`).
+
+##### post.responses.200.content.application/json.backup.tables
+
+> **tables**: `object`
+
+###### Index Signature
+
+\[`key`: `string`\]: `object`
+
+##### post.responses.200.content.application/json.backup.tag
+
+> **tag**: `"daily"` \| `"deploy"` \| `"pre-migration"` \| `"manual"`
+
+##### post.responses.200.content.application/json.backup.verified\_at
+
+> **verified\_at**: `string` \| `null`
+
+Format: date-time
+
+###### Description
+
+Last read-back (the stored object downloaded and its hash compared).
+
+##### post.responses.200.content.application/json.backup.verified\_ok
+
+> **verified\_ok**: `boolean` \| `null`
+
+##### post.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.401
+
+> **401**: `object`
+
+###### Description
+
+Unauthorized - missing or invalid auth headers, or not logged in.
+
+##### post.responses.401.content
+
+> **content**: `object`
+
+##### post.responses.401.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.401.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.401.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.401.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.403
+
+> **403**: `object`
+
+###### Description
+
+Forbidden - user does not have required privileges.
+
+##### post.responses.403.content
+
+> **content**: `object`
+
+##### post.responses.403.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.403.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.403.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.403.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.404
+
+> **404**: `object`
+
+###### Description
+
+No backup with that id.
+
+##### post.responses.404.content
+
+> **content**: `object`
+
+##### post.responses.404.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.404.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.404.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.404.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.409
+
+> **409**: `object`
+
+###### Description
+
+The backup passed or is still running, so there's nothing to acknowledge.
+
+##### post.responses.409.content
+
+> **content**: `object`
+
+##### post.responses.409.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.409.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.409.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.409.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
 ### /ops/backups/maintenance
 
 > **/ops/backups/maintenance**: `object`

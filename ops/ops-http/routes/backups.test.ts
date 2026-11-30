@@ -4,7 +4,7 @@ import Database from "better-sqlite3";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createToken, opsDb } from "@saflib/ops-db";
+import { claimBackup, createToken, finishBackup, opsDb } from "@saflib/ops-db";
 import { TestObjectStore } from "@saflib/object-store";
 import { throwError } from "@saflib/utils";
 import { createApp } from "../http.ts";
@@ -54,3 +54,36 @@ describe("GET /ops/backups", () => {
     expect(res.body).toEqual({ configured: false, retention_days: null, databases: [], backups: [] });
   });
 });
+
+describe("POST /ops/backups/:id/ack", () => {
+  it("lets a triage token acknowledge a suspicious or failed backup, but not one that passed", async () => {
+    const dbKey = opsDb.connect();
+    const app = createApp({ dbKey });
+    const backup = async (key: string, status: "ok" | "suspicious" | "failed") => {
+      const b = await throwError(claimBackup(dbKey, { database: "audit", tag: "daily", claimKey: key, now: new Date() }));
+      return throwError(finishBackup(dbKey, b.id, { status }));
+    };
+    const token = async (scopes: ("ops:read" | "ops:triage")[]) => {
+      const { token } = await throwError(createToken(dbKey, { name: "t", scopes, createdBy: null }));
+      return { auth: { authorization: `Bearer ${token}` } };
+    };
+    const triage = await token(["ops:triage"]);
+    const reader = await token(["ops:read"]);
+
+    const flagged = await backup("a", "suspicious");
+    const res = await request(app).post(`/ops/backups/${flagged.id}/ack`).set(triage.auth).send({ note: "audit rotated" }).expect(200);
+    expect(res.body.backup).toMatchObject({ id: flagged.id, status: "suspicious", ack_note: "audit rotated" });
+    expect(res.body.backup.acked_by).toMatch(/^ops_token:/);
+    expect(res.body.backup.acked_at).toBeTruthy();
+
+    // No body is fine.
+    const failed = await backup("b", "failed");
+    expect((await request(app).post(`/ops/backups/${failed.id}/ack`).set(triage.auth).expect(200)).body.backup.ack_note).toBeNull();
+
+    const ok = await backup("c", "ok");
+    await request(app).post(`/ops/backups/${ok.id}/ack`).set(triage.auth).expect(409);
+    await request(app).post("/ops/backups/nope/ack").set(triage.auth).expect(404);
+    await request(app).post(`/ops/backups/${flagged.id}/ack`).set(reader.auth).expect(403);
+  });
+});
+
