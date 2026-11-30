@@ -828,6 +828,10 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 
 > **selected**: `string`
 
+#### ops\_issues.selectHint
+
+> **selectHint**: `string`
+
 #### ops\_issues.status
 
 > **status**: `string`

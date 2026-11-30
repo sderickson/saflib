@@ -10,19 +10,22 @@
     </v-tabs>
     </AdminSubTabs>
 
-    <div v-if="selected.length" class="d-flex flex-wrap align-center ga-2 mb-2" data-test="issues-bulk">
-      <span class="text-body-2">{{ t(strings.selected, { count: selected.length }) }}</span>
+    <!-- Always there while the list has issues, so checking one doesn't push the table down. -->
+    <div v-if="issues.length > 0" class="d-flex flex-wrap align-center ga-2 mb-2" data-test="issues-bulk">
+      <span class="text-body-2" :class="{ 'text-medium-emphasis': !selected.length }">
+        {{ selected.length ? t(strings.selected, { count: selected.length }) : t(strings.selectHint) }}
+      </span>
       <template v-if="tab === 'active'">
-        <v-btn size="small" color="primary" variant="flat" prepend-icon="mdi-check" :loading="bulkPending" data-test="issues-bulk-resolve" @click="bulk('resolve')">
+        <v-btn size="small" color="primary" variant="flat" prepend-icon="mdi-check" :disabled="!selected.length" :loading="bulkPending" data-test="issues-bulk-resolve" @click="bulk('resolve')">
           {{ t(strings.resolve) }}
         </v-btn>
-        <v-btn size="small" variant="outlined" :loading="bulkPending" @click="bulk('ignore', 7)">{{ t(strings.ignoreWeek) }}</v-btn>
-        <v-btn size="small" variant="outlined" :loading="bulkPending" @click="bulk('ignore')">{{ t(strings.ignoreForever) }}</v-btn>
+        <v-btn size="small" variant="outlined" :disabled="!selected.length" :loading="bulkPending" @click="bulk('ignore', 7)">{{ t(strings.ignoreWeek) }}</v-btn>
+        <v-btn size="small" variant="outlined" :disabled="!selected.length" :loading="bulkPending" @click="bulk('ignore')">{{ t(strings.ignoreForever) }}</v-btn>
       </template>
-      <v-btn v-else size="small" variant="outlined" prepend-icon="mdi-restore" :loading="bulkPending" data-test="issues-bulk-reopen" @click="bulk('reopen')">
+      <v-btn v-else size="small" variant="outlined" prepend-icon="mdi-restore" :disabled="!selected.length" :loading="bulkPending" data-test="issues-bulk-reopen" @click="bulk('reopen')">
         {{ t(strings.reopen) }}
       </v-btn>
-      <v-btn size="small" variant="text" @click="selected = []">{{ t(strings.clear) }}</v-btn>
+      <v-btn size="small" variant="text" :disabled="!selected.length" @click="selected = []">{{ t(strings.clear) }}</v-btn>
     </div>
 
     <v-table v-if="issues.length > 0" class="issues-table">

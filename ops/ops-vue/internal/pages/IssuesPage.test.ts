@@ -119,7 +119,9 @@ describe("IssuesAsync", () => {
     await vi.waitFor(() => expect(wrapper.find("[data-test=issues-bulk]").text()).toContain("1 selected"));
     await wrapper.find("[data-test=issues-bulk-resolve]").trigger("click");
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    await vi.waitFor(() => expect(wrapper.find("[data-test=issues-bulk]").exists()).toBe(false));
+    // The bar stays put (no layout shift); its buttons just go back to disabled.
+    await vi.waitFor(() => expect(wrapper.find("[data-test=issues-bulk]").text()).toContain("Check issues to act on them"));
+    expect(wrapper.find("[data-test=issues-bulk-resolve]").attributes("disabled")).toBeDefined();
     wrapper.unmount();
   });
 });
