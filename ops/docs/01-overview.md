@@ -186,7 +186,7 @@ SAF's default rules are `ops/prometheus/saf-default.rules.yml`; the platform dep
 - **Capacity:** disk over 80% and 90%, filling within 3 days, memory under 10%, dropped log lines.
 - **Watchdog:** always firing, for the external heartbeat.
 
-`promtool test rules saf-default.rules.test.yml` (in Docker: `docker run --rm -v "$PWD:/r" -w /r --entrypoint promtool prom/prometheus:v3.5.0 test rules saf-default.rules.test.yml`) checks them; run it after changing a rule. Products add or tighten rules with their own file in the platform's `prometheus/rules/`.
+`promtool test rules saf-default.rules.test.yml` (in Docker: `docker run --rm -v "$PWD:/r" -w /r --entrypoint promtool prom/prometheus:v3.16.0 test rules saf-default.rules.test.yml`) checks them; run it after changing a rule. Products add or tighten rules with their own file in the platform's `prometheus/rules/`.
 
 Alertmanager (platform deploy, `alertmanager/alertmanager.yml`) routes on `saf_app`: each app's alerts go to its `/ops/alerts/webhook` (straight over the edge network) and Slack, and the Watchdog goes to the webhook as a heartbeat. A critical alert silences the matching warning. There is no external dead man's switch yet; one is planned on a separate monitoring machine, and the config says how to add it. Secrets are files on the server, never in the repo; a missing one only stops that integration:
 
