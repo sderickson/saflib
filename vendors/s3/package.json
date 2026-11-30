@@ -6,7 +6,9 @@
   "description": "S3-compatible ObjectStore adapter (AWS S3, DigitalOcean Spaces and other S3-compatible services)",
   "private": true,
   "type": "module",
-  "exports": {},
+  "exports": {
+    "./lib/*": "./lib/*.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
@@ -28,5 +30,7 @@
     "@saflib/monorepo": "*"
   },
   "sideEffects": false,
-  "imports": {}
+  "imports": {
+    "#lib/*": "./lib/*"
+  }
 }
