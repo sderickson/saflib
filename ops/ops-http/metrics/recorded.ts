@@ -45,9 +45,13 @@ export function requestIncrease(
 }
 
 // Once the totals cover back to a time they keep covering it, so a yes is
-// remembered for the process; a no is asked again after a while.
-let coveredFrom: number | undefined;
-const notCovered = new Map<number, number>();
+// remembered for the process; a no is asked again after a while. Per
+// Prometheus (proxy and app), since that's what was asked.
+interface Coverage {
+  coveredFrom?: number;
+  notCovered: Map<number, number>;
+}
+const coverage = new Map<string, Coverage>();
 const RECHECK_MS = 5 * 60_000;
 
 /**
@@ -60,7 +64,11 @@ const RECHECK_MS = 5 * 60_000;
 export async function requestSeriesFor(config: OpsMetricsConfig, start: number, end: number): Promise<RequestSeries> {
   const seconds = end - start;
   if (seconds < RECORDED_MIN_WINDOW_SECONDS) return "raw";
-  if (coveredFrom !== undefined && start >= coveredFrom) return "recorded";
+  const key = `${config.app} ${config.proxyUrl ?? ""}`;
+  let known = coverage.get(key);
+  if (!known) coverage.set(key, (known = { notCovered: new Map() }));
+  const { notCovered } = known;
+  if (known.coveredFrom !== undefined && start >= known.coveredFrom) return "recorded";
   const askedAt = notCovered.get(seconds);
   if (askedAt !== undefined && Date.now() - askedAt < RECHECK_MS) return "raw";
   try {
@@ -74,7 +82,7 @@ export async function requestSeriesFor(config: OpsMetricsConfig, start: number, 
     const evaluations = Number(data.result?.[0]?.value?.[1] ?? 0);
     // One missed evaluation (a restart) is fine.
     if (evaluations >= Math.floor(seconds / RECORD_INTERVAL) - 1) {
-      coveredFrom = Math.min(coveredFrom ?? start, start);
+      known.coveredFrom = Math.min(known.coveredFrom ?? start, start);
       notCovered.clear();
       return "recorded";
     }

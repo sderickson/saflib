@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { requestIncrease, requestSeriesFor } from "./recorded.ts";
 
 // Answers the coverage check with `evaluations` (or fails), recording queries.
 let server: Server;
@@ -24,11 +25,10 @@ beforeAll(async () => {
 });
 afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
-// What's covered is remembered per process, so each test starts afresh.
-async function load() {
-  vi.resetModules();
-  return import("./recorded.ts");
-}
+// What's covered is remembered per app and proxy, so each test asks as its
+// own app. (No vi.resetModules: test files share modules here.)
+let apps = 0;
+const config = () => ({ app: `app-${++apps}`, proxyUrl });
 
 const end = 1_796_000_000;
 const DAY = 86_400;
@@ -39,7 +39,6 @@ beforeEach(() => {
 
 describe("requestIncrease", () => {
   it("sums the recorded five-minute totals, or takes increase() of the raw series", async () => {
-    const { requestIncrease } = await load();
     expect(requestIncrease("recorded", "bucket", "86400s", { matchers: 'path!="unspecified"', offset: "86400s" })).toBe(
       'sum_over_time(saf:http_request_duration_seconds_bucket:increase5m{path!="unspecified"}[86400s] offset 86400s)',
     );
@@ -49,38 +48,38 @@ describe("requestIncrease", () => {
 
 describe("requestSeriesFor", () => {
   it("reads the raw series for short windows, without asking", async () => {
-    const { requestSeriesFor } = await load();
-    expect(await requestSeriesFor({ app: "hub", proxyUrl }, end - 1800, end)).toBe("raw");
+    const c = config();
+    expect(await requestSeriesFor(c, end - 1800, end)).toBe("raw");
     expect(queries).toEqual([]);
   });
 
   it("reads the recorded totals once they cover the window, and remembers", async () => {
-    const { requestSeriesFor } = await load();
+    const c = config();
     evaluations = String(DAY / 300 - 1); // one restart's worth missing
-    expect(await requestSeriesFor({ app: "hub", proxyUrl }, end - DAY, end)).toBe("recorded");
+    expect(await requestSeriesFor(c, end - DAY, end)).toBe("recorded");
     expect(queries).toEqual(["max(count_over_time(saf:http_request_duration_seconds_count:increase5m[86400s]))"]);
     // A shorter window inside what's covered, later: no need to ask.
-    expect(await requestSeriesFor({ app: "hub", proxyUrl }, end - DAY + 3600, end + 3600)).toBe("recorded");
+    expect(await requestSeriesFor(c, end - DAY + 3600, end + 3600)).toBe("recorded");
     expect(queries).toHaveLength(1);
   });
 
   it("falls back to the raw series until the totals cover the window, asking again after a while", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    const { requestSeriesFor } = await load();
+    const c = config();
     evaluations = String(DAY / 300 / 2); // the rules have run half a day
-    expect(await requestSeriesFor({ app: "hub", proxyUrl }, end - DAY, end)).toBe("raw");
-    expect(await requestSeriesFor({ app: "hub", proxyUrl }, end - DAY, end)).toBe("raw");
+    expect(await requestSeriesFor(c, end - DAY, end)).toBe("raw");
+    expect(await requestSeriesFor(c, end - DAY, end)).toBe("raw");
     expect(queries).toHaveLength(1);
     vi.advanceTimersByTime(6 * 60_000);
     evaluations = String(DAY / 300);
-    expect(await requestSeriesFor({ app: "hub", proxyUrl }, end - DAY, end)).toBe("recorded");
+    expect(await requestSeriesFor(c, end - DAY, end)).toBe("recorded");
     expect(queries).toHaveLength(2);
     vi.useRealTimers();
   });
 
   it("reads the raw series when the check fails", async () => {
-    const { requestSeriesFor } = await load();
+    const c = config();
     evaluations = "fail";
-    expect(await requestSeriesFor({ app: "hub", proxyUrl }, end - DAY, end)).toBe("raw");
+    expect(await requestSeriesFor(c, end - DAY, end)).toBe("raw");
   });
 });
