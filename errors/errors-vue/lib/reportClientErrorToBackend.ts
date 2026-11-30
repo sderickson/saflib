@@ -1,5 +1,6 @@
 import { recordReportedError, reportClientError } from "@saflib/errors-sdk";
 import type { ErrorsRequestBody } from "@saflib/errors-spec";
+import { isRecoveringFromStaleBuild } from "@saflib/vue/lib/stale-build";
 
 export interface ClientErrorReporterOptions {
   /** SPA or client name recorded as `source`. */
@@ -38,7 +39,8 @@ export function isLocalhostHostname(
  * Always `console.error`s, then reports the error so it becomes an issue: on
  * local dev hosts to `POST /errors/record` (no session needed), elsewhere to
  * `POST /errors/report` (signed-in users only; anonymous reports are
- * dropped by the server).
+ * dropped by the server). A page that failed to load because the tab is
+ * reloading into a new build isn't reported (see `isRecoveringFromStaleBuild`).
  */
 export async function reportClientErrorToBackend(
   error: unknown,
@@ -49,6 +51,8 @@ export async function reportClientErrorToBackend(
   } else {
     console.error(error);
   }
+
+  if (isRecoveringFromStaleBuild(error)) return;
 
   const source = options.source ?? "client";
   const body = { reported_error: errorToReportedError(error, source) };

@@ -15,7 +15,9 @@ Sets up:
 - Tanstack Query
 - Vue I18n
 
-Mutation errors are shown in the snackbar by default.
+Mutation errors are shown in the snackbar by default. With a router, a tab
+left open across a deploy reloads into the new build when a page it hasn't
+loaded yet is gone (see installStaleBuildReload).
 
 ## Parameters
 

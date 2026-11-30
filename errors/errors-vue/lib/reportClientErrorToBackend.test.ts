@@ -6,6 +6,11 @@ import {
   reportClientErrorToBackend,
 } from "./reportClientErrorToBackend.ts";
 
+const staleBuild = vi.hoisted(() => ({ recovering: false }));
+vi.mock("@saflib/vue/lib/stale-build", () => ({
+  isRecoveringFromStaleBuild: () => staleBuild.recovering,
+}));
+
 const server = setupMockServer([
   http.post("http://api.localhost:3000/errors/record", async () => {
     return new HttpResponse(null, { status: 204 });
@@ -30,6 +35,7 @@ describe("reportClientErrorToBackend", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    staleBuild.recovering = false;
   });
 
   it("always console.errors and posts on *.localhost", async () => {
@@ -68,5 +74,22 @@ describe("reportClientErrorToBackend", () => {
     consoleError.mockClear();
     await reportClientErrorToBackend(new Error("signed out"), { source: "app" });
     expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't report a page that failed to load while reloading into a new build", async () => {
+    vi.stubGlobal("location", { hostname: "app.example.com" });
+    staleBuild.recovering = true;
+    let posted = false;
+    server.use(
+      http.post("*/errors/:kind", async () => {
+        posted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    const err = new TypeError("error loading dynamically imported module: https://app.example.com/assets/Page.js");
+    await reportClientErrorToBackend(err, { source: "app" });
+    expect(consoleError).toHaveBeenCalledWith(err);
+    expect(posted).toBe(false);
   });
 });

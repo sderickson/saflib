@@ -14,6 +14,7 @@ import { createI18n } from "vue-i18n";
 import { type I18nMessages } from "./strings.ts";
 import { aliases, mdi } from "vuetify/iconsets/mdi-svg";
 import { showError } from "./snackbar.ts";
+import { installStaleBuildReload } from "./stale-build.ts";
 import {
   asyncPageErrorKey,
   mfaRequiredHrefKey,
@@ -56,7 +57,9 @@ const defaultVuetifyConfig: VuetifyOptions = {
  * - Tanstack Query
  * - Vue I18n
  *
- * Mutation errors are shown in the snackbar by default.
+ * Mutation errors are shown in the snackbar by default. With a router, a tab
+ * left open across a deploy reloads into the new build when a page it hasn't
+ * loaded yet is gone (see {@link installStaleBuildReload}).
  */
 export const createVueApp = (
   Application: Component,
@@ -74,6 +77,7 @@ export const createVueApp = (
   app.use(vuetify);
   if (router) {
     app.use(router);
+    installStaleBuildReload(router);
   }
   if (asyncPageError) {
     app.provide(asyncPageErrorKey, asyncPageError);
