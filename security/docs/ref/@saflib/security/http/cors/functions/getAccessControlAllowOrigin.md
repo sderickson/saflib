@@ -4,7 +4,7 @@
 
 # Function: getAccessControlAllowOrigin()
 
-> **getAccessControlAllowOrigin**(`headers`): `undefined` \| `string`
+> **getAccessControlAllowOrigin**(`headers`): `string` \| `undefined`
 
 Read `Access-Control-Allow-Origin` case-insensitively.
 
@@ -16,4 +16,4 @@ Read `Access-Control-Allow-Origin` case-insensitively.
 
 ## Returns
 
-`undefined` \| `string`
+`string` \| `undefined`

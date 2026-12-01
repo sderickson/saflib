@@ -10,6 +10,6 @@
 
 ### requireSecure?
 
-> `optional` **requireSecure**: `boolean`
+> `optional` **requireSecure?**: `boolean`
 
 When false, `secure` may be unset (local HTTP dev). Default true.

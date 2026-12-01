@@ -10,6 +10,6 @@
 
 ### allowDevDevtoolsFraming?
 
-> `optional` **allowDevDevtoolsFraming**: `boolean`
+> `optional` **allowDevDevtoolsFraming?**: `boolean`
 
 When true, CSP may allow dev Vue DevTools framing instead of `frame-ancestors 'none'`.

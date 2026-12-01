@@ -10,7 +10,7 @@
 
 ### config?
 
-> `optional` **config**: `PlaywrightTestConfig`
+> `optional` **config?**: `PlaywrightTestConfig`
 
 Extra Playwright config merged last.
 
@@ -18,7 +18,7 @@ Extra Playwright config merged last.
 
 ### excludeCanary?
 
-> `optional` **excludeCanary**: `boolean`
+> `optional` **excludeCanary?**: `boolean`
 
 When true (default), skip `@canary` specs (production HTTPS checks).
 
@@ -26,6 +26,6 @@ When true (default), skip `@canary` specs (production HTTPS checks).
 
 ### testDir?
 
-> `optional` **testDir**: `string`
+> `optional` **testDir?**: `string`
 
 Directory containing `*.spec.ts` security tests. Defaults to `./`.

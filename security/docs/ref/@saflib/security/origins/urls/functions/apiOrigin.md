@@ -4,15 +4,15 @@
 
 # Function: apiOrigin()
 
-> **apiOrigin**(`apiSubdomain`): `string`
+> **apiOrigin**(`apiSubdomain?`): `string`
 
 API host origin, e.g. `http://api.example.docker.localhost`.
 
 ## Parameters
 
-| Parameter      | Type     | Default value |
-| -------------- | -------- | ------------- |
-| `apiSubdomain` | `string` | `"api"`       |
+| Parameter       | Type     | Default value |
+| --------------- | -------- | ------------- |
+| `apiSubdomain?` | `string` | `"api"`       |
 
 ## Returns
 

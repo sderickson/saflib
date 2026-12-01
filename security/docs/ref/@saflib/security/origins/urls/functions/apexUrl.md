@@ -4,7 +4,7 @@
 
 # Function: apexUrl()
 
-> **apexUrl**(`path`): `string`
+> **apexUrl**(`path?`): `string`
 
 Apex/marketing URL on the product domain.
 
@@ -12,7 +12,7 @@ Apex/marketing URL on the product domain.
 
 | Parameter | Type     | Default value |
 | --------- | -------- | ------------- |
-| `path`    | `string` | `"/"`         |
+| `path?`   | `string` | `"/"`         |
 
 ## Returns
 

@@ -10,7 +10,7 @@
 
 ### issuerPath?
 
-> `optional` **issuerPath**: `string`
+> `optional` **issuerPath?**: `string`
 
 Authenticated GET path that issues `_csrf_token` without extra context
 (org header, etc.). Default `/user-configs/mine` — the global CSRF issuer
