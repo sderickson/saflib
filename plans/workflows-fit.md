@@ -6,9 +6,10 @@
 
 ## Status
 
-- **Phase:** 1–5 done on branch `workflows-fit`; 6 (loose ends) in progress.
+- **Phase:** 1–5 done on branch `workflows-fit`; 6 mostly done (see its
+  list for what the product needs at the bump, and two open decisions).
 - **Last updated:** 2026-11-30
-- **Next action:** the phase 6 list.
+- **Next action:** the two open decisions in phase 6; the product's bump PR.
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
@@ -17,7 +18,7 @@
 | 3 | http packages on the product handler layout; `express/add-handler` runs in all eleven | done |
 | 4 | `vue/add-library-page`: pages in library Vue packages | done |
 | 5 | Keep it fitting: a check that validates workflows against saflib packages | done |
-| 6 | Loose ends (see the list) | in progress |
+| 6 | Loose ends (see the list) | mostly done |
 
 ## Context
 
@@ -145,24 +146,52 @@ Exclusions need a reason. Removing an area from a spec makes it fail.
 
 ## Phase 6: loose ends
 
-- `*-workflows` packages have no docs/ref; consider renaming `new-workflows`
-  to `workflows` now the old engine is gone (#461).
-- `saf-docs generate` in `dev-site/dev-site-spec` rewrites its whole docs/ref
-  layout (hundreds of files); the security package's run drops the
-  playwright/env pages. Find out why before regenerating either.
-- Done: deleted the backup packages (`backup-cron`, `backup-http`,
-  `backup-spec`, `backup-sdk`, `backup-service-common`), unused since
-  ops-http took over backups. The product repo's lockfile still lists them
-  until its next `npm install`.
-- node-log-http holds the dev log buffer that `@saflib/node` imports, so it
-  can't use `@saflib/express`. Move the buffer (`lib/devLogBuffer.ts`) to a
-  package below `@saflib/node`, then give node-log-http scoped middleware.
-- ops-spec still groups several operations per routes file
-  (`routes/backups.yaml`, …); new routes get one file each. Splitting the
-  old ones would match the handler groups.
+Done:
+
+- Reference and workflow docs for every `*-workflows` package.
+- `saf-docs` on specs: since #460 a glob export into `dist/` (a spec's
+  `./operations/*`) expanded to nothing, so regenerating dropped the
+  per-operation reference. Fixed; every spec's docs regenerated.
+- `saf-docs` on security: the export scan skipped every `env.ts`, not just a
+  package's root env module, so `playwright/env.ts` lost its pages. Fixed.
+- Deleted the backup packages (`backup-cron`, `backup-http`, `backup-spec`,
+  `backup-sdk`, `backup-service-common`), unused since ops-http took over
+  backups.
+- `@saflib/node-log-service` (made with `monorepo/add-package`) holds the
+  dev log buffer, so `@saflib/node` no longer depends on an http package.
+- ops-spec has one route file per operation, named like its handler.
+- Preview builds each step's context from the run's cwd, as the engine
+  does (add-package's `cd` back to the root failed only in preview).
+
+For the product, when it bumps saflib to this branch:
+
+- Run `npm install` at its root (its lockfile still lists the backup
+  packages and lacks node-log-service).
+- Any product package whose tests import `@testing-library/vue` must declare
+  it: backup-sdk was the only saflib package that did, so after that
+  install it's no longer hoisted for free.
+- `createDevLogsRouter` is imported from `@saflib/express` (a re-export of
+  node-log-http's). Import it from `@saflib/node-log-http` instead, then
+  remove the re-export; node-log-http can then use `@saflib/express`
+  (scoped middleware, its `createHandler`) like the other http packages.
+
+Open (decisions for the user):
+
+- Rename `new-workflows` to `workflows` now the old engine is gone (#461):
+  touches every workflows package's imports and the CLI's package names.
 - jobs-db: on main, `drizzle-kit generate` produces a migration
-  (`job_dedupe_key_live_uidx` → `job_dedupe_key_queued_uidx`). The schema
-  changed without one.
+  (`job_dedupe_key_live_uidx` → `job_dedupe_key_queued_uidx`); the schema
+  changed without one. Generating it changes products' databases.
+
+Workflow snags seen while doing this, not yet fixed:
+
+- `monorepo/add-package` typechecks the new package before it has any
+  source, so the step fails (TS18003) until a module is added.
+- Running workflows from the product root can't preview into the saflib
+  submodule (preview stages files in the superproject's index); run them
+  from saflib.
+- Other specs (errors, cron, node-log, audit, ...) still group operations
+  per routes file; split them the same way if they grow.
 
 ## Decisions log
 
