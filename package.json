@@ -56,7 +56,6 @@
     }
   },
   "sideEffects": [
-    "./../backup/backup-sdk/client.ts",
     "./../imports/scripts/apply-side-effects.mjs",
     "./../imports/src/side-effects/scan-package.ts",
     "./../ory-kratos/ory-kratos-sdk/index.ts",

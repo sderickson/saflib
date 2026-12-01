@@ -117,7 +117,7 @@ How each fit:
   `@saflib/node` depends on it (the log buffer), so that's a cycle. It keeps
   a local `createHandler` and mounts routes without scoped middleware (both
   are public GETs). See phase 6.
-- **backup-http**: skipped; nothing uses the backup packages (phase 6).
+- **backup-http**: skipped, then deleted with the other backup packages (phase 6).
 
 Tooling: add-handler's `cd ../common` only runs with `--upload`, preview
 honors a skipped `cd`, and the handler template imports the operation spec
@@ -150,9 +150,10 @@ touches saflib's own packages.
 - `saf-docs generate` in `dev-site/dev-site-spec` rewrites its whole docs/ref
   layout (hundreds of files); the security package's run drops the
   playwright/env pages. Find out why before regenerating either.
-- The backup packages (`backup-http`, `backup-spec`, `backup-sdk`,
-  `backup-service-common`) have no consumers since ops-http took over
-  backups. Delete them (with the user's OK).
+- Done: deleted the backup packages (`backup-cron`, `backup-http`,
+  `backup-spec`, `backup-sdk`, `backup-service-common`), unused since
+  ops-http took over backups. The product repo's lockfile still lists them
+  until its next `npm install`.
 - node-log-http holds the dev log buffer that `@saflib/node` imports, so it
   can't use `@saflib/express`. Move the buffer (`lib/devLogBuffer.ts`) to a
   package below `@saflib/node`, then give node-log-http scoped middleware.

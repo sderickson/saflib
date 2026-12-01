@@ -35,21 +35,6 @@
       "path": "./audit/audit-vue"
     },
     {
-      "path": "./backup/backup-cron"
-    },
-    {
-      "path": "./backup/backup-http"
-    },
-    {
-      "path": "./backup/backup-sdk"
-    },
-    {
-      "path": "./backup/backup-service-common"
-    },
-    {
-      "path": "./backup/backup-spec"
-    },
-    {
       "path": "./base/platform"
     },
     {
