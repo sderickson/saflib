@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -11,7 +11,9 @@ import {
   defineWorkflow,
   step,
   runCopyStep,
+  runCommandStep,
   type CopyStepInput,
+  type CommandStepInput,
 } from "@saflib/new-workflows";
 import type { CliContext } from "../types.ts";
 import { addValidateCommand } from "./validate.ts";
@@ -143,5 +145,42 @@ describe("validate CLI command", () => {
     expect(output).toContain('Source has workflow area "schema-exports"');
 
     errorSpy.mockRestore();
+  });
+
+  it("walks a registered workflow from the package it's run in, not the repo root", async () => {
+    const pkgDir = path.join(repoRoot, "packages/widget");
+    mkdirSync(pkgDir, { recursive: true });
+    writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify({ name: "@test/widget" }));
+    git(repoRoot, ["add", "-A"]);
+    git(repoRoot, ["commit", "-m", "widget package"]);
+
+    type Ctx = { cwd: string; name: string };
+    const ReadsPackage = defineWorkflow<Record<string, never>, Ctx>({
+      id: "test/reads-package",
+      description: "test",
+      // Throws (ENOENT) when walked from the repo root, which has no package.json.
+      context: ({ cwd }) => ({
+        cwd,
+        name: JSON.parse(readFileSync(path.join(cwd, "package.json"), "utf8")).name,
+      }),
+      steps: [
+        step<CommandStepInput, Ctx>("command", runCommandStep, () => ({ command: "true", args: [] })),
+      ],
+    });
+
+    const program = new Command();
+    const ctx: CliContext = { program, registry: [ReadsPackage], dbKey };
+    addValidateCommand(ctx);
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const initCwd = process.env.INIT_CWD;
+    delete process.env.INIT_CWD;
+    process.chdir(pkgDir);
+    try {
+      await program.parseAsync(["node", "saf-workflow", "validate", "test/reads-package"]);
+    } finally {
+      if (initCwd !== undefined) process.env.INIT_CWD = initCwd;
+      logSpy.mockRestore();
+    }
+    expect(process.exitCode).toBeUndefined();
   });
 });
