@@ -114,3 +114,6 @@ export const logTemplates = sqliteTable(
 );
 
 export type LogTemplateTest1 = Expect<Equal<LogTemplate, typeof logTemplates.$inferSelect>>;
+
+// BEGIN SORTED WORKFLOW AREA schema-exports FOR drizzle/update-schema
+// END WORKFLOW AREA

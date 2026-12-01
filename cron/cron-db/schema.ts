@@ -42,3 +42,6 @@ export const jobSettings = sqliteTable("job_settings", {
 export type JobSettingTest1 = Expect<
   Equal<JobSetting, typeof jobSettings.$inferSelect>
 >;
+
+// BEGIN SORTED WORKFLOW AREA schema-exports FOR drizzle/update-schema
+// END WORKFLOW AREA
