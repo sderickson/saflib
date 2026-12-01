@@ -9,7 +9,8 @@
     "test:coverage": "npm run test:coverage --workspaces --if-present --parallel",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "vue-tsc -b"
+    "typecheck": "vue-tsc -b",
+    "dev-site": "npm exec saf-docker -- build @saflib/dev-site-docker && SAF_GIT_DIR=\"$(git rev-parse --absolute-git-dir)\" docker compose -f dev-site/dev-site-docker/docker-compose.saflib.yaml up -d && echo 'Dev site: http://localhost:3098 (review: /review)'"
   },
   "author": "Scott Erickson <sderickson@gmail.com>",
   "license": "MIT",
