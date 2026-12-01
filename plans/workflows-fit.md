@@ -6,19 +6,18 @@
 
 ## Status
 
-- **Phase:** 1–3 done on branch `workflows-fit`; 4–6 not started.
+- **Phase:** 1–5 done on branch `workflows-fit`; 6 (loose ends) in progress.
 - **Last updated:** 2026-11-30
-- **Next action:** build `vue/add-library-page` (phase 4), then the CI
-  check (phase 5).
+- **Next action:** the phase 6 list.
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
 | 1 | Tooling: `validate`/`preview` from the package, `saf-workflow squash`, add-query stub file | done |
 | 2 | WORKFLOW AREA markers in every saflib spec and db package | done |
 | 3 | http packages on the product handler layout; `express/add-handler` runs in all eleven | done |
-| 4 | `vue/add-library-page`: pages in library Vue packages | open |
-| 5 | Keep it fitting: a check that validates workflows against saflib packages | open |
-| 6 | Loose ends: docs/ref for `*-workflows`, `saf-docs` on dev-site-spec, jobs-db drift | open |
+| 4 | `vue/add-library-page`: pages in library Vue packages | done |
+| 5 | Keep it fitting: a check that validates workflows against saflib packages | done |
+| 6 | Loose ends (see the list) | in progress |
 
 ## Context
 
@@ -59,7 +58,7 @@ run, so any "OK" from before then means nothing.
 | `sdk/add-query` | audit, errors, backup, analytics sdk | OK |
 | `monorepo/add-export` | utils, node, ops-http, jobs-http, audit-http | OK |
 | `express/add-handler` | every live saflib http (11) | OK |
-| `vue/add-view` | ops-vue, other library Vue packages | **doesn't apply**: SPA-only (links package, router) |
+| `vue/add-library-page` | every saflib Vue library (6) | OK (dev-site-vue and errors-vue aren't page libraries) |
 
 ## Phase 1: tooling (done)
 
@@ -123,25 +122,26 @@ Tooling: add-handler's `cd ../common` only runs with `--upload`, preview
 honors a skipped `cd`, and the handler template imports the operation spec
 inside the workflow area, so adding a handler to an existing group wires it.
 
-## Phase 4: `vue/add-library-page`
+## Phase 4: `vue/add-library-page` (done)
 
-Library Vue packages (ops-vue, jobs-vue, audit-vue, …) share one page layout,
-from `vue/init-library`: `pages/<Name>Async.vue` (the public route
-component) and `internal/pages/<Name>Page.vue`, `<Name>.loader.ts`,
-`<Name>.strings.ts`, `<Name>Page.test.ts`, with strings registered in the
-package's `strings.ts`. `vue/add-view` targets SPAs (it writes to a links
-package and the SPA router), so there's no workflow for this. Build one with
-`workflows/add-workflow` in vue-workflows, templated from a small existing
-page (jobs-vue's Jobs page).
+Library Vue packages share one page layout: `pages/<Name>Async.vue` (the
+public route component) and `internal/pages/<Name>Page.vue`,
+`<Name>.loader.ts`, `<Name>.strings.ts`, `<Name>Page.test.ts`, with the
+strings registered in the package's `strings.ts`. `vue/add-library-page`
+(in vue-workflows, run from the library) copies those from the library stub
+(`base/product/lib/__vue-library-name__`, whose templates typecheck and
+whose template test passes) and registers the strings. `strings.ts` in the
+stub and in all six libraries now keeps its imports and entries in the
+`string-imports`/`string-object` areas. The workflow itself was made with
+`workflows/add-workflow` and its run squashed with `saf-workflow squash`.
 
-## Phase 5: keep it fitting
+## Phase 5: keep it fitting (done)
 
-Markers drift as packages change. Add a check (unit-tests CI) that runs
-`validate` for each relevant (workflow, saflib package) pair from the survey
-table, so a missing area fails CI instead of the next agent. Today's
-coverage is each `*-workflows` package's own tests plus
-`product-workflows/smoke-test.sh` (product-init CI), neither of which
-touches saflib's own packages.
+`new-workflows/cli/saflib-fit.test.ts` (unit-tests CI) runs each
+workflow's mechanical steps against every saflib package of the kind it
+targets, found by name (`*-db`, `*-spec`, `*-http`, `*-sdk`, `*-vue`,
+`*-objects`, plus the `new-workflows` packages): 63 pairs, about 25s.
+Exclusions need a reason. Removing an area from a spec makes it fail.
 
 ## Phase 6: loose ends
 
