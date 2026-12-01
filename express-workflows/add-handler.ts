@@ -117,9 +117,14 @@ export const AddHandlerWorkflowDefinition = defineWorkflow<
   },
 
   steps: [
-    step<CdStepInput, AddHandlerWorkflowContext>("cd", runCdStep, () => ({
-      path: "../common",
-    })),
+    // Only the upload path adds a store to ../common (service/add-store);
+    // library http packages have no common package.
+    stepSkipIf<CdStepInput, AddHandlerWorkflowContext>(
+      ({ context }) => !context.upload,
+      "cd",
+      runCdStep,
+      () => ({ path: "../common" }),
+    ),
 
     stepSkipIf<CallWorkflowStepInput, AddHandlerWorkflowContext>(
       ({ context }) => !context.upload,

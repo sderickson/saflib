@@ -7,6 +7,7 @@ import type { DbKey } from "@saflib/new-workflows-db";
 import { newWorkflowsDbManager } from "@saflib/new-workflows-db/instances";
 import { listTree, readBlob } from "@saflib/git";
 import { defineWorkflow, step } from "../engine.ts";
+import { stepSkipIf } from "../conditional-step.ts";
 import { runCopyStep, type CopyStepInput } from "../steps/copy/copy-step.ts";
 import { runTransformFileStep, type TransformFileStepInput } from "../steps/transform-file.ts";
 import { runCdStep, type CdStepInput } from "../steps/cd.ts";
@@ -178,6 +179,21 @@ describe("previewRun", () => {
     const copy = result.entries.find((e) => e.kind === "copy");
     expect(copy?.applied).toBe(true);
     expect(copy?.files?.map((f) => f.path)).toEqual(["packages/widget/widget.ts"]); // named from package.json
+  });
+
+  it("skips a cd step whose stepSkipIf is true instead of failing on its path", async () => {
+    const SkipsCd = defineWorkflow<Record<string, never>, Ctx>({
+      id: "test/preview-skip-cd",
+      description: "test",
+      context: ({ cwd }) => ({ cwd }),
+      steps: [
+        stepSkipIf<CdStepInput, Ctx>(() => true, "cd", runCdStep, () => ({ path: "does/not/exist" })),
+      ],
+    });
+    const result = await previewRun(dbKey, SkipsCd, {}, { repoRoot, baseHash, cwd: repoRoot });
+    expect(result.entries).toEqual([
+      { workflowId: "test/preview-skip-cd", stepIndex: 0, kind: "cd", applied: false, reason: "skipped (stepSkipIf)" },
+    ]);
   });
 
   it("marks cd as not applied when the target has no package.json", async () => {

@@ -150,7 +150,18 @@ async function walkSteps(
     const context = def.context({ input, cwd: contextCwd });
 
     if (step.kind === "cd") {
-      const stepInput = step.input({ context }) as CdStepInput;
+      const maybeSkipped = step.input({ context });
+      if (isWorkflowStepSkip(maybeSkipped)) {
+        state.entries.push({
+          workflowId: def.id,
+          stepIndex,
+          kind: step.kind,
+          applied: false,
+          reason: "skipped (stepSkipIf)",
+        });
+        continue;
+      }
+      const stepInput = maybeSkipped as CdStepInput;
       const joined = stepInput.path.startsWith("/")
         ? stepInput.path
         : path.join(originalCwd, stepInput.path);
