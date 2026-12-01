@@ -54,6 +54,22 @@ describe("collectPublicExportRepoPaths", () => {
     );
   });
 
+  it("skips the package-root env.ts, but not a nested one", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "saf-exports-"));
+    try {
+      mkdirSync(path.join(dir, "playwright"));
+      writeFileSync(path.join(dir, "env.ts"), "export const env = {};\n");
+      writeFileSync(path.join(dir, "playwright", "env.ts"), "export const x = 1;\n");
+      writeFileSync(
+        path.join(dir, "package.json"),
+        JSON.stringify({ name: "x", exports: { "./*": "./*.ts", "./playwright/*": "./playwright/*.ts" } }),
+      );
+      expect(collectPublicExportRepoPaths(dir, "pkg")).toEqual(["pkg/playwright/env.ts"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("includes Vue files reached by a glob that keeps the extension", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "saf-exports-"));
     try {

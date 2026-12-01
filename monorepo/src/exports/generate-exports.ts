@@ -26,7 +26,6 @@ const WORKFLOW_AREA_RE = /BEGIN\s+(?:ONCE\s+)?(?:SORTED\s+)?WORKFLOW AREA/;
 
 /** Package-local files excluded from generated export maps (internal wiring). */
 const SKIP_FILES = new Set([
-  "env.ts",
   "schema.ts",
   "drizzle.config.ts",
   "instances-registry.ts",
@@ -67,7 +66,14 @@ function isExportableSource(name: string): boolean {
   return isExportableTs(name);
 }
 
-function walkExportableFiles(dir: string, out: string[]) {
+/**
+ * Skipped only at the package root: a package's `env.ts` is its generated
+ * env module (documented under docs/env), but a nested `env.ts` (e.g.
+ * `playwright/env.ts`) is ordinary code.
+ */
+const ROOT_ONLY_SKIP_FILES = new Set(["env.ts"]);
+
+function walkExportableFiles(dir: string, out: string[], root = dir) {
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -79,11 +85,12 @@ function walkExportableFiles(dir: string, out: string[]) {
     const full = path.join(dir, e.name);
     if (e.isDirectory()) {
       if (SKIP_DIRS.has(e.name)) continue;
-      walkExportableFiles(full, out);
+      walkExportableFiles(full, out, root);
     } else if (
       e.isFile() &&
       isExportableSource(e.name) &&
-      !SKIP_FILES.has(e.name)
+      !SKIP_FILES.has(e.name) &&
+      !(ROOT_ONLY_SKIP_FILES.has(e.name) && dir === root)
     ) {
       out.push(full);
     }
