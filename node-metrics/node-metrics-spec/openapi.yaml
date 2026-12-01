@@ -10,8 +10,12 @@ components:
       $ref: "./schemas/metric-snapshot.yaml"
     Error:
       $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
 
 paths:
   /admin/metrics/snapshot:
     get:
       $ref: "./routes/admin_metrics.yaml#/getMetricsSnapshot"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA

@@ -67,6 +67,8 @@ paths:
   /api/plans/unexpected-changes:
     get:
       $ref: "./routes/plans/unexpected-changes.yaml#/listPlanUnexpectedChanges"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA
 
 components:
   schemas:
@@ -110,3 +112,5 @@ components:
       $ref: "./schemas/workflow-drive.yaml"
     UnexpectedChange:
       $ref: "./schemas/unexpected-change.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA

@@ -10,6 +10,8 @@ components:
       $ref: "./schemas/dev-log-entry.yaml"
     Error:
       $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
 
 paths:
   /dev/logs:
@@ -18,3 +20,5 @@ paths:
   /dev/logs/stream:
     get:
       $ref: "./routes/dev_logs.yaml#/streamDevLogs"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA

@@ -10,8 +10,12 @@ components:
   schemas:
     Error:
       $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
 
 paths:
   /product-events:
     post:
       $ref: "./routes/product_events.yaml#/recordProductEvent"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA

@@ -13,6 +13,8 @@ components:
       $ref: "./schemas/reported-error.yaml"
     Error:
       $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
 
 paths:
   /errors/record:
@@ -30,3 +32,5 @@ paths:
   /maintenance/raise-test-error:
     post:
       $ref: "./routes/maintenance/raise-test-error.yaml#/raiseTestErrorMaintenance"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA

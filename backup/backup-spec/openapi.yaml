@@ -16,6 +16,8 @@ paths:
   /backups/{backupId}/restore:
     post:
       $ref: "./routes/backups/restore.yaml#/restoreBackup"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA
 
 components:
   securitySchemes:
@@ -29,3 +31,5 @@ components:
       $ref: "./schemas/backup.yaml"
     ProductEvent:
       $ref: "./events/index.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
