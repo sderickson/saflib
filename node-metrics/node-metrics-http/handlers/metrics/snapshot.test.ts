@@ -6,7 +6,7 @@ import {
   createOperationScopedMiddleware,
 } from "@saflib/express";
 import { operationJsonSpec as getMetricsSnapshotOperationJsonSpec } from "@saflib/node-metrics-spec/operations/getMetricsSnapshot";
-import { createGetMetricsSnapshotHandler } from "./get-metrics-snapshot.ts";
+import { createGetMetricsSnapshotHandler } from "./snapshot.ts";
 
 const samplePromText = `
 # HELP demo_requests_total Demo counter

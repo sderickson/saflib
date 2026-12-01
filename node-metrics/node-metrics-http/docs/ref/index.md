@@ -6,10 +6,10 @@
 
 ## Modules
 
-| Module                                                                | Description |
-| --------------------------------------------------------------------- | ----------- |
-| [express/createMetricsRouter](express/createMetricsRouter/index.md)   | -           |
-| [express/get-metrics-snapshot](express/get-metrics-snapshot/index.md) | -           |
-| [express/handler](express/handler/index.md)                           | -           |
-| [index](index/index.md)                                               | -           |
-| [lib/parsePromText](lib/parsePromText/index.md)                       | -           |
+| Module                                                          | Description |
+| --------------------------------------------------------------- | ----------- |
+| [handlers/metrics/snapshot](handlers/metrics/snapshot/index.md) | -           |
+| [index](index/index.md)                                         | -           |
+| [lib/parsePromText](lib/parsePromText/index.md)                 | -           |
+| [router](router/index.md)                                       | -           |
+| [routers](routers/index.md)                                     | -           |

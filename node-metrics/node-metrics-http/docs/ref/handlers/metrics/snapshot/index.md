@@ -1,8 +1,8 @@
-[**@saflib/node-metrics-http**](../../index.md)
+[**@saflib/node-metrics-http**](../../../index.md)
 
 ---
 
-# express/get-metrics-snapshot
+# handlers/metrics/snapshot
 
 ## Interfaces
 

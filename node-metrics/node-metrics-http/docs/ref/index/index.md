@@ -8,13 +8,13 @@
 
 ### createGetMetricsSnapshotHandler
 
-Re-exports [createGetMetricsSnapshotHandler](../express/get-metrics-snapshot/functions/createGetMetricsSnapshotHandler.md)
+Re-exports [createGetMetricsSnapshotHandler](../handlers/metrics/snapshot/functions/createGetMetricsSnapshotHandler.md)
 
 ---
 
 ### createMetricsRouter
 
-Re-exports [createMetricsRouter](../express/createMetricsRouter/functions/createMetricsRouter.md)
+Re-exports [createMetricsRouter](../router/functions/createMetricsRouter.md)
 
 ---
 

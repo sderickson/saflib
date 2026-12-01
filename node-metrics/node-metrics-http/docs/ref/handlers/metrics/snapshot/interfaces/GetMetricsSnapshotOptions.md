@@ -1,4 +1,4 @@
-[**@saflib/node-metrics-http**](../../../index.md)
+[**@saflib/node-metrics-http**](../../../../index.md)
 
 ---
 
