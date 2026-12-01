@@ -8,4 +8,4 @@ export {
   type DevLogEntry,
 } from "./lib/devLogBuffer.ts";
 
-export { createDevLogsRouter } from "./express/createDevLogsRouter.ts";
+export { createDevLogsRouter } from "./router.ts";

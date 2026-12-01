@@ -6,8 +6,8 @@ import {
   enableDevLogBuffer,
   resetDevLogBufferForTests,
   createDevLogBufferTransport,
-} from "../lib/devLogBuffer.ts";
-import { createDevLogsRouter } from "./createDevLogsRouter.ts";
+} from "./lib/devLogBuffer.ts";
+import { createDevLogsRouter } from "./router.ts";
 
 describe("createDevLogsRouter", () => {
   const originalDeployment = process.env.DEPLOYMENT_NAME;
