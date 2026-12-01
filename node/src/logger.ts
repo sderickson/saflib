@@ -8,7 +8,7 @@ import { formatCompactTimestamp } from "./logFormat.ts";
 import {
   createDevLogBufferTransport,
   enableDevLogBuffer,
-} from "@saflib/node-log-http";
+} from "@saflib/node-log-service/lib/devLogBuffer";
 
 type WinstonLogger = Logger;
 

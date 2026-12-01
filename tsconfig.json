@@ -311,6 +311,9 @@
       "path": "./node-log/node-log-http"
     },
     {
+      "path": "./node-log/node-log-service"
+    },
+    {
       "path": "./node-log/node-log-spec"
     },
     {

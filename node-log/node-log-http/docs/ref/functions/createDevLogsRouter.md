@@ -1,4 +1,4 @@
-[**@saflib/node-log-http**](../../index.md)
+[**@saflib/node-log-http**](../index.md)
 
 ---
 

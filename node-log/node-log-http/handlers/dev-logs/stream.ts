@@ -5,11 +5,11 @@ import {
   writeSseComment,
   writeSseEvent,
 } from "@saflib/notify";
-import type { DevLogEntry } from "../../lib/devLogBuffer.ts";
+import type { DevLogEntry } from "@saflib/node-log-service/lib/devLogBuffer";
 import {
   getDevLogs,
   subscribeDevLogs,
-} from "../../lib/devLogBuffer.ts";
+} from "@saflib/node-log-service/lib/devLogBuffer";
 import { assertDevLogsAvailable, parseAfterId } from "./_helpers.ts";
 
 function writeLogFrame(

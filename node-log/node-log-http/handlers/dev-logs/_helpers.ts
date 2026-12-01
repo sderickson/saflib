@@ -1,6 +1,6 @@
 import createError from "http-errors";
 import { assertDevelopmentObservabilityAvailable } from "@saflib/env";
-import { isDevLogBufferEnabled } from "../../lib/devLogBuffer.ts";
+import { isDevLogBufferEnabled } from "@saflib/node-log-service/lib/devLogBuffer";
 
 export function assertDevLogsAvailable(): void {
   assertDevelopmentObservabilityAvailable("Dev logs");

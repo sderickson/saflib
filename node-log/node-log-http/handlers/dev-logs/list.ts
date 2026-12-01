@@ -1,7 +1,7 @@
 import { createHandler } from "../handler.ts";
 import createError from "http-errors";
 import type { DevLogResponseBody } from "@saflib/node-log-spec";
-import { getDevLogs } from "../../lib/devLogBuffer.ts";
+import { getDevLogs } from "@saflib/node-log-service/lib/devLogBuffer";
 import { assertDevLogsAvailable, parseAfterId } from "./_helpers.ts";
 
 /** A snapshot of the dev log ring buffer, after `after` and up to `limit` entries. */

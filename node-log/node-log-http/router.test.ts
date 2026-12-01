@@ -6,7 +6,7 @@ import {
   enableDevLogBuffer,
   resetDevLogBufferForTests,
   createDevLogBufferTransport,
-} from "./lib/devLogBuffer.ts";
+} from "@saflib/node-log-service/lib/devLogBuffer";
 import { createDevLogsRouter } from "./router.ts";
 
 describe("createDevLogsRouter", () => {

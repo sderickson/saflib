@@ -1,8 +1,8 @@
-[**@saflib/node-log-http**](../../index.md)
+**@saflib/node-log-service**
 
 ---
 
-# lib/devLogBuffer
+# @saflib/node-log-service
 
 ## Classes
 

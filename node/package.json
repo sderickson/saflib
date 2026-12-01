@@ -22,7 +22,7 @@
     "@prometheus-io/client": "^0.16.1",
     "@saflib/commander": "*",
     "@saflib/env": "*",
-    "@saflib/node-log-http": "*",
+    "@saflib/node-log-service": "*",
     "@saflib/secret-store": "*",
     "winston": "^3.0.0"
   },
