@@ -20,9 +20,6 @@ import { templatesProductRoot, templatesSaflibRoot } from "@saflib/templates";
 
 const dbRoot = path.join(templatesProductRoot, "service", "db");
 const queryDir = path.join(dbRoot, "queries", "__group-name__");
-/** Anchors sharedPrefix at db/ (package already has these from product/init). */
-const typesLive = path.join(dbRoot, "types.ts");
-const errorsLive = path.join(dbRoot, "errors.ts");
 // `templatesSaflibRoot`, not `import.meta.dirname` — this module can be
 // loaded from a container's baked copy of saflib (e.g. dev-site-docker)
 // while the docs it should point at live in the *bind-mounted* checkout
@@ -97,9 +94,11 @@ export const AddDrizzleQueryWorkflowDefinition = defineWorkflow<
       templateFiles: {
         query: path.join(queryDir, "__target-name__.ts"),
         test: path.join(queryDir, "__target-name__.test.ts"),
-        types: typesLive,
-        errors: errorsLive,
       },
+      // Paths are taken relative to db/, so the query lands at
+      // queries/<group>/… in the package. (Sibling anchor files used to do
+      // this, and created a stub types.ts in packages without one.)
+      templateRoot: dbRoot,
       name: context.targetName,
       targetDir: context.cwd,
       // Keep `baseDbManager` / `baseDb` — packages export those names even

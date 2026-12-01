@@ -36,8 +36,7 @@ export interface CopyStepInput {
    * when reconstructing subdirectories under `targetDir`. Needed when
    * every template file lives directly inside one variable directory
    * (e.g. `monorepo/add-export`'s `export`/`test` templates both sit in
-   * `__group-name__/`, with nothing anchored a level above it like
-   * `drizzle/add-query`'s sibling `types.ts`/`errors.ts`) — the
+   * `__group-name__/`, with no sibling template a level above it) — the
    * auto-detected prefix would otherwise land ON that directory itself,
    * silently dropping it from the output path instead of preserving it
    * (renamed via `lineReplace`) as a real subdirectory.
