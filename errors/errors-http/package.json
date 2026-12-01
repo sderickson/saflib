@@ -5,8 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./lib/*": "./lib/*.ts",
-    "./express/*": "./express/*.ts"
+    "./router": "./router.ts",
+    "./routers": "./routers.ts",
+    "./handlers/*": "./handlers/*.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -31,5 +32,9 @@
     "@types/supertest": "^7.0.0",
     "supertest": "^7.0.0"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "imports": {
+    "#handlers/*": "./handlers/*",
+    "#test/*": "./test/*"
+  }
 }

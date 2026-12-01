@@ -31,10 +31,10 @@
 
 ### createDevErrorsRouter
 
-Re-exports [createDevErrorsRouter](../express/createErrorsRouter/functions/createDevErrorsRouter.md)
+Re-exports [createDevErrorsRouter](../router/functions/createDevErrorsRouter.md)
 
 ---
 
 ### createErrorsRouter
 
-Re-exports [createErrorsRouter](../express/createErrorsRouter/functions/createErrorsRouter.md)
+Re-exports [createErrorsRouter](../router/functions/createErrorsRouter.md)
