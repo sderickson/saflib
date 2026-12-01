@@ -140,4 +140,6 @@ components:
       $ref: "./schemas/scan-progress.yaml"
     ScanResult:
       $ref: "./schemas/scan-result.yaml"
+    ReviewQuestion:
+      $ref: "./schemas/review-question.yaml"
     # END WORKFLOW AREA

@@ -9,4 +9,8 @@ properties:
     type: array
     items: { type: string }
     description: Full commit hashes, oldest first.
-required: [ slug, kind, title, summary, commits ]
+  questions:
+    type: array
+    items: { $ref: "./review-question.yaml" }
+    description: Questions for the reviewer, in order.
+required: [ slug, kind, title, summary, commits, questions ]

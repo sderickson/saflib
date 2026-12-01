@@ -1554,6 +1554,9 @@
       "ScanResult": {
         "$ref": "#/components/schemas/scan-result"
       },
+      "ReviewQuestion": {
+        "$ref": "#/components/schemas/review-question"
+      },
       "commit-ref": {
         "type": "object",
         "description": "A branch or tag pointer observed at scan time for a commit.",
@@ -3845,6 +3848,115 @@
           "files"
         ]
       },
+      "review-question": {
+        "type": "object",
+        "description": "A question the branch's author poses in a bundle, for the reviewer to answer inline. Multiple choice when it has options (exactly one is the current state, so the bundle's summary describes things as they are); free-form when it has none.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable id within the bundle (from the authoring format's `{#id}`, or the prompt).",
+            "example": "seal-mount"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "The question.",
+            "example": "Should POST /audit-logs/seal always be mounted?"
+          },
+          "context": {
+            "type": "string",
+            "description": "Markdown: what the reviewer needs to answer it. Empty when there's none."
+          },
+          "options": {
+            "type": "array",
+            "description": "The choices; empty for a free-form question.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Stable id within the question.",
+                  "example": "always"
+                },
+                "label": {
+                  "type": "string",
+                  "example": "Always mount it; 404 when sealing isn't set up"
+                },
+                "current": {
+                  "type": "boolean",
+                  "description": "The state the branch is in now."
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "current"
+              ]
+            }
+          },
+          "current_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For a free-form question, how things are now, once the author has settled it; null until then."
+          },
+          "answer": {
+            "description": "The reviewer's answer, or null.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "choice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The chosen option's id (multiple choice)."
+                  },
+                  "text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Free text: the answer to a free-form question, or a note with a choice."
+                  },
+                  "answered_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "choice",
+                  "text",
+                  "answered_at"
+                ]
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unanswered",
+              "settled",
+              "waiting",
+              "changed"
+            ],
+            "description": "unanswered: no answer yet. settled: the chosen option is the current one. waiting: answered, and the author hasn't changed the question since. changed: the author changed the question since it was answered (look again).\n"
+          }
+        },
+        "required": [
+          "id",
+          "prompt",
+          "context",
+          "options",
+          "current_text",
+          "answer",
+          "status"
+        ]
+      },
       "review-bundle": {
         "type": "object",
         "description": "A group of commits with one purpose (feature, fix, refactoring or upkeep).",
@@ -3875,6 +3987,13 @@
               "type": "string"
             },
             "description": "Full commit hashes, oldest first."
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-question"
+            },
+            "description": "Questions for the reviewer, in order."
           }
         },
         "required": [
@@ -3882,7 +4001,8 @@
           "kind",
           "title",
           "summary",
-          "commits"
+          "commits",
+          "questions"
         ]
       },
       "review-narrative": {

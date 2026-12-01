@@ -427,6 +427,7 @@ export interface components {
         ScanJob: components["schemas"]["scan-job"];
         ScanProgress: components["schemas"]["scan-progress"];
         ScanResult: components["schemas"]["scan-result"];
+        ReviewQuestion: components["schemas"]["review-question"];
         /** @description A branch or tag pointer observed at scan time for a commit. */
         "commit-ref": {
             /**
@@ -1155,6 +1156,49 @@ export interface components {
             items: components["schemas"]["review-item"][];
             files: components["schemas"]["review-file"][];
         };
+        /** @description A question the branch's author poses in a bundle, for the reviewer to answer inline. Multiple choice when it has options (exactly one is the current state, so the bundle's summary describes things as they are); free-form when it has none. */
+        "review-question": {
+            /**
+             * @description Stable id within the bundle (from the authoring format's `{#id}`, or the prompt).
+             * @example seal-mount
+             */
+            id: string;
+            /**
+             * @description The question.
+             * @example Should POST /audit-logs/seal always be mounted?
+             */
+            prompt: string;
+            /** @description Markdown: what the reviewer needs to answer it. Empty when there's none. */
+            context: string;
+            /** @description The choices; empty for a free-form question. */
+            options: {
+                /**
+                 * @description Stable id within the question.
+                 * @example always
+                 */
+                id: string;
+                /** @example Always mount it; 404 when sealing isn't set up */
+                label: string;
+                /** @description The state the branch is in now. */
+                current: boolean;
+            }[];
+            /** @description For a free-form question, how things are now, once the author has settled it; null until then. */
+            current_text: string | null;
+            /** @description The reviewer's answer, or null. */
+            answer: null | {
+                /** @description The chosen option's id (multiple choice). */
+                choice: string | null;
+                /** @description Free text: the answer to a free-form question, or a note with a choice. */
+                text: string | null;
+                /** Format: date-time */
+                answered_at: string;
+            };
+            /**
+             * @description unanswered: no answer yet. settled: the chosen option is the current one. waiting: answered, and the author hasn't changed the question since. changed: the author changed the question since it was answered (look again).
+             * @enum {string}
+             */
+            status: "unanswered" | "settled" | "waiting" | "changed";
+        };
         /** @description A group of commits with one purpose (feature, fix, refactoring or upkeep). */
         "review-bundle": {
             /** @description Stable id within the branch. */
@@ -1166,6 +1210,8 @@ export interface components {
             summary: string;
             /** @description Full commit hashes, oldest first. */
             commits: string[];
+            /** @description Questions for the reviewer, in order. */
+            questions: components["schemas"]["review-question"][];
         };
         /** @description The author's account of a branch for review (the PR description), and its bundles. */
         "review-narrative": {
