@@ -23,6 +23,7 @@
 | [lib/scroll-behavior](lib/scroll-behavior/index.md)                                       | -                           |
 | [lib/snackbar](lib/snackbar/index.md)                                                     | -                           |
 | [lib/spa-bootstrap](lib/spa-bootstrap/index.md)                                           | -                           |
+| [lib/stale-build](lib/stale-build/index.md)                                               | -                           |
 | [lib/strings](lib/strings/index.md)                                                       | -                           |
 | [lib/test-mode](lib/test-mode/index.md)                                                   | -                           |
 | [lib/wip-env](lib/wip-env/index.md)                                                       | -                           |

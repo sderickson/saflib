@@ -1,0 +1,43 @@
+removeOpsSecurityScanAck:
+  summary: Withdraw a security scan acknowledgement
+  description: The acknowledged findings count toward the scan's status again.
+  operationId: removeOpsSecurityScanAck
+  security:
+    - ops-token: [ "ops:triage" ]
+    - session: [ site-admin ]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    "200":
+      description: The withdrawn acknowledgement.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ ack ]
+            properties:
+              ack:
+                $ref: "../../schemas/ops-security-scan-ack.yaml"
+    "401":
+      description: "Unauthorized - missing or invalid auth headers, or not logged in."
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: "Forbidden - user does not have required privileges."
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No acknowledgement with that id.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

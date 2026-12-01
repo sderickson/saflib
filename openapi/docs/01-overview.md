@@ -45,3 +45,5 @@ Where a spec package lives in the product tree — `{product}/service/spec`, off
 | [`base/product/service/spec`](https://github.com/sderickson/saflib/blob/main/base/product/service/spec/)                     | `@saflib/base-spec` | Product API contract                                                                                               |
 | [`base/product/service/test`](https://github.com/sderickson/saflib/blob/main/base/product/service/test/)                     | `@saflib/base-test` | Shared schema factories for tests                                                                                  |
 | [`base/product/__offshoot-name__/spec`](https://github.com/sderickson/saflib/blob/main/base/product/__offshoot-name__/spec/) | (offshoot spec)     | Bounded feature slice; served and validated by the offshoot's own http package (the core spec never references it) |
+
+The helpers and types this package exports (such as `ExtractRequestBody` and `castJson`) are in the [reference](./ref/index.md).

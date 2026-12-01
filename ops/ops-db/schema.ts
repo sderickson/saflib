@@ -10,6 +10,7 @@ import type { BackupStats } from "@saflib/ops-objects/schemas/BackupStats";
  * the exchanged token itself).
  * `ops:query`: read-only SQL over the logs DB (broader than the curated
  * endpoints, so not part of `ops:read`).
+ * `ops:report`: only posting security scan reports (a scan runner's token).
  */
 export const opsTokenScopes = [
   "ops:read",
@@ -17,6 +18,7 @@ export const opsTokenScopes = [
   "ops:alerts-ingest",
   "ops:exchange",
   "ops:query",
+  "ops:report",
 ] as const;
 
 export type OpsTokenScope = (typeof opsTokenScopes)[number];
@@ -270,6 +272,16 @@ export interface OpsBackup {
   deleted_at: Date | null;
   /** The live database file it was taken from (where a restore puts it back). */
   source_path: string | null;
+  /**
+   * When someone said a failed or suspicious backup is expected. An
+   * acknowledged suspicious backup counts as passed; an acknowledged failure
+   * stops counting as a problem. Null until acknowledged.
+   */
+  acked_at: Date | null;
+  /** Who acknowledged it: `user:<id>` or `ops_token:<id>`. */
+  acked_by: string | null;
+  /** Why it's expected, if they said. */
+  ack_note: string | null;
 }
 
 export const opsBackups = sqliteTable(
@@ -294,8 +306,16 @@ export const opsBackups = sqliteTable(
     verified_ok: integer("verified_ok", { mode: "boolean" }),
     deleted_at: integer("deleted_at", { mode: "timestamp_ms" }),
     source_path: text("source_path"),
+    acked_at: integer("acked_at", { mode: "timestamp_ms" }),
+    acked_by: text("acked_by"),
+    ack_note: text("ack_note"),
   },
   (t) => [index("ops_backup_database_started_idx").on(t.database, t.started_at)],
 );
 
 export type OpsBackupTest1 = Expect<Equal<OpsBackup, typeof opsBackups.$inferSelect>>;
+
+// BEGIN SORTED WORKFLOW AREA schema-exports FOR drizzle/update-schema
+export * from "./schemas/security-scan-ack.ts";
+export * from "./schemas/security-scan.ts";
+// END WORKFLOW AREA

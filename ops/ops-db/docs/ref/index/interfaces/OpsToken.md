@@ -70,7 +70,7 @@ Human label, e.g. "maintenance agent (GitHub Actions)".
 
 ### scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:exchange"` \| `"ops:query"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:exchange"` \| `"ops:query"` \| `"ops:report"`)[]
 
 ---
 

@@ -184,6 +184,30 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 
 > **ops\_backups**: `object`
 
+#### ops\_backups.ack
+
+> **ack**: `string`
+
+#### ops\_backups.ack\_hint
+
+> **ack\_hint**: `string`
+
+#### ops\_backups.ack\_note
+
+> **ack\_note**: `string`
+
+#### ops\_backups.acked
+
+> **acked**: `string`
+
+#### ops\_backups.acked\_by\_admin
+
+> **acked\_by\_admin**: `string`
+
+#### ops\_backups.acked\_by\_token
+
+> **acked\_by\_token**: `string`
+
 #### ops\_backups.back\_up\_now
 
 > **back\_up\_now**: `string`
@@ -828,6 +852,10 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 
 > **selected**: `string`
 
+#### ops\_issues.selectHint
+
+> **selectHint**: `string`
+
 #### ops\_issues.status
 
 > **status**: `string`
@@ -1111,6 +1139,162 @@ pages look strings up through `useReverseT` from `#i18n.ts`.
 #### ops\_overview.traffic
 
 > **traffic**: `string`
+
+### ops\_security\_scans
+
+> **ops\_security\_scans**: `object`
+
+#### ops\_security\_scans.acked\_by\_admin
+
+> **acked\_by\_admin**: `string`
+
+#### ops\_security\_scans.acked\_by\_token
+
+> **acked\_by\_token**: `string`
+
+#### ops\_security\_scans.ackedUntil
+
+> **ackedUntil**: `string`
+
+#### ops\_security\_scans.ackFor
+
+> **ackFor**: `string`
+
+#### ops\_security\_scans.ackIntro
+
+> **ackIntro**: `string`
+
+#### ops\_security\_scans.ackNote
+
+> **ackNote**: `string`
+
+#### ops\_security\_scans.acknowledge
+
+> **acknowledge**: `string`
+
+#### ops\_security\_scans.acknowledgedCount
+
+> **acknowledgedCount**: `string`
+
+#### ops\_security\_scans.cancel
+
+> **cancel**: `string`
+
+#### ops\_security\_scans.commit
+
+> **commit**: `string`
+
+#### ops\_security\_scans.counts
+
+> **counts**: `string`
+
+#### ops\_security\_scans.days
+
+> **days**: `string`
+
+#### ops\_security\_scans.digest
+
+> **digest**: `string`
+
+#### ops\_security\_scans.documentTitle
+
+> **documentTitle**: `string`
+
+#### ops\_security\_scans.fail
+
+> **fail**: `string`
+
+#### ops\_security\_scans.findings
+
+> **findings**: `string`
+
+#### ops\_security\_scans.fixable
+
+> **fixable**: `string`
+
+#### ops\_security\_scans.history
+
+> **history**: `string`
+
+#### ops\_security\_scans.image
+
+> **image**: `string`
+
+#### ops\_security\_scans.intro
+
+> **intro**: `string`
+
+#### ops\_security\_scans.loadingHistory
+
+> **loadingHistory**: `string`
+
+#### ops\_security\_scans.noFindings
+
+> **noFindings**: `string`
+
+#### ops\_security\_scans.none
+
+> **none**: `string`
+
+#### ops\_security\_scans.pass
+
+> **pass**: `string`
+
+#### ops\_security\_scans.ran
+
+> **ran**: `string`
+
+#### ops\_security\_scans.remove
+
+> **remove**: `string`
+
+#### ops\_security\_scans.removeConfirm
+
+> **removeConfirm**: `string`
+
+#### ops\_security\_scans.removeScan
+
+> **removeScan**: `string`
+
+#### ops\_security\_scans.report
+
+> **report**: `string`
+
+#### ops\_security\_scans.reported
+
+> **reported**: `string`
+
+#### ops\_security\_scans.scan
+
+> **scan**: `string`
+
+#### ops\_security\_scans.selectAll
+
+> **selectAll**: `string`
+
+#### ops\_security\_scans.shown
+
+> **shown**: `string`
+
+#### ops\_security\_scans.stale
+
+> **stale**: `string`
+
+#### ops\_security\_scans.status
+
+> **status**: `string`
+
+#### ops\_security\_scans.title
+
+> **title**: `string`
+
+#### ops\_security\_scans.warn
+
+> **warn**: `string`
+
+#### ops\_security\_scans.withdraw
+
+> **withdraw**: `string`
 
 ### ops\_tokens
 

@@ -24,6 +24,7 @@ export const ops_issues = {
   select: "Select issue",
   selectAll: "Select all",
   selected: "{count} selected",
+  selectHint: "Check issues to act on them",
   occurrenceOf: "Occurrence {index} of {count}",
   newer: "Newer occurrence",
   older: "Older occurrence",

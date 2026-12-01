@@ -1,0 +1,93 @@
+[
+  {
+    "id": "service",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "INFO",
+    "finding": "HTTP"
+  },
+  {
+    "id": "cipher_order",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "OK",
+    "finding": "server -- TLS 1.3 client determined"
+  },
+  {
+    "id": "cert_commonName",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "INFO",
+    "finding": "no CN field in subject"
+  },
+  {
+    "id": "engine_problem",
+    "ip": "/",
+    "port": "443",
+    "severity": "WARN",
+    "finding": "No engine or GOST support via engine with your /usr/bin/openssl"
+  },
+  {
+    "id": "TLS_session_ticket",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "LOW",
+    "finding": "valid for 604800 seconds (>daily)"
+  },
+  {
+    "id": "cert_chain_of_trust",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "CRITICAL",
+    "finding": "failed (chain incomplete)."
+  },
+  {
+    "id": "cert_revocation",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "HIGH",
+    "finding": "Neither CRL nor OCSP URI provided"
+  },
+  {
+    "id": "DNS_CAArecord",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "LOW",
+    "finding": "--"
+  },
+  {
+    "id": "intermediate_cert_notAfter <#1>",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "HIGH",
+    "finding": "2026-12-07 02:30"
+  },
+  {
+    "id": "intermediate_cert_expiration <#1>",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "HIGH",
+    "finding": "expires <= 20 days"
+  },
+  {
+    "id": "HSTS",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "LOW",
+    "finding": "not offered"
+  },
+  {
+    "id": "security_headers",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "MEDIUM",
+    "finding": "--"
+  },
+  {
+    "id": "overall_grade",
+    "ip": "target.test/172.28.0.2",
+    "port": "443",
+    "severity": "MEDIUM",
+    "finding": "B"
+  }
+]

@@ -1,0 +1,6 @@
+# ZAP baseline rules for the static site: <rule id>	<IGNORE|INFO|WARN|FAIL>	(why). Tab-separated.
+# Ignore only what you've checked is fine here, and say why; anything else stays a finding.
+10015	IGNORE	(Re-examine Cache-control: hashed static assets are meant to be cached)
+10049	IGNORE	(Storable and Cacheable Content: static HTML and hashed assets are meant to be cached)
+10050	IGNORE	(Retrieved from Cache: expected for cacheable static assets behind a CDN)
+10109	IGNORE	(Modern Web Application: informational spider hint)

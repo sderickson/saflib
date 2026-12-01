@@ -47,7 +47,7 @@ export const AddCommandWorkflowDefinition = defineWorkflow<
     properties: {
       path: {
         type: "string",
-        description: "Relative path to the new command file, e.g. bin/cli-name/command-name.ts",
+        description: "Relative path to the new command file, e.g. ./bin/cli-name/command-name.ts",
       },
       prompt: {
         type: "string",

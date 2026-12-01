@@ -77,6 +77,13 @@ const groups = computed<AdminNavGroup[]>(() => [
         match: sectionMatch("jobs"),
       },
       { ...adminLinks.opsMetrics, name: "Metrics", match: sectionMatch("metrics") },
+      {
+        ...adminLinks.opsDependencies,
+        name: "Dependencies",
+        badge: badges.value.tiles["dependencies"],
+        badgeColor: "error",
+      },
+      { ...adminLinks.scans, name: "Scans", badge: badges.value.tiles["security-scans"], badgeColor: "error" },
       { ...adminLinks.statusHealth, name: "Status", match: sectionMatch("status") },
       { ...adminLinks.backups, name: "Backups" },
       { ...adminLinks.opsTokens, name: "Admin API" },

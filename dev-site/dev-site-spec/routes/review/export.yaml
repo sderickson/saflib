@@ -1,0 +1,33 @@
+getReviewExport:
+  summary: The branch review as a PR description
+  operationId: getReviewExport
+  x-public: true
+  description: >
+    The narrative rendered for a pull request: the title and overview, then
+    each bundle with its summary and claimed commits (in a collapsible list),
+    and any commits no bundle claims. Hard-wrapped lines are joined, since PR
+    markdown renders single newlines. What `saf-dev-site review export`
+    prints and the Review page's "Copy for PR" copies.
+  parameters:
+    - { name: base, in: query, required: false, schema: { type: string, default: main } }
+    - { name: head, in: query, required: false, schema: { type: string, default: HEAD } }
+  responses:
+    "200":
+      description: The markdown.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ markdown ]
+            properties:
+              markdown: { type: string }
+    "400":
+      description: Unknown refs.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "404":
+      description: No narrative for the branch yet.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

@@ -350,6 +350,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The branch review as a PR description
+         * @description The narrative rendered for a pull request: the title and overview, then each bundle with its summary and claimed commits (in a collapsible list), and any commits no bundle claims. Hard-wrapped lines are joined, since PR markdown renders single newlines. What `saf-dev-site review export` prints and the Review page's "Copy for PR" copies.
+         */
+        get: operations["getReviewExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/review/bundle": {
         parameters: {
             query?: never;
@@ -1926,6 +1946,49 @@ export interface operations {
             };
             /** @description The markdown has problems (listed in the message), or unknown refs. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    getReviewExport: {
+        parameters: {
+            query?: {
+                base?: string;
+                head?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The markdown. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        markdown: string;
+                    };
+                };
+            };
+            /** @description Unknown refs. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No narrative for the branch yet. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

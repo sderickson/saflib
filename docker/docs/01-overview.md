@@ -22,7 +22,10 @@ A build that mounts BuildKit secrets (`RUN --mount=type=secret,id=sentry_auth_to
 ```json
 {
   "secrets": {
-    "sentry_auth_token": { "env": "SENTRY_AUTH_TOKEN", "envFile": "app/clients/.env.sentry-build-plugin" }
+    "sentry_auth_token": {
+      "env": "SENTRY_AUTH_TOKEN",
+      "envFile": "app/clients/.env.sentry-build-plugin"
+    }
   }
 }
 ```
@@ -33,12 +36,12 @@ A build that mounts BuildKit secrets (`RUN --mount=type=secret,id=sentry_auth_to
 
 `saf-docker generate` (also run by `build`, `status` and `inputs`) writes each build's `Dockerfile` next to its template, replacing:
 
-| Marker | Replaced with |
-| --- | --- |
-| `#{ copy_packages }#` | A `COPY` of the image's staged install manifests (see below) |
-| `#{ copy_src }#` | `COPY --parents` of the package and its workspace dependencies |
-| `#{ package_root }#` | `/app/<package dir>` |
-| `#{ image <ref> }#` | Another build's image (`<image>:latest`). This is how a template names an **upstream** build; `saf-docker build` builds it first, and its input hash feeds this one's. |
+| Marker                | Replaced with                                                                                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#{ copy_packages }#` | A `COPY` of the image's staged install manifests (see below)                                                                                                           |
+| `#{ copy_src }#`      | `COPY --parents` of the package and its workspace dependencies                                                                                                         |
+| `#{ package_root }#`  | `/app/<package dir>`                                                                                                                                                   |
+| `#{ image <ref> }#`   | Another build's image (`<image>:latest`). This is how a template names an **upstream** build; `saf-docker build` builds it first, and its input hash feeds this one's. |
 
 Every generated Dockerfile ends with a **build metadata** step: the image's build info is written to `/etc/saf/build.json` and `/etc/saf/builds/<image>.json`, and upstream stages' `/etc/saf/builds/` are copied in. It is the last layer, so it never invalidates earlier ones.
 
@@ -70,6 +73,17 @@ After a (non-dry) run, `build` cleans up: it untags older `in-<hash>` versions o
 
 `saf-docker inputs [refs…] [-v]` prints a build's inputs and hash, and warns about gitignored files that reach the build context without being hashed (fix those with `.dockerignore`). `saf-docker skip-rate` estimates from git history how often each build would be skipped.
 
+### OS security fixes
+
+An `apt-get upgrade` or `apk upgrade` layer only picks up fixes published before it was cached, and an image whose inputs don't change is never rebuilt, so a long-lived image falls behind its distro's security fixes. Declare `ARG SAF_OS_PATCH_WEEK` right above that layer:
+
+```dockerfile
+ARG SAF_OS_PATCH_WEEK
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+```
+
+saf-docker then passes the current ISO week (`2026-W49`) and counts it as an input, so the first build of each week rebuilds that layer and everything after it, and the images built from it. Images that don't declare it are unaffected. The template's shipped images all declare it. To pick up a fix mid-week, `saf-docker build --force` won't do (Docker's layer cache still holds the old layer); change the layer or wait for Monday.
+
 ## Dev stacks
 
 Dev stacks (`<product>/dev/docker-compose.yaml`) run Node services from source instead of from images, so editing code never triggers a rebuild:
@@ -100,3 +114,5 @@ Products created before `saf-docker build` keep their own copies of the dev and 
 2. **Templates**: replace hand-written upstream image names in `FROM` lines with `#{ image <package> }#`, and remove any `#{ git_hashes }#`.
 3. **Deploy**: move `deploy/Dockerfile.prod` to `deploy/builds/caddy/Dockerfile.template` (with `build.json` `{ "image": "<org>-caddy" }`), using `#{ image … }#` for client stages. Better: give each static site its own build that keeps only its built output, and have the caddy build only `COPY --from` them (see home-2026's `deploy/builds/`), so changing one site doesn't rebuild the others. Stage names may not put `__` next to `-`. Then switch the deploy package to `saf-deploy` (see `@saflib/deploy-cli`), which builds and pushes exactly the images `remote-assets/docker-compose.prod.yaml` runs.
 4. Check derived image names against anything that references them (compose files, remote scripts) with `saf-docker status`.
+
+The functions and types are in the [reference](./ref/index.md); the commands in [`cli`](./cli/index.md).

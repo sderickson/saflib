@@ -4,7 +4,7 @@
 
 # Function: stripPackageJsonForInstall()
 
-> **stripPackageJsonForInstall**(`pj`): `Record`\<`string`, `unknown`>\>
+> **stripPackageJsonForInstall**(`pj`): `Record`\<`string`, `unknown`\>
 
 ## Parameters
 

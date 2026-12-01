@@ -64,9 +64,10 @@ alert wakes you.
 | Firing alerts | `GET /ops/alerts?status=firing` | Prometheus rules tripped (error rate, latency, host) |
 | Background jobs failed | `GET /ops/logs/groups?context_id=<job id>` | A job ran out of retries; its logs say why |
 | Cron failing | `GET /ops/health` (`cron` check) | A scheduled job's last run failed |
-| Dependencies: advisories | `GET /ops/dependencies` | A vulnerable package; `fixed_in` says what to bump to. An `ecosystem` like `Debian:12` means the base image: rebuild it |
-| Slow or unreliable endpoint | the digest's `endpoints`, then PromQL below | One route regressed |
-| Backups tile `warn`/`bad` | `GET /ops/backups` | A failed or missing backup, or one where a table shrank (`problems`) |
+| Dependencies: advisories | `GET /ops/dependencies` | A vulnerable package; `fixed_in` says what to bump to. An `ecosystem` like `Debian:12` means the base image's OS packages: images that declare `SAF_OS_PATCH_WEEK` pick up the fix at the first deploy of the next week |
+| Security scans: failed or stale | `GET /ops/security-scans`, then `/history?kind=&target=` | A scan's `effective_status` failed (findings under `untrusted`; those with an `effect` count unless in `acks`), or `stale`: its runner stopped posting (if the host or image is gone for good, `DELETE /ops/security-scans?kind=&target=` with `ops:triage`) |
+| Slow or unreliable endpoint | the digest's `endpoints` (since the last deploy, or the window's start if later: see `since`), then PromQL below | One route regressed; a fix shows once deployed and the route has 20 requests |
+| Backups tile `warn`/`bad` | `GET /ops/backups` | A failed or missing backup, or one where the database nearly vanished (`problems`). If it's expected, `POST /ops/backups/{id}/ack` (`ops:triage`) with a note |
 | Trouble started recently | `GET /ops/deploys` (each deploy's commits) | A deploy; compare its commits with the one before |
 
 ## Reading logs

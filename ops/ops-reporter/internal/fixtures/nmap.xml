@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<nmaprun scanner="nmap" args="nmap -Pn -p- -oX nmap.xml 203.0.113.10" start="1764212400" version="7.95" xmloutputversion="1.05">
+<host starttime="1764212400" endtime="1764212460"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="203.0.113.10" addrtype="ipv4"/>
+<hostnames><hostname name="vm-1.example.com" type="user"/></hostnames>
+<ports><extraports state="filtered" count="65531"><extrareasons reason="no-response" count="65531"/></extraports>
+<port protocol="tcp" portid="22"><state state="open" reason="syn-ack" reason_ttl="52"/><service name="ssh" method="table" conf="3"/></port>
+<port protocol="tcp" portid="80"><state state="open" reason="syn-ack" reason_ttl="52"/><service name="http" method="table" conf="3"/></port>
+<port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reason_ttl="52"/><service name="https" method="table" conf="3"/></port>
+<port protocol="tcp" portid="5432"><state state="open" reason="syn-ack" reason_ttl="52"/><service name="postgresql" method="table" conf="3"/></port>
+<port protocol="tcp" portid="8080"><state state="closed" reason="reset" reason_ttl="52"/><service name="http-proxy" method="table" conf="3"/></port>
+</ports>
+</host>
+<runstats><finished time="1764212460" elapsed="60.00" exit="success"/><hosts up="1" down="0" total="1"/></runstats>
+</nmaprun>

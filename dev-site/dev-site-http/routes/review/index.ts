@@ -9,12 +9,15 @@ import { operationJsonSpec as putReviewNarrativeSpec } from "@saflib/dev-site-sp
 import { operationJsonSpec as getReviewBundleItemsSpec } from "@saflib/dev-site-spec/operations/getReviewBundleItems";
 import { getReviewNarrativeHandler, putReviewNarrativeHandler } from "./narrative.ts";
 import { getReviewBundleItemsHandler } from "./bundle.ts";
+import { operationJsonSpec as getReviewExportSpec } from "@saflib/dev-site-spec/operations/getReviewExport";
+import { getReviewExportHandler } from "./export.ts";
 
 export function createReviewRouter(): IRouter {
   const router = express.Router();
   router.get("/api/review/package", ...createOperationScopedMiddleware(getBranchReviewPackageSpec), getBranchReviewPackageHandler);
   router.get("/api/review/narrative", ...createOperationScopedMiddleware(getReviewNarrativeSpec), getReviewNarrativeHandler);
   router.put("/api/review/narrative", ...createOperationScopedMiddleware(putReviewNarrativeSpec), putReviewNarrativeHandler);
+  router.get("/api/review/export", ...createOperationScopedMiddleware(getReviewExportSpec), getReviewExportHandler);
   router.get("/api/review/bundle", ...createOperationScopedMiddleware(getReviewBundleItemsSpec), getReviewBundleItemsHandler);
   router.get("/api/review", ...createOperationScopedMiddleware(getBranchReviewSpec), getBranchReviewHandler);
   return router;

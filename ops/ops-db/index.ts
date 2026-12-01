@@ -57,6 +57,16 @@ export {
   getLatestDependencyCheck,
   recordDependencyCheck,
 } from "./queries/ops-dependency-checks/dependency-checks.ts";
+export { recordSecurityScan } from "./queries/ops-security-scans/record-security-scan.ts";
+export type { RecordSecurityScanParams } from "./queries/ops-security-scans/record-security-scan.ts";
+export { listLatestSecurityScans } from "./queries/ops-security-scans/list-latest-security-scans.ts";
+export { listSecurityScanHistory } from "./queries/ops-security-scans/list-security-scan-history.ts";
+export { pruneSecurityScans } from "./queries/ops-security-scans/prune-security-scans.ts";
+export { ackSecurityScanRules } from "./queries/ops-security-scans/ack-security-scan-rules.ts";
+export type { AckSecurityScanRulesParams } from "./queries/ops-security-scans/ack-security-scan-rules.ts";
+export { listSecurityScanAcks } from "./queries/ops-security-scans/list-security-scan-acks.ts";
+export { removeSecurityScanAck } from "./queries/ops-security-scans/remove-security-scan-ack.ts";
+export { removeSecurityScan } from "./queries/ops-security-scans/remove-security-scan.ts";
 export { opsTokenScopes } from "./schema.ts";
 export type { OpsAlert, OpsBoot, OpsDependencyCheck, OpsGraphKey, OpsNotifierState, OpsToken, OpsTokenScope } from "./schema.ts";
 
@@ -70,6 +80,9 @@ export { claimBackup } from "./queries/ops-backups/claim-backup.ts";
 export { finishBackup } from "./queries/ops-backups/finish-backup.ts";
 export { listBackups } from "./queries/ops-backups/list-backups.ts";
 export { getLatestPassedBackup } from "./queries/ops-backups/get-latest-passed-backup.ts";
+export { getLatestInspectedBackup } from "./queries/ops-backups/get-latest-inspected-backup.ts";
+export { ackBackup } from "./queries/ops-backups/ack-backup.ts";
+export type { AckBackupParams } from "./queries/ops-backups/ack-backup.ts";
 export { getBackup } from "./queries/ops-backups/get-backup.ts";
 export { recordBackupVerification } from "./queries/ops-backups/record-backup-verification.ts";
 export { listBackupsStartedBefore } from "./queries/ops-backups/list-backups-started-before.ts";
@@ -77,3 +90,4 @@ export { markBackupsDeleted } from "./queries/ops-backups/mark-backups-deleted.t
 export { failStaleBackups } from "./queries/ops-backups/fail-stale-backups.ts";
 export { opsBackupStatuses, opsBackupTags } from "./schema.ts";
 export type { OpsBackup, OpsBackupStatus, OpsBackupTag } from "./schema.ts";
+export type { OpsSecurityScanEntity, OpsSecurityScanKind, OpsSecurityScanStatus, OpsSecurityScanAckEntity } from "./schema.ts";

@@ -27,9 +27,11 @@ export const getOpsDigestHandler = createHandler(async function (req, res) {
   const since = queryDate(req.query.since) ?? new Date(Date.now() - DAY_MS);
   await currentBoot;
 
+  // Newest first; endpoints count from the latest.
+  const recentDeploysQuery = throwError(listBoots(dbKey, { newBuildsOnly: true, limit: 50 }));
   const [health, recentDeploys, boots, metrics, activity, firing, activeInWindow, watchdog, deps, productTiles, processInfo, endpoints] = await Promise.all([
     runHealthChecks(healthChecks),
-    throwError(listBoots(dbKey, { newBuildsOnly: true, limit: 50 })),
+    recentDeploysQuery,
     throwError(countBootsSince(dbKey, since)),
     metricsConfig ? digestMetrics(metricsConfig, since) : Promise.resolve(null),
     digestActivity({ metrics: metricsConfig, logsDbKey }, since),
@@ -39,7 +41,7 @@ export const getOpsDigestHandler = createHandler(async function (req, res) {
     latestDependencies(dbKey, new Date(), acceptedAdvisories),
     runTileProviders(digestTiles ?? [], since),
     processStats(),
-    digestEndpoints(metricsConfig ?? null, since),
+    recentDeploysQuery.then((deploys) => digestEndpoints(metricsConfig ?? null, since, deploys[0]?.started_at ?? null)),
   ]);
   const dependencies: OpsDigest["dependencies"] =
     deps || dependencyChecks

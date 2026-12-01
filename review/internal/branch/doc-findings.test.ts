@@ -49,6 +49,19 @@ describe("doc findings", () => {
     expect(pkg).toEqual(["Written docs don't link to the reference docs (docs/ref)"]);
   });
 
+  it("accepts a link to the CLI docs in a package with no docs/ref", () => {
+    const cli = doc("docs/cli/tool.md", "", true);
+    expect(applyDocFindings([], [doc("docs/01-overview.md", "See [cli](./cli/index.md)."), cli])).toEqual([]);
+    expect(applyDocFindings([], [doc("docs/01-overview.md", "No links."), cli])).toEqual([
+      "Written docs don't link to the generated docs (docs/cli, env or workflows)",
+    ]);
+  });
+
+  it("still wants the docs/ref link when there is one", () => {
+    const docs = [doc("docs/01-overview.md", "See [cli](./cli/index.md)."), doc("docs/cli/tool.md", "", true), doc("docs/ref/index.md", "", true)];
+    expect(applyDocFindings([], docs)).toEqual(["Written docs don't link to the reference docs (docs/ref)"]);
+  });
+
   it("asks new packages for a written overview", () => {
     expect(applyDocFindings([], [], { isNewPackage: true })).toEqual(["New package with no written overview (docs/01-overview.md, linking to the reference)"]);
   });

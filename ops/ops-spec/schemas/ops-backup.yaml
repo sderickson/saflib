@@ -1,6 +1,6 @@
 type: object
 description: One backup of one database.
-required: [ id, database, tag, status, started_at, finished_at, size_bytes, raw_bytes, sha256, object_key, migration, tables, problems, error, verified_at, verified_ok ]
+required: [ id, database, tag, status, started_at, finished_at, size_bytes, raw_bytes, sha256, object_key, migration, tables, problems, error, verified_at, verified_ok, acked_at, acked_by, ack_note ]
 properties:
   id:
     type: string
@@ -12,7 +12,7 @@ properties:
   status:
     type: string
     enum: [ running, ok, suspicious, failed ]
-    description: "`suspicious`: stored, but a table went empty or shrank sharply since the last good backup (see `problems`)."
+    description: "`suspicious`: stored, but the database nearly vanished since the previous backup (see `problems`)."
   started_at:
     type: string
     format: date-time
@@ -45,3 +45,16 @@ properties:
     description: Last read-back (the stored object downloaded and its hash compared).
   verified_ok:
     type: [ boolean, "null" ]
+  acked_at:
+    type: [ string, "null" ]
+    format: date-time
+    description: >
+      When someone said this failed or suspicious backup is expected. An
+      acknowledged suspicious backup counts as passed; an acknowledged failure
+      stops counting.
+  acked_by:
+    type: [ string, "null" ]
+    description: Who acknowledged it (`user:<id>` or `ops_token:<id>`).
+  ack_note:
+    type: [ string, "null" ]
+    description: Why it's expected, if they said.

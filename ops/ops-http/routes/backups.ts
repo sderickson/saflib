@@ -1,10 +1,11 @@
 import createError from "http-errors";
 import { createHandler } from "@saflib/express";
 import { getSafReporters } from "@saflib/node";
-import type { OpsBackup } from "@saflib/ops-db";
-import type { OpsResponseBody } from "@saflib/ops-spec";
+import { ackBackup, OpsBackupNotAcknowledgeableError, OpsBackupNotFoundError, type OpsBackup } from "@saflib/ops-db";
+import type { OpsRequestBody, OpsResponseBody } from "@saflib/ops-spec";
 import { opsServiceStorage } from "../context.ts";
 import { recentBackups, runBackupsMaintenance, runManualBackups } from "../backups/runner.ts";
+import { callerActor } from "./_helpers.ts";
 
 type BackupResponse = OpsResponseBody["listOpsBackups"][200]["backups"][number];
 
@@ -26,8 +27,26 @@ function toResponse(b: OpsBackup): BackupResponse {
     error: b.error,
     verified_at: b.verified_at?.toISOString() ?? null,
     verified_ok: b.verified_ok,
+    acked_at: b.acked_at?.toISOString() ?? null,
+    acked_by: b.acked_by,
+    ack_note: b.ack_note,
   };
 }
+
+export const ackOpsBackupHandler = createHandler(async function (req, res) {
+  const { dbKey } = opsServiceStorage.getStore()!;
+  const body = (req.body ?? {}) as OpsRequestBody["ackOpsBackup"];
+  const { result, error } = await ackBackup(dbKey, String(req.params.id), { by: callerActor(res), note: body?.note });
+  if (error) {
+    if (error instanceof OpsBackupNotFoundError) throw createError(404, `No backup with id ${req.params.id}`);
+    if (error instanceof OpsBackupNotAcknowledgeableError) {
+      throw createError(409, "Only a failed or suspicious backup can be acknowledged");
+    }
+    throw error satisfies never;
+  }
+  const response: OpsResponseBody["ackOpsBackup"][200] = { backup: toResponse(result) };
+  res.status(200).json(response);
+});
 
 export const listOpsBackupsHandler = createHandler(async function (req, res) {
   const { backups } = opsServiceStorage.getStore()!;

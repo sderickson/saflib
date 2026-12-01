@@ -5,7 +5,7 @@ import { getOpsHealthHandler } from "./get-ops-health.ts";
 import { getOpsDigestHandler } from "./get-ops-digest.ts";
 import { listOpsDeploysHandler } from "./list-ops-deploys.ts";
 import { listOpsAuditEventsHandler } from "./list-ops-audit-events.ts";
-import { listOpsBackupsHandler, runOpsBackupsHandler, runOpsBackupsMaintenanceHandler } from "./backups.ts";
+import { ackOpsBackupHandler, listOpsBackupsHandler, runOpsBackupsHandler, runOpsBackupsMaintenanceHandler } from "./backups.ts";
 import { queryOpsLogsHandler } from "./query-ops-logs.ts";
 import { listOpsLogGroupsHandler, listOpsLogsHandler } from "./list-ops-logs.ts";
 import {
@@ -40,6 +40,14 @@ import {
 } from "./graphs.ts";
 import { getOpsAccessHandler } from "./get-ops-access.ts";
 import { getOpsDependenciesHandler } from "./get-ops-dependencies.ts";
+import {
+  ackOpsSecurityScanFindingsHandler,
+  listOpsSecurityScanHistoryHandler,
+  listOpsSecurityScansHandler,
+  removeOpsSecurityScanAckHandler,
+  removeOpsSecurityScanHandler,
+  reportOpsSecurityScanHandler,
+} from "./security-scans.ts";
 import { ackOpsAlertHandler, listOpsAlertsHandler, receiveOpsAlertsHandler, resolveOpsAlertHandler } from "./alerts.ts";
 
 /** Routes with full paths (`/ops/*`, `/admin/ops-tokens*`). */
@@ -56,9 +64,16 @@ export function createOpsRoutes(opsTokenResolver: SecurityResolver) {
   router.get("/ops/digest", getOpsDigestHandler);
   router.get("/ops/deploys", listOpsDeploysHandler);
   router.get("/ops/audit", listOpsAuditEventsHandler);
+  router.get("/ops/security-scans", listOpsSecurityScansHandler);
+  router.post("/ops/security-scans", reportOpsSecurityScanHandler);
+  router.delete("/ops/security-scans", removeOpsSecurityScanHandler);
+  router.get("/ops/security-scans/history", listOpsSecurityScanHistoryHandler);
+  router.post("/ops/security-scans/acks", ackOpsSecurityScanFindingsHandler);
+  router.delete("/ops/security-scans/acks/:id", removeOpsSecurityScanAckHandler);
   router.get("/ops/backups", listOpsBackupsHandler);
   router.post("/ops/backups/run", runOpsBackupsHandler);
   router.post("/ops/backups/maintenance", runOpsBackupsMaintenanceHandler);
+  router.post("/ops/backups/:id/ack", ackOpsBackupHandler);
   router.get("/ops/dependencies", getOpsDependenciesHandler);
   router.get("/ops/logs", listOpsLogsHandler);
   router.get("/ops/logs/groups", listOpsLogGroupsHandler);

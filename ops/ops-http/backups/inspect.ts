@@ -48,27 +48,30 @@ export function inspectSqlite(path: string): SqliteInspection {
   }
 }
 
+/** A database's total rows across its tables. */
+export const totalRows = (tables: Record<string, TableStats>) => Object.values(tables).reduce((sum, t) => sum + t.rows, 0);
+
 /**
- * Why a backup looks wrong compared with the last good one: a table that
- * went empty, or shrank by more than `threshold` (small tables ignored).
+ * Why a backup looks wrong compared with the previous one: the database
+ * nearly vanished. Tables come and go and queues and logs swing widely, so
+ * only the whole database counts: it lost every row (or every table), or
+ * fell to `remaining` of its previous total or less (once that total was at
+ * least 100 rows, so small databases don't trip it). Default 10%.
  */
-export function compareStats(
+export function checkVanished(
   previous: Record<string, TableStats> | undefined,
   current: Record<string, TableStats>,
-  threshold = 0.1,
+  remaining = 0.1,
 ): string[] {
   if (!previous) return [];
-  const problems: string[] = [];
-  for (const [name, prev] of Object.entries(previous)) {
-    const cur = current[name];
-    if (!cur) {
-      if (prev.rows > 0) problems.push(`${name}: table is gone (had ${prev.rows} rows)`);
-      continue;
-    }
-    if (prev.rows > 0 && cur.rows === 0) problems.push(`${name}: now empty (had ${prev.rows} rows)`);
-    else if (prev.rows >= 20 && cur.rows < prev.rows * (1 - threshold)) {
-      problems.push(`${name}: ${prev.rows} → ${cur.rows} rows (−${Math.round((1 - cur.rows / prev.rows) * 100)}%)`);
-    }
+  const before = totalRows(previous);
+  const after = totalRows(current);
+  if (before === 0) return [];
+  if (Object.keys(current).length === 0) return [`no tables left (had ${before.toLocaleString("en-US")} rows)`];
+  if (after === 0) return [`now empty (had ${before.toLocaleString("en-US")} rows)`];
+  if (before >= 100 && after <= before * remaining) {
+    const pct = Math.round((1 - after / before) * 100);
+    return [`rows fell from ${before.toLocaleString("en-US")} to ${after.toLocaleString("en-US")} (−${pct}%)`];
   }
-  return problems;
+  return [];
 }

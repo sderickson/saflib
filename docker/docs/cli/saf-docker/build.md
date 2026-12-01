@@ -24,5 +24,8 @@ Options:
   --force                rebuild even when an up-to-date image exists
   --dry-run              only report what would happen (same as `status`)
   --concurrency <n>      max concurrent docker builds (default: "4")
+  --keep <n>             after building, keep this many input-tagged versions
+                         per image and architecture (default: "2")
+  --no-cleanup           don't remove older versions of the built images
   -h, --help             display help for command
 ```

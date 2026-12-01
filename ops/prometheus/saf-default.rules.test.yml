@@ -193,6 +193,37 @@ tests:
               summary: "hub hasn't finished a dependency check in 3 days"
               description: "The daily check is failing (OSV or the registry unreachable?); its errors are in the app's logs."
 
+  - name: a failed or stale security scan fires after its for
+    interval: 1m
+    input_series:
+      - series: 'saf_security_scan_failed{saf_app="hub", instance="blue:3001", kind="trivy", target="app"}'
+        values: "1x60"
+      - series: 'saf_security_scan_stale{saf_app="hub", instance="blue:3001", kind="canary", target="prod"}'
+        values: "0x10 1x80"
+      - series: 'saf_security_scan_failed{saf_app="hub", instance="blue:3001", kind="nmap", target="vm-1"}'
+        values: "0x60"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SafSecurityScanFailed
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: SafSecurityScanFailed
+        exp_alerts:
+          - exp_labels: { severity: warning, saf_app: hub, kind: trivy, target: app }
+            exp_annotations:
+              summary: "hub: the trivy scan of app failed"
+              description: "See the admin's Scans page (GET /ops/security-scans) for its findings. It clears when the next report passes."
+      - eval_time: 30m
+        alertname: SafSecurityScanStale
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: SafSecurityScanStale
+        exp_alerts:
+          - exp_labels: { severity: warning, saf_app: hub, kind: canary, target: prod }
+            exp_annotations:
+              summary: "hub: the canary scan of prod stopped reporting"
+              description: "Its runner hasn't posted a report within the scan's cadence: check the scan job, and that its ops:report token is still valid."
+
   - name: a host update check that never reported fires after 3h; a reporting one doesn't
     interval: 1m
     input_series:
@@ -253,3 +284,36 @@ tests:
       - eval_time: 26h
         alertname: SafRecurringWorkStopped
         exp_alerts: []
+
+  # promtool evaluates every group each evaluation_interval (1m), ignoring the
+  # group's 5m, so summing these over a window can't be checked here.
+  - name: five-minute request totals sum over instances (colors)
+    interval: 1m
+    input_series:
+      # 6 requests/min on blue, then green takes over at 4/min; blue's counter
+      # stops when it does.
+      - series: 'http_request_duration_seconds_count{saf_app="hub", path="/x", status_code="2xx", instance="hub-blue"}'
+        values: "0+6x30"
+      - series: 'http_request_duration_seconds_count{saf_app="hub", path="/x", status_code="2xx", instance="hub-green"}'
+        values: "_x30 0+4x30"
+      - series: 'http_request_duration_seconds_bucket{saf_app="hub", path="/x", status_code="2xx", instance="hub-blue", le="0.1"}'
+        values: "0+5x30"
+      - series: 'http_request_duration_seconds_bucket{saf_app="hub", path="/x", status_code="2xx", instance="hub-blue", le="+Inf"}'
+        values: "0+6x30"
+    promql_expr_test:
+      - expr: saf:http_request_duration_seconds_count:increase5m
+        eval_time: 20m
+        exp_samples:
+          - labels: 'saf:http_request_duration_seconds_count:increase5m{saf_app="hub", path="/x", status_code="2xx"}'
+            value: 30
+      - expr: saf:http_request_duration_seconds_bucket:increase5m{le="0.1"}
+        eval_time: 20m
+        exp_samples:
+          - labels: 'saf:http_request_duration_seconds_bucket:increase5m{saf_app="hub", path="/x", status_code="2xx", le="0.1"}'
+            value: 25
+      # Green alone once blue stops.
+      - expr: saf:http_request_duration_seconds_count:increase5m
+        eval_time: 50m
+        exp_samples:
+          - labels: 'saf:http_request_duration_seconds_count:increase5m{saf_app="hub", path="/x", status_code="2xx"}'
+            value: 20

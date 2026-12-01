@@ -123,6 +123,16 @@ describe("review routes", () => {
     expect((await request(lease.app).get("/api/review/bundle").query({ base: "main", head: "feature", bundle: "nope" })).status).toBe(404);
   });
 
+  it("renders the narrative as a PR description, and 404s without one", async () => {
+    const featureCommit = git(repo, ["rev-parse", "feature"]);
+    // The previous test stored this branch's narrative.
+    const exported = await request(lease.app).get("/api/review/export").query({ base: "main", head: "feature" });
+    expect(exported.status).toBe(200);
+    expect(exported.body.markdown).toContain("# Add things\n\nWhy.\n\n## Feature: Things table\n\nA table for things.");
+    expect(exported.body.markdown).toContain(`- \`${featureCommit.slice(0, 8)}\` feature`);
+    expect((await request(lease.app).get("/api/review/export").query({ base: "main", head: "main" })).status).toBe(404);
+  });
+
   it("404s for a package the branch didn't change", async () => {
     const res = await request(lease.app).get("/api/review/package").query({ base: "main", head: "feature", package: "@fixture/root" });
     expect(res.status).toBe(404);

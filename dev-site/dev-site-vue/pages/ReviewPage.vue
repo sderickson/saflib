@@ -28,7 +28,18 @@
 
     <template v-else-if="review">
       <section v-if="narrative && !packageName" class="review-page__overview">
-        <h2>{{ narrative.title }}</h2>
+        <div class="review-page__overview-head">
+          <h2>{{ narrative.title }}</h2>
+          <v-btn
+            size="small"
+            variant="tonal"
+            :prepend-icon="copied ? 'mdi-check' : 'mdi-content-copy'"
+            data-test="copy-for-pr"
+            @click="copyForPullRequest"
+          >
+            {{ copied ? "Copied" : "Copy for PR" }}
+          </v-btn>
+        </div>
         <ReviewMarkdown :source="narrative.overview" />
       </section>
       <v-tabs v-if="!packageName" v-model="tab" density="compact" class="mb-3">
@@ -86,8 +97,13 @@ import ReviewDistribution from "../components/review/ReviewDistribution.vue";
 import ReviewPackageView from "../components/review/ReviewPackageView.vue";
 import ReviewBundleCard from "../components/review/ReviewBundleCard.vue";
 import ReviewMarkdown from "../components/review/ReviewMarkdown.vue";
-import { useBranchReview, useReviewNarrative } from "../requests/queries.ts";
-import { COMMIT_CONTEXT_KEY, buildCommitContext, type ReviewBundle, type ReviewChangeCounts } from "../review-format.ts";
+import { fetchReviewExport, useBranchReview, useReviewNarrative } from "../requests/queries.ts";
+import {
+  COMMIT_CONTEXT_KEY,
+  buildCommitContext,
+  type ReviewBundle,
+  type ReviewChangeCounts,
+} from "../review-format.ts";
 
 /**
  * Branch review: what a branch changed since its fork point, from packages
@@ -113,6 +129,16 @@ const query = useBranchReview(props.subdomain, baseRef, headRef);
 const review = computed(() => query.data.value?.review ?? null);
 const narrativeQuery = useReviewNarrative(props.subdomain, baseRef, headRef);
 const narrative = computed(() => narrativeQuery.data.value?.narrative ?? null);
+// The review as a PR description (what `saf-dev-site review export` prints), on the clipboard.
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+async function copyForPullRequest() {
+  if (!narrative.value || typeof navigator.clipboard?.writeText !== "function") return;
+  await navigator.clipboard.writeText(await fetchReviewExport(props.subdomain, baseRef.value, headRef.value));
+  copied.value = true;
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => (copied.value = false), 2000);
+}
 /** The narrative's bundles, then commits no bundle claims yet. */
 const bundles = computed<ReviewBundle[]>(() => {
   const list = [...(narrative.value?.bundles ?? [])];
@@ -203,10 +229,16 @@ function applyRefs() {
   margin-bottom: 16px;
   max-width: 900px;
 }
+.review-page__overview-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
 .review-page__overview h2 {
   font-size: 1.15rem;
   font-weight: 600;
-  margin: 0 0 6px;
+  margin: 0;
 }
 .review-page__loading p {
   margin-top: 8px;

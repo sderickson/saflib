@@ -13,20 +13,33 @@ their own. The host's disk snapshots are the second layer.
   once at startup, since these are events rather than a schedule.
 - Each backup is a `VACUUM INTO` copy, checked (`integrity_check`, latest
   migration, per-table rows and created/updated ranges), compared with the
-  last good backup (a table emptied or shrunk by more than 10% marks it
-  *suspicious*), compressed (zstd), hashed (sha256) and uploaded.
+  previous backup, compressed (zstd), hashed (sha256) and uploaded. It's
+  *suspicious* only when the database nearly vanished: it lost every row or
+  table, or fell to 10% of the previous backup's rows or less (from 100 or
+  more). Tables come and go and queues swing, so nothing finer is flagged.
+  A database that empties itself on purpose (the audit log, rotated daily)
+  is listed with `rotates: true`, which skips the size check.
 - Weekly, the latest good backup of each database is downloaded and its hash
   compared (*read-back*).
 - Backups older than the retention window (default 14 days) are deleted;
   the most recent good backup of each database is always kept.
-- Status → Backups shows a calendar; the Backups tile turns yellow or red
-  when something's off; `GET /ops/backups` is the same for agents.
+- The Backups page shows a calendar (each day colored by each database's
+  last backup that day); the Backups tile turns yellow or red when
+  something's off; `GET /ops/backups` is the same for agents.
+- **Acknowledging.** A failed or suspicious backup that's expected can be
+  acknowledged, with a note: in its details on the Backups page, or
+  `POST /ops/backups/{id}/ack` with an `ops:triage` token. An acknowledged
+  suspicious backup counts as passed; an acknowledged failure stops counting.
+  Until then a suspicious backup keeps the tile yellow, even after newer
+  backups pass, since those compare with the shrunken copy.
 
 ## Setting it up
 
 - `BACKUPS_GCS_BUCKET`: the bucket (create it with soft delete on; the app
-  writes, reads and deletes there). Without it, development uses a folder on
-  the ops data volume, and production shows "Not set up".
+  writes, reads and deletes there). Set it in `deploy/remote-assets/env.monolith`,
+  the monolith's production-only settings, not `env.defaults`, which dev and
+  prod-local also load. Without it, development uses a folder on the ops data
+  volume, and production shows "Not set up".
 - `KRATOS_SQLITE_PATH`: Kratos's SQLite file, mounted into the app container
   (read via WAL, so the app user needs write access to its `-shm` file).
 - Retention: keep it well under whatever the product's terms promise about

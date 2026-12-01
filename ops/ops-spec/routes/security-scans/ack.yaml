@@ -1,0 +1,78 @@
+ackOpsSecurityScanFindings:
+  summary: Acknowledge security scan findings
+  description: >
+    Accepts findings with these rules on one scan (kind and target) until a
+    revisit date, with a note saying why (not exposed, no fix released yet).
+    Until then they don't count toward the scan's `effective_status`, so they
+    stop coloring the Overview's Security scans row and stop the alerts.
+    Rules already acknowledged get the new note, date and who. Rules that the
+    latest report doesn't have are fine: they cover the finding if it appears.
+  operationId: ackOpsSecurityScanFindings
+  security:
+    - ops-token: [ "ops:triage" ]
+    - session: [ site-admin ]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [ kind, target, rules, note, until ]
+          properties:
+            kind:
+              type: string
+              enum: [ zap, testssl, nmap, trivy, canary ]
+            target:
+              type: string
+              minLength: 1
+              maxLength: 200
+            rules:
+              type: array
+              minItems: 1
+              maxItems: 200
+              items:
+                type: string
+                minLength: 1
+                maxLength: 200
+            note:
+              type: string
+              minLength: 1
+              maxLength: 500
+              description: Why they're accepted.
+            until:
+              type: string
+              format: date-time
+              description: When to look again, at most a year out.
+  responses:
+    "200":
+      description: The acknowledgements.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ acks ]
+            properties:
+              acks:
+                type: array
+                items:
+                  $ref: "../../schemas/ops-security-scan-ack.yaml"
+    "400":
+      description: The revisit date is past or more than a year out.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "401":
+      description: "Unauthorized - missing or invalid auth headers, or not logged in."
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: "Forbidden - user does not have required privileges."
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

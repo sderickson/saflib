@@ -86,6 +86,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/security-scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest security scans
+         * @description The latest report for each scan (kind and target): the product's current security state, with each scan's `effective_status` once acknowledged findings are set aside, and the acknowledgements in force. Empty until a runner reports.
+         */
+        get: operations["listOpsSecurityScans"];
+        put?: never;
+        /**
+         * Report a security scan
+         * @description A scan runner posts one report per scan of one target, with a token holding `ops:report` (which can do nothing else). The reporter has already parsed the tool's output into findings and a status. Reports older than 180 days are pruned, except each scan's latest.
+         */
+        post: operations["reportOpsSecurityScan"];
+        /**
+         * Remove a security scan
+         * @description Forgets a scan that no longer runs (a host or image that's gone): deletes all its reports and acknowledgements, so it stops showing and can't go stale. If it reports again, it starts over.
+         */
+        delete: operations["removeOpsSecurityScan"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/security-scans/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One scan's history
+         * @description Reports for one kind and target, newest first.
+         */
+        get: operations["listOpsSecurityScanHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ops/backups": {
         parameters: {
             query?: never;
@@ -741,6 +789,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/backups/{id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge a failed or suspicious backup
+         * @description Says a failed or suspicious backup is expected (a database that rotates, a failure already dealt with), with an optional note. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting. Either way it stops coloring the Backups calendar and the Overview's Backups row. Acknowledging again updates who, when and the note.
+         */
+        post: operations["ackOpsBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/security-scans/acks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge security scan findings
+         * @description Accepts findings with these rules on one scan (kind and target) until a revisit date, with a note saying why (not exposed, no fix released yet). Until then they don't count toward the scan's `effective_status`, so they stop coloring the Overview's Security scans row and stop the alerts. Rules already acknowledged get the new note, date and who. Rules that the latest report doesn't have are fine: they cover the finding if it appears.
+         */
+        post: operations["ackOpsSecurityScanFindings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/security-scans/acks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw a security scan acknowledgement
+         * @description The acknowledged findings count toward the scan's status again.
+         */
+        delete: operations["removeOpsSecurityScanAck"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -751,6 +859,8 @@ export interface components {
         OpsBoot: components["schemas"]["ops-boot"];
         OpsAuditEvent: components["schemas"]["ops-audit-event"];
         OpsBackup: components["schemas"]["ops-backup"];
+        OpsSecurityScan: components["schemas"]["ops-security-scan"];
+        OpsSecurityScanAck: components["schemas"]["ops-security-scan-ack"];
         OpsLogEntry: components["schemas"]["ops-log-entry"];
         OpsLogGroup: components["schemas"]["ops-log-group"];
         OpsLogTemplate: components["schemas"]["ops-log-template"];
@@ -1048,10 +1158,17 @@ export interface components {
             };
             /** @description Status tiles for the admin Overview: the ops API's own (health, alerts, issues, dependencies, deploys) plus any the product registers (background jobs, cron, audit log, and customer queues). A `bad` tile also appears in `summary.attention`. */
             tiles: components["schemas"]["ops-digest-tile"][];
-            /** @description The slowest and least available endpoints with enough traffic to judge (at least 20 requests): over the window from Prometheus when it's set up, else this process since it started. */
+            /** @description The slowest and least available endpoints with enough traffic to judge (at least 20 requests), as the code running now serves them: from Prometheus since the last deploy (or the window's start, if that's later) when it's set up, else this process since it started. So a fix shows as soon as it's deployed, once the endpoint has had 20 requests. */
             endpoints: {
                 /** @enum {string} */
                 source: "prometheus" | "process";
+                /**
+                 * Format: date-time
+                 * @description When the period these cover began.
+                 */
+                since: string;
+                /** @description True when that's the last deploy rather than the window's start. */
+                since_deploy: boolean;
                 slowest: components["schemas"]["ops-endpoint-stat"] | null;
                 least_available: components["schemas"]["ops-endpoint-stat"] | null;
             };
@@ -1065,6 +1182,124 @@ export interface components {
                 p95_upper_ms: number | null;
                 rss_bytes: number | null;
             };
+        };
+        /** @description How many findings a scan reported at each severity, counted before the stored findings are capped. */
+        "security-scan-summary": {
+            /** @example 0 */
+            critical: number;
+            /** @example 2 */
+            high: number;
+            /** @example 5 */
+            medium: number;
+            /** @example 11 */
+            low: number;
+            /** @example 3 */
+            info: number;
+        };
+        /** @description One finding from a security scan: a vulnerable package, an open port, a weak TLS setting, a ZAP alert or a failed canary test. Parsed from the tool's own output by the reporter. */
+        "security-scan-finding": {
+            /**
+             * @description The tool's severity, mapped onto one scale.
+             * @example high
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /**
+             * @description One line saying what was found.
+             * @example openssl: buffer overread in X.509 name checks
+             */
+            title: string;
+            /**
+             * @description The tool's id for this kind of finding (a CVE, a ZAP alert id, a testssl check, a test's name), so the same finding can be followed across runs.
+             * @example CVE-2026-1234
+             */
+            rule?: string;
+            /**
+             * @description More about the finding, such as the installed and fixed versions.
+             * @example Installed 3.0.13, fixed in 3.0.14
+             */
+            detail?: string;
+            /**
+             * @description Where it was found (a package, a port, a URL).
+             * @example libssl3
+             */
+            location?: string;
+            /**
+             * @description Whether a fix is available, when the tool says.
+             * @example true
+             */
+            fixable?: boolean;
+            /**
+             * @description What this finding did to the scan's verdict, as the reporter judged it: `fail`, `warn`, or absent for none. The verdict is the worst effect, so acknowledging every finding with an effect clears the scan.
+             * @example fail
+             * @enum {string}
+             */
+            effect?: "fail" | "warn";
+        };
+        /** @description One report of one security scan of one target, posted by a scan runner. Findings come from the scanner's output (package names, URLs, alert text), so they are under `untrusted`. */
+        "ops-security-scan": {
+            id: string;
+            /** @enum {string} */
+            kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+            /** @description What was scanned (a host, an image or a VM). */
+            target: string;
+            /** @enum {string} */
+            status: "pass" | "warn" | "fail";
+            summary: components["schemas"]["security-scan-summary"];
+            /** Format: date-time */
+            ran_at: string;
+            /** Format: date-time */
+            received_at: string;
+            /** @description The id of the ops token that posted it. */
+            reported_by: string;
+            commit: string | null;
+            /** @description For image scans, the image as scanned, with its tag (`target` is the image without it, so a version bump reports into the same scan). */
+            image: string | null;
+            image_digest: string | null;
+            /** @description The tool's full report, if the runner keeps one. */
+            report_url: string | null;
+            /** @description On the latest-per-scan list only: no report has arrived within the scan's cadence plus a grace period (8 days for the weekly scans, 2 for the daily canary). A scan that stops reporting looks like a clean one, so treat stale as failing. */
+            stale?: boolean;
+            /**
+             * @description On the latest-per-scan list only: the status once acknowledged findings are set aside (the worst `effect` among the rest). Same as `status` for reports whose findings carry no effects, or when the report was cut off before all of them.
+             * @enum {string}
+             */
+            effective_status?: "pass" | "warn" | "fail";
+            untrusted: {
+                /** @description The stored findings (capped by the reporter; `summary` counts them all). */
+                findings: components["schemas"]["security-scan-finding"][];
+            };
+        };
+        /** @description Someone's acknowledgement that findings with one rule (a CVE, a ZAP alert id, a testssl check) on one scan (kind and target) are accepted until a revisit date. Until then they don't count toward the scan's `effective_status`; after it, they count again unless acknowledged anew. */
+        "ops-security-scan-ack": {
+            /** @example K3m9_xR2 */
+            id: string;
+            /** @enum {string} */
+            kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+            /**
+             * @description The scan's target, as its reports name it.
+             * @example prom/prometheus:v3.16.0
+             */
+            target: string;
+            /**
+             * @description The findings' `rule`.
+             * @example CVE-2026-1234
+             */
+            rule: string;
+            /**
+             * @description Why it's accepted.
+             * @example Prometheus isn't reachable from outside the host; no fixed release yet.
+             */
+            note: string;
+            /**
+             * Format: date-time
+             * @description When it lapses (the date to look again).
+             */
+            until: string;
+            /** Format: date-time */
+            acked_at: string;
+            /** @description `user:<id>` (an admin) or `ops_token:<id>` (an agent). */
+            acked_by: string;
         };
         /** @description One table in a backup: its row count, and the earliest and latest `created_at` / `updated_at` values where those columns exist (as stored: epoch numbers or date strings). */
         "backup-table-stats": {
@@ -1085,7 +1320,7 @@ export interface components {
             /** @enum {string} */
             tag: "daily" | "deploy" | "pre-migration" | "manual";
             /**
-             * @description `suspicious`: stored, but a table went empty or shrank sharply since the last good backup (see `problems`).
+             * @description `suspicious`: stored, but the database nearly vanished since the previous backup (see `problems`).
              * @enum {string}
              */
             status: "running" | "ok" | "suspicious" | "failed";
@@ -1110,6 +1345,15 @@ export interface components {
              */
             verified_at: string | null;
             verified_ok: boolean | null;
+            /**
+             * Format: date-time
+             * @description When someone said this failed or suspicious backup is expected. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting.
+             */
+            acked_at: string | null;
+            /** @description Who acknowledged it (`user:<id>` or `ops_token:<id>`). */
+            acked_by: string | null;
+            /** @description Why it's expected, if they said. */
+            ack_note: string | null;
         };
         /** @description One audit log row: who did what, when and with what outcome. Includes sign-ins, sign-ups, recovery and settings changes from the identity service (`kratos.*` events) as well as admin and API actions. */
         "ops-audit-event": {
@@ -1335,7 +1579,7 @@ export interface components {
             name: string;
             /** @description First characters after `safops_`, to recognize which token is which. */
             token_prefix: string;
-            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query")[];
+            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
             /** @description Kratos identity id of the admin who created it. */
             created_by: string | null;
             /** Format: date-time */
@@ -1512,6 +1756,240 @@ export interface operations {
                         current: components["schemas"]["ops-boot"] | null;
                         deploys: components["schemas"]["ops-boot"][];
                         boots_last_24h: number;
+                    };
+                };
+            };
+            /** @description Missing, malformed, unknown, revoked or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The token lacks the required scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listOpsSecurityScans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest report per kind and target. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        scans: components["schemas"]["ops-security-scan"][];
+                        /** @description Acknowledgements in force (lapsed ones are left out). */
+                        acks: components["schemas"]["ops-security-scan-ack"][];
+                    };
+                };
+            };
+            /** @description Missing, malformed, unknown, revoked or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The token lacks the required scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    reportOpsSecurityScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+                    target: string;
+                    /** @enum {string} */
+                    status: "pass" | "warn" | "fail";
+                    findings: components["schemas"]["security-scan-finding"][];
+                    summary: components["schemas"]["security-scan-summary"];
+                    /** Format: date-time */
+                    ran_at: string;
+                    commit?: string;
+                    /** @description For image scans, the image as scanned, with its tag. */
+                    image?: string;
+                    image_digest?: string;
+                    report_url?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        scan: components["schemas"]["ops-security-scan"];
+                    };
+                };
+            };
+            /** @description Missing, malformed, unknown, revoked or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The token lacks the required scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    removeOpsSecurityScan: {
+        parameters: {
+            query: {
+                kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+                target: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description How many reports were deleted. */
+                        reports: number;
+                    };
+                };
+            };
+            /** @description Missing, malformed, unknown, revoked or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The token lacks the required scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No reports for that kind and target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Rate limited. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listOpsSecurityScanHistory: {
+        parameters: {
+            query: {
+                kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+                target: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reports, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        scans: components["schemas"]["ops-security-scan"][];
                     };
                 };
             };
@@ -3551,7 +4029,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description Scopes for the new token; each must be one the caller holds. Defaults to all of the caller's scopes except `ops:exchange`. */
-                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query")[];
+                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query" | "ops:report")[];
                     /** @description Lifetime, up to 8 hours. Defaults to 3600 (1 hour). */
                     expires_in_seconds?: number;
                 };
@@ -3660,7 +4138,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query")[];
+                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
                     /**
                      * Format: date-time
                      * @description Optional expiry; omit or null for no expiry.
@@ -3767,6 +4245,189 @@ export interface operations {
             };
             /** @description Already revoked. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    ackOpsBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Why it's expected. */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The acknowledged backup. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        backup: components["schemas"]["ops-backup"];
+                    };
+                };
+            };
+            /** @description Unauthorized - missing or invalid auth headers, or not logged in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Forbidden - user does not have required privileges. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No backup with that id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The backup passed or is still running, so there's nothing to acknowledge. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    ackOpsSecurityScanFindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "zap" | "testssl" | "nmap" | "trivy" | "canary";
+                    target: string;
+                    rules: string[];
+                    /** @description Why they're accepted. */
+                    note: string;
+                    /**
+                     * Format: date-time
+                     * @description When to look again, at most a year out.
+                     */
+                    until: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The acknowledgements. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acks: components["schemas"]["ops-security-scan-ack"][];
+                    };
+                };
+            };
+            /** @description The revisit date is past or more than a year out. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Unauthorized - missing or invalid auth headers, or not logged in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Forbidden - user does not have required privileges. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    removeOpsSecurityScanAck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The withdrawn acknowledgement. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ack: components["schemas"]["ops-security-scan-ack"];
+                    };
+                };
+            };
+            /** @description Unauthorized - missing or invalid auth headers, or not logged in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Forbidden - user does not have required privileges. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No acknowledgement with that id. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

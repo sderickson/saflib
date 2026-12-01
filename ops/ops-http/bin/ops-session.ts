@@ -214,11 +214,15 @@ export async function main(argv: string[], deps: OpsSessionDeps = defaultDeps())
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  // exitCode, not process.exit(): exiting drops whatever a piped stdout
+  // hasn't flushed yet (large responses were cut off at 64KB).
   main(process.argv.slice(2)).then(
-    (code) => process.exit(code),
+    (code) => {
+      process.exitCode = code;
+    },
     (error: unknown) => {
       process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-      process.exit(error instanceof OpsSessionError ? error.exitCode : 1);
+      process.exitCode = error instanceof OpsSessionError ? error.exitCode : 1;
     },
   );
 }

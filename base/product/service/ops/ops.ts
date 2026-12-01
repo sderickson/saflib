@@ -42,7 +42,8 @@ export const getBaseOpsDbKey = opsDbAccessor.getDbKey;
 
 /**
  * Where backups go: the GCS bucket in `BACKUPS_GCS_BUCKET` (a bucket of its
- * own, not the product's blobs); in development, a folder on this package's
+ * own, not the product's blobs; set in deploy/remote-assets/env.monolith, so
+ * only production has it); in development, a folder on this package's
  * data volume. Elsewhere without a bucket: none (Status says so).
  */
 export function baseBackupsConfig(databases: BackupDatabase[]): OpsBackupsConfig | undefined {

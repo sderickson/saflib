@@ -48,14 +48,32 @@ describe("backups", () => {
     expect(await runDailyBackups(ctx)).toEqual([]);
   });
 
-  it("flags a backup whose tables shrank since the last good one", async () => {
-    const { ctx, live, setNow } = setup(100);
-    await runBackup(ctx, ctx.config.databases[0]!, "manual", "m1");
-    live.db.exec(`DELETE FROM users WHERE id > 50`);
+  it("flags a database that nearly vanished, once, and not ordinary swings", async () => {
+    const { ctx, live, setNow } = setup(1000);
+    const main = ctx.config.databases[0]!;
+    await runBackup(ctx, main, "manual", "m1");
+    // Half gone is a normal swing for a queue or a log.
+    live.db.exec(`DELETE FROM users WHERE id > 500`);
     setNow("2026-11-27T05:00:00Z");
-    const b = await runBackup(ctx, ctx.config.databases[0]!, "manual", "m2");
+    expect((await runBackup(ctx, main, "manual", "m2"))?.status).toBe("ok");
+    // Down to under 10% of the previous backup is not.
+    live.db.exec(`DELETE FROM users WHERE id > 40`);
+    setNow("2026-11-27T06:00:00Z");
+    const b = await runBackup(ctx, main, "manual", "m3");
     expect(b?.status).toBe("suspicious");
-    expect(b!.problems).toEqual(["users: 100 → 50 rows (−50%)"]);
+    expect(b!.problems).toEqual(["rows fell from 500 to 40 (−92%)"]);
+    // Compared with the previous backup, not the last that passed: the drop is flagged once.
+    setNow("2026-11-27T07:00:00Z");
+    expect((await runBackup(ctx, main, "manual", "m4"))?.status).toBe("ok");
+  });
+
+  it("doesn't check the size of a database that rotates", async () => {
+    const { ctx, live, setNow } = setup(1000);
+    const audit = { ...ctx.config.databases[0]!, rotates: true };
+    await runBackup(ctx, audit, "manual", "m1");
+    live.db.exec(`DELETE FROM users`);
+    setNow("2026-11-27T05:00:00Z");
+    expect((await runBackup(ctx, audit, "manual", "m2"))?.status).toBe("ok");
   });
 
   it("records a failure when the database can't be read", async () => {

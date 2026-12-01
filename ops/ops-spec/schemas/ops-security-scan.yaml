@@ -1,0 +1,65 @@
+type: object
+description: >
+  One report of one security scan of one target, posted by a scan runner.
+  Findings come from the scanner's output (package names, URLs, alert text),
+  so they are under `untrusted`.
+required: [ id, kind, target, status, summary, ran_at, received_at, reported_by, commit, image, image_digest, report_url, untrusted ]
+properties:
+  id:
+    type: string
+  kind:
+    type: string
+    enum: [ zap, testssl, nmap, trivy, canary ]
+  target:
+    type: string
+    description: What was scanned (a host, an image or a VM).
+  status:
+    type: string
+    enum: [ pass, warn, fail ]
+  summary:
+    $ref: "pkg:@saflib/ops-objects/schemas/security-scan-summary.yaml"
+  ran_at:
+    type: string
+    format: date-time
+  received_at:
+    type: string
+    format: date-time
+  reported_by:
+    type: string
+    description: The id of the ops token that posted it.
+  commit:
+    type: [ string, "null" ]
+  image:
+    type: [ string, "null" ]
+    description: >
+      For image scans, the image as scanned, with its tag (`target` is the
+      image without it, so a version bump reports into the same scan).
+  image_digest:
+    type: [ string, "null" ]
+  report_url:
+    type: [ string, "null" ]
+    description: The tool's full report, if the runner keeps one.
+  stale:
+    type: boolean
+    description: >
+      On the latest-per-scan list only: no report has arrived within the
+      scan's cadence plus a grace period (8 days for the weekly scans, 2 for
+      the daily canary). A scan that stops reporting looks like a clean one,
+      so treat stale as failing.
+  effective_status:
+    type: string
+    enum: [ pass, warn, fail ]
+    description: >
+      On the latest-per-scan list only: the status once acknowledged findings
+      are set aside (the worst `effect` among the rest). Same as `status` for
+      reports whose findings carry no effects, or when the report was cut off
+      before all of them.
+  untrusted:
+    type: object
+    required: [ findings ]
+    properties:
+      findings:
+        type: array
+        description: The stored findings (capped by the reporter; `summary` counts them all).
+        items:
+          $ref: "pkg:@saflib/ops-objects/schemas/security-scan-finding.yaml"

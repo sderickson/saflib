@@ -1,0 +1,55 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "registry.example.com/app:latest",
+  "ArtifactType": "container_image",
+  "Results": [
+    {
+      "Target": "registry.example.com/app:latest (debian 12.8)",
+      "Class": "os-pkgs",
+      "Type": "debian",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2026-0001",
+          "PkgName": "libssl3",
+          "InstalledVersion": "3.0.13-1",
+          "FixedVersion": "3.0.14-1",
+          "Status": "fixed",
+          "Severity": "HIGH",
+          "Title": "openssl: buffer overread in X.509 name checks"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-0002",
+          "PkgName": "zlib1g",
+          "InstalledVersion": "1:1.2.13",
+          "Status": "affected",
+          "Severity": "CRITICAL",
+          "Description": "zlib: heap overflow in inflate when a window is too large"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-0003",
+          "PkgName": "libc6",
+          "InstalledVersion": "2.36-9",
+          "Status": "will_not_fix",
+          "Severity": "LOW",
+          "Title": "glibc: minor issue"
+        }
+      ]
+    },
+    {
+      "Target": "app/package-lock.json",
+      "Class": "lang-pkgs",
+      "Type": "npm",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "GHSA-xxxx-yyyy-zzzz",
+          "PkgName": "example-lib",
+          "InstalledVersion": "1.2.3",
+          "FixedVersion": "1.2.4",
+          "Severity": "MEDIUM",
+          "Title": "example-lib: prototype pollution"
+        }
+      ]
+    },
+    { "Target": "app/node_modules/clean/package.json", "Class": "lang-pkgs", "Type": "node-pkg" }
+  ]
+}

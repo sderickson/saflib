@@ -7,3 +7,5 @@ Use [add-cli](./workflows/add-cli.md) to add a commander program to your package
 ## Package scripts and bin
 
 SAF packages expose CLI commands through npm `bin` entries. Consuming packages should add `scripts` entries for those commands and arguments they use most frequently. That makes sure a package makes clear what tooling it depends on and how it's mainly expected to be used.
+
+The reference for `setupContext` and the other exports is in [ref](./ref/index.md).

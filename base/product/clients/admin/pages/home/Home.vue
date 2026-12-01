@@ -20,6 +20,7 @@ const links = {
   logs: `${adminLinks.opsLogs.path}?level=warn`,
   metrics: adminLinks.opsMetrics.path,
   dependencies: adminLinks.opsDependencies.path,
+  "security-scans": adminLinks.scans.path,
   jobs: `${adminLinks.jobs.path}?status=dead`,
   cron: adminLinks.cronJobs.path,
   audit: adminLinks.audit.path,

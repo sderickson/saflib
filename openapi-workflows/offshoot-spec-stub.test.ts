@@ -7,7 +7,7 @@ import { offshootStubRoot } from "@saflib/templates";
 /**
  * openapi/route runs `npm test -- no-root-response-bodies` in the target
  * spec package (including offshoots from openapi/init). Keep the golden stub
- * runnable so live-test / agent workflows do not hit "Missing script: test".
+ * runnable so workflow runs (scripted or by an agent) don't hit "Missing script: test".
  */
 describe("offshoot spec stub", () => {
   const stubRoot = path.join(offshootStubRoot, "spec");

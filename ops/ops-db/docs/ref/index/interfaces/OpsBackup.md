@@ -10,6 +10,32 @@ happen once even with two processes (blue/green) running.
 
 ## Properties
 
+### ack\_note
+
+> **ack\_note**: `string` \| `null`
+
+Why it's expected, if they said.
+
+---
+
+### acked\_at
+
+> **acked\_at**: `Date` \| `null`
+
+When someone said a failed or suspicious backup is expected. An
+acknowledged suspicious backup counts as passed; an acknowledged failure
+stops counting as a problem. Null until acknowledged.
+
+---
+
+### acked\_by
+
+> **acked\_by**: `string` \| `null`
+
+Who acknowledged it: `user:<id>` or `ops_token:<id>`.
+
+---
+
 ### claim\_key
 
 > **claim\_key**: `string`

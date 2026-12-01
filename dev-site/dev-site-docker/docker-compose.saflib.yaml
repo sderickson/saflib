@@ -1,0 +1,39 @@
+# The dev site pointed at this saflib checkout, for reviewing its branches
+# (`npm run dev-site` from saflib, at http://localhost:3098). It reads the
+# checkout read-only. SAF_GIT_DIR is the checkout's git directory, which the
+# script passes in: it's outside the checkout when saflib is a submodule.
+name: saflib-dev-site
+services:
+  site:
+    image: saflib-dev-site:latest
+    ports:
+      - "3098:3099"
+    # Real agent keys, if any, go in the gitignored ./.env (see env.dev).
+    env_file:
+      - ./env.dev
+      - path: ./.env
+        required: false
+    environment:
+      NODE_ENV: production
+      TZ: UTC
+      DEPLOYMENT_NAME: development
+      DOMAIN: localhost
+      PROTOCOL: http
+      CLIENT_SUBDOMAINS: ""
+      ADMIN_EMAILS: "admin@saflib.com"
+      ALLOW_DB_CREATION: "true"
+      DEV_SITE_SERVICE_HTTP_HOST: "0.0.0.0:3099"
+      DEV_SITE_PUBLIC_HTTP_URL: "http://localhost:3098/"
+      DEV_SITE_REPO_ROOT: /repo
+      DEV_SITE_PRODUCT_ROOT: ""
+      DEV_SITE_MAIN_REF: main
+      DEV_SITE_DB_PATH: /data/dev-site.sqlite
+      GIT_DIR: /repo-git
+      GIT_WORK_TREE: /repo
+    volumes:
+      - ../..:/repo:ro
+      - ${SAF_GIT_DIR:?run it with npm run dev-site, which sets SAF_GIT_DIR}:/repo-git:ro
+      # Review narratives and the site's other data.
+      - data:/data
+volumes:
+  data:

@@ -1,5 +1,6 @@
 import type { OpsDigest } from "@saflib/ops-spec";
 import { promGet, type OpsMetricsConfig } from "./prometheus.ts";
+import { requestIncrease, requestSeriesFor } from "./recorded.ts";
 
 type DigestMetrics = NonNullable<OpsDigest["metrics"]>;
 
@@ -38,15 +39,16 @@ export async function digestMetrics(
   const end = Math.floor(now.getTime() / 1000);
   const window = Math.min(MAX_WINDOW_SECONDS, Math.max(300, end - Math.floor(since.getTime() / 1000)));
   const w = `${window}s`;
-  const count = `http_request_duration_seconds_count`;
-  const queries = (offset: string) => [
-    `sum(increase(${count}[${w}]${offset}))`,
-    `sum(increase(${count}{status_code="5xx"}[${w}]${offset}))`,
-    `histogram_quantile(0.95, sum by (le) (increase(http_request_duration_seconds_bucket[${w}]${offset})))`,
-  ];
   try {
+    // This window and the one before it, so the recorded totals must cover both.
+    const series = await requestSeriesFor(config, end - 2 * window, end);
+    const queries = (offset: string) => [
+      `sum(${requestIncrease(series, "count", w, { offset })})`,
+      `sum(${requestIncrease(series, "count", w, { matchers: 'status_code="5xx"', offset })})`,
+      `histogram_quantile(0.95, sum by (le) (${requestIncrease(series, "bucket", w, { offset })}))`,
+    ];
     const [req, err, p95, prevReq, prevErr, prevP95] = await Promise.all(
-      [...queries(""), ...queries(` offset ${w}`)].map((q) => scalar(config, q, end)),
+      [...queries(""), ...queries(w)].map((q) => scalar(config, q, end)),
     );
     const rate = (r: number | null, e: number | null) => (r && r > 0 ? (e ?? 0) / r : null);
     const errorRate = rate(req, err);

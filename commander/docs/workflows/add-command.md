@@ -12,7 +12,7 @@ Run it from the package it changes, then `npm exec saf-workflow next` after each
 
 ## Inputs
 
-- `--path` (required): Relative path to the new command file, e.g. bin/cli-name/command-name.ts
+- `--path` (required): Relative path to the new command file, e.g. ./bin/cli-name/command-name.ts
 - `--prompt`: What the command should actually do, e.g. 'list all pending jobs'. Passed to the agent implementing it.
 
 ## Steps

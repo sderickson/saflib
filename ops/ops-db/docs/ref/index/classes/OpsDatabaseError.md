@@ -16,7 +16,10 @@ Superclass for all handled ops db errors.
 - [`OpsTokenAlreadyRevokedError`](OpsTokenAlreadyRevokedError.md)
 - [`OpsAlertNotFoundError`](OpsAlertNotFoundError.md)
 - [`OpsBackupNotFoundError`](OpsBackupNotFoundError.md)
+- [`OpsBackupNotAcknowledgeableError`](OpsBackupNotAcknowledgeableError.md)
 - [`OpsBackupAlreadyClaimedError`](OpsBackupAlreadyClaimedError.md)
+- [`OpsSecurityScanNotFoundError`](OpsSecurityScanNotFoundError.md)
+- [`OpsSecurityScanAckNotFoundError`](OpsSecurityScanAckNotFoundError.md)
 
 ## Constructors
 

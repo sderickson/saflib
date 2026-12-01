@@ -1,6 +1,13 @@
 # syntax=docker/dockerfile:labs
 FROM node:26-slim
 
+# A new week rebuilds this layer and the image, to pick up OS security fixes
+# published since (saf-docker passes the week).
+ARG SAF_OS_PATCH_WEEK
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/*
+
 RUN npm install -g npm@11.14.1
 
 WORKDIR /app

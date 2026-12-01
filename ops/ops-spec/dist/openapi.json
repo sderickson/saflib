@@ -16,7 +16,7 @@
       "ops-token": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Machine credential for the ops API (`Authorization: Bearer safops_…`). Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest` (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL over the logs DB).\n"
+        "description": "Machine credential for the ops API (`Authorization: Bearer safops_…`). Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest` (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL over the logs DB), `ops:report` (only posting security scan reports; a scan runner's token).\n"
       }
     },
     "schemas": {
@@ -37,6 +37,12 @@
       },
       "OpsBackup": {
         "$ref": "#/components/schemas/ops-backup"
+      },
+      "OpsSecurityScan": {
+        "$ref": "#/components/schemas/ops-security-scan"
+      },
+      "OpsSecurityScanAck": {
+        "$ref": "#/components/schemas/ops-security-scan-ack"
       },
       "OpsLogEntry": {
         "$ref": "#/components/schemas/ops-log-entry"
@@ -1153,9 +1159,11 @@
           },
           "endpoints": {
             "type": "object",
-            "description": "The slowest and least available endpoints with enough traffic to judge (at least 20 requests): over the window from Prometheus when it's set up, else this process since it started.\n",
+            "description": "The slowest and least available endpoints with enough traffic to judge (at least 20 requests), as the code running now serves them: from Prometheus since the last deploy (or the window's start, if that's later) when it's set up, else this process since it started. So a fix shows as soon as it's deployed, once the endpoint has had 20 requests.\n",
             "required": [
               "source",
+              "since",
+              "since_deploy",
               "slowest",
               "least_available"
             ],
@@ -1166,6 +1174,15 @@
                   "prometheus",
                   "process"
                 ]
+              },
+              "since": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the period these cover began."
+              },
+              "since_deploy": {
+                "type": "boolean",
+                "description": "True when that's the last deploy rather than the window's start."
               },
               "slowest": {
                 "oneOf": [
@@ -1221,6 +1238,278 @@
                 ]
               }
             }
+          }
+        }
+      },
+      "security-scan-summary": {
+        "type": "object",
+        "description": "How many findings a scan reported at each severity, counted before the stored findings are capped.\n",
+        "required": [
+          "critical",
+          "high",
+          "medium",
+          "low",
+          "info"
+        ],
+        "properties": {
+          "critical": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "high": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 2
+          },
+          "medium": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 5
+          },
+          "low": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 11
+          },
+          "info": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 3
+          }
+        }
+      },
+      "security-scan-finding": {
+        "type": "object",
+        "description": "One finding from a security scan: a vulnerable package, an open port, a weak TLS setting, a ZAP alert or a failed canary test. Parsed from the tool's own output by the reporter.\n",
+        "required": [
+          "severity",
+          "title"
+        ],
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "description": "The tool's severity, mapped onto one scale.",
+            "example": "high"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "One line saying what was found.",
+            "example": "openssl: buffer overread in X.509 name checks"
+          },
+          "rule": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The tool's id for this kind of finding (a CVE, a ZAP alert id, a testssl check, a test's name), so the same finding can be followed across runs.\n",
+            "example": "CVE-2026-1234"
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "More about the finding, such as the installed and fixed versions.",
+            "example": "Installed 3.0.13, fixed in 3.0.14"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Where it was found (a package, a port, a URL).",
+            "example": "libssl3"
+          },
+          "fixable": {
+            "type": "boolean",
+            "description": "Whether a fix is available, when the tool says.",
+            "example": true
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "fail",
+              "warn"
+            ],
+            "description": "What this finding did to the scan's verdict, as the reporter judged it: `fail`, `warn`, or absent for none. The verdict is the worst effect, so acknowledging every finding with an effect clears the scan.\n",
+            "example": "fail"
+          }
+        }
+      },
+      "ops-security-scan": {
+        "type": "object",
+        "description": "One report of one security scan of one target, posted by a scan runner. Findings come from the scanner's output (package names, URLs, alert text), so they are under `untrusted`.\n",
+        "required": [
+          "id",
+          "kind",
+          "target",
+          "status",
+          "summary",
+          "ran_at",
+          "received_at",
+          "reported_by",
+          "commit",
+          "image",
+          "image_digest",
+          "report_url",
+          "untrusted"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "zap",
+              "testssl",
+              "nmap",
+              "trivy",
+              "canary"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "description": "What was scanned (a host, an image or a VM)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/security-scan-summary"
+          },
+          "ran_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reported_by": {
+            "type": "string",
+            "description": "The id of the ops token that posted it."
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For image scans, the image as scanned, with its tag (`target` is the image without it, so a version bump reports into the same scan).\n"
+          },
+          "image_digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "report_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The tool's full report, if the runner keeps one."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "On the latest-per-scan list only: no report has arrived within the scan's cadence plus a grace period (8 days for the weekly scans, 2 for the daily canary). A scan that stops reporting looks like a clean one, so treat stale as failing.\n"
+          },
+          "effective_status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ],
+            "description": "On the latest-per-scan list only: the status once acknowledged findings are set aside (the worst `effect` among the rest). Same as `status` for reports whose findings carry no effects, or when the report was cut off before all of them.\n"
+          },
+          "untrusted": {
+            "type": "object",
+            "required": [
+              "findings"
+            ],
+            "properties": {
+              "findings": {
+                "type": "array",
+                "description": "The stored findings (capped by the reporter; `summary` counts them all).",
+                "items": {
+                  "$ref": "#/components/schemas/security-scan-finding"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ops-security-scan-ack": {
+        "type": "object",
+        "description": "Someone's acknowledgement that findings with one rule (a CVE, a ZAP alert id, a testssl check) on one scan (kind and target) are accepted until a revisit date. Until then they don't count toward the scan's `effective_status`; after it, they count again unless acknowledged anew.\n",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "target",
+          "rule",
+          "note",
+          "until",
+          "acked_at",
+          "acked_by"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "K3m9_xR2"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "zap",
+              "testssl",
+              "nmap",
+              "trivy",
+              "canary"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "description": "The scan's target, as its reports name it.",
+            "example": "prom/prometheus:v3.16.0"
+          },
+          "rule": {
+            "type": "string",
+            "description": "The findings' `rule`.",
+            "example": "CVE-2026-1234"
+          },
+          "note": {
+            "type": "string",
+            "description": "Why it's accepted.",
+            "example": "Prometheus isn't reachable from outside the host; no fixed release yet."
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it lapses (the date to look again)."
+          },
+          "acked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acked_by": {
+            "type": "string",
+            "description": "`user:<id>` (an admin) or `ops_token:<id>` (an agent)."
           }
         }
       },
@@ -1290,7 +1579,10 @@
           "problems",
           "error",
           "verified_at",
-          "verified_ok"
+          "verified_ok",
+          "acked_at",
+          "acked_by",
+          "ack_note"
         ],
         "properties": {
           "id": {
@@ -1316,7 +1608,7 @@
               "suspicious",
               "failed"
             ],
-            "description": "`suspicious`: stored, but a table went empty or shrank sharply since the last good backup (see `problems`)."
+            "description": "`suspicious`: stored, but the database nearly vanished since the previous backup (see `problems`)."
           },
           "started_at": {
             "type": "string",
@@ -1390,6 +1682,28 @@
               "boolean",
               "null"
             ]
+          },
+          "acked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When someone said this failed or suspicious backup is expected. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting.\n"
+          },
+          "acked_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who acknowledged it (`user:<id>` or `ops_token:<id>`)."
+          },
+          "ack_note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it's expected, if they said."
           }
         }
       },
@@ -2217,7 +2531,8 @@
                 "ops:triage",
                 "ops:alerts-ingest",
                 "ops:exchange",
-                "ops:query"
+                "ops:query",
+                "ops:report"
               ]
             }
           },
@@ -2525,6 +2840,441 @@
                     },
                     "boots_last_24h": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/security-scans": {
+      "get": {
+        "summary": "Latest security scans",
+        "description": "The latest report for each scan (kind and target): the product's current security state, with each scan's `effective_status` once acknowledged findings are set aside, and the acknowledgements in force. Empty until a runner reports.\n",
+        "operationId": "listOpsSecurityScans",
+        "security": [
+          {
+            "ops-token": [
+              "ops:read"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest report per kind and target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "scans",
+                    "acks"
+                  ],
+                  "properties": {
+                    "scans": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ops-security-scan"
+                      }
+                    },
+                    "acks": {
+                      "type": "array",
+                      "description": "Acknowledgements in force (lapsed ones are left out).",
+                      "items": {
+                        "$ref": "#/components/schemas/ops-security-scan-ack"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Report a security scan",
+        "description": "A scan runner posts one report per scan of one target, with a token holding `ops:report` (which can do nothing else). The reporter has already parsed the tool's output into findings and a status. Reports older than 180 days are pruned, except each scan's latest.\n",
+        "operationId": "reportOpsSecurityScan",
+        "security": [
+          {
+            "ops-token": [
+              "ops:report"
+            ]
+          }
+        ],
+        "tags": [
+          "block-html-exempt"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "target",
+                  "status",
+                  "findings",
+                  "summary",
+                  "ran_at"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "zap",
+                      "testssl",
+                      "nmap",
+                      "trivy",
+                      "canary"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pass",
+                      "warn",
+                      "fail"
+                    ]
+                  },
+                  "findings": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "$ref": "#/components/schemas/security-scan-finding"
+                    }
+                  },
+                  "summary": {
+                    "$ref": "#/components/schemas/security-scan-summary"
+                  },
+                  "ran_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "commit": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "image": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "For image scans, the image as scanned, with its tag."
+                  },
+                  "image_digest": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "report_url": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "scan"
+                  ],
+                  "properties": {
+                    "scan": {
+                      "$ref": "#/components/schemas/ops-security-scan"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a security scan",
+        "description": "Forgets a scan that no longer runs (a host or image that's gone): deletes all its reports and acknowledgements, so it stops showing and can't go stale. If it reports again, it starts over.\n",
+        "operationId": "removeOpsSecurityScan",
+        "security": [
+          {
+            "ops-token": [
+              "ops:triage"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "zap",
+                "testssl",
+                "nmap",
+                "trivy",
+                "canary"
+              ]
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "reports"
+                  ],
+                  "properties": {
+                    "reports": {
+                      "type": "integer",
+                      "description": "How many reports were deleted."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No reports for that kind and target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/security-scans/history": {
+      "get": {
+        "summary": "One scan's history",
+        "description": "Reports for one kind and target, newest first.",
+        "operationId": "listOpsSecurityScanHistory",
+        "security": [
+          {
+            "ops-token": [
+              "ops:read"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "zap",
+                "testssl",
+                "nmap",
+                "trivy",
+                "canary"
+              ]
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reports, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "scans"
+                  ],
+                  "properties": {
+                    "scans": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ops-security-scan"
+                      }
                     }
                   }
                 }
@@ -6319,7 +7069,8 @@
                         "ops:read",
                         "ops:triage",
                         "ops:alerts-ingest",
-                        "ops:query"
+                        "ops:query",
+                        "ops:report"
                       ]
                     },
                     "description": "Scopes for the new token; each must be one the caller holds. Defaults to all of the caller's scopes except `ops:exchange`.\n"
@@ -6495,7 +7246,8 @@
                         "ops:triage",
                         "ops:alerts-ingest",
                         "ops:exchange",
-                        "ops:query"
+                        "ops:query",
+                        "ops:report"
                       ]
                     }
                   },
@@ -6654,6 +7406,323 @@
           },
           "409": {
             "description": "Already revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/backups/{id}/ack": {
+      "post": {
+        "summary": "Acknowledge a failed or suspicious backup",
+        "description": "Says a failed or suspicious backup is expected (a database that rotates, a failure already dealt with), with an optional note. An acknowledged suspicious backup counts as passed; an acknowledged failure stops counting. Either way it stops coloring the Backups calendar and the Overview's Backups row. Acknowledging again updates who, when and the note.\n",
+        "operationId": "ackOpsBackup",
+        "security": [
+          {
+            "ops-token": [
+              "ops:triage"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Why it's expected."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The acknowledged backup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "backup"
+                  ],
+                  "properties": {
+                    "backup": {
+                      "$ref": "#/components/schemas/ops-backup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - missing or invalid auth headers, or not logged in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - user does not have required privileges.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No backup with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The backup passed or is still running, so there's nothing to acknowledge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/security-scans/acks": {
+      "post": {
+        "summary": "Acknowledge security scan findings",
+        "description": "Accepts findings with these rules on one scan (kind and target) until a revisit date, with a note saying why (not exposed, no fix released yet). Until then they don't count toward the scan's `effective_status`, so they stop coloring the Overview's Security scans row and stop the alerts. Rules already acknowledged get the new note, date and who. Rules that the latest report doesn't have are fine: they cover the finding if it appears.\n",
+        "operationId": "ackOpsSecurityScanFindings",
+        "security": [
+          {
+            "ops-token": [
+              "ops:triage"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "target",
+                  "rules",
+                  "note",
+                  "until"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "zap",
+                      "testssl",
+                      "nmap",
+                      "trivy",
+                      "canary"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "rules": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "Why they're accepted."
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When to look again, at most a year out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The acknowledgements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "acks"
+                  ],
+                  "properties": {
+                    "acks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ops-security-scan-ack"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The revisit date is past or more than a year out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - missing or invalid auth headers, or not logged in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - user does not have required privileges.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/security-scans/acks/{id}": {
+      "delete": {
+        "summary": "Withdraw a security scan acknowledgement",
+        "description": "The acknowledged findings count toward the scan's status again.",
+        "operationId": "removeOpsSecurityScanAck",
+        "security": [
+          {
+            "ops-token": [
+              "ops:triage"
+            ]
+          },
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The withdrawn acknowledgement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ack"
+                  ],
+                  "properties": {
+                    "ack": {
+                      "$ref": "#/components/schemas/ops-security-scan-ack"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - missing or invalid auth headers, or not logged in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - user does not have required privileges.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No acknowledgement with that id.",
             "content": {
               "application/json": {
                 "schema": {

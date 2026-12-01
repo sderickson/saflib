@@ -4,15 +4,15 @@
 
 ## Division of labor
 
-| Layer                    | Location                                                                                                                                                                    | Owns                                                                                                                  |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Tools**                | `@saflib/security` (this package)                                                                                                                                           | Playwright config factories, CSRF/cookie/header/CORS helpers, env presets                                             |
+| Layer                    | Location                                                                                                                                                                                    | Owns                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Tools**                | `@saflib/security` (this package)                                                                                                                                                           | Playwright config factories, CSRF/cookie/header/CORS helpers, env presets                                                     |
 | **Golden product suite** | [`base/product/security/`](https://github.com/sderickson/saflib/blob/main/base/product/security/) (copied to `{product}/security/` by [product/init](../../product/docs/workflows/init.md)) | Playwright specs wired to base SPAs/API, starter [`threat-model.md`](../../base/product/security/threat-model.md), CI scripts |
-| **Product suite**        | `{product}/security/`                                                                                                                                                       | Specs for your routes, threat model you maintain, Caddy/deploy hardening                                              |
+| **Product suite**        | `{product}/security/`                                                                                                                                                                       | Specs for your routes, threat model you maintain, Caddy/deploy hardening                                                      |
 
 Golden products ship `base/product/security/` out of the box. **Product owners** extend specs and maintain the threat model as surface area grows; helpers here stay stable across products.
 
-External scanners (ZAP, testssl.sh, nmap, Trivy) and host runbooks stay in the **product** `security/` folder — document your approach in `{product}/security/pen-testing-tools.md` alongside the Playwright suite.
+External scanners (ZAP, testssl.sh, nmap, Trivy) and the production canary run through `saf-ops run-scans` from [`@saflib/ops-reporter`](../../ops/ops-reporter/docs/01-overview.md), configured by `{product}/security/scans.json` (and the platform deploy's for the server-wide scans); results show in the admin's Scans page.
 
 ## Package layout
 

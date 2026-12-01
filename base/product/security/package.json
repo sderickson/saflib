@@ -12,6 +12,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@saflib/ops-reporter": "*",
     "@saflib/ory-kratos-spa": "*",
     "@saflib/playwright": "*",
     "@saflib/security": "*"

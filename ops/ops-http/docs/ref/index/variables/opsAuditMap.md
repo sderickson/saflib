@@ -10,4 +10,5 @@ Audit entries for the ops API, for a product's audit map
 (`{ ...opsAuditMap, ...productEntries }`). Every change is recorded,
 whoever makes it; reads are recorded when a token (an agent) makes them.
 Not audited: `GET /ops/health` and `/ops/access` (polled), the signed
-graph images (no caller to attribute), and Alertmanager's webhook.
+graph images (no caller to attribute), and the machine ingests: Alertmanager's
+webhook and scan runners' reports.

@@ -1,4 +1,4 @@
-# SAF's default alert rules. The platform deploy loads this file (hub links to
+# SAF's default alert and recording rules. The platform deploy loads this file (hub links to
 # it); products add or tighten rules in their own files beside it.
 #
 # Scrapes are every 60s, so rate() windows are at least [5m] and `for:` is at
@@ -230,6 +230,26 @@ groups:
           summary: "{{ $labels.saf_app }} hasn't finished a dependency check in 3 days"
           description: "The daily check is failing (OSV or the registry unreachable?); its errors are in the app's logs."
 
+      - alert: SafSecurityScanFailed
+        expr: max by (saf_app, kind, target) (saf_security_scan_failed) == 1
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.saf_app }}: the {{ $labels.kind }} scan of {{ $labels.target }} failed"
+          description: "See the admin's Scans page (GET /ops/security-scans) for its findings. It clears when the next report passes."
+
+      - alert: SafSecurityScanStale
+        # The app works out staleness (weekly scans get 8 days, the canary 2),
+        # so the cadence lives in one place. Silence looks like a clean scan.
+        expr: max by (saf_app, kind, target) (saf_security_scan_stale) == 1
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.saf_app }}: the {{ $labels.kind }} scan of {{ $labels.target }} stopped reporting"
+          description: "Its runner hasn't posted a report within the scan's cadence: check the scan job, and that its ops:report token is still valid."
+
       - alert: SafHostSecurityUpdates
         # unattended-upgrades normally installs these within a day.
         expr: max by (saf_app) (saf_apt_upgrades_pending{kind="security"}) > 0
@@ -293,3 +313,17 @@ groups:
         annotations:
           summary: "Alerting pipeline heartbeat"
           description: "Always firing, by design."
+
+  # Five-minute request totals, for queries over long windows (the ops
+  # digest's traffic, endpoints and activity over a day or a week). Summing
+  # these reads one sample per series per 5 minutes, and none per instance,
+  # instead of every raw scrape of every instance's histogram. They start
+  # when the rules are loaded; readers fall back to the raw series until
+  # they cover the window. Each keeps every label but `instance`.
+  - name: saf-recording
+    interval: 5m
+    rules:
+      - record: saf:http_request_duration_seconds_count:increase5m
+        expr: sum without (instance) (increase(http_request_duration_seconds_count[5m]))
+      - record: saf:http_request_duration_seconds_bucket:increase5m
+        expr: sum without (instance) (increase(http_request_duration_seconds_bucket[5m]))

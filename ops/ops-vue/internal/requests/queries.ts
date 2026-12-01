@@ -428,3 +428,90 @@ export function useRunOpsBackups() {
     },
   });
 }
+
+/** The latest report of each security scan (kind and target), with staleness. */
+export function useOpsSecurityScans() {
+  const client = getClient();
+  return useQuery<OpsResponseBody["listOpsSecurityScans"][200], TanstackError>({
+    queryKey: ["ops", "security-scans"],
+    queryFn: () => handleClientMethod(client.GET("/ops/security-scans", {})),
+  });
+}
+
+/** Invalidates what acknowledging findings or removing a scan changes. */
+function invalidateSecurityScans(queryClient: ReturnType<typeof useQueryClient>) {
+  void queryClient.invalidateQueries({ queryKey: ["ops", "security-scans"] });
+  // The Overview's Security scans row and the sidebar badges.
+  void queryClient.invalidateQueries({ queryKey: ["ops", "digest"] });
+}
+
+/** Accept findings with these rules on one scan until a revisit date. */
+export function useAckOpsSecurityScanFindings() {
+  const client = getClient();
+  const queryClient = useQueryClient();
+  return useMutation<
+    OpsResponseBody["ackOpsSecurityScanFindings"][200],
+    TanstackError,
+    OpsRequestBody["ackOpsSecurityScanFindings"]
+  >({
+    mutationFn: (body) => handleClientMethod(client.POST("/ops/security-scans/acks", { body })),
+    onSuccess: () => invalidateSecurityScans(queryClient),
+  });
+}
+
+/** Withdraw a security scan acknowledgement. */
+export function useRemoveOpsSecurityScanAck() {
+  const client = getClient();
+  const queryClient = useQueryClient();
+  return useMutation<OpsResponseBody["removeOpsSecurityScanAck"][200], TanstackError, { id: string }>({
+    mutationFn: ({ id }) =>
+      handleClientMethod(client.DELETE("/ops/security-scans/acks/{id}", { params: { path: { id } } })),
+    onSuccess: () => invalidateSecurityScans(queryClient),
+  });
+}
+
+/** Forget a retired scan: its reports and acknowledgements. */
+export function useRemoveOpsSecurityScan() {
+  const client = getClient();
+  const queryClient = useQueryClient();
+  return useMutation<
+    OpsResponseBody["removeOpsSecurityScan"][200],
+    TanstackError,
+    { kind: OpsRequestBody["ackOpsSecurityScanFindings"]["kind"]; target: string }
+  >({
+    mutationFn: (query) => handleClientMethod(client.DELETE("/ops/security-scans", { params: { query } })),
+    onSuccess: () => invalidateSecurityScans(queryClient),
+  });
+}
+
+/** One scan's past reports, newest first; fetched once `scan` is set. */
+export function useOpsSecurityScanHistory(scan: Ref<{ kind: string; target: string } | null>) {
+  const client = getClient();
+  return useQuery<OpsResponseBody["listOpsSecurityScanHistory"][200], TanstackError>({
+    queryKey: computed(() => ["ops", "security-scans", "history", scan.value?.kind, scan.value?.target]),
+    queryFn: () => {
+      const { kind, target } = scan.value!;
+      return handleClientMethod(
+        client.GET("/ops/security-scans/history", {
+          params: { query: { kind: kind as "trivy", target, limit: 20 } },
+        }),
+      );
+    },
+    enabled: computed(() => scan.value !== null),
+  });
+}
+
+/** Acknowledge a failed or suspicious backup as expected. */
+export function useAckOpsBackup() {
+  const client = getClient();
+  const queryClient = useQueryClient();
+  return useMutation<OpsResponseBody["ackOpsBackup"][200], TanstackError, { id: string; note?: string }>({
+    mutationFn: ({ id, note }) =>
+      handleClientMethod(client.POST("/ops/backups/{id}/ack", { params: { path: { id } }, body: note ? { note } : {} })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["ops", "backups"] });
+      // The Overview's Backups row and the sidebar badges.
+      void queryClient.invalidateQueries({ queryKey: ["ops", "digest"] });
+    },
+  });
+}

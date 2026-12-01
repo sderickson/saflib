@@ -16,6 +16,9 @@ COPY ./base/product/deploy/env.monolith.prod-local /app/env.clients
 RUN export $(grep -v "^#" /app/env.clients | xargs) && DOMAIN=${DOMAIN} CLIENT_SUBDOMAINS=${CLIENT_SUBDOMAINS} DEPLOYMENT_NAME=production npm run build
 
 FROM caddy:2.11.9-alpine
+# A new week rebuilds this layer and the image, to pick up OS security fixes
+# published since (saf-docker passes the week).
+ARG SAF_OS_PATCH_WEEK
 RUN apk upgrade --no-cache && rm -rf /var/cache/apk/*
 
 COPY --from=root-builder /app/base/product/clients/root/.vitepress/dist /srv/__product-name__-root

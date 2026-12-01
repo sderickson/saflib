@@ -126,7 +126,8 @@ export function buildBaseHttpApp(
         // App-managed backups (ops and Kratos are added by base-ops).
         backupDatabases: [
           { name: "main", path: () => baseDb.getDbPath(dbKey) ?? null },
-          { name: "audit", path: () => auditDb.getDbPath(context.auditDbKey) ?? null },
+          // Rotated daily (sealed, shipped, emptied), so its size isn't checked.
+          { name: "audit", path: () => auditDb.getDbPath(context.auditDbKey) ?? null, rotates: true },
           { name: "jobs", path: () => jobsDb.getDbPath(getBaseJobsDbKey()) ?? null },
           { name: "cron", path: () => cronDb.getDbPath(getBaseCronDbKey()) ?? null },
         ],

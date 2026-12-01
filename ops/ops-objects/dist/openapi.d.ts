@@ -10,6 +10,8 @@ export interface components {
         BackupTableStats: components["schemas"]["backup-table-stats"];
         BackupTables: components["schemas"]["backup-tables"];
         BackupStats: components["schemas"]["backup-stats"];
+        SecurityScanFinding: components["schemas"]["security-scan-finding"];
+        SecurityScanSummary: components["schemas"]["security-scan-summary"];
         /** @description One table in a backup: its row count, and the earliest and latest `created_at` / `updated_at` values where those columns exist (as stored: epoch numbers or date strings). */
         "backup-table-stats": {
             rows: number;
@@ -25,6 +27,59 @@ export interface components {
         /** @description What a backup's checks recorded about its database. */
         "backup-stats": {
             tables: components["schemas"]["backup-tables"];
+        };
+        /** @description One finding from a security scan: a vulnerable package, an open port, a weak TLS setting, a ZAP alert or a failed canary test. Parsed from the tool's own output by the reporter. */
+        "security-scan-finding": {
+            /**
+             * @description The tool's severity, mapped onto one scale.
+             * @example high
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /**
+             * @description One line saying what was found.
+             * @example openssl: buffer overread in X.509 name checks
+             */
+            title: string;
+            /**
+             * @description The tool's id for this kind of finding (a CVE, a ZAP alert id, a testssl check, a test's name), so the same finding can be followed across runs.
+             * @example CVE-2026-1234
+             */
+            rule?: string;
+            /**
+             * @description More about the finding, such as the installed and fixed versions.
+             * @example Installed 3.0.13, fixed in 3.0.14
+             */
+            detail?: string;
+            /**
+             * @description Where it was found (a package, a port, a URL).
+             * @example libssl3
+             */
+            location?: string;
+            /**
+             * @description Whether a fix is available, when the tool says.
+             * @example true
+             */
+            fixable?: boolean;
+            /**
+             * @description What this finding did to the scan's verdict, as the reporter judged it: `fail`, `warn`, or absent for none. The verdict is the worst effect, so acknowledging every finding with an effect clears the scan.
+             * @example fail
+             * @enum {string}
+             */
+            effect?: "fail" | "warn";
+        };
+        /** @description How many findings a scan reported at each severity, counted before the stored findings are capped. */
+        "security-scan-summary": {
+            /** @example 0 */
+            critical: number;
+            /** @example 2 */
+            high: number;
+            /** @example 5 */
+            medium: number;
+            /** @example 11 */
+            low: number;
+            /** @example 3 */
+            info: number;
         };
     };
     responses: never;

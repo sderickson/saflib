@@ -6,6 +6,8 @@
 
 > **imageNameFromPackageName**(`packageName`): `string`
 
+Image name of a package's `default` build.
+
 ## Parameters
 
 | Parameter     | Type     |

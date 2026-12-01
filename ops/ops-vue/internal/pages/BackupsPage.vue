@@ -67,7 +67,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="r in shownRuns" :key="r.key" class="backups-run" data-test="backups-run" @click="openRun = r">
+              <tr v-for="r in shownRuns" :key="r.key" class="backups-run" data-test="backups-run" @click="openRunKey = r.key">
                 <td class="text-no-wrap">{{ formatShortDateTime(r.started_at) }}</td>
                 <td>{{ t(strings.tags[r.tag] ?? r.tag) }}</td>
                 <td class="text-no-wrap" :title="t(strings.run_state_hints[runState(r)])">
@@ -84,14 +84,14 @@
       </div>
     </template>
 
-    <v-dialog :model-value="!!openRun" max-width="960" scrollable @update:model-value="(v: boolean) => !v && (openRun = null)">
+    <v-dialog :model-value="!!openRun" max-width="960" scrollable @update:model-value="(v: boolean) => !v && (openRunKey = null)">
       <v-card v-if="openRun" height="min(85vh, 900px)" data-test="backups-dialog">
         <v-card-title class="text-subtitle-1">
           {{ t(strings.dialog_title, { kind: t(strings.tags[openRun.tag] ?? openRun.tag), when: formatShortDateTime(openRun.started_at) }) }}
         </v-card-title>
         <v-tabs v-model="openDb" density="compact" show-arrows class="flex-0-0">
           <v-tab v-for="b in openRun.backups" :key="b.id" :value="b.id" data-test="backups-db-tab">
-            <StatusIcon :tone="toneOf(b.status)" size="14" class="me-1" />{{ b.database }}
+            <StatusIcon :tone="toneOf(b)" size="14" class="me-1" />{{ b.database }}
           </v-tab>
         </v-tabs>
         <v-divider />
@@ -100,6 +100,28 @@
             <li v-for="p in openBackup.problems" :key="p">{{ p }}</li>
             <li v-if="openBackup.error">{{ openBackup.error }}</li>
           </ul>
+          <p v-if="openBackup.acked_at" class="text-body-2 text-medium-emphasis" data-test="backups-acked">
+            <v-icon icon="mdi-check-circle-outline" size="16" class="me-1" />
+            {{ t(strings.acked, { when: formatShortDateTime(openBackup.acked_at), who: ackedBy(openBackup.acked_by) }) }}<template v-if="openBackup.ack_note">: {{ openBackup.ack_note }}</template>
+          </p>
+          <div v-else-if="canAck(openBackup)" class="backups-ack" data-test="backups-ack">
+            <p class="text-body-2 text-medium-emphasis mb-2">{{ t(strings.ack_hint) }}</p>
+            <div class="d-flex flex-wrap align-center ga-2">
+              <v-text-field
+                v-model="ackNote"
+                :label="t(strings.ack_note)"
+                density="compact"
+                hide-details
+                maxlength="500"
+                class="backups-ack__note"
+                data-test="backups-ack-note"
+              />
+              <v-btn color="primary" variant="flat" :loading="ack.isPending.value" data-test="backups-ack-button" @click="acknowledge(openBackup)">
+                {{ t(strings.ack) }}
+              </v-btn>
+            </div>
+            <p v-if="ack.error.value" class="text-error text-body-2 mt-2">{{ ack.error.value.message }}</p>
+          </div>
           <dl class="backups-facts" data-test="backups-facts">
             <dt>{{ t(strings.size) }}</dt>
             <dd>{{ bytes(openBackup.size_bytes) }} <span class="text-medium-emphasis">({{ bytes(openBackup.raw_bytes) }} uncompressed)</span></dd>
@@ -156,7 +178,7 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="openRun = null">{{ t(strings.close) }}</v-btn>
+          <v-btn variant="text" @click="openRunKey = null">{{ t(strings.close) }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -173,10 +195,10 @@ import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { formatShortDate } from "@saflib/vue/lib/date-format";
 import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import type { OpsBackupResponse } from "@saflib/ops-spec";
-import { useRunOpsBackups } from "#internal/requests/queries.ts";
+import { useAckOpsBackup, useRunOpsBackups } from "#internal/requests/queries.ts";
 import StatusIcon from "#internal/components/StatusIcon.vue";
 import { formatBytes } from "./metric-format.ts";
-import { groupBackupRuns, tableDateRange, type BackupRun } from "./backup-runs.ts";
+import { dayTone, effectiveStatus, groupBackupRuns, tableDateRange, type BackupRun } from "./backup-runs.ts";
 import { ops_backups as strings } from "./Backups.strings.ts";
 
 const { t } = useReverseT();
@@ -206,7 +228,6 @@ const byDay = computed(() => {
 });
 
 type Tone = "ok" | "suspicious" | "failed" | "none";
-const RANK: Record<Tone, number> = { none: 0, ok: 1, suspicious: 2, failed: 3 };
 const monthDays = computed(() => {
   const y = month.value.getUTCFullYear();
   const mo = month.value.getUTCMonth();
@@ -214,14 +235,7 @@ const monthDays = computed(() => {
   return Array.from({ length: count }, (_, i) => {
     const date = new Date(Date.UTC(y, mo, i + 1));
     const key = dayKey(date);
-    const list = (byDay.value.get(key) ?? []).filter((b) => b.status !== "running");
-    // The day's dot: the worst of its daily backups (or of all, if none were daily).
-    const daily = list.filter((b) => b.tag === "daily");
-    let tone: Tone = "none";
-    for (const b of daily.length ? daily : list) {
-      const t = b.status as Tone;
-      if (RANK[t] > RANK[tone]) tone = t;
-    }
+    const tone: Tone = dayTone(byDay.value.get(key) ?? []);
     return { key, date, tone };
   });
 });
@@ -232,10 +246,12 @@ const runs = computed(() => groupBackupRuns(backups.value));
 const shownRuns = computed(() =>
   selectedDay.value ? runs.value.filter((r) => dayKey(r.started_at) === selectedDay.value) : runs.value,
 );
-const openRun = ref<BackupRun | null>(null);
+// By key, so the dialog shows fresh data (an acknowledgement) after a refetch.
+const openRunKey = ref<string | null>(null);
+const openRun = computed(() => runs.value.find((r) => r.key === openRunKey.value) ?? null);
 const openDb = ref<string | null>(null);
-watch(openRun, (r) => {
-  openDb.value = r?.backups[0]?.id ?? null;
+watch(openRunKey, () => {
+  openDb.value = openRun.value?.backups[0]?.id ?? null;
 });
 const openBackup = computed(() => openRun.value?.backups.find((b) => b.id === openDb.value) ?? null);
 const tableRows = computed(() =>
@@ -256,17 +272,32 @@ watch(month, (m) => {
   if (selectedDay.value && !selectedDay.value.startsWith(dayKey(m).slice(0, 7))) selectedDay.value = null;
 });
 
-const toneOf = (s: string): "ok" | "warn" | "bad" => (s === "ok" ? "ok" : s === "failed" ? "bad" : "warn");
+const toneOf = (b: OpsBackupResponse): "ok" | "warn" | "bad" => {
+  const s = effectiveStatus(b);
+  return s === "ok" || s === "acked" ? "ok" : s === "failed" ? "bad" : "warn";
+};
+
+const ack = useAckOpsBackup();
+const ackNote = ref("");
+watch(openDb, () => {
+  ackNote.value = "";
+});
+const canAck = (b: OpsBackupResponse) => (b.status === "failed" || b.status === "suspicious") && !b.acked_at;
+const ackedBy = (by: string | null) => t(by?.startsWith("ops_token:") ? strings.acked_by_token : strings.acked_by_admin);
+function acknowledge(b: OpsBackupResponse) {
+  ack.mutate({ id: b.id, note: ackNote.value.trim() || undefined });
+}
 /** One state per run: failures and mismatches first, then "looks wrong", then verified vs only checked. */
 function runState(r: BackupRun): string {
   if (r.status === "running") return "running";
   if (r.status === "failed") return "failed";
   if (r.verified === false) return "mismatch";
   if (r.status === "suspicious") return "suspicious";
+  if (r.acknowledged) return "acknowledged";
   return r.verified ? "verified" : "checked";
 }
 const stateTone = (state: string): "ok" | "warn" | "bad" =>
-  state === "verified" || state === "checked" ? "ok" : state === "failed" || state === "mismatch" ? "bad" : "warn";
+  state === "verified" || state === "checked" || state === "acknowledged" ? "ok" : state === "failed" || state === "mismatch" ? "bad" : "warn";
 const copied = ref<string | null>(null);
 async function copyHash(hash: string) {
   await navigator.clipboard.writeText(hash);
@@ -298,6 +329,13 @@ const bytes = (n: number | null) => (n === null ? "—" : formatBytes(n));
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
+}
+.backups-ack {
+  margin-bottom: 16px;
+}
+.backups-ack__note {
+  min-width: 240px;
+  flex: 1 1 240px;
 }
 .backups-weekday {
   font-size: 0.6875rem;

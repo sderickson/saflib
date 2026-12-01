@@ -1,0 +1,11 @@
+{
+  "$comment": "The server's security scans, run by `npm exec saf-ops -- run-scans --config deploy/security/scans.json` (weekly in CI). They scan the VM, not one product, so each result is reported to every product on it: add a `report` entry (and a token secret) when you add a product. Each product's own scans are in its security/scans.json.",
+  "report": [{ "url": "https://api.__domain-name__", "tokenEnv": "SAF_OPS_TOKEN___PRODUCT_NAME__" }],
+  "nmap": [{ "host": "__domain-name__", "target": "vm", "allowedPorts": [22, 80, 443] }],
+  "testssl": ["__domain-name__", "app.__domain-name__", "auth.__domain-name__", "api.__domain-name__"],
+  "trivy": {
+    "composeFiles": ["../remote-assets/docker-compose.prod.yaml"],
+    "envFile": "../env.remote",
+    "strictPrefixes": ["$CONTAINER_REGISTRY/"]
+  }
+}

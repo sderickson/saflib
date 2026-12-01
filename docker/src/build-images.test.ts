@@ -241,6 +241,24 @@ describe("buildImages", () => {
     expect(info.commits).toEqual({ root: "aaa-dirty", saflib: "bbb-dirty" });
   });
 
+  it("rebuilds an image declaring SAF_OS_PATCH_WEEK (and its downstreams) each week, passing the week", async () => {
+    write("base/Dockerfile", "FROM node:24\nARG SAF_OS_PATCH_WEEK\nRUN apt-get upgrade -y\nCOPY ./base ./base\n");
+    await run();
+    expect(docker.builds[0].buildArgs.SAF_OS_PATCH_WEEK).toBe("2026-W41");
+    expect(docker.builds[1].buildArgs.SAF_OS_PATCH_WEEK).toBeUndefined();
+    expect(await outcomes({ now: () => new Date("2026-10-11T23:00:00Z") })).toEqual({
+      "x-base": "up-to-date",
+      "x-app": "up-to-date",
+      "x-web": "up-to-date",
+    });
+    expect(await outcomes({ now: () => new Date("2026-10-12T00:00:00Z") })).toEqual({
+      "x-base": "built",
+      "x-app": "built",
+      "x-web": "built",
+    });
+    expect(docker.builds.at(-3)!.buildArgs.SAF_OS_PATCH_WEEK).toBe("2026-W42");
+  });
+
   it("uses a separate tag per platform and passes --platform when not native", async () => {
     const native = await run();
     const amd64 = await run({ platform: "amd64" });
