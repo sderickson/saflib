@@ -4,14 +4,19 @@
 
 # Function: createDevLogsRouter()
 
-> **createDevLogsRouter**(): `Router`
+> **createDevLogsRouter**(`mounts?`): `Router`
 
-Development-only Winston log viewer:
+Development-only Winston log viewer: every group in `routers.ts`
+(`GET /dev/logs`, `GET /dev/logs/stream`). Gated on
+`DEPLOYMENT_NAME=development` and the ring buffer being enabled.
 
-- `GET /dev/logs` — JSON snapshot of the in-memory ring buffer
-- `GET /dev/logs/stream` — SSE of new (and optionally replayed) log entries
+`mounts` replaces the group list (route tests mount one).
 
-Gated on `DEPLOYMENT_NAME=development` and the ring buffer being enabled.
+## Parameters
+
+| Parameter | Type                 |
+| --------- | -------------------- |
+| `mounts?` | `GroupRouterMount`[] |
 
 ## Returns
 

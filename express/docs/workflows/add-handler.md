@@ -19,7 +19,7 @@ Run it from the package it changes, then `npm exec saf-workflow next` after each
 
 ## Steps
 
-1. cd ../common
+1. cd
 2. call-workflow
 3. cd .
 4. copy
