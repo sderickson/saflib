@@ -6,7 +6,7 @@ import { templatesProductRoot } from "@saflib/templates";
 /**
  * Guardrails for expansion stubs in the golden product at `saflib/base`.
  *
- * Checklist / live-test cover workflow mechanics. This catches stubs deleted or
+ * Each workflow's own tests cover its mechanics. This catches stubs deleted or
  * live workflow areas emptied so base/product/dev no longer exercises expansion points.
  */
 const stubPaths = [
