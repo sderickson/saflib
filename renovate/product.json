@@ -45,7 +45,6 @@
         "@sentry/vite-plugin",
         "@sentry/vue",
         "@tanstack/vue-query",
-        "@testing-library/vue",
         "@types/better-sqlite3",
         "@types/cors",
         "@types/express",
