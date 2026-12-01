@@ -18,11 +18,6 @@ export default defineConfig({
       "*/**/vitest.config.{ts,js,mts,mjs}",
       // Scaffold template is copied to product roots; not a runnable vitest workspace here.
       "!templates/scaffold/**",
-      // Packages under tmp/ are tested by workflow-script CI / live-test.
-      "!tmp/**",
-      "tmp/**/vitest.config.{ts,js,mts,mjs}",
-      // gRPC scaffold packages still depend on deleted template-package-* names.
-      "!grpc/**/workflows/*-templates/**",
       // END WORKFLOW AREA
     ],
   },
