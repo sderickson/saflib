@@ -14,9 +14,9 @@ document it came from (see [fullDocumentForValidation](fullDocumentForValidation
 
 ## Type Parameters
 
-| Type Parameter                                       |
-| ---------------------------------------------------- |
-| <a id="type-parameter-t"></a> `T` _extends_ `object` |
+| Type Parameter         |
+| ---------------------- |
+| `T` _extends_ `object` |
 
 ## Parameters
 

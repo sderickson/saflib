@@ -4,6 +4,8 @@
 
 # Interface: S3ObjectStoreOptions
 
+Options for [S3ObjectStore](../classes/S3ObjectStore.md) and `createS3ObjectStore`.
+
 ## Properties
 
 ### bucketName

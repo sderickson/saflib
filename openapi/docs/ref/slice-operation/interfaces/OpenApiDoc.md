@@ -8,41 +8,41 @@
 
 ### components?
 
-> `optional` **components?**: `object`
+> `optional` **components**: `object`
 
 #### parameters?
 
-> `optional` **parameters?**: `Record`\<`string`, `unknown`\>
+> `optional` **parameters**: `Record`\<`string`, `unknown`\>
 
 #### requestBodies?
 
-> `optional` **requestBodies?**: `Record`\<`string`, `unknown`\>
+> `optional` **requestBodies**: `Record`\<`string`, `unknown`\>
 
 #### responses?
 
-> `optional` **responses?**: `Record`\<`string`, `unknown`\>
+> `optional` **responses**: `Record`\<`string`, `unknown`\>
 
 #### schemas?
 
-> `optional` **schemas?**: `Record`\<`string`, `unknown`\>
+> `optional` **schemas**: `Record`\<`string`, `unknown`\>
 
 #### securitySchemes?
 
-> `optional` **securitySchemes?**: `Record`\<`string`, `unknown`\>
+> `optional` **securitySchemes**: `Record`\<`string`, `unknown`\>
 
 ---
 
 ### info?
 
-> `optional` **info?**: `object`
+> `optional` **info**: `object`
 
 #### title?
 
-> `optional` **title?**: `string`
+> `optional` **title**: `string`
 
 #### version?
 
-> `optional` **version?**: `string`
+> `optional` **version**: `string`
 
 ---
 
@@ -54,12 +54,12 @@
 
 ### paths?
 
-> `optional` **paths?**: `Record`\<`string`, `Record`\<`string`, `unknown`\>\>
+> `optional` **paths**: `Record`\<`string`, `Record`\<`string`, `unknown`\>\>
 
 ---
 
 ### security?
 
-> `optional` **security?**: `Record`\<`string`, `string`[]\>[]
+> `optional` **security**: `Record`\<`string`, `string`[]\>[]
 
 Document-wide default; folded into each operation when sliced.

@@ -12,6 +12,6 @@
 
 ## Interfaces
 
-| Interface                                                  | Description |
-| ---------------------------------------------------------- | ----------- |
-| [S3ObjectStoreOptions](interfaces/S3ObjectStoreOptions.md) | -           |
+| Interface                                                  | Description                                                                      |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [S3ObjectStoreOptions](interfaces/S3ObjectStoreOptions.md) | Options for [S3ObjectStore](classes/S3ObjectStore.md) and `createS3ObjectStore`. |

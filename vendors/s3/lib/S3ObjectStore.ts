@@ -23,6 +23,7 @@ import type { ReturnsError } from "@saflib/utils";
 import { getSafReporters } from "@saflib/node";
 import { getS3Client } from "./client.ts";
 
+/** Options for {@link S3ObjectStore} and `createS3ObjectStore`. */
 export interface S3ObjectStoreOptions {
   /** The bucket (a Space, on DigitalOcean). */
   bucketName: string;
