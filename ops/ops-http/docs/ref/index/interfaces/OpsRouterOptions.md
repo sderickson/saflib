@@ -123,6 +123,15 @@ prom-label-proxy; when omitted, the metrics endpoints respond 404.
 
 ---
 
+### mounts?
+
+> `optional` **mounts?**: `GroupRouterMount`[]
+
+The handler groups to mount; defaults to all of them. Route tests mount
+one (see `test/slim-route-test.ts`).
+
+---
+
 ### rateLimits?
 
 > `optional` **rateLimits?**: [`OpsTokenResolverOptions`](OpsTokenResolverOptions.md)

@@ -44,5 +44,9 @@
     "supertest": "^7.0.0",
     "@types/better-sqlite3": "^9.0.0"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "imports": {
+    "#handlers/*": "./handlers/*",
+    "#test/*": "./test/*"
+  }
 }

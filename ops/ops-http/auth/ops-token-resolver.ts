@@ -55,6 +55,15 @@ function bearer(req: Request): string | undefined {
 }
 
 /**
+ * Whether a request takes the ops-token path: any bearer header does (and is
+ * validated there); other requests fall to the operation's session
+ * alternative, if it has one.
+ */
+export function carriesOpsToken(req: Request): boolean {
+  return /^Bearer\s/i.test(req.header("authorization") ?? "");
+}
+
+/**
  * The `ops-token` security scheme: a standalone bearer credential (no user
  * session). Verifies the token against `ops-db`, enforces scopes and rate
  * limits, and sets `res.locals.opsToken` for handlers.
@@ -79,9 +88,7 @@ export function createOpsTokenSecurityResolver(
   return {
     scopes: opsTokenScopes,
     standalone: true,
-    // Any bearer header takes the token path (and is validated there); other
-    // requests fall to the operation's session alternative, if it has one.
-    applies: (req) => /^Bearer\s/i.test(req.header("authorization") ?? ""),
+    applies: carriesOpsToken,
     middleware: (requiredScopes) => {
       const handler: Handler = async (req, res, next) => {
         const ip = req.ip ?? "unknown";

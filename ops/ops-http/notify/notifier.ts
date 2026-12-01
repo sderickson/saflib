@@ -3,7 +3,7 @@ import { isDiagnosticIssueTitle, listIssues } from "@saflib/errors-db";
 import { claimNotification, getNotifierState, listAlerts, releaseNotification } from "@saflib/ops-db";
 import { getSafReporters } from "@saflib/node";
 import { throwError } from "@saflib/utils";
-import { WATCHDOG_ALERTNAME } from "../routes/alerts.ts";
+import { WATCHDOG_ALERTNAME } from "../handlers/alerts/_helpers.ts";
 
 export interface OpsNotification {
   subject: string;
