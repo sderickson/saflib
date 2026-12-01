@@ -24,8 +24,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "vue-tsc --project tsconfig.app.json",
-    "typecheck:workflows": "tsc --project tsconfig.workflows.json"
+    "typecheck": "vue-tsc --project tsconfig.app.json"
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
