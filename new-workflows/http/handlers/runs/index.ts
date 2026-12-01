@@ -1,5 +1,7 @@
 import express, { type IRouter } from "express";
 import { createOperationScopedMiddleware } from "@saflib/express";
+
+// BEGIN WORKFLOW AREA handler-imports FOR express/add-handler
 import { operationJsonSpec as createWorkflowRunOperationJsonSpec } from "@saflib/new-workflows-spec/operations/createWorkflowRun";
 import { operationJsonSpec as listWorkflowRunsOperationJsonSpec } from "@saflib/new-workflows-spec/operations/listWorkflowRuns";
 import { operationJsonSpec as getWorkflowRunOperationJsonSpec } from "@saflib/new-workflows-spec/operations/getWorkflowRun";
@@ -25,10 +27,12 @@ import { listWorkflowRunMessagesHandler } from "./messages.ts";
 import { getWorkflowRunStepTreeHandler } from "./step-tree.ts";
 import { listWorkflowRunsHandler } from "./list-by-workflow.ts";
 import { streamWorkflowRunEventsHandler } from "./events.ts";
+// END WORKFLOW AREA
 
 export function createRunsRouter(): IRouter {
   const router = express.Router();
 
+  // BEGIN WORKFLOW AREA route-registrations FOR express/add-handler
   router.get(
     "/workflows/:id/runs",
     ...createOperationScopedMiddleware(listWorkflowRunsOperationJsonSpec),
@@ -104,6 +108,7 @@ export function createRunsRouter(): IRouter {
   // SSE — not modeled as an OpenAPI operation (text/event-stream doesn't
   // fit request/response validation), so no scoped middleware here.
   router.get("/runs/:runId/events", streamWorkflowRunEventsHandler);
+  // END WORKFLOW AREA
 
   return router;
 }

@@ -3,10 +3,7 @@ import { createErrorMiddleware } from "@saflib/express";
 import type { DbKey } from "@saflib/drizzle";
 import type { WorkflowDefinition, WorkflowWorkspaceConfig } from "@saflib/new-workflows";
 import { newWorkflowsHttpStorage } from "./context.ts";
-import { createWorkflowsRouter } from "./routes/workflows/index.ts";
-import { createRunsRouter } from "./routes/runs/index.ts";
-import { createPlansRouter } from "./routes/plans/index.ts";
-import { createDriveRouter } from "./routes/drive/index.ts";
+import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 
 export type { NewWorkflowsHttpContext } from "./context.ts";
 export { newWorkflowsChangeEmitter, publishRunChanged } from "./change-emitter.ts";
@@ -37,6 +34,11 @@ export interface CreateNewWorkflowsRouterOptions {
    * `defaultCwd`; resolving to `undefined` runs in place.
    */
   workspace?: WorkflowWorkspaceConfig | (() => WorkflowWorkspaceConfig | undefined);
+  /**
+   * The handler groups to mount; defaults to all of them. Route tests mount
+   * one (see `test/slim-route-test.ts`).
+   */
+  mounts?: GroupRouterMount[];
 }
 
 /**
@@ -82,10 +84,9 @@ export function createNewWorkflowsRouter(
       next,
     );
   });
-  innerRouter.use(createWorkflowsRouter());
-  innerRouter.use(createRunsRouter());
-  innerRouter.use(createPlansRouter());
-  innerRouter.use(createDriveRouter());
+  for (const mount of options.mounts ?? groupRouterMounts()) {
+    innerRouter.use(mount.createRouter());
+  }
   innerRouter.use(createErrorMiddleware());
 
   router.use("/api", innerRouter);

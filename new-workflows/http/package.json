@@ -3,7 +3,7 @@
   "saf": {
     "kind": "http"
   },
-  "description": "HTTP surface for the sqlite-backed workflows engine. Mounted as monolith chrome (see dev-site-http) — not run as its own service.",
+  "description": "HTTP surface for the sqlite-backed workflows engine. Mounted as monolith chrome (see dev-site-http) \u2014 not run as its own service.",
   "private": true,
   "type": "module",
   "exports": {
@@ -32,5 +32,9 @@
     "@saflib/vitest": "*",
     "@saflib/monorepo": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "imports": {
+    "#handlers/*": "./handlers/*",
+    "#test/*": "./test/*"
+  }
 }
