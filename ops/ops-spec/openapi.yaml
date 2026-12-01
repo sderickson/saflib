@@ -69,127 +69,127 @@ components:
 paths:
   /ops/health:
     get:
-      $ref: "./routes/health.yaml#/getOpsHealth"
+      $ref: "./routes/health/get.yaml#/getOpsHealth"
   /ops/access:
     get:
-      $ref: "./routes/access.yaml#/getOpsAccess"
+      $ref: "./routes/access/get.yaml#/getOpsAccess"
   /ops/digest:
     get:
-      $ref: "./routes/digest.yaml#/getOpsDigest"
+      $ref: "./routes/digest/get.yaml#/getOpsDigest"
   /ops/deploys:
     get:
-      $ref: "./routes/deploys.yaml#/listOpsDeploys"
+      $ref: "./routes/deploys/list.yaml#/listOpsDeploys"
   /ops/security-scans:
     get:
-      $ref: "./routes/security-scans.yaml#/listOpsSecurityScans"
+      $ref: "./routes/security-scans/list.yaml#/listOpsSecurityScans"
     post:
-      $ref: "./routes/security-scans.yaml#/reportOpsSecurityScan"
+      $ref: "./routes/security-scans/report.yaml#/reportOpsSecurityScan"
     delete:
-      $ref: "./routes/security-scans.yaml#/removeOpsSecurityScan"
+      $ref: "./routes/security-scans/remove.yaml#/removeOpsSecurityScan"
   /ops/security-scans/history:
     get:
-      $ref: "./routes/security-scans.yaml#/listOpsSecurityScanHistory"
+      $ref: "./routes/security-scans/list-history.yaml#/listOpsSecurityScanHistory"
   /ops/backups:
     get:
-      $ref: "./routes/backups.yaml#/listOpsBackups"
+      $ref: "./routes/backups/list.yaml#/listOpsBackups"
   /ops/backups/run:
     post:
-      $ref: "./routes/backups.yaml#/runOpsBackups"
+      $ref: "./routes/backups/run.yaml#/runOpsBackups"
   /ops/backups/maintenance:
     post:
-      $ref: "./routes/backups.yaml#/runOpsBackupsMaintenance"
+      $ref: "./routes/backups/run-maintenance.yaml#/runOpsBackupsMaintenance"
   /ops/audit:
     get:
-      $ref: "./routes/audit.yaml#/listOpsAuditEvents"
+      $ref: "./routes/audit/list.yaml#/listOpsAuditEvents"
   /ops/dependencies:
     get:
-      $ref: "./routes/dependencies.yaml#/getOpsDependencies"
+      $ref: "./routes/dependencies/get.yaml#/getOpsDependencies"
   /ops/logs:
     get:
-      $ref: "./routes/logs.yaml#/listOpsLogs"
+      $ref: "./routes/logs/list.yaml#/listOpsLogs"
   /ops/diagnostics:
     get:
-      $ref: "./routes/diagnostics.yaml#/listOpsDiagnostics"
+      $ref: "./routes/diagnostics/list.yaml#/listOpsDiagnostics"
   /ops/diagnostics/runs/{run_id}:
     get:
-      $ref: "./routes/diagnostics.yaml#/getOpsDiagnosticRun"
+      $ref: "./routes/diagnostics/get-run.yaml#/getOpsDiagnosticRun"
   /ops/diagnostics/runs/{run_id}/probes/{probe_id}:
     post:
-      $ref: "./routes/diagnostics.yaml#/runOpsDiagnosticProbe"
+      $ref: "./routes/diagnostics/run-probe.yaml#/runOpsDiagnosticProbe"
   /ops/diagnostics/metrics:
     get:
-      $ref: "./routes/diagnostics.yaml#/getOpsDiagnosticMetrics"
+      $ref: "./routes/diagnostics/get-metrics.yaml#/getOpsDiagnosticMetrics"
   /ops/diagnostics/clear:
     post:
-      $ref: "./routes/diagnostics.yaml#/clearOpsDiagnostics"
+      $ref: "./routes/diagnostics/clear.yaml#/clearOpsDiagnostics"
   /ops/logs/groups:
     get:
-      $ref: "./routes/logs.yaml#/listOpsLogGroups"
+      $ref: "./routes/logs/list-groups.yaml#/listOpsLogGroups"
   /ops/logs/query:
     post:
-      $ref: "./routes/logs.yaml#/queryOpsLogs"
+      $ref: "./routes/logs/query.yaml#/queryOpsLogs"
   /ops/logs/templates:
     get:
-      $ref: "./routes/logs.yaml#/listOpsLogTemplates"
+      $ref: "./routes/logs/list-templates.yaml#/listOpsLogTemplates"
   /ops/issues:
     get:
-      $ref: "./routes/issues.yaml#/listOpsIssues"
+      $ref: "./routes/issues/list.yaml#/listOpsIssues"
   /ops/issues/{id}:
     get:
-      $ref: "./routes/issues.yaml#/getOpsIssue"
+      $ref: "./routes/issues/get.yaml#/getOpsIssue"
   /ops/issues/{id}/occurrences:
     get:
-      $ref: "./routes/issues.yaml#/listOpsIssueOccurrences"
+      $ref: "./routes/issues/list-occurrences.yaml#/listOpsIssueOccurrences"
   /ops/issues/{id}/resolve:
     post:
-      $ref: "./routes/issues.yaml#/resolveOpsIssue"
+      $ref: "./routes/issues/resolve.yaml#/resolveOpsIssue"
   /ops/issues/{id}/ignore:
     post:
-      $ref: "./routes/issues.yaml#/ignoreOpsIssue"
+      $ref: "./routes/issues/ignore.yaml#/ignoreOpsIssue"
   /ops/issues/{id}/reopen:
     post:
-      $ref: "./routes/issues.yaml#/reopenOpsIssue"
+      $ref: "./routes/issues/reopen.yaml#/reopenOpsIssue"
   /ops/metrics/query:
     get:
-      $ref: "./routes/metrics.yaml#/queryOpsMetrics"
+      $ref: "./routes/metrics/query.yaml#/queryOpsMetrics"
   /ops/metrics/query_range:
     get:
-      $ref: "./routes/metrics.yaml#/queryOpsMetricsRange"
+      $ref: "./routes/metrics/query-range.yaml#/queryOpsMetricsRange"
   /ops/metrics/series:
     get:
-      $ref: "./routes/metrics.yaml#/listOpsMetricsSeries"
+      $ref: "./routes/metrics/list-series.yaml#/listOpsMetricsSeries"
   /ops/metrics/graph-links:
     post:
-      $ref: "./routes/metrics.yaml#/createOpsGraphLink"
+      $ref: "./routes/graphs/create-link.yaml#/createOpsGraphLink"
   /ops/metrics/graph.svg:
     get:
-      $ref: "./routes/metrics.yaml#/getOpsGraphSvg"
+      $ref: "./routes/graphs/get-svg.yaml#/getOpsGraphSvg"
   /ops/metrics/graph.png:
     get:
-      $ref: "./routes/metrics.yaml#/getOpsGraphPng"
+      $ref: "./routes/graphs/get-png.yaml#/getOpsGraphPng"
   /ops/alerts:
     get:
-      $ref: "./routes/alerts.yaml#/listOpsAlerts"
+      $ref: "./routes/alerts/list.yaml#/listOpsAlerts"
   /ops/alerts/webhook:
     post:
-      $ref: "./routes/alerts.yaml#/receiveOpsAlerts"
+      $ref: "./routes/alerts/receive.yaml#/receiveOpsAlerts"
   /ops/alerts/{id}/ack:
     post:
-      $ref: "./routes/alerts.yaml#/ackOpsAlert"
+      $ref: "./routes/alerts/ack.yaml#/ackOpsAlert"
   /ops/alerts/{id}/resolve:
     post:
-      $ref: "./routes/alerts.yaml#/resolveOpsAlert"
+      $ref: "./routes/alerts/resolve.yaml#/resolveOpsAlert"
   /ops/tokens/exchange:
     post:
-      $ref: "./routes/tokens.yaml#/exchangeOpsToken"
+      $ref: "./routes/tokens/exchange.yaml#/exchangeOpsToken"
   /admin/ops-tokens:
     get:
-      $ref: "./routes/tokens.yaml#/listOpsTokens"
+      $ref: "./routes/tokens/list.yaml#/listOpsTokens"
     post:
-      $ref: "./routes/tokens.yaml#/createOpsToken"
+      $ref: "./routes/tokens/create.yaml#/createOpsToken"
   /admin/ops-tokens/{id}/revoke:
     post:
-      $ref: "./routes/tokens.yaml#/revokeOpsToken"
+      $ref: "./routes/tokens/revoke.yaml#/revokeOpsToken"
   # BEGIN WORKFLOW AREA route-paths FOR openapi/route
   /ops/backups/{id}/ack:
     post:

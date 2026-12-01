@@ -1,0 +1,63 @@
+createOpsToken:
+  summary: Create an ops token (admin)
+  description: >
+    Mints a token. The plaintext `token` is in this response only; it cannot
+    be retrieved again.
+  operationId: createOpsToken
+  security:
+    - session: [ site-admin ]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [ name, scopes ]
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            scopes:
+              type: array
+              minItems: 1
+              items:
+                type: string
+                enum: [ "ops:read", "ops:triage", "ops:alerts-ingest", "ops:exchange", "ops:query", "ops:report" ]
+            expires_at:
+              type: [ string, "null" ]
+              format: date-time
+              description: Optional expiry; omit or null for no expiry.
+  responses:
+    "201":
+      description: The new token.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ ops_token, token ]
+            properties:
+              ops_token:
+                $ref: "../../schemas/ops-token.yaml"
+              token:
+                type: string
+                description: The secret, `safops_…`. Shown once.
+    "400":
+      description: Invalid request (e.g. expiry in the past).
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Not a site admin.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

@@ -1,0 +1,80 @@
+x-common-errors: &common-errors
+  "400":
+    description: >
+      Invalid PromQL, or the query exceeds a limit (range over 31 days, step
+      under 60s, more than 1,500 points per series, more than 200 series).
+      The message says which and how to narrow it.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "401":
+    description: Missing, malformed, unknown, revoked or expired token.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "403":
+    description: The token lacks the required scope.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "404":
+    description: Metrics are not enabled for this product.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "429":
+    description: Rate limited.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "502":
+    description: Prometheus is unreachable or timed out.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+
+queryOpsMetrics:
+  summary: Instant PromQL query
+  description: >
+    Runs read-only PromQL at one point in time. Every selector is confined to
+    this app's series plus host metrics. Prometheus scrapes every 60s, so use
+    `rate()`/`increase()` windows of at least `[4m]` (standard: `[5m]`).
+  operationId: queryOpsMetrics
+  security:
+    - ops-token: [ "ops:read" ]
+    - session: [ site-admin ]
+  parameters:
+    - name: query
+      in: query
+      required: true
+      allowReserved: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 4000
+    - name: time
+      in: query
+      allowReserved: true
+      required: false
+      description: Evaluation time (default now).
+      schema:
+        type: string
+        format: date-time
+  responses:
+    "200":
+      description: Query result.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ metrics ]
+            properties:
+              metrics:
+                $ref: "../../schemas/ops-metrics-result.yaml"
+    <<: *common-errors

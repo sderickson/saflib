@@ -1,26 +1,24 @@
-getOpsDependencies:
-  summary: Deployed dependencies, advisories and available updates
+getOpsHealth:
+  summary: Aggregate health checks
   description: >
-    The latest dependency check of what this image runs. `dependencies` is
-    null when the product has no lockfile to check (e.g. outside a built
-    image) or no check has finished yet.
-  operationId: getOpsDependencies
+    Runs every registered health check (disk, database, process, and any the
+    product adds) and returns each result plus the worst status. Responds 200
+    even when checks fail; the body says what is wrong.
+  operationId: getOpsHealth
   security:
     - ops-token: [ "ops:read" ]
     - session: [ site-admin ]
   responses:
     "200":
-      description: The latest check.
+      description: Health check results.
       content:
         application/json:
           schema:
             type: object
-            required: [ dependencies ]
+            required: [ health ]
             properties:
-              dependencies:
-                oneOf:
-                  - $ref: "../schemas/ops-dependencies.yaml"
-                  - type: "null"
+              health:
+                $ref: "../../schemas/ops-health.yaml"
     "401":
       description: Missing, malformed, unknown, revoked or expired token.
       content:

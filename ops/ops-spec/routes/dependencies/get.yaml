@@ -1,29 +1,26 @@
-getOpsDigest:
-  summary: What changed and what needs attention since a time
+getOpsDependencies:
+  summary: Deployed dependencies, advisories and available updates
   description: >
-    The agent's first call. `summary.needs_attention` is false when health is
-    ok and there are no new or regressed issues and no new warn/error log
-    templates; a scheduled run can stop there. Each item carries an id for
-    the detail endpoints (`/ops/issues/{id}`, `/ops/logs?template=`).
-    Sections are null when the product hasn't enabled that store. `since`
-    defaults to 24 hours ago.
-  operationId: getOpsDigest
+    The latest dependency check of what this image runs. `dependencies` is
+    null when the product has no lockfile to check (e.g. outside a built
+    image) or no check has finished yet.
+  operationId: getOpsDependencies
   security:
     - ops-token: [ "ops:read" ]
     - session: [ site-admin ]
-  parameters:
-    - { name: since, in: query, allowReserved: true, required: false, schema: { type: string, format: date-time } }
   responses:
     "200":
-      description: The digest.
+      description: The latest check.
       content:
         application/json:
           schema:
             type: object
-            required: [ digest ]
+            required: [ dependencies ]
             properties:
-              digest:
-                $ref: "../schemas/ops-digest.yaml"
+              dependencies:
+                oneOf:
+                  - $ref: "../../schemas/ops-dependencies.yaml"
+                  - type: "null"
     "401":
       description: Missing, malformed, unknown, revoked or expired token.
       content:

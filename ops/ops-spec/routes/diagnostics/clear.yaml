@@ -1,0 +1,38 @@
+clearOpsDiagnostics:
+  summary: Clear test signals
+  description: >
+    Resolves every open issue a self-test created. Log lines, jobs and audit
+    events stay (they're append-only or age out on their own).
+  operationId: clearOpsDiagnostics
+  security:
+    - session: [ site-admin ]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties: {}
+  responses:
+    "200":
+      description: What was cleared.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ resolved_issues ]
+            properties:
+              resolved_issues: { type: integer }
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

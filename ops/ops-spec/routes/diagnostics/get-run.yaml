@@ -1,0 +1,52 @@
+getOpsDiagnosticRun:
+  summary: Where a run's signals landed
+  description: For each probe, when its tagged signal showed up in its destination, if it has.
+  operationId: getOpsDiagnosticRun
+  security:
+    - session: [ site-admin ]
+  parameters:
+    - { name: run_id, in: path, required: true, schema: { type: string, pattern: "^[A-Za-z0-9]{6,32}$" } }
+    - name: since
+      in: query
+      required: true
+      description: When the run started; signals before it don't count.
+      allowReserved: true
+      schema: { type: string, format: date-time }
+  responses:
+    "200":
+      description: Results so far.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ results ]
+            properties:
+              results:
+                type: array
+                items:
+                  type: object
+                  required: [ probe_id, landed_at, ref ]
+                  properties:
+                    probe_id: { type: string }
+                    landed_at: { type: [ string, "null" ], format: date-time }
+                    ref:
+                      description: What landed, for a link (an issue id, job id, …).
+                      oneOf:
+                        - type: "null"
+                        - type: object
+                          required: [ kind, id ]
+                          properties:
+                            kind: { type: string, enum: [ issue, log, job, audit, alert ] }
+                            id: { type: string }
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

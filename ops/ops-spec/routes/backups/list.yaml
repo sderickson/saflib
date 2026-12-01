@@ -1,44 +1,44 @@
-listOpsDeploys:
-  summary: Current build, recent deploys, and restart count
+listOpsBackups:
+  summary: Backups, newest first
   description: >
-    `current` is this process's boot. `deploys` are boots that started a new
-    build, newest first. `boots_last_24h` counts every process start (deploys
-    and restarts) in the last day; a high number with few deploys suggests a
-    crash loop.
-  operationId: listOpsDeploys
+    The app's own backups of its databases (and Kratos's): daily, at each
+    deploy, before migrations and by hand. Each is checked when made
+    (integrity, per-table stats compared with the last good one), stored with
+    a hash, and read back weekly. `configured` is false when the product has
+    no backups store; the host's disk snapshots are the other layer.
+  operationId: listOpsBackups
   security:
     - ops-token: [ "ops:read" ]
     - session: [ site-admin ]
   parameters:
-    - name: limit
+    - name: days
       in: query
       required: false
-      description: Maximum deploys to return (default 20, max 100).
       schema:
         type: integer
         minimum: 1
-        maximum: 100
-        default: 20
+        maximum: 400
+        default: 62
   responses:
     "200":
-      description: Deploy history.
+      description: Backups.
       content:
         application/json:
           schema:
             type: object
-            required: [ current, deploys, boots_last_24h ]
+            required: [ configured, retention_days, databases, backups ]
             properties:
-              current:
-                oneOf:
-                  - $ref: "../schemas/ops-boot.yaml"
-                  - type: "null"
-                description: Null only if this process's boot could not be recorded.
-              deploys:
+              configured:
+                type: boolean
+              retention_days:
+                type: [ integer, "null" ]
+              databases:
+                type: array
+                items: { type: string }
+              backups:
                 type: array
                 items:
-                  $ref: "../schemas/ops-boot.yaml"
-              boots_last_24h:
-                type: integer
+                  $ref: "../../schemas/ops-backup.yaml"
     "401":
       description: Missing, malformed, unknown, revoked or expired token.
       content:

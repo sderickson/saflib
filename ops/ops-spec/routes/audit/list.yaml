@@ -56,7 +56,7 @@ listOpsAuditEvents:
               events:
                 type: array
                 items:
-                  $ref: "../schemas/ops-audit-event.yaml"
+                  $ref: "../../schemas/ops-audit-event.yaml"
               next_cursor:
                 type: [ string, "null" ]
     "400":

@@ -1,0 +1,96 @@
+x-common-errors: &common-errors
+  "400":
+    description: >
+      Invalid PromQL, or the query exceeds a limit (range over 31 days, step
+      under 60s, more than 1,500 points per series, more than 200 series).
+      The message says which and how to narrow it.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "401":
+    description: Missing, malformed, unknown, revoked or expired token.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "403":
+    description: The token lacks the required scope.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "404":
+    description: Metrics are not enabled for this product.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "429":
+    description: Rate limited.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "502":
+    description: Prometheus is unreachable or timed out.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+
+queryOpsMetricsRange:
+  summary: PromQL query over a time range
+  description: >
+    Like `queryOpsMetrics`, evaluated every `step` seconds from `start` to
+    `end`. Limits: range at most 31 days, step at least 60s, at most 1,500
+    points per series. Range selectors shorter than the step plus a minute
+    (e.g. `[5m]` at a 12-minute step) are widened to that, so each point
+    covers the whole gap since the previous one.
+  operationId: queryOpsMetricsRange
+  security:
+    - ops-token: [ "ops:read" ]
+    - session: [ site-admin ]
+  parameters:
+    - name: query
+      in: query
+      required: true
+      allowReserved: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 4000
+    - name: start
+      in: query
+      allowReserved: true
+      required: true
+      schema:
+        type: string
+        format: date-time
+    - name: end
+      in: query
+      allowReserved: true
+      required: true
+      schema:
+        type: string
+        format: date-time
+    - name: step
+      in: query
+      required: false
+      description: Resolution in seconds (default 300, minimum 60).
+      schema:
+        type: integer
+        minimum: 60
+        default: 300
+  responses:
+    "200":
+      description: Query result (a matrix).
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ metrics ]
+            properties:
+              metrics:
+                $ref: "../../schemas/ops-metrics-result.yaml"
+    <<: *common-errors

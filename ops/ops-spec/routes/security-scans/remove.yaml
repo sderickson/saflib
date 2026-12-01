@@ -1,0 +1,64 @@
+x-common-errors: &common-errors
+  "401":
+    description: Missing, malformed, unknown, revoked or expired token.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "403":
+    description: The token lacks the required scope.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "429":
+    description: Rate limited.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+
+removeOpsSecurityScan:
+  summary: Remove a security scan
+  description: >
+    Forgets a scan that no longer runs (a host or image that's gone): deletes
+    all its reports and acknowledgements, so it stops showing and can't go
+    stale. If it reports again, it starts over.
+  operationId: removeOpsSecurityScan
+  security:
+    - ops-token: [ "ops:triage" ]
+    - session: [ site-admin ]
+  parameters:
+    - name: kind
+      in: query
+      required: true
+      schema:
+        type: string
+        enum: [ zap, testssl, nmap, trivy, canary ]
+    - name: target
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+  responses:
+    "200":
+      description: Removed.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ reports ]
+            properties:
+              reports:
+                type: integer
+                description: How many reports were deleted.
+    "404":
+      description: No reports for that kind and target.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    <<: *common-errors
