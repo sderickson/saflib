@@ -30,3 +30,17 @@ npm exec -- saf-analyze-package --since main
 Fix what the last one reports: reference docs behind the code (run
 `npm exec saf-docs generate` in the package), missing doc comments, layer
 violations, and exports nothing else uses.
+
+## Review
+
+When a branch's work is done, write its review narrative: the dev site's
+Review page (running with the dev stack) stands in for a PR description.
+
+```bash
+npm exec -- saf-dev-site review narrative put narrative.md
+```
+
+Group the commits into a few bundles a reviewer can judge on their own
+(`## Feature|Fix|Refactor|Chore: Title`, each with a `Commits:` line), fold
+plan and follow-up commits into the bundle they belong to, and write for the
+reviewer: why, what to weigh, how it was verified, where to start reading.
