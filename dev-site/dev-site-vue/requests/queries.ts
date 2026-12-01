@@ -360,6 +360,15 @@ export function useReviewNarrative(subdomain: string, base: MaybeRefOrGetter<str
   });
 }
 
+/**
+ * The branch review rendered as a PR description (what
+ * `saf-dev-site review export` prints), fetched once when asked for.
+ */
+export function fetchReviewExport(subdomain: string, base: string, head: string): Promise<string> {
+  const client = createDevSiteClient(subdomain);
+  return handleClientMethod(client.GET("/api/review/export", { params: { query: { base, head } } })).then((b) => b.markdown);
+}
+
 /** Every change a bundle's commits made (`unassigned` for commits in no bundle). */
 export function useReviewBundleItems(
   subdomain: string,

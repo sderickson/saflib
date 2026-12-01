@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Command } from "commander";
-import { renderReviewExport, type ExportBundle } from "../../src/review-export.ts";
 
 /** The dev site to talk to: `--url`, else `DEV_SITE_URL`, else the default local port. */
 function siteUrl(options: { url?: string }): string {
@@ -61,20 +60,15 @@ export const addReviewCommand = (program: Command) => {
     const qs = new URLSearchParams();
     if (options.base) qs.set("base", options.base);
     if (options.head) qs.set("head", options.head);
-    const [narrativeBody, reviewBody] = await Promise.all([
-      call(`${siteUrl(options)}/api/review/narrative?${qs}`),
-      call(`${siteUrl(options)}/api/review?${qs}`),
-    ]);
-    const n = narrativeBody.narrative as { title: string; overview: string; bundles: ExportBundle[] } | null;
-    if (!n) {
+    // The dev site renders it, so this matches the Review page's "Copy for PR".
+    const res = await fetch(`${siteUrl(options)}/api/review/export?${qs}`);
+    if (res.status === 404) {
       console.error("No narrative for this branch yet: write one and `saf-dev-site review narrative put <file>`.");
       process.exitCode = 1;
       return;
     }
-    const commits = (reviewBody.review as { commits: Array<{ hash: string; subject: string }> }).commits;
-    process.stdout.write(
-      renderReviewExport({ title: n.title, overview: n.overview, bundles: n.bundles, commits, unassigned: narrativeBody.unassigned as string[] }),
-    );
+    if (!res.ok) throw new Error(`The dev site said ${res.status}: ${await res.text()}`);
+    process.stdout.write(((await res.json()) as { markdown: string }).markdown);
   });
 
   common(narrative.command("get [file]").description("Print the narrative's markdown, or write it to a file."))

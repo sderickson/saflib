@@ -141,9 +141,10 @@ describe("ReviewPage narrative", () => {
         unassigned: [],
       }),
     ),
+    http.get("http://test.localhost:3000/api/review/export", () => HttpResponse.json({ markdown: "# Faster digest\n\nThe PR description.\n" })),
   ]);
 
-  it("copies the narrative for a PR description", async () => {
+  it("copies the review as a PR description", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     await router.push("/review");
@@ -151,7 +152,7 @@ describe("ReviewPage narrative", () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="copy-for-pr"]').exists()).toBe(true));
     await wrapper.find('[data-test="copy-for-pr"]').trigger("click");
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
-    expect(writeText.mock.calls[0]![0]).toBe("Why.\n\n## Feature: Recorded totals\n\nCommits: 67e8d78c\n\nWhat.\n");
+    expect(writeText.mock.calls[0]![0]).toBe("# Faster digest\n\nThe PR description.\n");
     await vi.waitFor(() => expect(wrapper.find('[data-test="copy-for-pr"]').text()).toContain("Copied"));
   });
 });

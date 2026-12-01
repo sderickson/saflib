@@ -23,6 +23,7 @@
 | [routes/repo/file](routes/repo/file/index.md)                                                     | -           |
 | [routes/repo/files](routes/repo/files/index.md)                                                   | -           |
 | [routes/review/bundle](routes/review/bundle/index.md)                                             | -           |
+| [routes/review/export](routes/review/export/index.md)                                             | -           |
 | [routes/review/get](routes/review/get/index.md)                                                   | -           |
 | [routes/review/narrative](routes/review/narrative/index.md)                                       | -           |
 | [routes/review/package](routes/review/package/index.md)                                           | -           |

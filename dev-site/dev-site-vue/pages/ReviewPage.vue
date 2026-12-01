@@ -97,11 +97,10 @@ import ReviewDistribution from "../components/review/ReviewDistribution.vue";
 import ReviewPackageView from "../components/review/ReviewPackageView.vue";
 import ReviewBundleCard from "../components/review/ReviewBundleCard.vue";
 import ReviewMarkdown from "../components/review/ReviewMarkdown.vue";
-import { useBranchReview, useReviewNarrative } from "../requests/queries.ts";
+import { fetchReviewExport, useBranchReview, useReviewNarrative } from "../requests/queries.ts";
 import {
   COMMIT_CONTEXT_KEY,
   buildCommitContext,
-  narrativeForPullRequest,
   type ReviewBundle,
   type ReviewChangeCounts,
 } from "../review-format.ts";
@@ -130,12 +129,12 @@ const query = useBranchReview(props.subdomain, baseRef, headRef);
 const review = computed(() => query.data.value?.review ?? null);
 const narrativeQuery = useReviewNarrative(props.subdomain, baseRef, headRef);
 const narrative = computed(() => narrativeQuery.data.value?.narrative ?? null);
-// The narrative as a PR description, on the clipboard.
+// The review as a PR description (what `saf-dev-site review export` prints), on the clipboard.
 const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 async function copyForPullRequest() {
   if (!narrative.value || typeof navigator.clipboard?.writeText !== "function") return;
-  await navigator.clipboard.writeText(narrativeForPullRequest(narrative.value.markdown));
+  await navigator.clipboard.writeText(await fetchReviewExport(props.subdomain, baseRef.value, headRef.value));
   copied.value = true;
   clearTimeout(copiedTimer);
   copiedTimer = setTimeout(() => (copied.value = false), 2000);
