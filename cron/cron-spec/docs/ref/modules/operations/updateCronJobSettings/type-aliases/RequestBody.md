@@ -4,4 +4,4 @@
 
 # Type Alias: RequestBody
 
-> **RequestBody** = `ExtractRequestBody`\<[`operations`](../interfaces/operations.md)>\>
+> **RequestBody** = `ExtractRequestBody`\<[`operations`](operations.md)\>

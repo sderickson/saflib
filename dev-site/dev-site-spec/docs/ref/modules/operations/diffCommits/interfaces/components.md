@@ -208,6 +208,10 @@ One package's changes in a branch review.
 
 > **docs**: `object`
 
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
+
 ##### branch-review-package.package.counts.docs.added
 
 > **added**: `number`
@@ -487,6 +491,10 @@ The branch's commits, oldest first.
 ##### BranchReviewPackage.package.counts.docs
 
 > **docs**: `object`
+
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
 
 ##### BranchReviewPackage.package.counts.docs.added
 
@@ -3068,6 +3076,14 @@ For `changed`, which parts (`contract`, `doc`, `visibility`).
 
 Hashes of the branch commits that changed it, oldest first.
 
+##### review-item.covers?
+
+> `optional` **covers?**: `string`
+
+###### Description
+
+Tests and generated reference pages: the id of the symbol they're about (the review shows them inside it).
+
 ##### review-item.doc\_findings?
 
 > `optional` **doc\_findings?**: `string`[]
@@ -3075,6 +3091,14 @@ Hashes of the branch commits that changed it, oldest first.
 ###### Description
 
 Public symbols, where its docs fall short (no doc comment; docs mention it but weren't updated).
+
+##### review-item.doc\_mentions?
+
+> `optional` **doc\_mentions?**: `string`[]
+
+###### Description
+
+Symbols: ids of changed written docs that mention it.
 
 ##### review-item.id
 
@@ -3112,7 +3136,7 @@ export:@saflib/ops-http:runBackup
 
 ###### Description
 
-Columns: the table's item id.
+Columns: the table's item id; a component's props: the component's.
 
 ##### review-item.section
 
@@ -3129,6 +3153,14 @@ Exports at head, where they're used (pages, API handlers, jobs, CLI commands), a
 ##### review-item.used\_by.entries
 
 > **entries**: `object`[]
+
+##### review-item.used\_by.external
+
+> **external**: `number`
+
+###### Description
+
+Non-test files in other packages that import it directly.
 
 ##### review-item.used\_by.files
 
@@ -3149,6 +3181,14 @@ Files that use it, directly or not.
 ###### Description
 
 Whether base depends on its package at all.
+
+##### review-item.used\_by.unused\_outside
+
+> **unused\_outside**: `boolean`
+
+###### Description
+
+Public, but nothing outside its package imports it: a candidate to stop exporting (move it under internal/). Not set for apps, test helpers or workflow and config entry points.
 
 ##### review-item.violation?
 
@@ -3351,6 +3391,10 @@ One package's row in a branch review.
 ##### review-package.counts.docs
 
 > **docs**: `object`
+
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
 
 ##### review-package.counts.docs.added
 
@@ -3780,6 +3824,14 @@ For `changed`, which parts (`contract`, `doc`, `visibility`).
 
 Hashes of the branch commits that changed it, oldest first.
 
+##### ReviewItem.covers?
+
+> `optional` **covers?**: `string`
+
+###### Description
+
+Tests and generated reference pages: the id of the symbol they're about (the review shows them inside it).
+
 ##### ReviewItem.doc\_findings?
 
 > `optional` **doc\_findings?**: `string`[]
@@ -3787,6 +3839,14 @@ Hashes of the branch commits that changed it, oldest first.
 ###### Description
 
 Public symbols, where its docs fall short (no doc comment; docs mention it but weren't updated).
+
+##### ReviewItem.doc\_mentions?
+
+> `optional` **doc\_mentions?**: `string`[]
+
+###### Description
+
+Symbols: ids of changed written docs that mention it.
 
 ##### ReviewItem.id
 
@@ -3824,7 +3884,7 @@ export:@saflib/ops-http:runBackup
 
 ###### Description
 
-Columns: the table's item id.
+Columns: the table's item id; a component's props: the component's.
 
 ##### ReviewItem.section
 
@@ -3841,6 +3901,14 @@ Exports at head, where they're used (pages, API handlers, jobs, CLI commands), a
 ##### ReviewItem.used\_by.entries
 
 > **entries**: `object`[]
+
+##### ReviewItem.used\_by.external
+
+> **external**: `number`
+
+###### Description
+
+Non-test files in other packages that import it directly.
 
 ##### ReviewItem.used\_by.files
 
@@ -3861,6 +3929,14 @@ Files that use it, directly or not.
 ###### Description
 
 Whether base depends on its package at all.
+
+##### ReviewItem.used\_by.unused\_outside
+
+> **unused\_outside**: `boolean`
+
+###### Description
+
+Public, but nothing outside its package imports it: a candidate to stop exporting (move it under internal/). Not set for apps, test helpers or workflow and config entry points.
 
 ##### ReviewItem.violation?
 
@@ -4051,6 +4127,10 @@ Format: date-time
 ##### ReviewPackage.counts.docs
 
 > **docs**: `object`
+
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
 
 ##### ReviewPackage.counts.docs.added
 

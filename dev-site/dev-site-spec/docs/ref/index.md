@@ -19,6 +19,7 @@
 | [modules/operations/getRepoDiff](modules/operations/getRepoDiff/index.md)                       | -           |
 | [modules/operations/getRepoFile](modules/operations/getRepoFile/index.md)                       | -           |
 | [modules/operations/getReviewBundleItems](modules/operations/getReviewBundleItems/index.md)     | -           |
+| [modules/operations/getReviewExport](modules/operations/getReviewExport/index.md)               | -           |
 | [modules/operations/getReviewNarrative](modules/operations/getReviewNarrative/index.md)         | -           |
 | [modules/operations/listCommits](modules/operations/listCommits/index.md)                       | -           |
 | [modules/operations/listRepoFiles](modules/operations/listRepoFiles/index.md)                   | -           |

@@ -4,4 +4,4 @@
 
 # Type Alias: JobSettings
 
-> **JobSettings** = `components`\[`"schemas"`\]\[`"JobSettings"`\]
+> **JobSettings** = [`components`](../../dist/operations/listCronJobs/interfaces/components.md)\[`"schemas"`\]\[`"JobSettings"`\]

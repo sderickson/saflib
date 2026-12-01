@@ -4,4 +4,4 @@
 
 # Type Alias: SentEmail
 
-> **SentEmail** = `components`\[`"schemas"`\]\[`"SentEmail"`\]
+> **SentEmail** = [`components`](../../../operations/listSentEmails/interfaces/components.md)\[`"schemas"`\]\[`"SentEmail"`\]

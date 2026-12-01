@@ -2688,6 +2688,226 @@ The requested resource could not be found.
 
 ---
 
+### /api/review/export
+
+> **/api/review/export**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get
+
+> **get**: `object`
+
+The branch review as a PR description
+
+##### Description
+
+The narrative rendered for a pull request: the title and overview, then each bundle with its summary and claimed commits (in a collapsible list), and any commits no bundle claims. Hard-wrapped lines are joined, since PR markdown renders single newlines. What `saf-dev-site review export` prints and the Review page's "Copy for PR" copies.
+
+##### get.parameters
+
+> **parameters**: `object`
+
+##### get.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### get.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### get.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### get.parameters.query?
+
+> `optional` **query?**: `object`
+
+##### get.parameters.query.base?
+
+> `optional` **base?**: `string`
+
+##### get.parameters.query.head?
+
+> `optional` **head?**: `string`
+
+##### get.requestBody?
+
+> `optional` **requestBody?**: `undefined`
+
+##### get.responses
+
+> **responses**: `object`
+
+##### get.responses.200
+
+> **200**: `object`
+
+###### Description
+
+The markdown.
+
+##### get.responses.200.content
+
+> **content**: `object`
+
+##### get.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.200.content.application/json.markdown
+
+> **markdown**: `string`
+
+##### get.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.400
+
+> **400**: `object`
+
+###### Description
+
+Unknown refs.
+
+##### get.responses.400.content
+
+> **content**: `object`
+
+##### get.responses.400.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.400.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.400.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.400.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.404
+
+> **404**: `object`
+
+###### Description
+
+No narrative for the branch yet.
+
+##### get.responses.404.content
+
+> **content**: `object`
+
+##### get.responses.404.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.404.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.404.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.404.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post?
+
+> `optional` **post?**: `undefined`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
 ### /api/review/narrative
 
 > **/api/review/narrative**: `object`
@@ -3249,6 +3469,10 @@ The package's changes.
 ##### get.responses.200.content.application/json.review\_package.package.counts.docs
 
 > **docs**: `object`
+
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
 
 ##### get.responses.200.content.application/json.review\_package.package.counts.docs.added
 
