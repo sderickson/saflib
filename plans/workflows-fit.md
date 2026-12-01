@@ -148,6 +148,10 @@ Exclusions need a reason. Removing an area from a spec makes it fail.
 
 Done:
 
+- The review page's bundles can carry questions the reviewer answers
+  inline (multiple choice with the current state checked, or free-form);
+  see dev-site/docs/01-overview.md. This branch's open decisions are now
+  questions in its narrative, not in this plan.
 - Renamed `new-workflows/` to `workflows/` and `@saflib/new-workflows*` to
   `@saflib/workflows*` (2026-12-01). Identifiers dropped `new` too
   (`workflowsDbManager`, `WorkflowsResponseBody`, ...); the package router is
