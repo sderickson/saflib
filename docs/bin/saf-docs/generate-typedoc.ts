@@ -71,6 +71,19 @@ export function matchesGlob(file: string, target: string): boolean {
   return file.startsWith(pre) && file.endsWith(post ?? "") && file.length > pre.length + (post ?? "").length;
 }
 
+/**
+ * The typedoc entry points for one export target. A source glob (`./lib/*`)
+ * means the files it reaches, not its tests. A glob into generated output
+ * (a spec's per-operation modules under `./dist/operations/`) goes to typedoc
+ * as is: the source file list skips `dist/`, and those modules are
+ * the spec's reference (see {@link relocateDistRefDocs}).
+ */
+export function expandEntrypoint(entrypoint: string, sourceFiles: string[]): string[] {
+  if (!entrypoint.includes("*")) return [entrypoint];
+  if (entrypoint.startsWith("./dist/")) return [entrypoint];
+  return sourceFiles.filter((f) => matchesGlob(`./${f}`, entrypoint)).map((f) => `./${f}`);
+}
+
 export function generateTypeDoc(options: GenerateTypeDocOptions) {
   const { monorepoContext, packageName } = options;
   const currentPackageJson = monorepoContext.monorepoPackageJsons[packageName];
@@ -114,14 +127,7 @@ export function generateTypeDoc(options: GenerateTypeDocOptions) {
     .filter((entrypoint) => !entrypoint.endsWith(".json"))
     .filter((entrypoint) => !entrypoint.endsWith(".yaml"))
     .filter((entrypoint) => !entrypoint.endsWith(".yml"))
-    // A glob export (`./lib/*`) means the files it reaches, not its tests.
-    .flatMap((entrypoint) =>
-      entrypoint.includes("*")
-        ? publicSourceFiles(currentPackageDir)
-            .filter((f) => matchesGlob(`./${f}`, entrypoint))
-            .map((f) => `./${f}`)
-        : [entrypoint],
-    )
+    .flatMap((entrypoint) => expandEntrypoint(entrypoint, publicSourceFiles(currentPackageDir)))
     .map((entrypoint) => {
       return `--entryPoints ${entrypoint}`;
     });
