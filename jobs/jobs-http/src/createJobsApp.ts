@@ -10,7 +10,7 @@ import type { DbKey } from "@saflib/drizzle";
 import { buildOperationMap } from "../src/operations.ts";
 import { jobsServiceStorage } from "../src/context.ts";
 import type { JobsServiceOptions } from "../src/types.ts";
-import { enqueueJobHandler } from "../routes/jobs/create.ts";
+import { enqueueJobHandler } from "../handlers/jobs/create.ts";
 
 /**
  * Express app for the jobs internal surface (enqueue only).

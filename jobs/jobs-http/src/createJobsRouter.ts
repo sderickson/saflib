@@ -1,16 +1,8 @@
 import express from "express";
-import {
-  createErrorMiddleware,
-  createScopedMiddleware,
-} from "@saflib/express";
+import { createErrorMiddleware } from "@saflib/express";
 import type { DbKey } from "@saflib/drizzle";
-import { jsonSpec } from "@saflib/jobs-spec";
 import { jobsServiceStorage } from "./context.ts";
-import { listJobsHandler } from "../routes/jobs/list.ts";
-import { getJobHandler } from "../routes/jobs/get.ts";
-import { retryJobHandler } from "../routes/jobs/retry.ts";
-import { cancelJobHandler } from "../routes/jobs/cancel.ts";
-import { cancelJobsByOriginalRequestHandler } from "../routes/jobs/cancel-by-original-request.ts";
+import { groupRouterMounts, type GroupRouterMount } from "../routers.ts";
 
 /**
  * Options for the admin jobs router mounted into a product public app.
@@ -18,6 +10,11 @@ import { cancelJobsByOriginalRequestHandler } from "../routes/jobs/cancel-by-ori
 export interface CreateJobsRouterOptions {
   /** Shared jobs DB key (same as `runJobs` / `createJobsApp`). */
   dbKey: DbKey;
+  /**
+   * The handler groups to mount; defaults to all of them. Route tests mount
+   * one.
+   */
+  mounts?: GroupRouterMount[];
 }
 
 /**
@@ -37,29 +34,15 @@ export function createJobsRouter(
     operations: new Map(),
   };
 
-  const jobsRouter = express.Router();
-
-  jobsRouter.use((_req, _res, next) => {
+  router.use("/jobs", (_req, _res, next) => {
     jobsServiceStorage.run(context, () => {
       next();
     });
   });
-
-  jobsRouter.use(
-    ...createScopedMiddleware({
-      apiSpec: jsonSpec,
-    }),
-  );
-
-  jobsRouter.get("/", listJobsHandler);
-  jobsRouter.post("/cancel-by-original-request", cancelJobsByOriginalRequestHandler);
-  jobsRouter.post("/:id/retry", retryJobHandler);
-  jobsRouter.post("/:id/cancel", cancelJobHandler);
-  jobsRouter.get("/:id", getJobHandler);
-
-  jobsRouter.use(createErrorMiddleware());
-
-  router.use("/jobs", jobsRouter);
+  for (const mount of options.mounts ?? groupRouterMounts()) {
+    router.use(mount.createRouter());
+  }
+  router.use("/jobs", createErrorMiddleware());
 
   return router;
 }
