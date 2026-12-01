@@ -123,6 +123,12 @@ Re-exports [PackageMetricsEntity](../schemas/package-metrics/interfaces/PackageM
 
 ---
 
+### ReviewAnswerEntity
+
+Re-exports [ReviewAnswerEntity](../schemas/review-answer/interfaces/ReviewAnswerEntity.md)
+
+---
+
 ### ReviewBundle
 
 Re-exports [ReviewBundle](../schemas/review-narratives/interfaces/ReviewBundle.md)
@@ -144,3 +150,15 @@ Re-exports [ReviewNarrativeDocument](../schemas/review-narratives/interfaces/Rev
 ### ReviewNarrativeEntity
 
 Re-exports [ReviewNarrativeEntity](../schemas/review-narratives/interfaces/ReviewNarrativeEntity.md)
+
+---
+
+### ReviewQuestionDefinition
+
+Re-exports [ReviewQuestionDefinition](../schemas/review-narratives/interfaces/ReviewQuestionDefinition.md)
+
+---
+
+### ReviewQuestionOption
+
+Re-exports [ReviewQuestionOption](../schemas/review-narratives/interfaces/ReviewQuestionOption.md)

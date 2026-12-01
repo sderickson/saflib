@@ -2792,6 +2792,14 @@ Full commit hashes, oldest first.
 
 > **kind**: `"feature"` \| `"fix"` \| `"refactor"` \| `"chore"`
 
+##### review-bundle.questions
+
+> **questions**: `object`[]
+
+###### Description
+
+Questions for the reviewer, in order.
+
 ##### review-bundle.slug
 
 > **slug**: `string`
@@ -3516,6 +3524,114 @@ Packages outside the template, whether base depends on it (directly or through o
 
 Layer rule breaks from this package at head.
 
+#### review-question
+
+> **review-question**: `object`
+
+##### Description
+
+A question the branch's author poses in a bundle, for the reviewer to answer inline. Multiple choice when it has options (exactly one is the current state, so the bundle's summary describes things as they are); free-form when it has none.
+
+##### review-question.answer
+
+> **answer**: \{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \} \| `null`
+
+###### Union Members
+
+###### Type Literal
+
+\{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \}
+
+###### answered\_at
+
+> **answered\_at**: `string`
+
+Format: date-time
+
+###### choice
+
+> **choice**: `string` \| `null`
+
+###### Description
+
+The chosen option's id (multiple choice).
+
+###### text
+
+> **text**: `string` \| `null`
+
+###### Description
+
+Free text: the answer to a free-form question, or a note with a choice.
+
+---
+
+`null`
+
+###### Description
+
+The reviewer's answer, or null.
+
+##### review-question.context
+
+> **context**: `string`
+
+###### Description
+
+Markdown: what the reviewer needs to answer it. Empty when there's none.
+
+##### review-question.current\_text
+
+> **current\_text**: `string` \| `null`
+
+###### Description
+
+For a free-form question, how things are now, once the author has settled it; null until then.
+
+##### review-question.id
+
+> **id**: `string`
+
+###### Description
+
+Stable id within the bundle (from the authoring format's `{#id}`, or the prompt).
+
+###### Example
+
+```ts
+seal - mount;
+```
+
+##### review-question.options
+
+> **options**: `object`[]
+
+###### Description
+
+The choices; empty for a free-form question.
+
+##### review-question.prompt
+
+> **prompt**: `string`
+
+###### Description
+
+The question.
+
+###### Example
+
+```ts
+Should POST /audit-logs/seal always be mounted?
+```
+
+##### review-question.status
+
+> **status**: `"changed"` \| `"unanswered"` \| `"settled"` \| `"waiting"`
+
+###### Description
+
+unanswered: no answer yet. settled: the chosen option is the current one. waiting: answered, and the author hasn't changed the question since. changed: the author changed the question since it was answered (look again).
+
 #### ReviewBehavior
 
 > **ReviewBehavior**: `object`
@@ -3551,6 +3667,14 @@ Full commit hashes, oldest first.
 ##### ReviewBundle.kind
 
 > **kind**: `"feature"` \| `"fix"` \| `"refactor"` \| `"chore"`
+
+##### ReviewBundle.questions
+
+> **questions**: `object`[]
+
+###### Description
+
+Questions for the reviewer, in order.
 
 ##### ReviewBundle.slug
 
@@ -4251,6 +4375,110 @@ Packages outside the template, whether base depends on it (directly or through o
 ###### Description
 
 Layer rule breaks from this package at head.
+
+#### ReviewQuestion
+
+> **ReviewQuestion**: `object`
+
+##### ReviewQuestion.answer
+
+> **answer**: \{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \} \| `null`
+
+###### Union Members
+
+###### Type Literal
+
+\{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \}
+
+###### answered\_at
+
+> **answered\_at**: `string`
+
+Format: date-time
+
+###### choice
+
+> **choice**: `string` \| `null`
+
+###### Description
+
+The chosen option's id (multiple choice).
+
+###### text
+
+> **text**: `string` \| `null`
+
+###### Description
+
+Free text: the answer to a free-form question, or a note with a choice.
+
+---
+
+`null`
+
+###### Description
+
+The reviewer's answer, or null.
+
+##### ReviewQuestion.context
+
+> **context**: `string`
+
+###### Description
+
+Markdown: what the reviewer needs to answer it. Empty when there's none.
+
+##### ReviewQuestion.current\_text
+
+> **current\_text**: `string` \| `null`
+
+###### Description
+
+For a free-form question, how things are now, once the author has settled it; null until then.
+
+##### ReviewQuestion.id
+
+> **id**: `string`
+
+###### Description
+
+Stable id within the bundle (from the authoring format's `{#id}`, or the prompt).
+
+###### Example
+
+```ts
+seal - mount;
+```
+
+##### ReviewQuestion.options
+
+> **options**: `object`[]
+
+###### Description
+
+The choices; empty for a free-form question.
+
+##### ReviewQuestion.prompt
+
+> **prompt**: `string`
+
+###### Description
+
+The question.
+
+###### Example
+
+```ts
+Should POST /audit-logs/seal always be mounted?
+```
+
+##### ReviewQuestion.status
+
+> **status**: `"changed"` \| `"unanswered"` \| `"settled"` \| `"waiting"`
+
+###### Description
+
+unanswered: no answer yet. settled: the chosen option is the current one. waiting: answered, and the author hasn't changed the question since. changed: the author changed the question since it was answered (look again).
 
 #### scan-job
 

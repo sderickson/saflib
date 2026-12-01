@@ -26,6 +26,7 @@
 | [modules/operations/listScanJobs](modules/operations/listScanJobs/index.md)                     | -           |
 | [modules/operations/previewWorkflowDiff](modules/operations/previewWorkflowDiff/index.md)       | -           |
 | [modules/operations/previewWorkflowRunDiff](modules/operations/previewWorkflowRunDiff/index.md) | -           |
+| [modules/operations/putReviewAnswer](modules/operations/putReviewAnswer/index.md)               | -           |
 | [modules/operations/putReviewNarrative](modules/operations/putReviewNarrative/index.md)         | -           |
 | [modules/operations/reflectWorkflowRunDiff](modules/operations/reflectWorkflowRunDiff/index.md) | -           |
 | [modules/schemas/BranchReview](modules/schemas/BranchReview/index.md)                           | -           |
@@ -57,6 +58,7 @@
 | [modules/schemas/ReviewItemSide](modules/schemas/ReviewItemSide/index.md)                       | -           |
 | [modules/schemas/ReviewNarrative](modules/schemas/ReviewNarrative/index.md)                     | -           |
 | [modules/schemas/ReviewPackage](modules/schemas/ReviewPackage/index.md)                         | -           |
+| [modules/schemas/ReviewQuestion](modules/schemas/ReviewQuestion/index.md)                       | -           |
 | [modules/schemas/ScanJob](modules/schemas/ScanJob/index.md)                                     | -           |
 | [modules/schemas/ScanProgress](modules/schemas/ScanProgress/index.md)                           | -           |
 | [modules/schemas/ScanResult](modules/schemas/ScanResult/index.md)                               | -           |
