@@ -2,9 +2,9 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { DbKey } from "@saflib/new-workflows-db";
-import { newWorkflowsDbManager } from "@saflib/new-workflows-db/instances";
-import { createRun, advanceRun, collectOutput } from "@saflib/new-workflows";
+import type { DbKey } from "@saflib/workflows-db";
+import { workflowsDbManager } from "@saflib/workflows-db/instances";
+import { createRun, advanceRun, collectOutput } from "@saflib/workflows";
 import { SdkInitWorkflowDefinition } from "./init.ts";
 
 function writePackage(dir: string, name: string): void {
@@ -19,15 +19,15 @@ describe("sdk/init", () => {
   let dbKey: DbKey;
 
   beforeAll(() => {
-    dbKey = newWorkflowsDbManager.connect();
+    dbKey = workflowsDbManager.connect();
   });
 
   afterAll(() => {
-    newWorkflowsDbManager.disconnect(dbKey);
+    workflowsDbManager.disconnect(dbKey);
   });
 
   beforeEach(() => {
-    newWorkflowsDbManager.clearAllTablesForTests(dbKey);
+    workflowsDbManager.clearAllTablesForTests(dbKey);
   });
 
   it("scaffolds the offshoot sdk package", async () => {

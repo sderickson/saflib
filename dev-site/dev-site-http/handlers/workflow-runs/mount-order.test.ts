@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { HelloWorkflowDefinition } from "@saflib/new-workflows";
+import { HelloWorkflowDefinition } from "@saflib/workflows";
 import { createDevSiteHttpApp, type DevSiteHttpAppLease } from "../../http.ts";
 import { releaseSlimRouteTest } from "#test/slim-route-test.ts";
 
@@ -24,7 +24,7 @@ function git(repo_root: string, args: string[]): string {
 }
 
 /**
- * Regression: `createWorkflowsRouter` mounts the whole `new-workflows-http`
+ * Regression: `createWorkflowsRouter` mounts the whole `workflows-http`
  * router, which ends in its own catch-all `[notFoundHandler, errorHandler]`
  * for any unmatched `/api/*` path. Mounted before `createWorkflowRunsRouter`
  * in `defaultRouterMounts()`, it 404s `/api/workflow-runs/*` and
@@ -33,7 +33,7 @@ function git(repo_root: string, args: string[]): string {
  * ones in this same folder) mounts `createWorkflowRunsRouter` alone, so
  * this exercises the *real*, full default mount list instead.
  */
-describe("workflow-runs preview routes, mounted alongside the real new-workflows-http router", () => {
+describe("workflow-runs preview routes, mounted alongside the real workflows-http router", () => {
   let lease: DevSiteHttpAppLease;
   let repo_root: string;
 
@@ -54,21 +54,21 @@ describe("workflow-runs preview routes, mounted alongside the real new-workflows
     rmSync(repo_root, { recursive: true, force: true });
   });
 
-  it("POST /api/workflows/:id/preview-diff is not swallowed by new-workflows-http's own catch-all", async () => {
+  it("POST /api/workflows/:id/preview-diff is not swallowed by workflows-http's own catch-all", async () => {
     const response = await request(lease.app)
       .post(`/api/workflows/${encodeURIComponent(HelloWorkflowDefinition.id)}/preview-diff`)
       .send({ input: { name: "widget" } });
     expect(response.status).toBe(200);
   });
 
-  it("still 404s (via this router's own handling, not new-workflows-http's) for a genuinely unknown workflow id", async () => {
+  it("still 404s (via this router's own handling, not workflows-http's) for a genuinely unknown workflow id", async () => {
     const response = await request(lease.app)
       .post("/api/workflows/no-such-workflow/preview-diff")
       .send({});
     expect(response.status).toBe(404);
   });
 
-  it("GET /api/workflows still works (a real new-workflows-http route) — mount reordering didn't break it", async () => {
+  it("GET /api/workflows still works (a real workflows-http route) — mount reordering didn't break it", async () => {
     const response = await request(lease.app).get("/api/workflows");
     expect(response.status).toBe(200);
     expect(

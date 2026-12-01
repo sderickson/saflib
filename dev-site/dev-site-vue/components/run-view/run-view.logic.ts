@@ -1,4 +1,4 @@
-import type { WorkflowLogEntry } from "@saflib/new-workflows-spec";
+import type { WorkflowLogEntry } from "@saflib/workflows-spec";
 import type { LogItem } from "../../group-logs.ts";
 
 /** 1-based step label for UI (API `step_index` / `current_step_index` are 0-based). */

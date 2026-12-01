@@ -9,7 +9,7 @@ import {
   type CopyStepInput,
   type UpdateStepInput,
   type CommandStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { packageStubRoot } from "@saflib/templates";
 
 const sourceDir = packageStubRoot;

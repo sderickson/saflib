@@ -1,12 +1,12 @@
 import type { DbKey } from "@saflib/drizzle";
 import { resolveRef } from "@saflib/git";
-import { getByIdWorkflowRun, WorkflowRunNotFoundError } from "@saflib/new-workflows-db";
+import { getByIdWorkflowRun, WorkflowRunNotFoundError } from "@saflib/workflows-db";
 import {
   previewRun,
   loadWorkflowDefinition,
   type PreviewStepEntry,
   type WorkflowDefinition,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import type { ReturnsError } from "@saflib/utils";
 import type { GitCommandError } from "@saflib/git";
 import type { AnalyzeCommitOptions } from "./analyze-commit.ts";
@@ -78,7 +78,7 @@ async function resolveChainedBaseHash(
  * current state. Without it, defaults to the repo's live `HEAD`.
  */
 export async function previewRunDiff(
-  /** Owns the `workflow_run` row being previewed (`new-workflows-db`'s connection). */
+  /** Owns the `workflow_run` row being previewed (`workflows-db`'s connection). */
   workflowsDbKey: DbKey,
   /** Owns `blob_facts` (dev-site-db's connection) — `analyzeCommit`'s cache table. */
   devSiteDbKey: DbKey,

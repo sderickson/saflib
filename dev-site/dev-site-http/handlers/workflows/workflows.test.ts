@@ -1,6 +1,6 @@
 import { describe, it, expect, afterAll } from "vitest";
 import request from "supertest";
-import { HelloWorkflowDefinition } from "@saflib/new-workflows";
+import { HelloWorkflowDefinition } from "@saflib/workflows";
 import { AddDrizzleQueryWorkflowDefinition } from "@saflib/drizzle-workflows";
 import {
   acquireRouterSlimRouteTest,

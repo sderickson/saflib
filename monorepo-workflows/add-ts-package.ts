@@ -15,7 +15,7 @@ import {
   type CommandStepInput,
   type TransformFileStepInput,
   type CdStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { packageStubRoot } from "@saflib/templates";
 import { prepareNewPackageExports } from "@saflib/monorepo/package-exports";
 

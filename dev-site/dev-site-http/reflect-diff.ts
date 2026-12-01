@@ -1,6 +1,6 @@
 import type { DbKey } from "@saflib/drizzle";
 import { resolveRef } from "@saflib/git";
-import { getByIdWorkflowRun, WorkflowRunNotFoundError } from "@saflib/new-workflows-db";
+import { getByIdWorkflowRun, WorkflowRunNotFoundError } from "@saflib/workflows-db";
 import type { ReturnsError } from "@saflib/utils";
 import type { GitCommandError } from "@saflib/git";
 import type { AnalyzeCommitOptions } from "./analyze-commit.ts";

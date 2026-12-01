@@ -1,8 +1,8 @@
 import { http, HttpResponse } from "msw";
-import type { NewWorkflowsRequestBody } from "@saflib/new-workflows-spec";
+import type { WorkflowsRequestBody } from "@saflib/workflows-spec";
 import { drivePolling, type WorkflowDrive } from "./workflows-queries.ts";
 
-type DriveBody = NewWorkflowsRequestBody["driveWorkflowRun"];
+type DriveBody = WorkflowsRequestBody["driveWorkflowRun"];
 
 /**
  * MSW handlers standing in for the server's run driver. Each step goes

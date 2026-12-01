@@ -1,0 +1,54 @@
+{
+  "name": "@saflib/workflows-cli",
+  "saf": {
+    "kind": "lib"
+  },
+  "description": "The saf-workflow CLI: kicks off and advances workflows on @saflib/workflows.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "saf-workflow": "./bin/saf-workflow/index.ts"
+  },
+  "exports": {
+    ".": "./index.ts",
+    "./registry": "./registry.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@saflib/commander": "*",
+    "@saflib/commander-workflows": "*",
+    "@saflib/cron-http-workflows": "*",
+    "@saflib/drizzle": "*",
+    "@saflib/drizzle-workflows": "*",
+    "@saflib/email-service-workflows": "*",
+    "@saflib/env-workflows": "*",
+    "@saflib/express-workflows": "*",
+    "@saflib/git": "*",
+    "@saflib/integrations-workflows": "*",
+    "@saflib/jobs-http-workflows": "*",
+    "@saflib/monorepo-workflows": "*",
+    "@saflib/workflows": "*",
+    "@saflib/workflows-db": "*",
+    "@saflib/workflows-spec": "*",
+    "@saflib/node": "*",
+    "@saflib/openapi-workflows": "*",
+    "@saflib/processes-workflows": "*",
+    "@saflib/product-workflows": "*",
+    "@saflib/sdk-workflows": "*",
+    "@saflib/service-workflows": "*",
+    "@saflib/vendors-sentry-node-workflows": "*",
+    "@saflib/vue-workflows": "*",
+    "@saflib/workflows-workflows": "*"
+  },
+  "devDependencies": {
+    "@saflib/dev-tools": "*",
+    "@saflib/monorepo": "*",
+    "@saflib/vitest": "*"
+  },
+  "sideEffects": false
+}

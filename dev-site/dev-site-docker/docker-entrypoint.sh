@@ -31,7 +31,7 @@ if [ -d /repo ]; then
 fi
 
 # Same story for /data: the sqlite files (dev-site.sqlite and
-# new-workflows/local.sqlite) belong on a container-only named volume, not a
+# workflows/local.sqlite) belong on a container-only named volume, not a
 # macOS bind mount — WAL's mmap'd -shm files on the host file share can leak
 # inode references and panic Docker Desktop's VM on shutdown. A fresh named
 # volume mount is root-owned, so hand it to `node` before dropping to it.

@@ -13,7 +13,7 @@ import {
   type CommandStepInput,
   type PromptStepInput,
   type ParsePathOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { packageStubRoot } from "@saflib/templates";
 
 const sourceDir = packageStubRoot;

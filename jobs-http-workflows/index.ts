@@ -2,7 +2,7 @@
 import { JobsAddJobWorkflowDefinition } from "./add-job.ts";
 import { JobsInitWorkflowDefinition } from "./init.ts";
 // END WORKFLOW AREA
-import type { WorkflowDefinition } from "@saflib/new-workflows";
+import type { WorkflowDefinition } from "@saflib/workflows";
 
 const workflows: WorkflowDefinition<any, any>[] = [
   // BEGIN WORKFLOW AREA workflow-array FOR workflows/add-workflow

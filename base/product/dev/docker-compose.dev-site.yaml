@@ -31,7 +31,7 @@ services:
       NEW_WORKFLOWS_DB_PATH: /data/new-workflows/local.sqlite
       DEV_SITE_GITHUB_REPO: sderickson/saflib
       # Forwarded from the host (`saf-dev-site prepare` → dev-site.env) so workflow
-      # step commits (@saflib/new-workflows's `commitIfDirty`) succeed as
+      # step commits (@saflib/workflows's `commitIfDirty`) succeed as
       # the container's `node` user, which has no git identity of its own.
       GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME:-}
       GIT_AUTHOR_EMAIL: ${GIT_AUTHOR_EMAIL:-}
@@ -39,7 +39,7 @@ services:
       GIT_COMMITTER_EMAIL: ${GIT_COMMITTER_EMAIL:-}
       AGENT_CLI_CREDENTIAL_STORE: file
     volumes:
-      # Read-write: workflow "update" steps (see @saflib/new-workflows) edit
+      # Read-write: workflow "update" steps (see @saflib/workflows) edit
       # files here directly, same repo checkout the host sees.
       - ${DEV_SITE_REPO_MOUNT:-../..}:/repo
       # Isolated from the host: a Linux npm install inside the container
@@ -48,7 +48,7 @@ services:
       # seeds/updates this on every start.
       - repo_node_modules:/repo/node_modules
       - dev_site_data:/data
-      # Workflow-run history (@saflib/new-workflows-db) — persists across
+      # Workflow-run history (@saflib/workflows-db) — persists across
       # container restarts without ever touching the host filesystem.
       - new_workflows_data:/data/new-workflows
       # Host's Claude Code OAuth session (see resolve-claude-credentials.sh).

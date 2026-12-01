@@ -14,7 +14,7 @@ import {
   type UpdateStepInput,
   type PromptStepInput,
   type ParsePackageNameOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { templatesProductRoot } from "@saflib/templates";
 
 const contextTemplate = path.join(templatesProductRoot, "service", "common", "context.ts");

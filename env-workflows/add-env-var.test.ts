@@ -2,24 +2,24 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { DbKey } from "@saflib/new-workflows-db";
-import { newWorkflowsDbManager } from "@saflib/new-workflows-db/instances";
-import { createRun, advanceRun, collectOutput } from "@saflib/new-workflows";
+import type { DbKey } from "@saflib/workflows-db";
+import { workflowsDbManager } from "@saflib/workflows-db/instances";
+import { createRun, advanceRun, collectOutput } from "@saflib/workflows";
 import { AddEnvVarWorkflowDefinition } from "./add-env-var.ts";
 
 describe("env/add-var (ported to the new engine)", () => {
   let dbKey: DbKey;
 
   beforeAll(() => {
-    dbKey = newWorkflowsDbManager.connect();
+    dbKey = workflowsDbManager.connect();
   });
 
   afterAll(() => {
-    newWorkflowsDbManager.disconnect(dbKey);
+    workflowsDbManager.disconnect(dbKey);
   });
 
   beforeEach(() => {
-    newWorkflowsDbManager.clearAllTablesForTests(dbKey);
+    workflowsDbManager.clearAllTablesForTests(dbKey);
   });
 
   it("copies env.schema.json with the variable name substituted in", async () => {

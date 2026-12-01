@@ -1,6 +1,6 @@
 # Overview
 
-`@saflib/product` provides scaffolding and setup automation for **creating a new SAF product** from the golden template in [`@saflib/base`](../../base/product/docs/01-overview.md). It is not product runtime code — only tooling registered with [`saf-workflow`](../../new-workflows/lib/docs/01-overview.md) plus the `saf-create` bootstrap CLI.
+`@saflib/product` provides scaffolding and setup automation for **creating a new SAF product** from the golden template in [`@saflib/base`](../../base/product/docs/01-overview.md). It is not product runtime code — only tooling registered with [`saf-workflow`](../../workflows/lib/docs/01-overview.md) plus the `saf-create` bootstrap CLI.
 
 ## New monorepo
 

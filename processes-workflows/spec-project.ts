@@ -12,7 +12,7 @@ import {
   type UpdateStepInput,
   type PromptStepInput,
   type CommandStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { templatesSaflibRoot } from "@saflib/templates";
 
 const sourceDir = path.join(templatesSaflibRoot, "processes-workflows", "templates");

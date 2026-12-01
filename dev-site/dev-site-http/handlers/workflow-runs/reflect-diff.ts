@@ -3,7 +3,7 @@ import type {
   ResponseBody,
   PathParams,
 } from "@saflib/dev-site-spec/operations/reflectWorkflowRunDiff";
-import { WorkflowRunNotFoundError } from "@saflib/new-workflows-db";
+import { WorkflowRunNotFoundError } from "@saflib/workflows-db";
 import { GitCommandError } from "@saflib/git";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";

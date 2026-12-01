@@ -2,25 +2,25 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { DbKey } from "@saflib/new-workflows-db";
-import { newWorkflowsDbManager } from "@saflib/new-workflows-db/instances";
-import { createRun, advanceRun } from "@saflib/new-workflows";
-import { collectOutput } from "@saflib/new-workflows";
+import type { DbKey } from "@saflib/workflows-db";
+import { workflowsDbManager } from "@saflib/workflows-db/instances";
+import { createRun, advanceRun } from "@saflib/workflows";
+import { collectOutput } from "@saflib/workflows";
 import { UpdateSchemaWorkflowDefinition } from "./update-schema.ts";
 
 describe("drizzle/update-schema (ported to the new engine)", () => {
   let dbKey: DbKey;
 
   beforeAll(() => {
-    dbKey = newWorkflowsDbManager.connect();
+    dbKey = workflowsDbManager.connect();
   });
 
   afterAll(() => {
-    newWorkflowsDbManager.disconnect(dbKey);
+    workflowsDbManager.disconnect(dbKey);
   });
 
   beforeEach(() => {
-    newWorkflowsDbManager.clearAllTablesForTests(dbKey);
+    workflowsDbManager.clearAllTablesForTests(dbKey);
   });
 
   it("rejects a plural schema name unless ignorePlural is set", async () => {

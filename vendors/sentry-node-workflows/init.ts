@@ -4,7 +4,7 @@ import {
   step,
   runPromptStep,
   type PromptStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 
 /** Operator steps (Sentry projects, DSNs, tokens) that need a browser. */
 const manualSetupDoc = path.join(

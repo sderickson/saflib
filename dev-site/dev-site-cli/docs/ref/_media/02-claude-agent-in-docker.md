@@ -1,6 +1,6 @@
 # Running the Claude Code agent inside the dev-site container
 
-Workflow `update` steps (see [@saflib/new-workflows](../../../new-workflows/plans/spec.md))
+Workflow `update` steps (see [@saflib/workflows](../../../workflows/plans/spec.md))
 can be driven directly by an agent instead of printing prompts for a human to
 relay — `kickoff --run=claude` on the CLI, or the equivalent `agentConfig` on
 a run started through dev-site. For that to work from dev-site itself (a

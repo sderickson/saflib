@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented (2026-10-23): `new-workflows/lib/workspace.ts` (sync in/out,
+Implemented (2026-10-23): `workflows/lib/workspace.ts` (sync in/out,
 path mapping), engine and direct-message integration, the router's
 `workspace` option, dev-site's `DEV_SITE_WORKFLOW_WORKSPACE`, and the
 entrypoint's volume ownership. Remaining: measure a real plan run end to end.
@@ -154,7 +154,7 @@ because submodule edits stay uncommitted. That's already true today:
 
 ### Configuration
 
-`createNewWorkflowsRouter({ workspace?: { root: string } })`. Without it,
+`createWorkflowsApiRouter({ workspace?: { root: string } })`. Without it,
 behavior is exactly today's (in place). dev-site enables it when a
 `WORKFLOW_WORKSPACE` env var or volume is present; the dev-site compose
 files add the volume.

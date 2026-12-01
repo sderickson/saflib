@@ -2,9 +2,9 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { DbKey } from "@saflib/new-workflows-db";
-import { newWorkflowsDbManager } from "@saflib/new-workflows-db/instances";
-import { createRun, advanceRun, collectOutput, type WorkflowDefinition } from "@saflib/new-workflows";
+import type { DbKey } from "@saflib/workflows-db";
+import { workflowsDbManager } from "@saflib/workflows-db/instances";
+import { createRun, advanceRun, collectOutput, type WorkflowDefinition } from "@saflib/workflows";
 import { InitVueLibraryWorkflowDefinition } from "./init-library.ts";
 import { VueAddLibraryPageWorkflowDefinition } from "./add-library-page.ts";
 
@@ -12,15 +12,15 @@ describe("vue/add-library-page", () => {
   let dbKey: DbKey;
 
   beforeAll(() => {
-    dbKey = newWorkflowsDbManager.connect();
+    dbKey = workflowsDbManager.connect();
   });
 
   afterAll(() => {
-    newWorkflowsDbManager.disconnect(dbKey);
+    workflowsDbManager.disconnect(dbKey);
   });
 
   beforeEach(() => {
-    newWorkflowsDbManager.clearAllTablesForTests(dbKey);
+    workflowsDbManager.clearAllTablesForTests(dbKey);
   });
 
   /** Runs just a workflow's first step (its copy) in script mode. */

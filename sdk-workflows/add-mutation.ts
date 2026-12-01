@@ -16,7 +16,7 @@ import {
   type CommandStepInput,
   type ParsePackageNameOutput,
   type ParsePathOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { kebabCaseToCamelCase, kebabCaseToPascalCase } from "@saflib/utils";
 import { templatesProductRoot, templatesSaflibRoot } from "@saflib/templates";
 

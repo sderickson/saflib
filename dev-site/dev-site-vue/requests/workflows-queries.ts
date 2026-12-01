@@ -11,14 +11,14 @@ import { computed, toValue } from "vue";
 import createClient from "openapi-fetch";
 import type {
   paths,
-  NewWorkflowsResponseBody,
-  NewWorkflowsRequestBody,
-} from "@saflib/new-workflows-spec";
+  WorkflowsResponseBody,
+  WorkflowsRequestBody,
+} from "@saflib/workflows-spec";
 import type { DevSiteResponseBody } from "@saflib/dev-site-spec";
 import { TanstackError, handleClientMethod } from "@saflib/sdk";
 import { createDevSiteClient } from "./queries.ts";
 
-export type WorkflowRunLogsPage = NewWorkflowsResponseBody["listWorkflowRunLogs"][200];
+export type WorkflowRunLogsPage = WorkflowsResponseBody["listWorkflowRunLogs"][200];
 export type WorkflowLogEntry = WorkflowRunLogsPage["logs"][number];
 
 const RUN_LOGS_PAGE_SIZE = 100;
@@ -42,14 +42,14 @@ export function flattenRunLogPages(
  */
 /** Live tip only — sidebar anchors (a step or a message) use a fourth query-key segment. */
 export function isLiveRunLogsQueryKey(key: readonly unknown[]): boolean {
-  return key.length === 3 && key[0] === "new-workflows" && key[1] === "run-logs";
+  return key.length === 3 && key[0] === "workflows" && key[1] === "run-logs";
 }
 
 export async function prependNewerRunLogs(
   queryClient: QueryClient,
   runId: string,
 ): Promise<void> {
-  const prefix = ["new-workflows", "run-logs", runId] as const;
+  const prefix = ["workflows", "run-logs", runId] as const;
   const matches = queryClient.getQueriesData<
     InfiniteData<WorkflowRunLogsPage, LogPageParam>
   >({ queryKey: prefix });
@@ -131,8 +131,8 @@ function createWorkflowsClient() {
 
 export function useWorkflowsQuery() {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["listWorkflows"][200], TanstackError>({
-    queryKey: ["new-workflows", "workflows"],
+  return useQuery<WorkflowsResponseBody["listWorkflows"][200], TanstackError>({
+    queryKey: ["workflows", "workflows"],
     queryFn: () => handleClientMethod(client.GET("/api/workflows", {})),
   });
 }
@@ -141,25 +141,25 @@ export function useCreateWorkflowRunMutation() {
   const client = createWorkflowsClient();
   const queryClient = useQueryClient();
   return useMutation<
-    NewWorkflowsResponseBody["createWorkflowRun"][201],
+    WorkflowsResponseBody["createWorkflowRun"][201],
     TanstackError,
-    { id: string; body: NewWorkflowsRequestBody["createWorkflowRun"] }
+    { id: string; body: WorkflowsRequestBody["createWorkflowRun"] }
   >({
     mutationFn: ({ id, body }) =>
       handleClientMethod(
         client.POST("/api/workflows/{id}/runs", { params: { path: { id } }, body }),
       ),
     onSuccess: (_data, { id }) => {
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "run"] });
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "workflow-runs", id] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "run"] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "workflow-runs", id] });
     },
   });
 }
 
 export function useWorkflowRunsQuery(id: MaybeRefOrGetter<string | undefined>) {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["listWorkflowRuns"][200], TanstackError>({
-    queryKey: ["new-workflows", "workflow-runs", id],
+  return useQuery<WorkflowsResponseBody["listWorkflowRuns"][200], TanstackError>({
+    queryKey: ["workflows", "workflow-runs", id],
     enabled: () => Boolean(toValue(id)),
     queryFn: () =>
       handleClientMethod(
@@ -188,7 +188,7 @@ export function useSiblingMostRecentRunIds(filePaths: () => string[]) {
       const paths = filePaths();
       const list = Array.isArray(paths) ? paths : [];
       return list.map((id) => ({
-        queryKey: ["new-workflows", "workflow-runs", id] as const,
+        queryKey: ["workflows", "workflow-runs", id] as const,
         queryFn: () =>
           handleClientMethod(
             client.GET("/api/workflows/{id}/runs", { params: { path: { id } } }),
@@ -198,7 +198,7 @@ export function useSiblingMostRecentRunIds(filePaths: () => string[]) {
   });
   return computed(() =>
     (Array.isArray(results.value) ? results.value : []).map(
-      (r) => (r.data as NewWorkflowsResponseBody["listWorkflowRuns"][200] | undefined)?.runs[0]
+      (r) => (r.data as WorkflowsResponseBody["listWorkflowRuns"][200] | undefined)?.runs[0]
         ?.id,
     ),
   );
@@ -206,8 +206,8 @@ export function useSiblingMostRecentRunIds(filePaths: () => string[]) {
 
 export function useWorkflowRunQuery(runId: MaybeRefOrGetter<string | undefined>) {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["getWorkflowRun"][200], TanstackError>({
-    queryKey: ["new-workflows", "run", runId],
+  return useQuery<WorkflowsResponseBody["getWorkflowRun"][200], TanstackError>({
+    queryKey: ["workflows", "run", runId],
     enabled: () => Boolean(toValue(runId)),
     queryFn: () =>
       handleClientMethod(
@@ -234,8 +234,8 @@ export function useWorkflowRunLogsQuery(
     queryKey: computed(() => {
       const id = toValue(runId);
       const a = toValue(anchor);
-      if (!a) return ["new-workflows", "run-logs", id];
-      return ["new-workflows", "run-logs", id, "step" in a ? `step:${a.step}` : `seq:${a.seq}`];
+      if (!a) return ["workflows", "run-logs", id];
+      return ["workflows", "run-logs", id, "step" in a ? `step:${a.step}` : `seq:${a.seq}`];
     }),
     enabled: () => Boolean(toValue(runId)),
     initialPageParam: undefined as LogPageParam,
@@ -274,8 +274,8 @@ export function useWorkflowRunLogsQuery(
 
 export function useWorkflowRunMessagesQuery(runId: MaybeRefOrGetter<string | undefined>) {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["listWorkflowRunMessages"][200], TanstackError>({
-    queryKey: ["new-workflows", "run-messages", runId],
+  return useQuery<WorkflowsResponseBody["listWorkflowRunMessages"][200], TanstackError>({
+    queryKey: ["workflows", "run-messages", runId],
     enabled: () => Boolean(toValue(runId)),
     queryFn: () =>
       handleClientMethod(
@@ -293,7 +293,7 @@ export function useLatestWorkflowRuns(filePaths: () => string[]) {
       const paths = filePaths();
       const list = Array.isArray(paths) ? paths : [];
       return list.map((id) => ({
-        queryKey: ["new-workflows", "workflow-runs", id] as const,
+        queryKey: ["workflows", "workflow-runs", id] as const,
         queryFn: () =>
           handleClientMethod(
             client.GET("/api/workflows/{id}/runs", { params: { path: { id } } }),
@@ -305,9 +305,9 @@ export function useLatestWorkflowRuns(filePaths: () => string[]) {
     const paths = filePaths();
     const list = Array.isArray(paths) ? paths : [];
     const rows = Array.isArray(results.value) ? results.value : [];
-    const byPath = new Map<string, NewWorkflowsResponseBody["listWorkflowRuns"][200]["runs"][number]>();
+    const byPath = new Map<string, WorkflowsResponseBody["listWorkflowRuns"][200]["runs"][number]>();
     list.forEach((path, i) => {
-      const run = (rows[i]?.data as NewWorkflowsResponseBody["listWorkflowRuns"][200] | undefined)
+      const run = (rows[i]?.data as WorkflowsResponseBody["listWorkflowRuns"][200] | undefined)
         ?.runs[0];
       if (run) byPath.set(path, run);
     });
@@ -317,8 +317,8 @@ export function useLatestWorkflowRuns(filePaths: () => string[]) {
 
 export function useWorkflowRunStepsQuery(runId: MaybeRefOrGetter<string | undefined>) {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["getWorkflowRunSteps"][200], TanstackError>({
-    queryKey: ["new-workflows", "run-steps", runId],
+  return useQuery<WorkflowsResponseBody["getWorkflowRunSteps"][200], TanstackError>({
+    queryKey: ["workflows", "run-steps", runId],
     enabled: () => Boolean(toValue(runId)),
     queryFn: () =>
       handleClientMethod(
@@ -332,8 +332,8 @@ export function useWorkflowRunStepTreeQuery(
   enabled: MaybeRefOrGetter<boolean> = true,
 ) {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["getWorkflowRunStepTree"][200], TanstackError>({
-    queryKey: ["new-workflows", "run-step-tree", runId],
+  return useQuery<WorkflowsResponseBody["getWorkflowRunStepTree"][200], TanstackError>({
+    queryKey: ["workflows", "run-step-tree", runId],
     enabled: () => Boolean(toValue(runId)) && toValue(enabled),
     queryFn: () =>
       handleClientMethod(
@@ -352,8 +352,8 @@ export function useWorkflowRunStepTreeQuery(
  */
 export function useWorkflowStepsQuery(id: MaybeRefOrGetter<string | undefined>) {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["getWorkflowSteps"][200], TanstackError>({
-    queryKey: ["new-workflows", "workflow-steps", id],
+  return useQuery<WorkflowsResponseBody["getWorkflowSteps"][200], TanstackError>({
+    queryKey: ["workflows", "workflow-steps", id],
     enabled: () => Boolean(toValue(id)),
     queryFn: () =>
       handleClientMethod(
@@ -364,8 +364,8 @@ export function useWorkflowStepsQuery(id: MaybeRefOrGetter<string | undefined>) 
 
 export function usePlansQuery() {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["listPlans"][200], TanstackError>({
-    queryKey: ["new-workflows", "plans"],
+  return useQuery<WorkflowsResponseBody["listPlans"][200], TanstackError>({
+    queryKey: ["workflows", "plans"],
     queryFn: () => handleClientMethod(client.GET("/api/plans", {})),
   });
 }
@@ -373,8 +373,8 @@ export function usePlansQuery() {
 /** Steps of plan runs that changed files outside their run's declared scope. */
 export function usePlanUnexpectedChangesQuery() {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["listPlanUnexpectedChanges"][200], TanstackError>({
-    queryKey: ["new-workflows", "plan-unexpected-changes"],
+  return useQuery<WorkflowsResponseBody["listPlanUnexpectedChanges"][200], TanstackError>({
+    queryKey: ["workflows", "plan-unexpected-changes"],
     queryFn: () => handleClientMethod(client.GET("/api/plans/unexpected-changes", {})),
   });
 }
@@ -383,13 +383,13 @@ export function useCreatePlanMutation() {
   const client = createWorkflowsClient();
   const queryClient = useQueryClient();
   return useMutation<
-    NewWorkflowsResponseBody["createPlan"][201],
+    WorkflowsResponseBody["createPlan"][201],
     TanstackError,
-    NewWorkflowsRequestBody["createPlan"]
+    WorkflowsRequestBody["createPlan"]
   >({
     mutationFn: (body) => handleClientMethod(client.POST("/api/plans", { body })),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "plans"] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "plans"] });
     },
   });
 }
@@ -403,7 +403,7 @@ export function useSendFreeformAgentMessageMutation() {
   const client = createWorkflowsClient();
   const queryClient = useQueryClient();
   return useMutation<
-    NewWorkflowsResponseBody["sendFreeformAgentMessage"][200],
+    WorkflowsResponseBody["sendFreeformAgentMessage"][200],
     TanstackError,
     SendFreeformAgentMessageVariables
   >({
@@ -415,13 +415,13 @@ export function useSendFreeformAgentMessageMutation() {
         }),
       ),
     onMutate: () => {
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "workflow-runs"] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "workflow-runs"] });
     },
     onSuccess: (_data, { runId }) => {
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "run", runId] });
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "run-messages", runId] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "run", runId] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "run-messages", runId] });
       void prependNewerRunLogs(queryClient, runId);
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "workflow-runs"] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "workflow-runs"] });
     },
   });
 }
@@ -435,15 +435,15 @@ export function useSendFreeformAgentMessageMutation() {
 export function useCancelWorkflowRunMutation() {
   const client = createWorkflowsClient();
   const queryClient = useQueryClient();
-  return useMutation<NewWorkflowsResponseBody["cancelWorkflowRun"][200], TanstackError, string>({
+  return useMutation<WorkflowsResponseBody["cancelWorkflowRun"][200], TanstackError, string>({
     mutationFn: (runId) =>
       handleClientMethod(
         client.POST("/api/runs/{runId}/cancel", { params: { path: { runId } } }),
       ),
     onSuccess: (_data, runId) => {
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "run", runId] });
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "workflow-runs"] });
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "run-logs", runId] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "run", runId] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "workflow-runs"] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "run-logs", runId] });
     },
   });
 }
@@ -458,7 +458,7 @@ export function useGotoWorkflowRunMutation() {
   const client = createWorkflowsClient();
   const queryClient = useQueryClient();
   return useMutation<
-    NewWorkflowsResponseBody["gotoWorkflowRun"][200],
+    WorkflowsResponseBody["gotoWorkflowRun"][200],
     TanstackError,
     GotoWorkflowRunVariables
   >({
@@ -470,10 +470,10 @@ export function useGotoWorkflowRunMutation() {
         }),
       ),
     onSuccess: (_data, { runId }) => {
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "run", runId] });
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "run-steps", runId] });
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "run-step-tree", runId] });
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "workflow-runs"] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "run", runId] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "run-steps", runId] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "run-step-tree", runId] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "workflow-runs"] });
     },
   });
 }
@@ -543,10 +543,10 @@ export function usePreviewWorkflowDiffMutation() {
   });
 }
 
-export type WorkflowDrive = NonNullable<NewWorkflowsResponseBody["getWorkflowDrive"][200]["drive"]>;
-export type DriveMode = NewWorkflowsRequestBody["driveWorkflowRun"]["mode"];
+export type WorkflowDrive = NonNullable<WorkflowsResponseBody["getWorkflowDrive"][200]["drive"]>;
+export type DriveMode = WorkflowsRequestBody["driveWorkflowRun"]["mode"];
 
-const DRIVE_QUERY_KEY = ["new-workflows", "drive"] as const;
+const DRIVE_QUERY_KEY = ["workflows", "drive"] as const;
 
 /** How often to check on the driver. Tests shorten these. */
 export const drivePolling = {
@@ -556,10 +556,10 @@ export const drivePolling = {
   idleMs: 5_000,
 };
 
-/** The server's run driver (see new-workflows-http's `RunDriver`). */
+/** The server's run driver (see workflows-http's `RunDriver`). */
 export function useWorkflowDriveQuery() {
   const client = createWorkflowsClient();
-  return useQuery<NewWorkflowsResponseBody["getWorkflowDrive"][200], TanstackError>({
+  return useQuery<WorkflowsResponseBody["getWorkflowDrive"][200], TanstackError>({
     queryKey: DRIVE_QUERY_KEY,
     queryFn: () => handleClientMethod(client.GET("/api/drive")),
     refetchInterval: (query) =>
@@ -579,7 +579,7 @@ export function useDriveWorkflowRunMutation() {
   const client = createWorkflowsClient();
   const queryClient = useQueryClient();
   return useMutation<
-    NewWorkflowsResponseBody["driveWorkflowRun"][202],
+    WorkflowsResponseBody["driveWorkflowRun"][202],
     TanstackError,
     DriveWorkflowRunVariables
   >({
@@ -590,8 +590,8 @@ export function useDriveWorkflowRunMutation() {
     onSuccess: (data, { runId }) => {
       queryClient.setQueryData(DRIVE_QUERY_KEY, data);
       // The server marks the run advancing as the drive starts.
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "run", runId] });
-      queryClient.invalidateQueries({ queryKey: ["new-workflows", "workflow-runs"] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "run", runId] });
+      queryClient.invalidateQueries({ queryKey: ["workflows", "workflow-runs"] });
     },
   });
 }
@@ -599,7 +599,7 @@ export function useDriveWorkflowRunMutation() {
 export function useStopWorkflowDriveMutation() {
   const client = createWorkflowsClient();
   const queryClient = useQueryClient();
-  return useMutation<NewWorkflowsResponseBody["stopWorkflowDrive"][200], TanstackError, void>({
+  return useMutation<WorkflowsResponseBody["stopWorkflowDrive"][200], TanstackError, void>({
     mutationFn: () => handleClientMethod(client.POST("/api/drive/stop")),
     onSuccess: (data) => {
       queryClient.setQueryData(DRIVE_QUERY_KEY, data);

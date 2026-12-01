@@ -6,10 +6,10 @@
 
 ## Status
 
-- **Phase:** 1–5 done on branch `workflows-fit`; 6 mostly done (see its
-  list for what the product needs at the bump, and two open decisions).
+- **Phase:** 1–6 done on branch `workflows-fit` (phase 6 lists what the
+  product needs when it bumps saflib, and the snags left).
 - **Last updated:** 2026-11-30
-- **Next action:** the two open decisions in phase 6; the product's bump PR.
+- **Next action:** the product's bump PR (see phase 6).
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
@@ -18,7 +18,7 @@
 | 3 | http packages on the product handler layout; `express/add-handler` runs in all eleven | done |
 | 4 | `vue/add-library-page`: pages in library Vue packages | done |
 | 5 | Keep it fitting: a check that validates workflows against saflib packages | done |
-| 6 | Loose ends (see the list) | mostly done |
+| 6 | Loose ends (see the list) | done |
 
 ## Context
 
@@ -102,9 +102,9 @@ How each fit:
   from 20 route files into 15 groups. The `ops-token` resolver is per
   router (rate limiters), so `handlers/register-route.ts` delegates to the
   one in `opsServiceStorage`. `test/slim-route-test.ts` mounts one group.
-- **new-workflows/http, dev-site-http, jobs-http, cron-http**: already one
+- **workflows/http, dev-site-http, jobs-http, cron-http**: already one
   handler per file on a context store; renamed `routes/` → `handlers/` and
-  added areas and `routers.ts`. dev-site-http's new-workflows router stays
+  added areas and `routers.ts`. dev-site-http's workflows router stays
   last, outside the area, since it 404s every `/api` path after it.
 - **errors-http, node-metrics-http**: `express/` → `handlers/`, factories
   without arguments became constants.
@@ -138,16 +138,25 @@ stub and in all six libraries now keeps its imports and entries in the
 
 ## Phase 5: keep it fitting (done)
 
-`new-workflows/cli/saflib-fit.test.ts` (unit-tests CI) runs each
+`workflows/cli/saflib-fit.test.ts` (unit-tests CI) runs each
 workflow's mechanical steps against every saflib package of the kind it
 targets, found by name (`*-db`, `*-spec`, `*-http`, `*-sdk`, `*-vue`,
-`*-objects`, plus the `new-workflows` packages): 63 pairs, about 25s.
+`*-objects`, plus the `workflows` packages): 63 pairs, about 25s.
 Exclusions need a reason. Removing an area from a spec makes it fail.
 
 ## Phase 6: loose ends
 
 Done:
 
+- Renamed `new-workflows/` to `workflows/` and `@saflib/new-workflows*` to
+  `@saflib/workflows*` (2026-12-01). Identifiers dropped `new` too
+  (`workflowsDbManager`, `WorkflowsResponseBody`, ...); the package router is
+  `createWorkflowsApiRouter`, since `createWorkflowsRouter` is a group router
+  name. The dev-site's `NEW_WORKFLOWS_DB_PATH` and `/data/new-workflows`
+  volume keep their names, so existing run history stays where it is.
+- jobs-db: migration 0001 was hand-written and journaled without its
+  snapshot, so drizzle-kit kept proposing it again. Added the snapshot; no
+  new migration (products already have 0001).
 - Reference and workflow docs for every `*-workflows` package.
 - `saf-docs` on specs: since #460 a glob export into `dist/` (a spec's
   `./operations/*`) expanded to nothing, so regenerating dropped the
@@ -175,13 +184,9 @@ For the product, when it bumps saflib to this branch:
   remove the re-export; node-log-http can then use `@saflib/express`
   (scoped middleware, its `createHandler`) like the other http packages.
 
-Open (decisions for the user):
+Open decisions:
 
-- Rename `new-workflows` to `workflows` now the old engine is gone (#461):
-  touches every workflows package's imports and the CLI's package names.
-- jobs-db: on main, `drizzle-kit generate` produces a migration
-  (`job_dedupe_key_live_uidx` → `job_dedupe_key_queued_uidx`); the schema
-  changed without one. Generating it changes products' databases.
+(None left.)
 
 Workflow snags seen while doing this, not yet fixed:
 

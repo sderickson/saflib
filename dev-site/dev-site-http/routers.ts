@@ -31,7 +31,7 @@ export function groupRouterMounts(): GroupRouterMount[] {
     { kind: "router", createRouter: createWorkflowRunsRouter },
     // END WORKFLOW AREA
     // Last, outside the area so new groups land before it: it mounts the whole
-    // `new-workflows-http` router, which ends in its own catch-all
+    // `workflows-http` router, which ends in its own catch-all
     // `[notFoundHandler, errorHandler]` for any unmatched `/api/*` path, so it
     // would 404 any router mounted after it.
     { kind: "router", createRouter: createWorkflowsRouter },

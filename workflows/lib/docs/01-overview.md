@@ -1,0 +1,53 @@
+# Overview
+
+`@saflib/workflows` is SAF's workflow engine: TypeScript-defined routines that copy templates, run commands, and prompt an agent for edits, one step at a time. Run state lives in SQLite ([`@saflib/workflows-db`](../../db/docs/investigating-runs.md)), so a run can be stopped, inspected and resumed. The `saf-workflow` CLI (`@saflib/workflows-cli`) and the dev site both run the same workflows.
+
+## Running workflows
+
+From the package a workflow changes:
+
+```bash
+npm exec saf-workflow list                     # this package's workflows (--all for every one)
+npm exec saf-workflow -- list --details        # with each workflow's arguments
+npm exec saf-workflow -- kickoff <id> --name=value …
+npm exec saf-workflow next                     # after finishing each step
+npm exec saf-workflow status                   # where the current run is
+npm exec saf-workflow goto                     # list steps; `goto 2/4` jumps to one
+```
+
+Arguments are named (`--path=./queries/contacts/get-by-id.ts`). `kickoff` records the run in `.saf-workflow-run.json` in the current directory, which `next`, `status` and `goto` read. Each step that changes files is committed when it finishes, so a run leaves one commit per step; run it on a branch.
+
+By default a run prints each prompt and waits for you (or your agent) to do the work and call `next`. `kickoff -r claude` (or `cursor`) has the CLI drive an agent itself.
+
+To check a workflow without doing real work:
+
+| Command              | What it does                                                            |
+| -------------------- | ----------------------------------------------------------------------- |
+| `dry-run <id> …`     | Walks every step with no file writes, commands or prompts               |
+| `run-scripts <id> …` | Runs only the mechanical steps (copies, commands), skipping prompts     |
+| `preview <id> …`     | Lists the files the copy and transform steps would add or change        |
+| `validate <id> …`    | Fails on template, workflow-area or path errors in the mechanical steps |
+
+`prune` deletes old finished runs' logs; the dev site does it daily.
+
+## Authoring a workflow
+
+Workflows live in `*-workflows` packages (`vue-workflows`, `openapi-workflows`, …), each a flat folder of workflow files whose `index.ts` default-exports them. The shared registry, `workflows/cli/registry.ts`, lists every package's default export; that's what `saf-workflow` and the dev site serve. `list` treats `@saflib/vue-workflows` as belonging to `@saflib/vue`, so a library's workflows show up when you're in the library.
+
+Start with [workflows/add-workflow](../../../workflows-workflows/docs/workflows/add-workflow.md): run it from the `*-workflows` package, and it writes the workflow file, a test, and the `index.ts` entry.
+
+A workflow is `defineWorkflow({ id, description, inputSchema, context, steps })`. `context` turns the input (and the cwd) into the values the steps need; each step is `step(kind, runner, ({ context }) => input)`. The step runners:
+
+| Runner                                | Does                                                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `runCopyStep`                         | Copies templates (usually from `@saflib/templates`), replacing `__placeholders__` via `makeLineReplace(context)` and merging into existing files' `WORKFLOW AREA` blocks |
+| `runUpdateStep`                       | Has the agent fill in a copied file; waits while it still has `TODO`s                                                                                                    |
+| `runPromptStep`                       | Gives the agent (or you) an instruction                                                                                                                                  |
+| `runCommandStep` / `runNpmScriptStep` | Runs a command, such as `npm run typecheck`                                                                                                                              |
+| `runCdStep`                           | Changes the directory for later steps                                                                                                                                    |
+| `runTransformFileStep`                | Rewrites a file in code, such as adding a dependency to a `package.json`                                                                                                 |
+| `runCallWorkflowStep`                 | Runs another workflow as a step                                                                                                                                          |
+
+Pass `{ expectedFiles }` to a step that changes files its copies didn't write; anything else a step changes is flagged on the run. `stepSkipIf` makes a step conditional. Test a workflow by creating a run in `script` mode against a temp directory and asserting on what the copy steps wrote (see any `*-workflows` package's tests).
+
+For one-off work, workflows can also be written as YAML config instead of code: see [phase workflows](../../../processes-workflows/docs/phase-workflows.md).

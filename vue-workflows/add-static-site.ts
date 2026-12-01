@@ -12,7 +12,7 @@ import {
   type CdStepInput,
   type CommandStepInput,
   type ParsePackageNameOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import {
   caddyDev,
   clientsRoot,

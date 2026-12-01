@@ -14,7 +14,7 @@ import {
   type CommandStepInput,
   type TransformFileStepInput,
   type ParsePathOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { packageStubRoot } from "@saflib/templates";
 import {
   resolveExportModulePathLayout,

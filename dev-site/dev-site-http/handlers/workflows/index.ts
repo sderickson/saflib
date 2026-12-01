@@ -1,27 +1,27 @@
 import path from "node:path";
 import type { IRouter } from "express";
-import { newWorkflowsDbManager } from "@saflib/new-workflows-db/instances";
-import { createNewWorkflowsRouter } from "@saflib/new-workflows-http";
-import { pruneWorkflowHistory } from "@saflib/new-workflows";
+import { workflowsDbManager } from "@saflib/workflows-db/instances";
+import { createWorkflowsApiRouter } from "@saflib/workflows-http";
+import { pruneWorkflowHistory } from "@saflib/workflows";
 import { makeSubsystemReporters } from "@saflib/node";
-import { registry } from "@saflib/new-workflows-cli/registry";
+import { registry } from "@saflib/workflows-cli/registry";
 import { devSiteHttpStorage } from "../../context.ts";
 
 /**
  * Re-exported: `preview-diff.ts` needs the same registry to resolve a run's
- * `WorkflowDefinition` outside the mounted `new-workflows-http` router's own
+ * `WorkflowDefinition` outside the mounted `workflows-http` router's own
  * request-scoped context.
  */
 export { registry };
 
 // A local dev tool, not a server: default to a real on-disk db so runs
 // persist across dev-site restarts, without requiring deployment env vars
-// to be configured first (same defaults the new-workflows CLI uses).
+// to be configured first (same defaults the workflows CLI uses).
 process.env.DEPLOYMENT_NAME ??= "local";
 process.env.ALLOW_DB_CREATION ??= "true";
 
 let _workflowsDbKey:
-  ReturnType<typeof newWorkflowsDbManager.connect> | undefined;
+  ReturnType<typeof workflowsDbManager.connect> | undefined;
 
 /**
  * `onDisk: true` (the default) writes into the package's own `data/`
@@ -41,7 +41,7 @@ let _workflowsDbKey:
  * connection the mounted router uses, to read the same runs.
  */
 export function getWorkflowsDbKey() {
-  _workflowsDbKey ??= newWorkflowsDbManager.connect(
+  _workflowsDbKey ??= workflowsDbManager.connect(
     process.env.NEW_WORKFLOWS_DB_PATH
       ? { onDisk: process.env.NEW_WORKFLOWS_DB_PATH }
       : { onDisk: true },
@@ -50,13 +50,13 @@ export function getWorkflowsDbKey() {
 }
 
 /**
- * Mounts `new-workflows-http`'s router as monolith chrome — the workflows
+ * Mounts `workflows-http`'s router as monolith chrome — the workflows
  * engine's HTTP surface lives here, not as its own service (see
- * `new-workflows/plans/spec.md`'s Phase 4 notes on why). Serves the
- * shared registry from `@saflib/new-workflows-cli/registry`.
+ * `workflows/plans/spec.md`'s Phase 4 notes on why). Serves the
+ * shared registry from `@saflib/workflows-cli/registry`.
  */
 export function createWorkflowsRouter(): IRouter {
-  return createNewWorkflowsRouter({
+  return createWorkflowsApiRouter({
     dbKey: getWorkflowsDbKey(),
     registry,
     // dev-site-http's own `repo_root` isn't known until *its* per-request

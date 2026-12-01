@@ -4,7 +4,7 @@ import {
   step,
   runCommandStep,
   type CommandStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 
 // TODO: replace with the workflow's actual input. "init" workflows usually
 // take a "name" for the package they create; "add" workflows usually take a

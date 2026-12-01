@@ -13,7 +13,7 @@ import {
   type PromptStepInput,
   type CommandStepInput,
   type CdStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { vueLibraryStubRoot } from "@saflib/templates";
 
 interface InitVueLibraryInput {

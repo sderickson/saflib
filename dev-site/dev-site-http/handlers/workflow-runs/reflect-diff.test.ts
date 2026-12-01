@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { defineWorkflow, step, createRun, advanceRun, collectOutput } from "@saflib/new-workflows";
+import { defineWorkflow, step, createRun, advanceRun, collectOutput } from "@saflib/workflows";
 import { createWorkflowRunsRouter } from "./index.ts";
 import { createDevSiteHttpApp, type DevSiteHttpAppLease } from "../../http.ts";
 import { releaseSlimRouteTest } from "#test/slim-route-test.ts";

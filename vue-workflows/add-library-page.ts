@@ -12,7 +12,7 @@ import {
   type UpdateStepInput,
   type PromptStepInput,
   type CommandStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { kebabCaseToPascalCase, kebabCaseToSnakeCase } from "@saflib/utils";
 import { templatesSaflibRoot, vueLibraryStubRoot } from "@saflib/templates";
 

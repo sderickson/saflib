@@ -11,7 +11,7 @@ import {
   type UpdateStepInput,
   type CommandStepInput,
   type CdStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { objectsStubRoot } from "@saflib/templates";
 
 interface InitObjectsInput {

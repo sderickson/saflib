@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { groupLogs, shortenRepoPaths } from "./group-logs.ts";
-import type { WorkflowLogEntry } from "@saflib/new-workflows-spec";
+import type { WorkflowLogEntry } from "@saflib/workflows-spec";
 
 function logFixture(overrides: Partial<WorkflowLogEntry> = {}): WorkflowLogEntry {
   return {
