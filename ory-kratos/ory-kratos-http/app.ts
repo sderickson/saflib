@@ -6,7 +6,7 @@ import {
 import type { KratosActionHandler } from "./actions.ts";
 import type { KratosCourierCallbacks } from "./courier-callbacks.ts";
 import { makePostKratosActionHandler } from "./post-kratos-action.ts";
-import { createPostKratosCourierHandler } from "./routes/post-kratos-courier.ts";
+import { createPostKratosCourierHandler } from "./post-kratos-courier.ts";
 
 export interface CreateOryKratosAppOptions {
   courierCallbacks?: KratosCourierCallbacks;

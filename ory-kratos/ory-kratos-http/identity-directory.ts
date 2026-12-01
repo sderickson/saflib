@@ -1,5 +1,5 @@
 import { fetchKratosIdentityById, kratosAdminBaseUrl } from "@saflib/express";
-import { fetchAllKratosPages } from "../kratos-admin-lists.ts";
+import { fetchAllKratosPages } from "./kratos-admin-lists.ts";
 import type { IdentityRecord, IdentitySummary } from "@saflib/ory-kratos-spec";
 
 /** What the product knows about a person that Kratos doesn't. */

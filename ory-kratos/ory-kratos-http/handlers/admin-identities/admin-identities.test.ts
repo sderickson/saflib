@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startFakeKratosAdmin, type FakeKratosAdmin, type FakeKratosIdentity, type FakeKratosSession } from "../testing/index.ts";
+import { startFakeKratosAdmin, type FakeKratosAdmin, type FakeKratosIdentity, type FakeKratosSession } from "../../testing/index.ts";
 import express from "express";
 import request from "supertest";
 import { createErrorMiddleware } from "@saflib/express";
-import { createKratosAdminRouter, type KratosAdminRouterOptions } from "./admin-identities.ts";
+import { createKratosAdminRouter, type KratosAdminRouterOptions } from "../../router.ts";
 
 const siteAdminHeaders = {
   "x-requested-with": "XMLHttpRequest",

@@ -5,12 +5,12 @@ import type {
   KratosCourierCallbacks,
   KratosCourierTemplateId,
   User,
-} from "../courier-callbacks.ts";
-import { kratosIdentityToUser } from "../kratos-map.ts";
+} from "./courier-callbacks.ts";
+import { kratosIdentityToUser } from "./kratos-map.ts";
 import {
   isSupportedValidTemplate,
   normalizeKratosTemplateType,
-} from "../kratos-template.ts";
+} from "./kratos-template.ts";
 
 export interface KratosCourierBody {
   recipient: string;

@@ -7,7 +7,7 @@ import {
 } from "@saflib/express";
 import { createPostKratosCourierHandler } from "./post-kratos-courier.ts";
 import { getSafReporters } from "@saflib/node";
-import type { KratosCourierCallbacks } from "../courier-callbacks.ts";
+import type { KratosCourierCallbacks } from "./courier-callbacks.ts";
 
 describe("createPostKratosCourierHandler", () => {
   let app: express.Express;

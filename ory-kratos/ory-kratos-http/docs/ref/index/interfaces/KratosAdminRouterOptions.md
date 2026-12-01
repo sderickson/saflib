@@ -6,6 +6,14 @@
 
 ## Properties
 
+### mounts?
+
+> `optional` **mounts?**: `GroupRouterMount`[]
+
+The handler groups to mount; defaults to all of them (route tests mount one).
+
+---
+
 ### resolveProfiles?
 
 > `optional` **resolveProfiles?**: [`ResolveProfiles`](../type-aliases/ResolveProfiles.md)
