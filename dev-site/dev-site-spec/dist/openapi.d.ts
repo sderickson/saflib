@@ -390,6 +390,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a question in the branch's review narrative
+         * @description Save the reviewer's answer to one question in a bundle: a choice (for a multiple-choice question) and/or free text. Both null clears the answer. Answers are kept apart from the narrative, so the author rewriting the narrative keeps them; an answer to a question the author has since changed shows as `changed`.
+         */
+        put: operations["putReviewAnswer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2078,6 +2098,60 @@ export interface operations {
                 };
             };
             /** @description No such bundle. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    putReviewAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The bundle's slug. */
+                    bundle: string;
+                    /** @description The question's id. */
+                    question: string;
+                    /** @description An option id of the question. */
+                    choice: string | null;
+                    text: string | null;
+                    base?: string;
+                    head?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The question with its answer and status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        question: components["schemas"]["review-question"];
+                    };
+                };
+            };
+            /** @description The choice isn't one of the question's options, or the refs are unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No narrative for the branch, or no such bundle or question in it. */
             404: {
                 headers: {
                     [name: string]: unknown;

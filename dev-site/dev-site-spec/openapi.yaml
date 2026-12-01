@@ -6,8 +6,6 @@ info:
 
 paths:
   # BEGIN WORKFLOW AREA route-paths FOR openapi/route
-  # Prefixed with /api so SPA page routes (/checkout, /history, …) do not collide
-  # when Express serves the built site and the API on the same origin.
   /api/commits:
     get:
       $ref: "./routes/commits/list.yaml#/listCommits"
@@ -67,6 +65,9 @@ paths:
   /api/review/bundle:
     get:
       $ref: "./routes/review/bundle.yaml#/getReviewBundleItems"
+  /api/review/answers:
+    put:
+      $ref: "./routes/review/answer.yaml#/putReviewAnswer"
   # END WORKFLOW AREA
 
 components:
