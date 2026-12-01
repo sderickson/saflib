@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import request from "supertest";
 import express from "express";
-import { createApp } from "../http.ts";
+import { createApp } from "../../http.ts";
 import type { CronRequestBody, CronResponseBody } from "@saflib/cron-spec";
 import { mapJobSettingToResponse } from "./_helpers.ts"; // Need helper for response check
 import { cronDb, getByName } from "@saflib/cron-db";
 import type { DbKey } from "@saflib/drizzle";
 import { throwError } from "@saflib/utils";
-import { mockEnqueueJob, mockJobs } from "../mock-jobs.ts";
+import { mockEnqueueJob, mockJobs } from "../../mock-jobs.ts";
 import { makeAdminHeaders } from "@saflib/express";
 
 const existingJobName = Object.keys(mockJobs)[0];

@@ -2,7 +2,7 @@ import { createHandler } from "@saflib/express";
 import type { CronRequestBody, CronResponseBody } from "@saflib/cron-spec";
 
 import { mapJobSettingToResponse } from "./_helpers.ts";
-import { cronServiceStorage } from "../context.ts";
+import { cronServiceStorage } from "../../context.ts";
 import createError from "http-errors";
 import { getSafContext } from "@saflib/node";
 

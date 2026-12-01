@@ -2,7 +2,7 @@ import { createHandler } from "@saflib/express";
 import type { CronResponseBody } from "@saflib/cron-spec";
 
 import { mapJobSettingToResponse } from "./_helpers.ts";
-import { cronServiceStorage } from "../context.ts";
+import { cronServiceStorage } from "../../context.ts";
 
 import { getAll } from "@saflib/cron-db";
 export const listCronJobsHandler = createHandler(async function (_req, res) {

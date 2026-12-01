@@ -1,5 +1,5 @@
 import express from "express";
-import { cronRouter } from "./routes/index.ts";
+import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 import { createErrorMiddleware, createGlobalMiddleware } from "@saflib/express";
 import { cronDb } from "@saflib/cron-db";
 import type { DbKey, DbOptions } from "@saflib/drizzle";
@@ -26,6 +26,11 @@ export interface CronServiceOptions {
    * from `@saflib/jobs-http`, wired by the product monolith.
    */
   enqueueJob: CronEnqueuer;
+  /**
+   * The handler groups to mount; defaults to all of them. Route tests mount
+   * one.
+   */
+  mounts?: GroupRouterMount[];
 }
 
 export function createApp(options: CronServiceOptions) {
@@ -56,17 +61,15 @@ export function createCronRouter(options: CronServiceOptions) {
 
   const context = { dbKey, jobs: options.jobs };
 
-  const cronRouterMount = express.Router();
-
-  cronRouterMount.use((_req, _res, next) => {
+  router.use("/cron", (_req, _res, next) => {
     cronServiceStorage.run(context, () => {
       next();
     });
   });
-  cronRouterMount.use(cronRouter);
-  cronRouterMount.use(createErrorMiddleware());
-
-  router.use("/cron", cronRouterMount);
+  for (const mount of options.mounts ?? groupRouterMounts()) {
+    router.use(mount.createRouter());
+  }
+  router.use("/cron", createErrorMiddleware());
 
   return router;
 }

@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, assert } from "vitest";
 import request from "supertest";
 import express from "express";
-import { createApp } from "../http.ts";
-import { cronDb, setEnabled } from "@saflib/cron-db";
+import { acquireRouterSlimRouteTest } from "#test/slim-route-test.ts";
+import { createCronJobsRouter } from "./index.ts";
+import { setEnabled } from "@saflib/cron-db";
 import type { JobSetting } from "@saflib/cron-db";
 import type { JobSettings } from "@saflib/cron-spec";
 import type { DbKey } from "@saflib/drizzle";
-import { mockEnqueueJob, mockJobs } from "../mock-jobs.ts";
 import { makeAdminHeaders } from "@saflib/express";
 
 describe("GET /jobs", () => {
@@ -18,8 +18,7 @@ describe("GET /jobs", () => {
 
   beforeEach(async () => {
     // Recreate db instance for each test for isolation
-    dbKey = cronDb.connect();
-    app = createApp({ dbKey, jobs: mockJobs, enqueueJob: mockEnqueueJob });
+    ({ app, dbKey } = acquireRouterSlimRouteTest(createCronJobsRouter));
 
     seededSettings = []; // Reset seeded settings
 
