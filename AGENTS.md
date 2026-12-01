@@ -48,8 +48,9 @@ violations, and exports nothing else uses.
 ## Review
 
 When a branch's work is done, write its review narrative: the dev site's
-Review page stands in for a PR description. `npm run dev-site` (from saflib)
-serves this checkout at http://localhost:3098; then:
+Review page stands in for a PR description. From saflib's root,
+`npm run dev-site` serves this checkout at http://localhost:3098 (rebuilding
+the image if it changed) and `npm run dev-site:down` stops it. Then:
 
 ```bash
 npm exec -- saf-dev-site review narrative put narrative.md --url http://localhost:3098

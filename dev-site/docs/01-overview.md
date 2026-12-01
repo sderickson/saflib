@@ -4,7 +4,7 @@ The dev-site suite provides a full-stack framework and streamlined UI to help pe
 
 When you run the development stack (`npm run dev` in your product's `dev` folder), the dev-site will also run so that it can be used to help make sense of and review major changes being made.
 
-To review saflib's own branches, run `npm run dev-site` from saflib: it builds the dev-site image if it changed and serves this checkout at http://localhost:3098 (`dev-site-docker/docker-compose.saflib.yaml`; it works when saflib is a submodule too).
+To review saflib's own branches, run `npm run dev-site` from saflib (`npm run dev-site:down` to stop it): it builds the dev-site image if it changed and serves this checkout at http://localhost:3098 (`dev-site-docker/docker-compose.saflib.yaml`; it works when saflib is a submodule too).
 
 Commit analysis parses each source blob with [@saflib/imports](../../imports/docs/01-overview.md) `buildFileSpecialty()` (backed by [@saflib/parser](../../parser/docs/01-overview.md)) and stores the results in `blob_facts` for export/spec/DB inventories.
 
