@@ -146,6 +146,7 @@ async function walkSteps(
       def.id === "integrations/init"
         ? path.join(state.repoRoot, state.logicalRepoCwd)
         : rollingCwd;
+    materializeContextFiles(state, contextCwd);
     const context = def.context({ input, cwd: contextCwd });
 
     if (step.kind === "cd") {
@@ -402,6 +403,21 @@ function validatePreviewCdStep(
  * Pulls only the given absolute scratch paths (that already exist in the
  * running commit) onto disk, returning each path's current blob hash.
  */
+/**
+ * Files a workflow's `context()` commonly reads from its cwd (the package's
+ * `package.json`, a spec's `openapi.yaml`). The scratch cwd starts empty, so
+ * without these a context that reads them throws ENOENT and the whole
+ * preview fails. Only fills files not already in the scratch root, so
+ * an earlier preview step's edits are kept. Not diffed: only step targets are.
+ */
+const CONTEXT_FILES = ["package.json", "openapi.yaml"];
+
+function materializeContextFiles(state: WalkState, cwd: string): void {
+  if (!cwd.startsWith(state.scratchRoot + path.sep)) return;
+  const missing = CONTEXT_FILES.map((f) => path.join(cwd, f)).filter((p) => !existsSync(p));
+  if (missing.length > 0) materializePaths(state, missing);
+}
+
 function materializePaths(state: WalkState, absPaths: string[]): Map<string, string> {
   const relPaths = [
     ...new Set(

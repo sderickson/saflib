@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -151,6 +151,33 @@ describe("previewRun", () => {
     // The real repo was never touched.
     expect(git(repoRoot, ["rev-parse", "HEAD"])).toBe(baseHash);
     expect(git(repoRoot, ["status", "--porcelain"])).toBe("");
+  });
+
+  it("lets context() read the cwd's package.json, without counting it as a change", async () => {
+    const ReadsPackageJson = defineWorkflow<Record<string, never>, Ctx & { pkg: string }>({
+      id: "test/preview-reads-package-json",
+      description: "test",
+      context: ({ cwd }) => ({
+        cwd,
+        pkg: (JSON.parse(readFileSync(path.join(cwd, "package.json"), "utf8")) as { name: string })
+          .name,
+      }),
+      steps: [
+        step<CopyStepInput, Ctx & { pkg: string }>("copy", runCopyStep, ({ context }) => ({
+          templateFiles: { file: path.join(templateDir, "template-file.ts") },
+          targetDir: context.cwd,
+          name: context.pkg.split("/")[1],
+        })),
+      ],
+    });
+    const result = await previewRun(dbKey, ReadsPackageJson, {}, {
+      repoRoot,
+      baseHash,
+      cwd: path.join(repoRoot, "packages/widget"),
+    });
+    const copy = result.entries.find((e) => e.kind === "copy");
+    expect(copy?.applied).toBe(true);
+    expect(copy?.files?.map((f) => f.path)).toEqual(["packages/widget/widget.ts"]); // named from package.json
   });
 
   it("marks cd as not applied when the target has no package.json", async () => {

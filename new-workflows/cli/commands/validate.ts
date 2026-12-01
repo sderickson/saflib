@@ -46,13 +46,15 @@ export function addValidateCommand(ctx: CliContext): void {
         return;
       }
 
-      // Plan phase files use `cd` paths relative to the monorepo root (see
-      // phase-workflows.md), same as dev-site preview — not relative to the
-      // shell cwd when validate is invoked from a plan folder.
+      // A registered workflow id runs from the package it changes, so walk
+      // from the shell cwd, as kickoff would. Plan phase files use `cd` paths
+      // relative to the monorepo root (see phase-workflows.md), same as
+      // dev-site preview, so those walk from the repo root.
+      const isRegisteredId = ctx.registry.some((w) => w.id === idOrPath);
       const result = await previewRun(ctx.dbKey, definition, input, {
         repoRoot,
         baseHash: baseHash!,
-        cwd: repoRoot,
+        cwd: isRegisteredId ? invocationCwd : repoRoot,
       });
 
       const errors = result.entries.filter(isMechanicalPreviewFailure);
