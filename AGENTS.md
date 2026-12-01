@@ -59,5 +59,17 @@ npm exec -- saf-dev-site review narrative put narrative.md --url http://localhos
 Group the commits into a few bundles a reviewer can judge on their own
 (`## Feature|Fix|Refactor|Chore: Title`, each with a `Commits:` line), fold
 plan and follow-up commits into the bundle they belong to, and write for the
-reviewer: why, what to weigh, how it was verified, where to start reading.
-See [dev-site/docs/01-overview.md](./dev-site/docs/01-overview.md).
+reviewer: why, how it was verified, where to start reading.
+
+Describe things as they are now, and put anything the reviewer should weigh
+in on as a question at the end of its bundle (`### Question: ...`, options
+as `- [x]`/`- [ ]` with the current state checked, or free-form), not in
+the prose or the chat. When the reviewer says they've answered:
+
+```bash
+npm exec -- saf-dev-site review questions --open --url http://localhost:3098
+```
+
+For each answered one, make the change, check the chosen option (or add a
+`Current:` line for a free-form one), update the summary, and put the
+narrative again. See [dev-site/docs/01-overview.md](./dev-site/docs/01-overview.md).

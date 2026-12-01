@@ -24,7 +24,37 @@ npm exec -- saf-dev-site review narrative get                # print it
 npm exec -- saf-dev-site review export | pbcopy              # the review as a PR comment
 ```
 
-`review export` prints the overview and each bundle with its commits (in
+### Questions for the reviewer
+
+A bundle can end with questions for the reviewer, answered inline on the
+Review page. Write the summary as things are now, and make each question
+say which state is current, so a review signed off as it stands needs no
+edits:
+
+```md
+### Question: Should the seal route always be mounted? {#seal-mount}
+
+It used to exist only when sealing was set up.
+
+- [x] Always mount it; 404 when sealing isn't set up {#always}
+- [ ] Mount it only when sealing is set up
+```
+
+Exactly one option is checked: the current state. A question without
+options is free-form; once settled, a `Current: <how it was settled>` line
+says so. Answers are kept apart from the narrative, so putting it again
+keeps them. Each question shows where it stands: unanswered; waiting on
+the author (answered with a different option, or in text); changed since
+answered (the author edited it, so look again); or settled (the reviewer
+chose the current option, or saw the free-form one settled).
+
+The author's loop: `saf-dev-site review questions` (`--open` to skip
+settled ones) prints each question with the reviewer's answer. For each
+one waiting, make the change, check the chosen option (or add a `Current:`
+line), update the summary to match, and put the narrative again.
+
+`review export` prints the overview and each bundle with its decisions (each
+question's current option or settled text) and its commits (in
 collapsible lists), ready to paste into a pull request; the Review page's
 "Copy for PR" button copies the same thing (both come from
 `GET /api/review/export`). Add `--url` when the dev site isn't on its default
