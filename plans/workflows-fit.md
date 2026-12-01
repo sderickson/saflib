@@ -6,17 +6,16 @@
 
 ## Status
 
-- **Phase:** 1 (tooling) and 2 (markers) done on branch `workflows-fit`.
-  3 (http layout) needs a decision; 4–6 not started.
+- **Phase:** 1–3 done on branch `workflows-fit`; 4–6 not started.
 - **Last updated:** 2026-11-30
-- **Next action:** decide the http library layout (phase 3), then build
-  `vue/add-library-page` (phase 4).
+- **Next action:** build `vue/add-library-page` (phase 4), then the CI
+  check (phase 5).
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
 | 1 | Tooling: `validate`/`preview` from the package, `saf-workflow squash`, add-query stub file | done |
 | 2 | WORKFLOW AREA markers in every saflib spec and db package | done |
-| 3 | http packages: a layout `express/add-handler` can run in | decision needed |
+| 3 | http packages on the product handler layout; `express/add-handler` runs in all eleven | done |
 | 4 | `vue/add-library-page`: pages in library Vue packages | open |
 | 5 | Keep it fitting: a check that validates workflows against saflib packages | open |
 | 6 | Loose ends: docs/ref for `*-workflows`, `saf-docs` on dev-site-spec, jobs-db drift | open |
@@ -59,7 +58,7 @@ run, so any "OK" from before then means nothing.
 | `openapi/schema` | every spec (13), ops-objects | OK |
 | `sdk/add-query` | audit, errors, backup, analytics sdk | OK |
 | `monorepo/add-export` | utils, node, ops-http, jobs-http, audit-http | OK |
-| `express/add-handler` | every saflib http | **fails**: `cd ../common` (see phase 3) |
+| `express/add-handler` | every live saflib http (11) | OK |
 | `vue/add-view` | ops-vue, other library Vue packages | **doesn't apply**: SPA-only (links package, router) |
 
 ## Phase 1: tooling (done)
@@ -86,36 +85,43 @@ run, so any "OK" from before then means nothing.
   (empty) to the three that keep their tables inline in `schema.ts` (cron,
   errors, node-log). New tables go in `schemas/`; existing ones stay put.
 
-## Phase 3: http layout (decision needed)
+## Phase 3: http layout (done)
 
-`express/add-handler` assumes the product layout: `handlers/<group>/<op>.ts`,
-a group router `handlers/<group>/index.ts` mounting each operation with
-`createOperationScopedMiddleware(<operation spec>)`, and `routers.ts` listing
-group routers inside WORKFLOW AREAs. Its first step, `cd ../common`, is
-unconditional although only the `--upload` path (service/add-store) needs it.
+Decided 2026-11-30: move library http packages to the product layout
+(option 1 of two; the other was teaching add-handler a `routes/` variant).
+Every live saflib http package now has `handlers/<group>/<operation>.ts`
+(one handler per file, a constant), a group router per folder with
+add-handler's areas, `routers.ts` with `groupRouterMounts()`, a `mounts`
+option on the package's router factory, and `#handlers/*`/`#test/*`
+imports. The conventions are written up in
+`express/docs/03-routes.md` ("Library http packages").
 
-saflib's http packages are all library routers mounted by products, and none
-match: ops-http and backup/jobs/cron-http use `routes/` (ops-http: one router,
-one `createScopedMiddleware` over the whole spec with an ops-token security
-resolver), audit/errors/node-log/node-metrics/analytics-http use `express/`,
-dev-site and ory-kratos are flat.
+How each fit:
 
-Options:
+- **ops-http**: split mechanically (TypeScript-API script, imports pruned)
+  from 20 route files into 15 groups. The `ops-token` resolver is per
+  router (rate limiters), so `handlers/register-route.ts` delegates to the
+  one in `opsServiceStorage`. `test/slim-route-test.ts` mounts one group.
+- **new-workflows/http, dev-site-http, jobs-http, cron-http**: already one
+  handler per file on a context store; renamed `routes/` → `handlers/` and
+  added areas and `routers.ts`. dev-site-http's new-workflows router stays
+  last, outside the area, since it 404s every `/api` path after it.
+- **errors-http, node-metrics-http**: `express/` → `handlers/`, factories
+  without arguments became constants.
+- **analytics-http, audit-http, ory-kratos-http**: handlers were closures
+  over router options; the options moved into a request context the router
+  factory sets. audit-http keeps its public `express/*` entry points (the
+  product imports them); `POST /audit-logs/seal` is now always mounted and
+  404s when sealing isn't set up.
+- **node-log-http**: same layout, but no `@saflib/express` at runtime:
+  `@saflib/node` depends on it (the log buffer), so that's a cycle. It keeps
+  a local `createHandler` and mounts routes without scoped middleware (both
+  are public GETs). See phase 6.
+- **backup-http**: skipped; nothing uses the backup packages (phase 6).
 
-1. **Move library http packages to the product layout.** `handlers/<group>/`
-   plus `routers.ts`, and an `http.ts` exporting the package's router (what
-   base's `createBaseRouter` already is). Per-operation middleware would need
-   the security resolvers passed through (`createOperationScopedMiddleware`
-   takes `securityResolvers`). Churn: ops-http alone is ~25 handlers and
-   their tests; do it package by package, ops-http first.
-2. **Teach add-handler a library variant.** Detect `routes/` (or a
-   `saf.kind`), write `routes/<group>.ts` handlers and register in
-   `routes/index.ts` inside a WORKFLOW AREA. Less churn, but a second layout
-   to maintain in templates and docs.
-
-Either way: make the `cd ../common` conditional on `--upload` (and teach
-preview's `cd` branch to honor `stepSkipIf`; today it calls the input builder
-without checking for a skip).
+Tooling: add-handler's `cd ../common` only runs with `--upload`, preview
+honors a skipped `cd`, and the handler template imports the operation spec
+inside the workflow area, so adding a handler to an existing group wires it.
 
 ## Phase 4: `vue/add-library-page`
 
@@ -144,6 +150,15 @@ touches saflib's own packages.
 - `saf-docs generate` in `dev-site/dev-site-spec` rewrites its whole docs/ref
   layout (hundreds of files); the security package's run drops the
   playwright/env pages. Find out why before regenerating either.
+- The backup packages (`backup-http`, `backup-spec`, `backup-sdk`,
+  `backup-service-common`) have no consumers since ops-http took over
+  backups. Delete them (with the user's OK).
+- node-log-http holds the dev log buffer that `@saflib/node` imports, so it
+  can't use `@saflib/express`. Move the buffer (`lib/devLogBuffer.ts`) to a
+  package below `@saflib/node`, then give node-log-http scoped middleware.
+- ops-spec still groups several operations per routes file
+  (`routes/backups.yaml`, …); new routes get one file each. Splitting the
+  old ones would match the handler groups.
 - jobs-db: on main, `drizzle-kit generate` produces a migration
   (`job_dedupe_key_live_uidx` → `job_dedupe_key_queued_uidx`). The schema
   changed without one.
@@ -155,3 +170,6 @@ touches saflib's own packages.
 - 2026-11-30: inline-table dbs get an empty `schema-exports` area rather than
   moving existing tables to `schemas/` (no churn; new tables follow the
   template).
+- 2026-11-30: library http packages move to the product handler layout
+  rather than add-handler learning a variant ("go big"); router options go
+  in a request context so group routers stay argument-free.
