@@ -48,6 +48,14 @@ Per-minute limits. Defaults: 300 per signed-in user, 60 per IP, 600 for all anon
 
 ---
 
+### mounts?
+
+> `optional` **mounts?**: `GroupRouterMount`[]
+
+The handler groups to mount; defaults to all of them (route tests mount one).
+
+---
+
 ### rateLimitDbPath?
 
 > `optional` **rateLimitDbPath?**: `string`

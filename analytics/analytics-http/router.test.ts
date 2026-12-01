@@ -3,7 +3,7 @@ import express from "express";
 import request from "supertest";
 import { createErrorMiddleware } from "@saflib/express";
 import { InMemoryAnalyticsService, capturedAnalyticsCalls, clearCapturedAnalyticsCalls } from "@saflib/analytics-service";
-import { createProductEventsRouter, type ProductEventsRouterOptions } from "./product-events-router.ts";
+import { createProductEventsRouter, type ProductEventsRouterOptions } from "./router.ts";
 
 const signedIn = {
   "x-requested-with": "XMLHttpRequest",
