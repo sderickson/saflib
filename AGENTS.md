@@ -16,6 +16,7 @@ writes it the way SAF expects; use it even in the middle of a bigger task:
 npm exec saf-workflow list                                # add -- --details for arguments
 npm exec saf-workflow -- kickoff <workflow> --arg=value   # from the package it changes
 npm exec saf-workflow next                                # after each step
+npm exec saf-workflow squash                              # when done: one commit, not one per step
 ```
 
 If a piece you need has no workflow, that's worth noting: it's a candidate for

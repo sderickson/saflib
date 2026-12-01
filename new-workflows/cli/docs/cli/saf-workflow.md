@@ -19,6 +19,7 @@ Commands:
   preview <id-or-path> [args...]            Preview a workflow's copy/transform-file steps against the repo's current commit: lists which files would be added or modified, without running anything for real.
   validate <id-or-path> [args...]           Smoke-check a workflow's mechanical steps (copy/transform-file/cd) against HEAD. Fails on template/area/path errors; ignores prompt/command/update steps.
   prune [options]                           Delete old finished runs' logs and raw agent output. Runs, steps, and agent turns are kept.
+  squash [options]                          Fold the current run's step commits (from .saf-workflow-run.json) into one commit. The run must be done, and HEAD must still be where it finished.
   help [command]                            display help for command
 ```
 
@@ -34,3 +35,4 @@ Commands:
 - [preview](./saf-workflow/preview.md)
 - [validate](./saf-workflow/validate.md)
 - [prune](./saf-workflow/prune.md)
+- [squash](./saf-workflow/squash.md)
