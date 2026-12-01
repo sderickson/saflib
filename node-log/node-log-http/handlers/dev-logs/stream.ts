@@ -23,6 +23,7 @@ function writeLogFrame(
   });
 }
 
+/** Server-sent events: new dev log entries as they arrive (optionally replaying from `after`). */
 export const streamDevLogsHandler = createHandler(async (req, res) => {
   assertDevLogsAvailable();
 

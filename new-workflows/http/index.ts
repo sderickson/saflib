@@ -8,6 +8,7 @@ import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 export type { NewWorkflowsHttpContext } from "./context.ts";
 export { newWorkflowsChangeEmitter, publishRunChanged } from "./change-emitter.ts";
 
+/** Options for {@link createNewWorkflowsRouter}: the workflows database and registry, and where runs and plans live. */
 export interface CreateNewWorkflowsRouterOptions {
   dbKey: DbKey;
   registry: WorkflowDefinition<any, any>[];

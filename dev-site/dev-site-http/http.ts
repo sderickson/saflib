@@ -16,6 +16,7 @@ import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 /** A router the app mounts (see `routers.ts`). */
 export type HttpRouterMount = GroupRouterMount;
 
+/** Options for {@link createDevSiteHttpApp}: the repo to analyze, its database, and what to mount. */
 export type CreateDevSiteHttpAppOptions = {
   devSiteDbKey?: DbKey;
   /** Absolute path to the git repo to analyze. Defaults to process.cwd(). */

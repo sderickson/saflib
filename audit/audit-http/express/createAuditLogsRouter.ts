@@ -2,6 +2,7 @@ import { Router } from "express";
 import { auditHttpStorage, type AuditHttpContext } from "../context.ts";
 import { groupRouterMounts, type GroupRouterMount } from "../routers.ts";
 
+/** Options for {@link createAuditLogsRouter}: where the audit DB is, and how to seal it. */
 export type CreateAuditLogsRouterOptions = Pick<
   AuditHttpContext,
   "getAuditDbKey" | "sealAuditLog" | "appendFailClosedHttpAuditIfRequired"

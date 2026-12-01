@@ -6,6 +6,8 @@
 
 > **CreateDevSiteHttpAppOptions** = `object`
 
+Options for [createDevSiteHttpApp](../functions/createDevSiteHttpApp.md): the repo to analyze, its database, and what to mount.
+
 ## Properties
 
 ### devSiteDbKey?

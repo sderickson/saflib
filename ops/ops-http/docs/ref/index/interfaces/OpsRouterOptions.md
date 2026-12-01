@@ -4,6 +4,8 @@
 
 # Interface: OpsRouterOptions
 
+Options for [createOpsRouter](../functions/createOpsRouter.md): the ops database, health checks, and which optional features (logs, issues, metrics, backups, …) the product enables.
+
 ## Properties
 
 ### audit?

@@ -4,6 +4,8 @@
 
 # Interface: KratosAdminRouterOptions
 
+Options for [createKratosAdminRouter](../functions/createKratosAdminRouter.md).
+
 ## Properties
 
 ### mounts?

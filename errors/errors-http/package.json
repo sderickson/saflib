@@ -4,10 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./router": "./router.ts",
-    "./routers": "./routers.ts",
-    "./handlers/*": "./handlers/*.ts"
+    ".": "./index.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -6,10 +6,10 @@
 
 ## Interfaces
 
-| Interface                                                                        | Description |
-| -------------------------------------------------------------------------------- | ----------- |
-| [CreateNewWorkflowsRouterOptions](interfaces/CreateNewWorkflowsRouterOptions.md) | -           |
-| [NewWorkflowsHttpContext](interfaces/NewWorkflowsHttpContext.md)                 | -           |
+| Interface                                                                        | Description                                                                                                                                        |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [CreateNewWorkflowsRouterOptions](interfaces/CreateNewWorkflowsRouterOptions.md) | Options for [createNewWorkflowsRouter](functions/createNewWorkflowsRouter.md): the workflows database and registry, and where runs and plans live. |
+| [NewWorkflowsHttpContext](interfaces/NewWorkflowsHttpContext.md)                 | -                                                                                                                                                  |
 
 ## Variables
 

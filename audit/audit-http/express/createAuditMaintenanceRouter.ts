@@ -3,6 +3,7 @@ import type { AuditSealResult } from "@saflib/audit-db/seal-types";
 import { auditHttpStorage, type AuditHttpContext } from "../context.ts";
 import { createAuditMaintenanceGroupRouter } from "../handlers/maintenance/index.ts";
 
+/** Options for {@link createAuditMaintenanceRouter}: where the audit DB is, and how the background job seals it. */
 export type CreateAuditMaintenanceRouterOptions = Pick<AuditHttpContext, "getAuditDbKey"> & {
   sealAuditLogMaintenance: () => Promise<AuditSealResult>;
 };

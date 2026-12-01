@@ -3,6 +3,7 @@ import { kratosAdminStorage, type KratosAdminContext } from "./context.ts";
 import { createIdentityDirectory } from "./identity-directory.ts";
 import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 
+/** Options for {@link createKratosAdminRouter}. */
 export interface KratosAdminRouterOptions {
   /** Names (and org/role) for identities; Kratos only stores the email. */
   resolveProfiles?: KratosAdminContext["resolveProfiles"];

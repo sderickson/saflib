@@ -10,10 +10,7 @@
     "./http": "./http.ts",
     "./boot": "./boot.ts",
     "./env": "./env.ts",
-    "./package-issues": "./package-issues.ts",
-    "./test/slim-route-test": "./test/slim-route-test.ts",
-    "./handlers/*": "./handlers/*.ts",
-    "./routers": "./routers.ts"
+    "./package-issues": "./package-issues.ts"
   },
   "scripts": {
     "test": "vitest run",

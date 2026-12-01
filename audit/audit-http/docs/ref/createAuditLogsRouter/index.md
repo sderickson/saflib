@@ -6,9 +6,9 @@
 
 ## Type Aliases
 
-| Type Alias                                                                   | Description |
-| ---------------------------------------------------------------------------- | ----------- |
-| [CreateAuditLogsRouterOptions](type-aliases/CreateAuditLogsRouterOptions.md) | -           |
+| Type Alias                                                                   | Description                                                                                                         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [CreateAuditLogsRouterOptions](type-aliases/CreateAuditLogsRouterOptions.md) | Options for [createAuditLogsRouter](functions/createAuditLogsRouter.md): where the audit DB is, and how to seal it. |
 
 ## Functions
 

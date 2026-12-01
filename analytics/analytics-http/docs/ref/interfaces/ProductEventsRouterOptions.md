@@ -4,6 +4,8 @@
 
 # Interface: ProductEventsRouterOptions
 
+Options for [createProductEventsRouter](../functions/createProductEventsRouter.md): which events browsers may send, and rate limits.
+
 ## Properties
 
 ### allowedEvents?

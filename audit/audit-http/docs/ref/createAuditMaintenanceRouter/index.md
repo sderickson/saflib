@@ -6,9 +6,9 @@
 
 ## Type Aliases
 
-| Type Alias                                                                                 | Description |
-| ------------------------------------------------------------------------------------------ | ----------- |
-| [CreateAuditMaintenanceRouterOptions](type-aliases/CreateAuditMaintenanceRouterOptions.md) | -           |
+| Type Alias                                                                                 | Description                                                                                                                                        |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [CreateAuditMaintenanceRouterOptions](type-aliases/CreateAuditMaintenanceRouterOptions.md) | Options for [createAuditMaintenanceRouter](functions/createAuditMaintenanceRouter.md): where the audit DB is, and how the background job seals it. |
 
 ## Functions
 

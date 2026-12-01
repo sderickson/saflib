@@ -6,9 +6,9 @@
 
 ## Interfaces
 
-| Interface                                                              | Description |
-| ---------------------------------------------------------------------- | ----------- |
-| [ProductEventsRouterOptions](interfaces/ProductEventsRouterOptions.md) | -           |
+| Interface                                                              | Description                                                                                                                       |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| [ProductEventsRouterOptions](interfaces/ProductEventsRouterOptions.md) | Options for [createProductEventsRouter](functions/createProductEventsRouter.md): which events browsers may send, and rate limits. |
 
 ## Variables
 

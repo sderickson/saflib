@@ -4,6 +4,8 @@
 
 # Interface: CreateNewWorkflowsRouterOptions
 
+Options for [createNewWorkflowsRouter](../functions/createNewWorkflowsRouter.md): the workflows database and registry, and where runs and plans live.
+
 ## Properties
 
 ### dbKey

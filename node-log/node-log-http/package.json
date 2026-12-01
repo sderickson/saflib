@@ -5,10 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./lib/*": "./lib/*.ts",
-    "./router": "./router.ts",
-    "./routers": "./routers.ts",
-    "./handlers/*": "./handlers/*.ts"
+    "./lib/*": "./lib/*.ts"
   },
   "scripts": {
     "test": "vitest run",

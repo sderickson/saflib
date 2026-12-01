@@ -11,6 +11,7 @@ import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 
 export { MAX_CONTEXT_BYTES } from "./handlers/product-events/record.ts";
 
+/** Options for {@link createProductEventsRouter}: which events browsers may send, and rate limits. */
 export interface ProductEventsRouterOptions {
   /**
    * Event names browsers may send: the product's typed event union. Others

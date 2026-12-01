@@ -28,6 +28,7 @@ import { backupsTile } from "./backups/tile.ts";
 import { securityScansTile } from "./security-scans/tile.ts";
 import { registerSecurityScanMetrics } from "./security-scans/metrics.ts";
 
+/** Options for {@link createOpsRouter}: the ops database, health checks, and which optional features (logs, issues, metrics, backups, …) the product enables. */
 export interface OpsRouterOptions {
   /** Connection to the ops database; connects with `dbOptions` when omitted. */
   dbKey?: DbKey;

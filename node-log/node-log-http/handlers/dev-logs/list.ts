@@ -4,6 +4,7 @@ import type { DevLogResponseBody } from "@saflib/node-log-spec";
 import { getDevLogs } from "../../lib/devLogBuffer.ts";
 import { assertDevLogsAvailable, parseAfterId } from "./_helpers.ts";
 
+/** A snapshot of the dev log ring buffer, after `after` and up to `limit` entries. */
 export const listDevLogsHandler = createHandler(async (req, res) => {
   assertDevLogsAvailable();
   const afterId = parseAfterId(

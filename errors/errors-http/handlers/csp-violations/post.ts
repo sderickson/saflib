@@ -95,6 +95,7 @@ function isDevToolsReport(report: unknown): boolean {
   }
 }
 
+/** Reports each CSP violation in a browser report as an issue (devtools pages excluded). */
 export const postCspViolationReportHandler = createHandler(async (req, res) => {
   for (const raw of extractCspReports(req.body)) {
     if (isDevToolsReport(raw)) continue;

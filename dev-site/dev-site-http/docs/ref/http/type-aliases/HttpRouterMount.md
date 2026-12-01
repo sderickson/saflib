@@ -4,6 +4,6 @@
 
 # Type Alias: HttpRouterMount
 
-> **HttpRouterMount** = [`GroupRouterMount`](../../routers/type-aliases/GroupRouterMount.md)
+> **HttpRouterMount** = `GroupRouterMount`
 
 A router the app mounts (see `routers.ts`).
