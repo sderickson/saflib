@@ -179,6 +179,7 @@ export function contractText(side: ReviewItemSide | null): string {
 
 export type ReviewNarrative = NonNullable<DevSiteResponseBody["getReviewNarrative"][200]["narrative"]>;
 export type ReviewBundle = ReviewNarrative["bundles"][number];
+export type ReviewQuestion = ReviewBundle["questions"][number];
 export type ReviewCommit = BranchReview["commits"][number];
 
 /** What items need to show "Changed in": each commit's subject and the bundles that claim it. */

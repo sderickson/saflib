@@ -1,9 +1,10 @@
-import { useQuery } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import type { MaybeRefOrGetter } from "vue";
 import { computed, toValue } from "vue";
 import createClient from "openapi-fetch";
 import type {
   paths,
+  DevSiteRequestBody,
   DevSiteResponseBody,
 } from "@saflib/dev-site-spec";
 import {
@@ -357,6 +358,19 @@ export function useReviewNarrative(subdomain: string, base: MaybeRefOrGetter<str
     staleTime: 30_000,
     queryFn: () =>
       handleClientMethod(client.GET("/api/review/narrative", { params: { query: { base: toValue(base), head: toValue(head) } } })),
+  });
+}
+
+/**
+ * Save (or, with neither choice nor text, clear) the reviewer's answer to a
+ * question in the narrative, then refresh the narrative.
+ */
+export function usePutReviewAnswer(subdomain: string) {
+  const client = createDevSiteClient(subdomain);
+  const queryClient = useQueryClient();
+  return useMutation<DevSiteResponseBody["putReviewAnswer"][200], TanstackError, DevSiteRequestBody["putReviewAnswer"]>({
+    mutationFn: (body) => handleClientMethod(client.PUT("/api/review/answers", { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["dev-site", "review-narrative"] }),
   });
 }
 
