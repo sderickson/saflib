@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatContract, lineDiff } from "./review-format.ts";
+import { formatContract, lineDiff, narrativeForPullRequest } from "./review-format.ts";
 
 describe("formatContract", () => {
   it("puts interface members on their own lines, leaving nested objects intact", () => {
@@ -35,5 +35,14 @@ describe("lineDiff", () => {
       { kind: "ctx", text: "c" },
       { kind: "add", text: "d" },
     ]);
+  });
+});
+
+describe("narrativeForPullRequest", () => {
+  it("drops the title line and heading anchors, keeping commits for GitHub to link", () => {
+    const md = "# Make it fast\n\nWhy it was slow.\n\n## Feature: Recorded totals {#digest-speed}\n\nCommits: 67e8d78c 27e01d02\n\nWhat changed.\n";
+    expect(narrativeForPullRequest(md)).toBe(
+      "Why it was slow.\n\n## Feature: Recorded totals\n\nCommits: 67e8d78c 27e01d02\n\nWhat changed.\n",
+    );
   });
 });

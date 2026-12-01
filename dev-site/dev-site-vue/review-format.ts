@@ -202,3 +202,18 @@ export function groupByPackage(items: ReviewItem[]): Array<{ package_name: strin
   for (const i of items) m.set(i.package_name, [...(m.get(i.package_name) ?? []), i]);
   return [...m].sort(([a], [b]) => a.localeCompare(b)).map(([package_name, items]) => ({ package_name, items }));
 }
+
+/**
+ * The narrative as a PR description: its authoring markdown without the
+ * `# Title` line (the PR has its own title) and the headings' `{#slug}`
+ * anchors. `Commits:` lines stay; GitHub links the hashes.
+ */
+export function narrativeForPullRequest(markdown: string): string {
+  return (
+    markdown
+      .replace(/\r\n/g, "\n")
+      .replace(/^# .*\n+/, "")
+      .replace(/^(## .*?)[ \t]*\{#[a-z0-9-]+\}[ \t]*$/gm, "$1")
+      .trim() + "\n"
+  );
+}

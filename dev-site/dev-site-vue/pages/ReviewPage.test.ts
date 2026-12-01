@@ -121,3 +121,37 @@ describe("ReviewPage", () => {
     expect(wrapper.find('[data-section="docs"]').text()).toContain("docs/01-overview.md");
   });
 });
+
+describe("ReviewPage narrative", () => {
+  stubGlobals();
+  const markdown = "# Faster digest\n\nWhy.\n\n## Feature: Recorded totals {#digest-speed}\n\nCommits: 67e8d78c\n\nWhat.\n";
+  setupMockServer([
+    http.get("http://test.localhost:3000/api/review", () => HttpResponse.json(review)),
+    http.get("http://test.localhost:3000/api/review/narrative", () =>
+      HttpResponse.json({
+        narrative: {
+          branch: "b",
+          base: "main",
+          title: "Faster digest",
+          overview: "Why.",
+          bundles: [{ slug: "digest-speed", kind: "feature", title: "Recorded totals", summary: "What.", commits: ["67e8d78c"] }],
+          markdown,
+          updated_at: "2026-11-30T00:00:00.000Z",
+        },
+        unassigned: [],
+      }),
+    ),
+  ]);
+
+  it("copies the narrative for a PR description", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await router.push("/review");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.find('[data-test="copy-for-pr"]').exists()).toBe(true));
+    await wrapper.find('[data-test="copy-for-pr"]').trigger("click");
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(writeText.mock.calls[0]![0]).toBe("Why.\n\n## Feature: Recorded totals\n\nCommits: 67e8d78c\n\nWhat.\n");
+    await vi.waitFor(() => expect(wrapper.find('[data-test="copy-for-pr"]').text()).toContain("Copied"));
+  });
+});
