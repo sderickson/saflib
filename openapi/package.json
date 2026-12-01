@@ -15,6 +15,7 @@
     "./openapi.yaml": "./openapi.yaml",
     "./operation-tags-files": "./operation-tags-files.ts",
     "./schemas/Error": "./schemas/Error.ts",
+    "./schemas/Address": "./schemas/Address.ts",
     "./schemas/error.yaml": "./schemas/error.yaml",
     "./slice-operation": "./slice-operation.ts"
   },
