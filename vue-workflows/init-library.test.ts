@@ -36,7 +36,11 @@ describe("vue/init-library", () => {
     expect(pkg.name).toBe("@acme/jobs-vue");
     expect(pkg.exports["./pages/*.vue"]).toBe("./pages/*.vue");
     expect(pkg.exports["."]).toBeUndefined();
-    expect(readFileSync(path.join(dir, "strings.ts"), "utf-8")).toContain("export const jobs_vue_strings = {};");
+    const strings = readFileSync(path.join(dir, "strings.ts"), "utf-8");
+    expect(strings).toContain("export const jobs_vue_strings = {");
+    // vue/add-library-page's areas come along, empty.
+    expect(strings).toContain("// BEGIN WORKFLOW AREA string-object FOR vue/add-library-page");
+    expect(strings).not.toContain("__target_name__");
     expect(readFileSync(path.join(dir, "mdi-icons.ts"), "utf-8")).toContain("export const jobsVueMdiIconPaths");
     expect(readFileSync(path.join(dir, "docs", "01-overview.md"), "utf-8")).toContain("@acme/jobs-vue/pages/ExampleAsync.vue");
     expect(existsSync(path.join(dir, "index.ts"))).toBe(false);
