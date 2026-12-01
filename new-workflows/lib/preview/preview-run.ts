@@ -142,10 +142,13 @@ async function walkSteps(
 
   for (let stepIndex = 0; stepIndex < def.steps.length; stepIndex++) {
     const step = def.steps[stepIndex];
+    // Like the engine, which builds every step's context from the run's own
+    // cwd (not where earlier `cd` steps moved it): a context that computes
+    // paths from cwd would otherwise drift after a `cd`.
     const contextCwd =
       def.id === "integrations/init"
         ? path.join(state.repoRoot, state.logicalRepoCwd)
-        : rollingCwd;
+        : originalCwd;
     materializeContextFiles(state, contextCwd);
     const context = def.context({ input, cwd: contextCwd });
 

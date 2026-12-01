@@ -105,7 +105,9 @@ describe("previewRun", () => {
         }),
       ),
       step<TransformFileStepInput, Ctx>("transform-file", runTransformFileStep, ({ context }) => ({
-        filePath: path.join(context.cwd, "existing.ts"),
+        // context.cwd is the run's own cwd (the repo root here), not where the
+        // cd step moved it, as in the engine.
+        filePath: path.join(context.cwd, "packages/widget/existing.ts"),
         transform: (content) => content.replace("x = 1", "x = 2"),
       })),
     ],
