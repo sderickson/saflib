@@ -4,7 +4,7 @@ import { startExpressServer } from "@saflib/express";
 import { makeSubsystemReporters } from "@saflib/node";
 import { devSiteDb } from "@saflib/dev-site-db/instances";
 import type { DevSiteHttpEnvSchema } from "./env.ts";
-import { scheduleWorkflowHistoryPruning } from "./routes/workflows/index.ts";
+import { scheduleWorkflowHistoryPruning } from "./handlers/workflows/index.ts";
 
 export type StartDevSiteServiceOptions = {
   /** Default sqlite path when DEV_SITE_DB_PATH is unset. */

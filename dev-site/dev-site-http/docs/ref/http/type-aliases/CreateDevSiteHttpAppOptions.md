@@ -44,7 +44,7 @@ Main branch ref. Defaults to `main`.
 > `optional` **mounts?**: [`HttpRouterMount`](HttpRouterMount.md)[]
 
 Slim route tests mount one or more production routers. When omitted, every
-product router from the workflow area below is mounted (monolith / smoke).
+router in `routers.ts` is mounted (monolith / smoke).
 
 ---
 

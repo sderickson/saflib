@@ -11,8 +11,9 @@
     "./boot": "./boot.ts",
     "./env": "./env.ts",
     "./package-issues": "./package-issues.ts",
-    "./testing/slim-route-test": "./testing/slim-route-test.ts",
-    "./routes/*": "./routes/*.ts"
+    "./test/slim-route-test": "./test/slim-route-test.ts",
+    "./handlers/*": "./handlers/*.ts",
+    "./routers": "./routers.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -43,5 +44,9 @@
     "@saflib/drizzle-workflows": "*",
     "@saflib/vitest": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "imports": {
+    "#handlers/*": "./handlers/*",
+    "#test/*": "./test/*"
+  }
 }

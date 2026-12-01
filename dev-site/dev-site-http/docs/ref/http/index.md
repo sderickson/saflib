@@ -6,11 +6,11 @@
 
 ## Type Aliases
 
-| Type Alias                                                                 | Description |
-| -------------------------------------------------------------------------- | ----------- |
-| [CreateDevSiteHttpAppOptions](type-aliases/CreateDevSiteHttpAppOptions.md) | -           |
-| [DevSiteHttpAppLease](type-aliases/DevSiteHttpAppLease.md)                 | -           |
-| [HttpRouterMount](type-aliases/HttpRouterMount.md)                         | -           |
+| Type Alias                                                                 | Description                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------- |
+| [CreateDevSiteHttpAppOptions](type-aliases/CreateDevSiteHttpAppOptions.md) | -                                           |
+| [DevSiteHttpAppLease](type-aliases/DevSiteHttpAppLease.md)                 | -                                           |
+| [HttpRouterMount](type-aliases/HttpRouterMount.md)                         | A router the app mounts (see `routers.ts`). |
 
 ## Functions
 
