@@ -16,6 +16,17 @@ Each handler is registered on an Express router with [`createOperationScopedMidd
 
 Wrap every handler with [`createHandler`](./ref/@saflib/express/functions/createHandler.md) so async errors reach Express error middleware.
 
+### Library http packages
+
+saflib's own http packages (`ops-http`, `jobs-http`, `audit-http`, …) use the same layout, so `express/add-handler` runs in them too:
+
+- `handlers/<group>/<operation>.ts`, one handler per file, exported as a constant (`export const listJobsHandler = createHandler(...)`), with the group's shared code in `handlers/<group>/_helpers.ts`.
+- `handlers/<group>/index.ts`: the group router, with the `handler-imports` and `route-registrations` workflow areas.
+- `routers.ts`: `groupRouterMounts()`, the groups in mount order, inside the `router-imports` and `router-mounts` areas.
+- The package's public router factory (e.g. `createJobsRouter(options)`) mounts `groupRouterMounts()` and takes a `mounts` option so route tests can mount one group (`test/slim-route-test.ts`, reached as `#test/slim-route-test.ts`).
+
+A library router is configured by the product (`createOpsRouter({ backups, metrics, … })`), but group routers take no arguments. So the factory puts its options in a request context (an `AsyncLocalStorage`, e.g. `opsServiceStorage`) for its own paths, and handlers read them from there. Don't build handlers as closures over options. When routes need a product security scheme, export a `registerRoute` built with [`makeRegisterRoute`](./ref/@saflib/express/functions/makeRegisterRoute.md) from `handlers/register-route.ts` (see `ops-http`).
+
 ## Typing
 
 Spec packages export request and response types keyed by `operationId` and status code. Handlers should use these types so mismatches with the spec fail at compile time. See [@saflib/openapi](../../openapi/docs/01-overview.md).
