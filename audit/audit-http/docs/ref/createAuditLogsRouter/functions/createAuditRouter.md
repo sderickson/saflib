@@ -8,10 +8,9 @@
 
 ## Parameters
 
-| Parameter               | Type                                   |
-| ----------------------- | -------------------------------------- |
-| `options`               | \{ `getAuditDbKey`: () => `symbol`; \} |
-| `options.getAuditDbKey` | () => `symbol`                         |
+| Parameter | Type                                            |
+| --------- | ----------------------------------------------- |
+| `options` | `Pick`\<`AuditHttpContext`, `"getAuditDbKey"`\> |
 
 ## Returns
 

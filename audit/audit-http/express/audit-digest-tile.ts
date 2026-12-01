@@ -1,7 +1,7 @@
 import type { DbKey } from "@saflib/drizzle";
 import { getAuditEventTimestampBounds } from "@saflib/audit-db/queries/audit-event/timestamp-bounds";
 import { throwError } from "@saflib/utils";
-import { ROTATION_STALE_THRESHOLD_MS } from "./maintenance/check-audit-log-rotation.ts";
+import { ROTATION_STALE_THRESHOLD_MS } from "../handlers/maintenance/check-audit-log-rotation.ts";
 
 const HOUR_MS = 3_600_000;
 

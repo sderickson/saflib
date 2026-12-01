@@ -17,9 +17,5 @@
 | [audit-test-helpers](audit-test-helpers/index.md)                     | -           |
 | [createAuditLogsRouter](createAuditLogsRouter/index.md)               | -           |
 | [createAuditMaintenanceRouter](createAuditMaintenanceRouter/index.md) | -           |
-| [handler](handler/index.md)                                           | -           |
 | [kratos-action-audit](kratos-action-audit/index.md)                   | -           |
-| [list-audit-logs](list-audit-logs/index.md)                           | -           |
 | [ops-audit-source](ops-audit-source/index.md)                         | -           |
-| [seal-audit-log](seal-audit-log/index.md)                             | -           |
-| [seal-audit-log-helpers](seal-audit-log-helpers/index.md)             | -           |

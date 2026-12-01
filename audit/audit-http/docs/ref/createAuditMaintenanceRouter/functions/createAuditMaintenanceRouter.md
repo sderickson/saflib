@@ -6,6 +6,8 @@
 
 > **createAuditMaintenanceRouter**(`options`): `Router`
 
+Background audit seal and rotation watchdog routes under `/maintenance/*`.
+
 ## Parameters
 
 | Parameter | Type                                                                                            |

@@ -1,57 +1,29 @@
 import { Router } from "express";
-import { createOperationScopedMiddleware } from "@saflib/express";
-import { operationJsonSpec as sealAuditLogOperationJsonSpec } from "@saflib/audit-spec/operations/sealAuditLog";
-import type { DbKey } from "@saflib/drizzle";
-import type { AuditSealResult } from "@saflib/audit-db/seal-types";
-import type { Request, Response } from "express";
-import { createListAuditLogsHandler } from "./list-audit-logs.ts";
-import { createSealAuditLogHandler } from "./seal-audit-log.ts";
-import { operationJsonSpec as listAuditLogsOperationJsonSpec } from "@saflib/audit-spec/operations/listAuditLogs";
+import { auditHttpStorage, type AuditHttpContext } from "../context.ts";
+import { groupRouterMounts, type GroupRouterMount } from "../routers.ts";
 
-export type CreateAuditLogsRouterOptions = {
-  getAuditDbKey: () => DbKey;
-  /** When set, mounts `POST /audit-logs/seal`. */
-  sealAuditLog?: (triggeredBy: {
-    userId: string;
-    requestId: string;
-  }) => Promise<AuditSealResult>;
-  appendFailClosedHttpAuditIfRequired?: (
-    req: Request,
-    res: Response,
-    meta: { responseStatusCode: number },
-  ) => Promise<void>;
+export type CreateAuditLogsRouterOptions = Pick<
+  AuditHttpContext,
+  "getAuditDbKey" | "sealAuditLog" | "appendFailClosedHttpAuditIfRequired"
+> & {
+  /** The handler groups to mount; defaults to those in `routers.ts` (route tests mount one). */
+  mounts?: GroupRouterMount[];
 };
 
-/** Site-admin audit log browse + optional seal. */
-export function createAuditLogsRouter(
-  options: CreateAuditLogsRouterOptions,
-): Router {
+/** Site-admin audit log browse, and seal when `sealAuditLog` is set. */
+export function createAuditLogsRouter(options: CreateAuditLogsRouterOptions): Router {
+  const { mounts = groupRouterMounts(), ...context } = options;
   const router = Router();
-
-  router.get(
-    "/audit-logs",
-    ...createOperationScopedMiddleware(listAuditLogsOperationJsonSpec),
-    createListAuditLogsHandler({ getAuditDbKey: options.getAuditDbKey }),
-  );
-
-  if (options.sealAuditLog) {
-    router.post(
-      "/audit-logs/seal",
-      ...createOperationScopedMiddleware(sealAuditLogOperationJsonSpec),
-      createSealAuditLogHandler({
-        sealAuditLog: options.sealAuditLog,
-        appendFailClosedHttpAuditIfRequired:
-          options.appendFailClosedHttpAuditIfRequired,
-      }),
-    );
+  router.use("/audit-logs", (_req, _res, next) => {
+    auditHttpStorage.run(context, () => next());
+  });
+  for (const mount of mounts) {
+    router.use(mount.createRouter());
   }
-
   return router;
 }
 
 /** @deprecated Use {@link createAuditLogsRouter}. */
-export function createAuditRouter(options: {
-  getAuditDbKey: () => DbKey;
-}): Router {
+export function createAuditRouter(options: Pick<AuditHttpContext, "getAuditDbKey">): Router {
   return createAuditLogsRouter(options);
 }

@@ -12,6 +12,6 @@
 
 ## Functions
 
-| Function                                                                  | Description |
-| ------------------------------------------------------------------------- | ----------- |
-| [createAuditMaintenanceRouter](functions/createAuditMaintenanceRouter.md) | -           |
+| Function                                                                  | Description                                                                |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [createAuditMaintenanceRouter](functions/createAuditMaintenanceRouter.md) | Background audit seal and rotation watchdog routes under `/maintenance/*`. |

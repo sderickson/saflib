@@ -4,19 +4,9 @@
 
 # Type Alias: CreateAuditMaintenanceRouterOptions
 
-> **CreateAuditMaintenanceRouterOptions** = `object`
+> **CreateAuditMaintenanceRouterOptions** = `Pick`\<`AuditHttpContext`, `"getAuditDbKey"`\> & `object`
 
-## Properties
-
-### getAuditDbKey
-
-> **getAuditDbKey**: () => `DbKey`
-
-#### Returns
-
-`DbKey`
-
----
+## Type Declaration
 
 ### sealAuditLogMaintenance
 

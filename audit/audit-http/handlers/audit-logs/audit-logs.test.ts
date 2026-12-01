@@ -6,7 +6,7 @@ import { createErrorMiddleware, makeAdminHeaders } from "@saflib/express";
 import { appendAuditEvent } from "@saflib/audit-db/queries/audit-event/append";
 import { auditDb } from "@saflib/audit-db/instances";
 import { clearAuditEventsForTests } from "@saflib/audit-db/queries/audit-event/clear-for-tests";
-import { createAuditLogsRouter } from "./createAuditLogsRouter.ts";
+import { createAuditLogsRouter } from "../../express/createAuditLogsRouter.ts";
 
 describe("createAuditLogsRouter", () => {
   let dbKey: DbKey;

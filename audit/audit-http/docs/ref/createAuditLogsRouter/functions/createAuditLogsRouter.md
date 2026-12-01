@@ -6,7 +6,7 @@
 
 > **createAuditLogsRouter**(`options`): `Router`
 
-Site-admin audit log browse + optional seal.
+Site-admin audit log browse, and seal when `sealAuditLog` is set.
 
 ## Parameters
 

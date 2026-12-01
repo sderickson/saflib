@@ -4,53 +4,12 @@
 
 # Type Alias: CreateAuditLogsRouterOptions
 
-> **CreateAuditLogsRouterOptions** = `object`
+> **CreateAuditLogsRouterOptions** = `Pick`\<`AuditHttpContext`, `"getAuditDbKey"` \| `"sealAuditLog"` \| `"appendFailClosedHttpAuditIfRequired"`\> & `object`
 
-## Properties
+## Type Declaration
 
-### appendFailClosedHttpAuditIfRequired?
+### mounts?
 
-> `optional` **appendFailClosedHttpAuditIfRequired?**: (`req`, `res`, `meta`) => `Promise`\<`void`\>
+> `optional` **mounts?**: `GroupRouterMount`[]
 
-#### Parameters
-
-| Parameter                 | Type                                  |
-| ------------------------- | ------------------------------------- |
-| `req`                     | `Request`                             |
-| `res`                     | `Response`                            |
-| `meta`                    | \{ `responseStatusCode`: `number`; \} |
-| `meta.responseStatusCode` | `number`                              |
-
-#### Returns
-
-`Promise`\<`void`\>
-
----
-
-### getAuditDbKey
-
-> **getAuditDbKey**: () => `DbKey`
-
-#### Returns
-
-`DbKey`
-
----
-
-### sealAuditLog?
-
-> `optional` **sealAuditLog?**: (`triggeredBy`) => `Promise`\<`AuditSealResult`\>
-
-When set, mounts `POST /audit-logs/seal`.
-
-#### Parameters
-
-| Parameter               | Type                                             |
-| ----------------------- | ------------------------------------------------ |
-| `triggeredBy`           | \{ `requestId`: `string`; `userId`: `string`; \} |
-| `triggeredBy.requestId` | `string`                                         |
-| `triggeredBy.userId`    | `string`                                         |
-
-#### Returns
-
-`Promise`\<`AuditSealResult`\>
+The handler groups to mount; defaults to those in `routers.ts` (route tests mount one).

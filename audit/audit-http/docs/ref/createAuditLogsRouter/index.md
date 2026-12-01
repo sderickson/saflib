@@ -12,7 +12,7 @@
 
 ## Functions
 
-| Function                                                    | Description                                  |
-| ----------------------------------------------------------- | -------------------------------------------- |
-| [createAuditLogsRouter](functions/createAuditLogsRouter.md) | Site-admin audit log browse + optional seal. |
-| [~~createAuditRouter~~](functions/createAuditRouter.md)     | -                                            |
+| Function                                                    | Description                                                       |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| [createAuditLogsRouter](functions/createAuditLogsRouter.md) | Site-admin audit log browse, and seal when `sealAuditLog` is set. |
+| [~~createAuditRouter~~](functions/createAuditRouter.md)     | -                                                                 |
