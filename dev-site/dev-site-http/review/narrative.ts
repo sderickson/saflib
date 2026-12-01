@@ -7,7 +7,15 @@ import { currentBranch, GitCommandError } from "@saflib/git";
 import type { ReturnsError } from "@saflib/utils";
 import { getReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/get";
 import { putReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/put";
-import type { ReviewNarrativeEntity } from "@saflib/dev-site-db/types";
+import { listReviewAnswers } from "@saflib/dev-site-db/queries/review-answer/list";
+import { putReviewAnswer } from "@saflib/dev-site-db/queries/review-answer/put";
+import type {
+  ReviewAnswerEntity,
+  ReviewBundle,
+  ReviewNarrativeEntity,
+  ReviewQuestionDefinition,
+} from "@saflib/dev-site-db/types";
+import { createHash } from "node:crypto";
 import { getBranchReview, type BuildReviewOptions, type BuiltReview } from "@saflib/review/branch/build-review";
 import { dbFactStore } from "../analyze-commit.ts";
 import { parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
@@ -20,14 +28,55 @@ export class NarrativeProblemsError extends Error {
   }
 }
 
+/** Where a question stands with the reviewer (see {@link questionStatus}). */
+export type QuestionStatus = "unanswered" | "settled" | "waiting" | "changed";
+
+/** A question as the review shows it: the author's definition, the reviewer's answer, and its status. */
+export interface QuestionView extends ReviewQuestionDefinition {
+  answer: { choice: string | null; text: string | null; answered_at: string } | null;
+  status: QuestionStatus;
+}
+
+export interface BundleView extends Omit<ReviewBundle, "questions"> {
+  questions: QuestionView[];
+}
+
 export interface NarrativeView {
   branch: string;
   base: string;
   title: string;
   overview: string;
-  bundles: ReviewNarrativeEntity["document"]["bundles"];
+  bundles: BundleView[];
   markdown: string;
   updated_at: string;
+}
+
+/** Fingerprint of a question as the author wrote it, so a later edit shows against an earlier answer. */
+export function questionHash(q: ReviewQuestionDefinition): string {
+  const shape = { prompt: q.prompt, context: q.context, options: q.options, current_text: q.current_text };
+  return createHash("sha256").update(JSON.stringify(shape)).digest("hex").slice(0, 16);
+}
+
+/**
+ * unanswered: no answer. settled: the reviewer chose the current option, or
+ * answered a free-form question the author has since settled (`Current:`)
+ * and saw that. changed: the author changed the question after the answer,
+ * so the reviewer should look again. waiting: answered, for the author to act on.
+ */
+export function questionStatus(q: ReviewQuestionDefinition, answer: ReviewAnswerEntity | undefined): QuestionStatus {
+  if (!answer) return "unanswered";
+  if (q.options.length && answer.choice !== null && q.options.find((o) => o.current)?.id === answer.choice) return "settled";
+  if (answer.question_hash !== questionHash(q)) return "changed";
+  if (!q.options.length && q.current_text) return "settled";
+  return "waiting";
+}
+
+function questionView(q: ReviewQuestionDefinition, answer: ReviewAnswerEntity | undefined): QuestionView {
+  return {
+    ...q,
+    answer: answer ? { choice: answer.choice, text: answer.text, answered_at: answer.answered_at.toISOString() } : null,
+    status: questionStatus(q, answer),
+  };
 }
 
 /** The branch a narrative belongs to: the head ref, or the checked-out branch for `HEAD`. */
@@ -37,16 +86,26 @@ export function reviewBranchName(repoRoot: string, headRef: string, headHash: st
   return b.result ?? headHash;
 }
 
-function toView(row: ReviewNarrativeEntity): NarrativeView {
+const answerKey = (bundle: string, question: string) => `${bundle}\u0000${question}`;
+
+function toView(row: ReviewNarrativeEntity, answers: ReviewAnswerEntity[]): NarrativeView {
+  const byKey = new Map(answers.map((a) => [answerKey(a.bundle, a.question), a]));
   return {
     branch: row.branch,
     base: row.base,
     title: row.document.title,
     overview: row.document.overview,
-    bundles: row.document.bundles,
+    bundles: row.document.bundles.map((b) => ({
+      ...b,
+      questions: (b.questions ?? []).map((q) => questionView(q, byKey.get(answerKey(b.slug, q.id)))),
+    })),
     markdown: renderNarrative(row.document),
     updated_at: row.updated_at.toISOString(),
   };
+}
+
+async function answersFor(dbKey: DbKey, branch: string): Promise<ReviewAnswerEntity[]> {
+  return (await listReviewAnswers(dbKey, { branch })).result ?? [];
 }
 
 function unassignedOf(row: ReviewNarrativeEntity | undefined, review: BuiltReview): string[] {
@@ -64,7 +123,8 @@ export async function readNarrative(
   if (review.error) return { error: review.error };
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
   const row = (await getReviewNarrative(dbKey, branch)).result;
-  return { result: { narrative: row ? toView(row) : null, unassigned: unassignedOf(row, review.result), review: review.result } };
+  const narrative = row ? toView(row, await answersFor(dbKey, branch)) : null;
+  return { result: { narrative, unassigned: unassignedOf(row, review.result), review: review.result } };
 }
 
 export async function writeNarrative(
@@ -82,5 +142,47 @@ export async function writeNarrative(
   if (resolved.problems.length) return { error: new NarrativeProblemsError(resolved.problems) };
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
   const saved = (await putReviewNarrative(dbKey, { branch, base: baseRef, document: resolved.document })).result!;
-  return { result: { narrative: toView(saved), unassigned: resolved.unassigned } };
+  return { result: { narrative: toView(saved, await answersFor(dbKey, branch)), unassigned: resolved.unassigned } };
+}
+
+/** No narrative on the branch, or no such bundle or question in it. */
+export class QuestionNotFoundError extends Error {}
+
+/** The choice isn't one of the question's options (or the question is free-form). */
+export class InvalidChoiceError extends Error {}
+
+export interface AnswerInput {
+  bundle: string;
+  question: string;
+  choice: string | null;
+  text: string | null;
+}
+
+/** Save (or, with neither choice nor text, clear) the reviewer's answer to one question. */
+export async function answerQuestion(
+  dbKey: DbKey,
+  options: BuildReviewOptions,
+  baseRef: string,
+  headRef: string,
+  input: AnswerInput,
+): Promise<ReturnsError<QuestionView, GitCommandError | QuestionNotFoundError | InvalidChoiceError>> {
+  const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
+  if (review.error) return { error: review.error };
+  const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
+  const row = (await getReviewNarrative(dbKey, branch)).result;
+  const question = row?.document.bundles.find((b) => b.slug === input.bundle)?.questions?.find((q) => q.id === input.question);
+  if (!question) return { error: new QuestionNotFoundError(`No question "${input.question}" in bundle "${input.bundle}" on ${branch}`) };
+  if (input.choice !== null && !question.options.some((o) => o.id === input.choice)) {
+    return { error: new InvalidChoiceError(`"${input.choice}" isn't an option of "${input.question}"`) };
+  }
+  const text = input.text?.trim() ? input.text : null;
+  const saved = await putReviewAnswer(dbKey, {
+    branch,
+    bundle: input.bundle,
+    question: input.question,
+    choice: input.choice,
+    text,
+    question_hash: questionHash(question),
+  });
+  return { result: questionView(question, saved.result ?? undefined) };
 }

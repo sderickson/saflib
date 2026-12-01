@@ -25,7 +25,10 @@ export type {
   ReviewBundleKind,
   ReviewNarrativeDocument,
   ReviewNarrativeEntity,
+  ReviewQuestionDefinition,
+  ReviewQuestionOption,
 } from "./schemas/review-narratives.ts";
+export type { ReviewAnswerEntity } from "./schemas/review-answer.ts";
 export {
   blobFactExports,
   blobFactImports,

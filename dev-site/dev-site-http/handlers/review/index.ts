@@ -13,6 +13,8 @@ import { getReviewNarrativeHandler, putReviewNarrativeHandler } from "./narrativ
 import { getReviewBundleItemsHandler } from "./bundle.ts";
 import { operationJsonSpec as getReviewExportSpec } from "@saflib/dev-site-spec/operations/getReviewExport";
 import { getReviewExportHandler } from "./export.ts";
+import { operationJsonSpec as putReviewAnswerSpec } from "@saflib/dev-site-spec/operations/putReviewAnswer";
+import { putReviewAnswerHandler } from "./answer.ts";
 // END WORKFLOW AREA
 
 export function createReviewRouter(): IRouter {
@@ -25,6 +27,7 @@ export function createReviewRouter(): IRouter {
   router.get("/api/review/export", ...createOperationScopedMiddleware(getReviewExportSpec), getReviewExportHandler);
   router.get("/api/review/bundle", ...createOperationScopedMiddleware(getReviewBundleItemsSpec), getReviewBundleItemsHandler);
   router.get("/api/review", ...createOperationScopedMiddleware(getBranchReviewSpec), getBranchReviewHandler);
+  router.put("/api/review/answers", ...createOperationScopedMiddleware(putReviewAnswerSpec), putReviewAnswerHandler);
   // END WORKFLOW AREA
 
   return router;
