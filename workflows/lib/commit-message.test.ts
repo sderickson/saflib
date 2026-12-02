@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildRunCommitMessage, describeRunSubject, firstLine, parsePlanFile } from "./commit-message.ts";
 
-const PLAN_REF = "daemon/plans/notes/2026-10-14-results-payments/phase-2-stripe-invoice-items.workflow.yaml";
+const PLAN_REF = "product/plans/notes/2026-10-14-results-payments/phase-2-stripe-invoice-items.workflow.yaml";
 
 describe("buildRunCommitMessage", () => {
   it("names a plan run by plan and phase, lists every step by address, and adds trailers", () => {
@@ -19,7 +19,7 @@ describe("buildRunCommitMessage", () => {
         "",
         "Steps:\n1 copy: push-to-stripe\n2 call-workflow\n2.1 openapi/route(push-to-stripe) update: route",
         "",
-        "Workflow-Plan: daemon/plans/notes/2026-10-14-results-payments\nWorkflow-Run: Bd0roKh92yfr",
+        "Workflow-Plan: product/plans/notes/2026-10-14-results-payments\nWorkflow-Run: Bd0roKh92yfr",
       ].join("\n"),
     );
   });
@@ -52,7 +52,7 @@ describe("buildRunCommitMessage", () => {
 describe("helpers", () => {
   it("parses plan files, and ignores other workflow refs", () => {
     expect(parsePlanFile(PLAN_REF)).toEqual({
-      planDir: "daemon/plans/notes/2026-10-14-results-payments",
+      planDir: "product/plans/notes/2026-10-14-results-payments",
       planName: "results-payments",
       fileName: "phase-2-stripe-invoice-items.workflow.yaml",
       phase: 2,

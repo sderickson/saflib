@@ -44,7 +44,7 @@ Add a demo feature flag
 
 ##### Description
 
-Executed in order by `new-workflows/lib`'s `advanceRun`.
+Executed in order by `workflows/lib`'s `advanceRun`.
 
 ---
 

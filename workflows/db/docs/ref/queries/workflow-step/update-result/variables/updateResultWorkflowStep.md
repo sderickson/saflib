@@ -4,7 +4,7 @@
 
 # Variable: updateResultWorkflowStep
 
-> `const` **updateResultWorkflowStep**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<\{ `commit_hash`: `string` \| `null`; `error`: `string` \| `null`; `finished_at`: `Date` \| `null`; `id`: `string`; `kind`: `string`; `label`: `string` \| `null`; `result`: `Record`\<`string`, `unknown`\> \| `null`; `run_id`: `string`; `started_at`: `Date`; `status`: `"success"` \| `"error"` \| `"running"` \| `"awaiting_prompt"` \| `"awaiting_user"`; `step_index`: `number`; `unexpected_files`: `string`[] \| `null`; \}, [`WorkflowStepNotFoundError`](../../../../errors/classes/WorkflowStepNotFoundError.md)\>\>
+> `const` **updateResultWorkflowStep**: (`dbKey`, `params`) => `Promise`\<`ReturnsError`\<\{ `checkpoint_tree`: `string` \| `null`; `commit_hash`: `string` \| `null`; `error`: `string` \| `null`; `finished_at`: `Date` \| `null`; `id`: `string`; `kind`: `string`; `label`: `string` \| `null`; `result`: `Record`\<`string`, `unknown`\> \| `null`; `run_id`: `string`; `started_at`: `Date`; `status`: `"success"` \| `"error"` \| `"running"` \| `"awaiting_prompt"` \| `"awaiting_user"`; `step_index`: `number`; `unexpected_files`: `string`[] \| `null`; \}, [`WorkflowStepNotFoundError`](../../../../errors/classes/WorkflowStepNotFoundError.md)\>\>
 
 ## Parameters
 
@@ -15,4 +15,4 @@
 
 ## Returns
 
-`Promise`\<`ReturnsError`\<\{ `commit_hash`: `string` \| `null`; `error`: `string` \| `null`; `finished_at`: `Date` \| `null`; `id`: `string`; `kind`: `string`; `label`: `string` \| `null`; `result`: `Record`\<`string`, `unknown`\> \| `null`; `run_id`: `string`; `started_at`: `Date`; `status`: `"success"` \| `"error"` \| `"running"` \| `"awaiting_prompt"` \| `"awaiting_user"`; `step_index`: `number`; `unexpected_files`: `string`[] \| `null`; \}, [`WorkflowStepNotFoundError`](../../../../errors/classes/WorkflowStepNotFoundError.md)\>\>
+`Promise`\<`ReturnsError`\<\{ `checkpoint_tree`: `string` \| `null`; `commit_hash`: `string` \| `null`; `error`: `string` \| `null`; `finished_at`: `Date` \| `null`; `id`: `string`; `kind`: `string`; `label`: `string` \| `null`; `result`: `Record`\<`string`, `unknown`\> \| `null`; `run_id`: `string`; `started_at`: `Date`; `status`: `"success"` \| `"error"` \| `"running"` \| `"awaiting_prompt"` \| `"awaiting_user"`; `step_index`: `number`; `unexpected_files`: `string`[] \| `null`; \}, [`WorkflowStepNotFoundError`](../../../../errors/classes/WorkflowStepNotFoundError.md)\>\>

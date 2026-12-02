@@ -512,7 +512,7 @@ A step's commit that changed files outside its run's declared scope (the `files`
 
 ###### Description
 
-The commit holding the step's changes.
+The commit holding the step's changes: the run's one commit (or, for runs from before steps were staged, the step's own). Absent until the run is done.
 
 ###### Example
 
@@ -592,7 +592,7 @@ test-product/plans/2026-09-15-add-widgets/phase-2-api.workflow.yaml
 
 ###### Description
 
-The commit holding the step's changes.
+The commit holding the step's changes: the run's one commit (or, for runs from before steps were staged, the step's own). Absent until the run is done.
 
 ###### Example
 

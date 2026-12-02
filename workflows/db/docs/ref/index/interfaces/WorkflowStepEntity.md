@@ -6,12 +6,23 @@
 
 ## Properties
 
+### checkpoint\_tree
+
+> **checkpoint\_tree**: `string` \| `null`
+
+The index's tree after this step staged its changes: its checkpoint.
+Null when the step changed nothing (most command steps), failed, or
+predates staging.
+
+---
+
 ### commit\_hash
 
 > **commit\_hash**: `string` \| `null`
 
-The commit holding this step's changes. Null when the step changed
-nothing (most command steps), failed, or predates this column.
+The commit holding this step's changes, from when each step committed.
+Steps now stage instead (see `checkpoint_tree`), so this is null for
+new runs; their changes are in the run's one commit (`completion_hash`).
 
 ---
 
@@ -83,6 +94,6 @@ label. Null until the step finishes, or if its input never resolved.
 
 > **unexpected\_files**: `string`[] \| `null`
 
-Files this step's commit changed outside its run's declared scope,
+Files this step changed outside its run's declared scope,
 relative to the repo root. Null when the run declares no scope, or the
-step committed nothing outside it.
+step changed nothing outside it.

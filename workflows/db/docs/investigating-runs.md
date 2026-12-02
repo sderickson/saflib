@@ -52,32 +52,32 @@ grep '"subtype":"completed"' /tmp/raw.ndjson | grep shellToolCall | head -1 | jq
 
 ## Git history
 
-Every step that changes files commits them. The message is built by `lib/commit-message.ts`:
+Each step's changes are staged (`git add -A`) as a checkpoint, and
+`workflow_step.checkpoint_tree` records the tree staged after it, so
+`git diff <tree-before> <tree-after>` shows one step's work. Reverting a step
+restores the index. When a root run finishes it makes one commit, recorded as
+`workflow_run.completion_hash`; nested runs leave their work staged for it.
+The message is built by `lib/commit-message.ts`:
 
 ```
-results-payments 2.7.2 openapi/route(push-to-stripe) update: route
+results-payments phase 2
 
-File: daemon/service/spec/routes/matter-finalizations/push-to-stripe.yaml
-Step 2 of 5 in openapi/route (push-to-stripe), called from step 7 of
-phase-2-stripe-invoice-items.workflow.yaml.
-Agent: claude-agent, resumed session 3f2a9c1d, 4 turns, 38s, $0.06
+Steps:
+1 copy: push-to-stripe
+2 openapi/route
+2.1 openapi/route(push-to-stripe) update: route
 
-Workflow-Plan: daemon/plans/notes/2026-10-14-results-payments
+Workflow-Plan: product/plans/notes/2026-10-14-results-payments
 Workflow-Run: Bd0roKh92yfr
-Workflow-Step: 2.7.2
-Workflow-Source-Run: 9x2KqL0p
-Workflow-Source: openapi/route
 ```
 
-- **The address** `2.7.2` means phase 2, step 7, nested step 2. Step numbers are **1-based** (`step_index + 1`), matching the dev-site UI.
-- **`Workflow-Run`** is always the root run. `Workflow-Source-Run` is the nested run that actually committed, present only when nested.
-- **`workflow_step.commit_hash`** links each step to its commit. It's null when the step changed nothing.
-- Commits made before this format (2026-10-15) use the old `<workflow>: <label>` subject and have no trailers.
+- **The address** `2.1` means step 2, nested step 1. Step numbers are **1-based** (`step_index + 1`), matching the dev-site UI.
+- **`Workflow-Run`** is the root run.
+- Runs from before steps were staged committed every step, with `Workflow-Step` and `Workflow-Source-Run` trailers; `workflow_step.commit_hash` links those steps to their commits.
 
 ```sh
-git log --oneline --grep 'Workflow-Plan: daemon/plans/notes/2026-10-14-results-payments'  # a whole plan
-git log --oneline --grep 'Workflow-Run: Bd0roKh92yfr'                                     # one phase
-git log --format='%h %(trailers:key=Workflow-Step,valueonly,separator=)%x09%s' -20       # by address
+git log --oneline --grep 'Workflow-Plan: product/plans/notes/2026-10-14-results-payments'  # a whole plan
+git log --oneline --grep 'Workflow-Run: Bd0roKh92yfr'                                      # one phase
 ```
 
 ## Queries

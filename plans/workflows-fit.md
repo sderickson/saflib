@@ -6,19 +6,21 @@
 
 ## Status
 
-- **Phase:** 1–6 done on branch `workflows-fit` (phase 6 lists what the
-  product needs when it bumps saflib, and the snags left).
-- **Last updated:** 2026-11-30
-- **Next action:** the product's bump PR (see phase 6).
+- **Phase:** 1–7 done on branch `workflows-fit`; phase 8 (mirrored layouts)
+  in progress. Phase 6 lists what the product needs when it bumps saflib.
+- **Last updated:** 2026-12-02
+- **Next action:** phase 8.
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
-| 1 | Tooling: `validate`/`preview` from the package, `saf-workflow squash`, add-query stub file | done |
+| 1 | Tooling: `validate`/`preview` from the package, add-query stub file | done |
 | 2 | WORKFLOW AREA markers in every saflib spec and db package | done |
 | 3 | http packages on the product handler layout; `express/add-handler` runs in all eleven | done |
 | 4 | `vue/add-library-page`: pages in library Vue packages | done |
 | 5 | Keep it fitting: a check that validates workflows against saflib packages | done |
 | 6 | Loose ends (see the list) | done |
+| 7 | Runs stage each step and commit once | done |
+| 8 | Spec routes, handlers and SDK requests mirror each other; non-handler http code in one place | in progress |
 
 ## Context
 
@@ -71,9 +73,8 @@ run, so any "OK" from before then means nothing.
 - `drizzle/add-query` anchors its templates with `templateRoot` instead of
   copying `types.ts`/`errors.ts`, which created a stub `types.ts` in packages
   without one.
-- `saf-workflow squash` folds a finished run's step commits into one. A
-  no-commit flag was the original ask, but the engine's retry, revert and
-  unexpected-file checks depend on a commit per step.
+- `saf-workflow squash` folded a finished run's step commits into one;
+  replaced in phase 7 by staging, and removed.
 - Removed dead config: vue's `tsconfig.workflows.json`, vitest globs for
   `tmp/` and the old grpc workflow templates.
 
@@ -134,7 +135,7 @@ strings registered in the package's `strings.ts`. `vue/add-library-page`
 whose template test passes) and registers the strings. `strings.ts` in the
 stub and in all six libraries now keeps its imports and entries in the
 `string-imports`/`string-object` areas. The workflow itself was made with
-`workflows/add-workflow` and its run squashed with `saf-workflow squash`.
+`workflows/add-workflow`.
 
 ## Phase 5: keep it fitting (done)
 
@@ -199,13 +200,60 @@ Workflow snags seen while doing this, not yet fixed:
 - Running workflows from the product root can't preview into the saflib
   submodule (preview stages files in the superproject's index); run them
   from saflib.
-- Other specs (errors, cron, node-log, audit, ...) still group operations
-  per routes file; split them the same way if they grow.
+- `openapi/route`'s test step assumes a `test` script the package may lack.
+- The operationId is derived from the path, which doesn't always match the
+  name the handler group wants.
+- `express/add-handler` leaves blank lines in `routers.ts` areas.
+
+## Phase 7: stage, then commit once (done)
+
+A step's work is staged (`git add -A`) as a checkpoint instead of committed;
+`workflow_step.checkpoint_tree` records the tree. Revert restores the index,
+so earlier checkpoints survive, and retry and the unexpected-file check
+diff trees instead of commits. A root run makes one commit when it finishes
+(subject from the plan phase or the workflow and its prompt, then every step
+by address); nested runs leave their work staged. In a workspace the index
+travels between checkout and clone as commit objects
+(`refs/saf-workspace/index*`). `saf-workflow squash` is gone. The dev site's
+unexpected-changes link points at the run's commit, and an unfinished run's
+"changes so far" diff to its latest checkpoint.
+
+## Phase 8: mirrored layouts (in progress)
+
+Decided 2026-12-02. Phase 3 moved handlers without lining up their specs
+and SDKs, and left audit-http's entry points in `express/`. The rule:
+
+- `spec/routes/<group>/<op>.yaml`, `http/handlers/<group>/<op>.ts` and
+  `sdk/requests/<group>/<op>.ts` share group and operation names, so a
+  request maps to its route and its handler.
+- An http package is mostly handlers. At its root: `index.ts`, `router.ts`
+  (the router factories), `routers.ts` (`groupRouterMounts()`), `context.ts`.
+  Small supporting code (audit recorder and map, digest tiles, probes) goes
+  in `lib/`; `test/` holds test helpers.
+- ops-http and dev-site-http carry a lot of non-handler code. They stay as
+  they are for now and should later be split into separate packages rather
+  than moved under `lib/`.
+- The fit check enforces the mirroring.
+
+To do:
+
+- Split the specs that group operations per file (errors, cron, analytics,
+  node-log, node-metrics, ory-kratos, audit) into `routes/<group>/<op>.yaml`,
+  with handler groups renamed to match.
+- Group every saflib SDK's requests as `requests/<group>/<op>.ts`.
+- audit-http: router factories to `router.ts`, the rest of `express/` to
+  `lib/` (product imports change; list them for the bump PR). Same for the
+  stray root files in analytics, node-log, node-metrics, errors, kratos.
+- Extend `saflib-fit.test.ts` to check the mirroring.
 
 ## Decisions log
 
 - 2026-11-30: squash after a run rather than a no-commit flag (the engine
-  relies on per-step commits).
+  relies on per-step commits). Superseded 2026-12-02 by staging.
+- 2026-12-02: steps stage instead of committing; one commit per root run.
+- 2026-12-02: spec routes, handlers and SDK requests mirror each other;
+  http packages keep router/context at the root and small helpers in
+  `lib/`; big ones (ops-http, dev-site-http) get split into packages later.
 - 2026-11-30: inline-table dbs get an empty `schema-exports` area rather than
   moving existing tables to `schemas/` (no churn; new tables follow the
   template).

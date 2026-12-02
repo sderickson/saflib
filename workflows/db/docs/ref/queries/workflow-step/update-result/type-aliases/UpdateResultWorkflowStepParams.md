@@ -8,6 +8,14 @@
 
 ## Properties
 
+### checkpoint\_tree?
+
+> `optional` **checkpoint\_tree?**: `string` \| `null`
+
+See `WorkflowStepEntity.checkpoint_tree`. Omit to leave it unchanged.
+
+---
+
 ### commit\_hash?
 
 > `optional` **commit\_hash?**: `string` \| `null`

@@ -1,6 +1,11 @@
 import type { DbKey } from "@saflib/drizzle";
 import { resolveRef } from "@saflib/git";
-import { getByIdWorkflowRun, WorkflowRunNotFoundError } from "@saflib/workflows-db";
+import {
+  getByIdWorkflowRun,
+  getChildByParentStepWorkflowRun,
+  listByRunWorkflowStep,
+  WorkflowRunNotFoundError,
+} from "@saflib/workflows-db";
 import type { ReturnsError } from "@saflib/utils";
 import type { GitCommandError } from "@saflib/git";
 import type { AnalyzeCommitOptions } from "./analyze-commit.ts";
@@ -20,15 +25,39 @@ export type ReflectDiffResult = ReturnsError<
 >;
 
 /**
+ * The tree staged after the run's most recent step that changed something,
+ * looking into nested runs (they stage into the same index). Null when no
+ * step has staged anything yet.
+ */
+export async function latestCheckpointTree(dbKey: DbKey, runId: string): Promise<string | null> {
+  const { result: steps } = await listByRunWorkflowStep(dbKey, { run_id: runId });
+  const ordered = [...(steps ?? [])].sort(
+    (a, b) => a.step_index - b.step_index || a.started_at.getTime() - b.started_at.getTime(),
+  );
+  let latest: string | null = null;
+  for (const step of ordered) {
+    if (step.kind === "call-workflow") {
+      const { result: child } = await getChildByParentStepWorkflowRun(dbKey, {
+        parent_run_id: runId,
+        parent_step_index: step.step_index,
+      });
+      if (child) latest = (await latestCheckpointTree(dbKey, child.id)) ?? latest;
+    }
+    if (step.checkpoint_tree) latest = step.checkpoint_tree;
+  }
+  return latest;
+}
+
+/**
  * A `CommitDiff` of what a run actually changed: `base_commit_hash` (HEAD
- * when it started) to `completion_hash` (HEAD the moment it finished) —
- * both real, fixed commits, so unlike a live-`HEAD` comparison this stays
- * correct regardless of what unrelated work lands in the repo afterward.
+ * when it started) to `completion_hash` (the run's one commit, made when it
+ * finished). Both are fixed, so this stays correct whatever lands in the
+ * repo afterward.
  *
- * For a run that hasn't reached `done` yet (`completion_hash` still
- * null), falls back to the repo's live `HEAD` instead — `is_final: false`
- * on the result marks that as a still-moving, `so far` view rather than
- * the run's settled reflection.
+ * For a run that hasn't reached `done` yet, it diffs to the tree its latest
+ * step staged (steps stage their work rather than committing it), or to
+ * the live `HEAD` when nothing is staged yet. `is_final: false` marks that
+ * as a "so far" view.
  */
 export async function reflectRunDiff(
   workflowsDbKey: DbKey,
@@ -43,6 +72,7 @@ export async function reflectRunDiff(
 
   let toHash = run.completion_hash;
   const is_final = toHash !== null;
+  toHash ??= await latestCheckpointTree(workflowsDbKey, run.id);
   if (!toHash) {
     const { result: liveHead, error: refError } = resolveRef(repo.repo_root, "HEAD");
     if (refError) return { error: refError };

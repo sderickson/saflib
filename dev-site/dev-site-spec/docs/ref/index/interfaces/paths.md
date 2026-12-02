@@ -4810,7 +4810,7 @@ A workflow run's actual effect as a commit diff
 
 ##### Description
 
-Diffs `base_commit_hash` (the repo's HEAD when the run started) against `completion_hash` (HEAD the moment it finished) — both real commits, so this stays correct regardless of what else has landed in the repo since, unlike comparing against the repo's live current HEAD would. For a run that hasn't finished yet, falls back to live HEAD instead — `is_final: false` on the result marks that as a still-moving view.
+Diffs `base_commit_hash` (the repo's HEAD when the run started) against `completion_hash` (the run's one commit, made when it finished). Both are fixed, so this stays correct whatever else lands in the repo since. For a run that hasn't finished yet, diffs to the tree its latest step staged (or live HEAD when nothing is staged yet); `is_final: false` on the result marks that as a still-moving view.
 
 ##### get.parameters
 
@@ -4962,7 +4962,7 @@ Comparison commit hash (the "after").
 
 ###### Description
 
-True when this reflects the run's fixed `completion_hash`; false when it fell back to a live (still-moving) HEAD because the run hasn't finished yet.
+True when this reflects the run's fixed `completion_hash`; false when the run hasn't finished, so this is its staged work so far.
 
 ##### get.responses.200.headers
 

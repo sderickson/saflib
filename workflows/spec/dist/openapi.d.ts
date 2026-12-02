@@ -799,7 +799,7 @@ export interface components {
              */
             label?: string;
             /**
-             * @description The commit holding the step's changes.
+             * @description The commit holding the step's changes: the run's one commit (or, for runs from before steps were staged, the step's own). Absent until the run is done.
              * @example 12cd003edb9ae8411c6990e4c84984e4b9e735d7
              */
             commit_hash?: string;

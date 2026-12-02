@@ -48,7 +48,9 @@ export const listUnexpectedByRefPrefixWorkflowStep = queryWrapper(
         run_id: workflowStepTable.run_id,
         step_index: workflowStepTable.step_index,
         label: workflowStepTable.label,
-        commit_hash: workflowStepTable.commit_hash,
+        // Steps are staged and a root run commits once when it finishes, so
+        // that commit holds the step's changes; older runs committed per step.
+        commit_hash: sql<string | null>`coalesce(${workflowStepTable.commit_hash}, case when ${workflowRunTable.parent_run_id} is null then ${workflowRunTable.completion_hash} end)`,
         unexpected_files: workflowStepTable.unexpected_files,
       })
       .from(workflowStepTable)

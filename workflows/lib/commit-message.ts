@@ -14,7 +14,7 @@ import path from "node:path";
  *     2.1 openapi/route(push-to-stripe) update: route
  *     2.2 npm run test
  *
- *     Workflow-Plan: daemon/plans/notes/2026-10-14-results-payments
+ *     Workflow-Plan: product/plans/notes/2026-10-14-results-payments
  *     Workflow-Run: Bd0roKh92yfr
  *
  * Step addresses are 1-based step numbers down the chain of nested runs, as
@@ -42,7 +42,7 @@ const PROMPT_PARAGRAPH_MAX = 600;
 const PLAN_FILE_PATTERN = /^(.*?\d{4}-\d{2}-\d{2}-([^/]+))\/(phase-(\d+)[^/]*\.(?:ya?ml|json))$/;
 
 export interface PlanFileInfo {
-  /** Folder holding the plan's files, e.g. `daemon/plans/notes/2026-10-14-results-payments`. */
+  /** Folder holding the plan's files, e.g. `product/plans/notes/2026-10-14-results-payments`. */
   planDir: string;
   /** The folder name without its date, e.g. `results-payments`. */
   planName: string;

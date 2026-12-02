@@ -60,7 +60,8 @@ async function setup(): Promise<{ host: string; config: WorkflowWorkspaceConfig;
 
 const logTo = (logs: string[]) => (chunk: { content: string }) => logs.push(chunk.content);
 
-describe("workflow workspace", () => {
+// Each test clones repos; under a full parallel run they can pass 5s.
+describe("workflow workspace", { timeout: 30_000 }, () => {
   it("carries the checkout's uncommitted changes in without touching the checkout", async () => {
     const { host, config, logs } = await setup();
     writeFileSync(path.join(host, "app.txt"), "app v1 edited\n");

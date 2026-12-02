@@ -33,7 +33,8 @@ const writeHere: StepFn<{ file: string }> = async (input, ctx) => {
   return { status: "success" };
 };
 
-describe("advanceRun with a workspace", () => {
+// Each test clones repos; under a full parallel run they can pass 5s.
+describe("advanceRun with a workspace", { timeout: 30_000 }, () => {
   let dbKey: DbKey;
 
   beforeAll(() => {

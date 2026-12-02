@@ -11,7 +11,6 @@ import { addGotoCommand } from "./commands/goto.ts";
 import { addPreviewCommand } from "./commands/preview.ts";
 import { addValidateCommand } from "./commands/validate.ts";
 import { addPruneCommand } from "./commands/prune.ts";
-import { addSquashCommand } from "./commands/squash.ts";
 
 export { parseNamedArgs } from "./args.ts";
 export { loadWorkflowDefinition } from "@saflib/workflows";
@@ -45,7 +44,6 @@ export async function runNewWorkflowCli(
   addPreviewCommand(ctx);
   addValidateCommand(ctx);
   addPruneCommand(ctx);
-  addSquashCommand(ctx);
 
   await program.parseAsync(process.argv);
 }
