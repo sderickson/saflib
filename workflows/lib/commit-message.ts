@@ -1,26 +1,25 @@
 import path from "node:path";
-import { toWorkspacePath } from "./workspace-context.ts";
 
 /**
- * Builds the commit message for one step's changes. The commit history of
- * a plan is meant to read as a navigable log of the run:
+ * Builds the message for a run's one commit. Steps stage their changes as
+ * checkpoints (see `stageCheckpoint`); when the root run finishes, everything
+ * it did is committed together:
  *
- *     results-payments 2.7.2 openapi/route(push-to-stripe) update: route
+ *     results-payments phase 2: Push finalized matters to Stripe
  *
- *     File: daemon/service/spec/routes/matter-finalizations/push-to-stripe.yaml
- *     Step 2 of 5 in openapi/route (push-to-stripe), called from step 7
- *     of phase-2-stripe-invoice-items.workflow.yaml.
- *     Agent: claude-agent, resumed session 3f2a9c1d, 4 turns, 38s, $0.06
+ *     Add invoice items for each finalized matter, then push them.
+ *
+ *     Steps:
+ *     1 copy: push-to-stripe
+ *     2.1 openapi/route(push-to-stripe) update: route
+ *     2.2 npm run test
  *
  *     Workflow-Plan: daemon/plans/notes/2026-10-14-results-payments
  *     Workflow-Run: Bd0roKh92yfr
- *     Workflow-Step: 2.7.2
- *     Workflow-Source-Run: 9x2KqL0p
  *
- * The address (`2.7.2`: phase 2, step 7, nested step 2) uses the same
- * 1-based step numbers the dev site shows (`step_index + 1`). Trailers
- * make history searchable with git alone, e.g.
- * `git log --grep 'Workflow-Run: Bd0roKh92yfr'`.
+ * Step addresses are 1-based step numbers down the chain of nested runs, as
+ * the dev site shows them. Trailers keep history searchable with git alone,
+ * e.g. `git log --grep 'Workflow-Run: Bd0roKh92yfr'`.
  */
 
 /** The parts of a `workflow_run` row the message needs. */
@@ -34,22 +33,6 @@ export interface CommitRunInfo {
   cwd?: string;
 }
 
-export interface CommitMessageInput {
-  /** Root first, ending with the run whose step is committing (see `loadRunChain`). */
-  chain: CommitRunInfo[];
-  /** 0-based index of the committing step within the last run in `chain`. */
-  stepIndex: number;
-  /** Number of steps in the committing run's workflow. */
-  stepCount: number;
-  kind: string;
-  stepInput: unknown;
-  stepResult?: Record<string, unknown>;
-  /** The step's generic label (`summarizeStepInput(...) ?? kind`). */
-  label: string;
-  skipped: boolean;
-  /** One line summarizing this step's agent turns, if any. */
-  agentSummary?: string;
-}
 
 const SUBJECT_MAX = 72;
 const BODY_WIDTH = 72;
@@ -133,130 +116,41 @@ function runLabel(run: CommitRunInfo): string {
   return subject ? `${run.workflow_ref}(${subject})` : run.workflow_ref;
 }
 
-function stepPrompt(kind: string, stepInput: unknown): string | undefined {
-  if (!stepInput || typeof stepInput !== "object") return undefined;
-  const prompt = (stepInput as { prompt?: unknown }).prompt;
-  if ((kind === "prompt" || kind === "update") && typeof prompt === "string" && prompt.trim()) {
-    return prompt;
-  }
-  return undefined;
+/** One step the run took, for the commit body. */
+export interface RunCommitStep {
+  /** 1-based step numbers down the chain of nested runs, e.g. `2.7.2`. */
+  address: string;
+  label: string;
 }
 
-/** What the step did, more specific than the generic label where possible. */
-function stepAction(input: CommitMessageInput): string {
-  const prompt = input.kind === "prompt" ? stepPrompt(input.kind, input.stepInput) : undefined;
-  return prompt ? firstLine(prompt) : input.label;
+export interface RunCommitInput {
+  root: CommitRunInfo;
+  /** Every step that ran, nested ones included, in order. */
+  steps: RunCommitStep[];
 }
 
-/** The file an `update` step edited, relative to the root run's directory when inside it. */
-function updatedFile(input: CommitMessageInput): string | undefined {
-  const filePath = input.stepResult?.filePath;
-  if (input.kind !== "update" || typeof filePath !== "string") return undefined;
-  // Root run rows keep checkout paths; step results from a workspace run hold clone paths.
-  const base = toWorkspacePath(input.chain[0].cwd);
-  if (!base) return filePath;
-  const relative = path.relative(base, toWorkspacePath(filePath));
-  return relative && !relative.startsWith("..") && !path.isAbsolute(relative) ? relative : filePath;
-}
+const STEP_LABEL_MAX = 100;
 
-/** e.g. `[2, 7, 2]`: phase (if the root is a plan file), then 1-based step numbers down the chain. */
-function stepAddress(input: CommitMessageInput, plan: PlanFileInfo | undefined): number[] {
-  const steps = input.chain.slice(1).map((run) => (run.parent_step_index ?? 0) + 1);
-  steps.push(input.stepIndex + 1);
-  return plan ? [plan.phase, ...steps] : steps;
-}
-
-export function buildCommitMessage(input: CommitMessageInput): string {
-  const root = input.chain[0];
-  const current = input.chain[input.chain.length - 1];
-  const nested = input.chain.length > 1;
+/** The message for a finished root run's one commit (see the module doc). */
+export function buildRunCommitMessage(input: RunCommitInput): string {
+  const { root } = input;
   const plan = parsePlanFile(root.workflow_ref);
-  const address = stepAddress(input, plan).join(".");
+  const prompt = typeof root.input.prompt === "string" && root.input.prompt.trim() ? root.input.prompt : undefined;
+  const prefix = plan ? `${plan.planName} phase ${plan.phase}` : runLabel(root);
+  const subject = prompt
+    ? `${prefix}: ${truncate(firstLine(prompt), Math.max(20, SUBJECT_MAX - prefix.length - 2))}`
+    : prefix;
 
-  // --- Subject ---
-  const prefix = [
-    plan ? plan.planName : runLabel(root),
-    address,
-    nested ? runLabel(current) : undefined,
-    input.skipped ? "skip" : undefined,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const subject = `${prefix} ${truncate(stepAction(input), Math.max(20, SUBJECT_MAX - prefix.length - 1))}`;
-
-  // --- Body ---
   const paragraphs: string[] = [];
-
-  const prompt = stepPrompt(input.kind, input.stepInput);
-  if (prompt) {
-    paragraphs.push(wrap(truncate(firstParagraph(prompt), PROMPT_PARAGRAPH_MAX)));
-  } else if (input.label.length > SUBJECT_MAX - prefix.length - 1) {
-    // e.g. a long command line the subject had to cut short.
-    paragraphs.push(wrap(input.label));
+  if (prompt) paragraphs.push(wrap(truncate(firstParagraph(prompt), PROMPT_PARAGRAPH_MAX)));
+  if (input.steps.length) {
+    paragraphs.push(
+      ["Steps:", ...input.steps.map((s) => `${s.address} ${truncate(s.label, STEP_LABEL_MAX)}`)].join("\n"),
+    );
   }
-
-  const where: string[] = [];
-  const subjectOf = (run: CommitRunInfo) => {
-    const s = describeRunSubject(run.input);
-    return s ? ` (${s})` : "";
-  };
-  const fileOf = (run: CommitRunInfo) => parsePlanFile(run.workflow_ref)?.fileName ?? run.workflow_ref;
-  where.push(
-    `${input.skipped ? "Skipped step" : "Step"} ${input.stepIndex + 1} of ${input.stepCount} in ${nested ? `${current.workflow_ref}${subjectOf(current)}` : fileOf(current)}`,
-  );
-  for (let i = input.chain.length - 1; i > 0; i--) {
-    const caller = input.chain[i - 1];
-    const callerLabel = i - 1 === 0 ? fileOf(caller) : `${caller.workflow_ref}${subjectOf(caller)}`;
-    where.push(`called from step ${(input.chain[i].parent_step_index ?? 0) + 1} of ${callerLabel}`);
-  }
-  const file = updatedFile(input);
-  const locationLines = [
-    ...(file ? [`File: ${file}`] : []),
-    wrap(`${where.join(", ")}.`),
-  ];
-  if (input.agentSummary) locationLines.push(input.agentSummary);
-  paragraphs.push(locationLines.join("\n"));
-
-  // --- Trailers (must be the final paragraph) ---
   const trailers: string[] = [];
   if (plan) trailers.push(`Workflow-Plan: ${plan.planDir}`);
   trailers.push(`Workflow-Run: ${root.id}`);
-  trailers.push(`Workflow-Step: ${address}`);
-  if (nested) {
-    trailers.push(`Workflow-Source-Run: ${current.id}`);
-    trailers.push(`Workflow-Source: ${current.workflow_ref}`);
-  }
   paragraphs.push(trailers.join("\n"));
-
   return [subject, ...paragraphs].join("\n\n");
-}
-
-/** One-line summary of a step's agent turns for the commit body. */
-export function summarizeAgentTurns(
-  turns: {
-    cli: string;
-    session_id: string | null;
-    resumed_session_id: string | null;
-    started_at: Date;
-    finished_at: Date;
-    num_turns: number | null;
-    cost_usd: number | null;
-  }[],
-): string | undefined {
-  if (turns.length === 0) return undefined;
-  const first = turns[0];
-  const session = first.session_id ?? turns.find((t) => t.session_id)?.session_id;
-  const parts: string[] = [first.cli];
-  if (session) {
-    parts.push(`${first.resumed_session_id ? "resumed" : "new"} session ${session.slice(0, 8)}`);
-  }
-  if (turns.length > 1) parts.push(`${turns.length} invocations`);
-  const numTurns = turns.reduce((sum, t) => sum + (t.num_turns ?? 0), 0);
-  if (numTurns) parts.push(`${numTurns} turns`);
-  const ms = turns.reduce((sum, t) => sum + (t.finished_at.getTime() - t.started_at.getTime()), 0);
-  parts.push(`${Math.round(ms / 1000)}s`);
-  if (turns.some((t) => t.cost_usd !== null)) {
-    parts.push(`$${turns.reduce((sum, t) => sum + (t.cost_usd ?? 0), 0).toFixed(2)}`);
-  }
-  return `Agent: ${parts.join(", ")}`;
 }

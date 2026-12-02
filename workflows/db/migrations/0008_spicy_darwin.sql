@@ -1,0 +1,1 @@
+ALTER TABLE `workflow_step` ADD `checkpoint_tree` text;

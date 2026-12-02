@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import type { DbKey } from "@saflib/workflows-db";
 import { workflowsDbManager } from "@saflib/workflows-db/instances";
@@ -36,7 +39,8 @@ describe("advanceRun when current_step_index is past the workflow definition", (
 
     const runId = await createRun(dbKey, definition, {
       input: {},
-      cwd: process.cwd(),
+      // Never the real repo: a finished run commits what's dirty in its cwd.
+      cwd: mkdtempSync(path.join(tmpdir(), "engine-past-end-")),
       mode: "run",
     });
 

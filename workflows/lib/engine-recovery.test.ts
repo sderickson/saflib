@@ -44,7 +44,7 @@ describe("advanceRun recovery options", () => {
     workflowsDbManager.clearAllTablesForTests(dbKey);
   });
 
-  it("commits after a successful step, with a message derived from the step's kind/label", async () => {
+  it("commits a finished run once, listing its steps", async () => {
     const cwd = await initRepo();
     const definition = defineWorkflow<Record<string, unknown>, Record<string, unknown>>({
       id: "test/commit-on-success",
@@ -66,8 +66,54 @@ describe("advanceRun recovery options", () => {
     expect(outcome.status).toBe("success");
     expect(existsSync(path.join(cwd, "generated.ts"))).toBe(true);
     const messages = await commitMessages(cwd);
-    expect(messages[0]).toContain("test/commit-on-success");
-    expect(messages[0]).toContain("true");
+    expect(messages[0]).toBe("test/commit-on-success");
+    const { stdout: body } = await execFileAsync("git", ["log", "-1", "--format=%b"], { cwd });
+    expect(body).toContain("Steps:\n1 true");
+  });
+
+  it("revert keeps earlier steps' staged checkpoints and drops only the failed attempt", async () => {
+    const cwd = await initRepo();
+    let attempt = 0;
+    const definition = defineWorkflow<Record<string, unknown>, Record<string, unknown>>({
+      id: "test/revert-keeps-checkpoints",
+      description: "test",
+      context: ({ input }) => input,
+      steps: [
+        step("command", async (_input, ctx) => {
+          writeFileSync(path.join(ctx.cwd, "step-1.txt"), "done\n");
+          return { status: "success" };
+        }, () => ({ command: "true", args: [] })),
+        step<Record<string, never>, Record<string, unknown>>(
+          "command",
+          async (_input, ctx): Promise<StepOutcome> => {
+            attempt++;
+            if (attempt === 1) {
+              writeFileSync(path.join(ctx.cwd, "step-1.txt"), "clobbered\n");
+              writeFileSync(path.join(ctx.cwd, "junk.txt"), "x\n");
+              return { status: "error", message: "simulated failure" };
+            }
+            writeFileSync(path.join(ctx.cwd, "step-2.txt"), "done\n");
+            return { status: "success" };
+          },
+          () => ({}),
+        ),
+      ],
+    });
+    const runId = await createRun(dbKey, definition, { input: {}, cwd, mode: "run" });
+    const advance = async (options?: { revert: boolean }) => {
+      const { output, result } = advanceRun(dbKey, definition, runId, options);
+      await collectOutput(output);
+      return result;
+    };
+    expect((await advance()).status).toBe("success");
+    expect((await advance()).status).toBe("error");
+
+    // The revert goes back to the index (step 1's checkpoint), not to HEAD.
+    expect((await advance({ revert: true })).status).toBe("success");
+    expect(readFileSync(path.join(cwd, "step-1.txt"), "utf-8")).toBe("done\n");
+    expect(existsSync(path.join(cwd, "junk.txt"))).toBe(false);
+    const { stdout: committed } = await execFileAsync("git", ["show", "--name-only", "--format=", "HEAD"], { cwd });
+    expect(committed.trim().split("\n").sort()).toEqual(["step-1.txt", "step-2.txt"]);
   });
 
   it("revert discards a failed attempt's uncommitted changes before retrying", async () => {
@@ -114,7 +160,7 @@ describe("advanceRun recovery options", () => {
     expect(existsSync(path.join(cwd, "attempt-2.txt"))).toBe(true);
   });
 
-  it("skip commits whatever's dirty without running the step, and advances past it", async () => {
+  it("skip stages whatever's dirty without running the step, and advances past it", async () => {
     const cwd = await initRepo();
     let ran = false;
     const definition = defineWorkflow<Record<string, unknown>, Record<string, unknown>>({
@@ -151,8 +197,10 @@ describe("advanceRun recovery options", () => {
     expect(ran).toBe(false);
     expect(existsSync(path.join(cwd, "should-not-exist.txt"))).toBe(false);
     expect(readFileSync(path.join(cwd, "leftover.txt"), "utf-8")).toBe("keep\n");
-    const messages = await commitMessages(cwd);
-    expect(messages[0]).toContain("skip");
+    // The skipped step's checkpoint stages what's dirty; nothing is committed until the run ends.
+    expect(await commitMessages(cwd)).toEqual(["initial"]);
+    const { stdout: staged } = await execFileAsync("git", ["diff", "--cached", "--name-only"], { cwd });
+    expect(staged.trim()).toBe("leftover.txt");
 
     const { result: run } = await getByIdWorkflowRun(dbKey, { id: runId });
     expect(run?.current_step_index).toBe(1);

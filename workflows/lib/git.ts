@@ -134,6 +134,50 @@ export async function commitIfDirty(
   return true;
 }
 
+/** What {@link stageCheckpoint} staged for one step. */
+export interface StagedCheckpoint {
+  /** The index's tree after staging: the step's checkpoint. */
+  tree: string;
+  /** Files the step changed (the index before vs after), relative to the repo root; submodule pointers left out. */
+  files: string[];
+  repoRoot: string;
+}
+
+/**
+ * Stages everything (`git add -A`) as a step's checkpoint, instead of
+ * committing it: the index holds each finished step's work, so reverting a
+ * failed attempt (`git checkout -- .` + `git clean -fd`, see
+ * {@link revertUncommittedChanges}) goes back to the last checkpoint, and
+ * the run makes one commit when it's done. The step's own files are the
+ * difference between the index's tree before and after. Returns null when
+ * `cwd` isn't in a git repo or the step changed nothing stageable.
+ */
+export async function stageCheckpoint(
+  cwd: string,
+  /** Called with each git command's duration, so callers can report slow staging. */
+  onTiming?: (command: string, ms: number) => void,
+): Promise<StagedCheckpoint | null> {
+  const root = await findGitRoot(cwd);
+  if (!root) return null;
+  const git = async (args: string[]) => {
+    const started = Date.now();
+    try {
+      return await runGit(root, args);
+    } finally {
+      onTiming?.(args[0]!, Date.now() - started);
+    }
+  };
+  // See commitIfDirty for why submodules with dirty working trees are skipped.
+  const status = await git(["status", "--porcelain", "--ignore-submodules=dirty"]);
+  if (!status.trim()) return null;
+  const before = (await git(["write-tree"])).trim();
+  await git(["add", "-A"]);
+  const tree = (await git(["write-tree"])).trim();
+  if (tree === before) return null;
+  const files = parseStagedFiles(await git(["diff", "--raw", "-z", before, tree]));
+  return { tree, files, repoRoot: root };
+}
+
 /** File paths from `git diff --raw -z`, skipping submodules (mode 160000). */
 export function parseStagedFiles(raw: string): string[] {
   const tokens = raw.split("\0").filter(Boolean);
@@ -153,12 +197,13 @@ export function parseStagedFiles(raw: string): string[] {
 }
 
 /**
- * Discards every uncommitted change (tracked + untracked) in `cwd`'s
- * *whole repo* — `git checkout -- .` + `git clean -fd` from the repo root.
- * No-op when `cwd` isn't a git repo.
+ * Discards every unstaged change (tracked + untracked) in `cwd`'s *whole
+ * repo*, back to the index: `git checkout -- .` + `git clean -fd` from the
+ * repo root. Staged work (earlier steps' checkpoints) is kept. No-op when
+ * `cwd` isn't a git repo.
  *
- * DESTRUCTIVE, and repo-wide: since every successful step commits (see
- * `commitIfDirty`), this is meant to discard exactly what the *last*
+ * DESTRUCTIVE, and repo-wide: since every successful step stages its work
+ * (see `stageCheckpoint`), this is meant to discard exactly what the *last*
  * (failed) step attempt itself changed — but it has no way to distinguish
  * that from any other uncommitted work sitting in the same checkout at
  * the same time (a manual edit, a different concurrently-running run).

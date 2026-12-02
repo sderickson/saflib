@@ -36,14 +36,21 @@ export interface WorkflowStepEntity {
   result: Record<string, unknown> | null;
   error: string | null;
   /**
-   * The commit holding this step's changes. Null when the step changed
-   * nothing (most command steps), failed, or predates this column.
+   * The commit holding this step's changes, from when each step committed.
+   * Steps now stage instead (see `checkpoint_tree`), so this is null for
+   * new runs; their changes are in the run's one commit (`completion_hash`).
    */
   commit_hash: string | null;
   /**
-   * Files this step's commit changed outside its run's declared scope,
+   * The index's tree after this step staged its changes: its checkpoint.
+   * Null when the step changed nothing (most command steps), failed, or
+   * predates staging.
+   */
+  checkpoint_tree: string | null;
+  /**
+   * Files this step changed outside its run's declared scope,
    * relative to the repo root. Null when the run declares no scope, or the
-   * step committed nothing outside it.
+   * step changed nothing outside it.
    */
   unexpected_files: string[] | null;
   started_at: Date;
@@ -67,6 +74,7 @@ export const workflowStepTable = sqliteTable(
     > | null>(),
     error: text("error"),
     commit_hash: text("commit_hash"),
+    checkpoint_tree: text("checkpoint_tree"),
     unexpected_files: text("unexpected_files", { mode: "json" }).$type<
       string[] | null
     >(),

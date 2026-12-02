@@ -49,6 +49,10 @@ type Log = WorkflowContext["log"];
 const REF_HEAD = "refs/saf-workspace/head";
 const REF_SNAPSHOT = "refs/saf-workspace/snapshot";
 const REF_RESULT = "refs/saf-workspace/result";
+/** The checkout's index at sync in (runs keep step checkpoints staged), as a commit. */
+const REF_INDEX = "refs/saf-workspace/index";
+/** The workspace's index at sync out, pushed back to the checkout. */
+const REF_INDEX_RESULT = "refs/saf-workspace/index-result";
 const WORKSPACE_BRANCH = "saf-workspace";
 /** Branch run commits land on when the checkout's branch can't be fast-forwarded. */
 export function runBranchName(runId: string): string {
@@ -202,6 +206,50 @@ export async function snapshotWorkingTree(repo: string): Promise<{ head: string;
     return { head, snapshot };
   } finally {
     await rm(scratch, { recursive: true, force: true });
+  }
+}
+
+/**
+ * A commit whose tree is `repo`'s index, so the staged state (each finished
+ * step's checkpoint) can travel between checkout and clone like the
+ * working-tree snapshot does.
+ */
+async function indexCommit(repo: string, head: string): Promise<string> {
+  const tree = (await git(repo, ["write-tree"])).trim();
+  return (
+    await git(repo, ["commit-tree", tree, "-p", head, "-m", "saf-workspace index"], { env: SNAPSHOT_IDENTITY })
+  ).trim();
+}
+
+/**
+ * Gives the checkout the workspace's final index (its step checkpoints).
+ * When the checkout's index hasn't changed since sync in, it's replaced;
+ * otherwise (someone staged meanwhile) only the workspace's change to the
+ * index is applied, and a failure is noted rather than overwriting theirs.
+ */
+async function syncIndexOut(
+  hostRepo: string,
+  workspaceRepo: string,
+  hostIndexBefore: string,
+  label: string,
+  notes: string[],
+): Promise<void> {
+  const recorded = (await tryGit(hostRepo, ["rev-parse", "--verify", "-q", `${REF_INDEX}^{tree}`]))?.trim();
+  if (!recorded) return;
+  const workspaceHead = (await git(workspaceRepo, ["rev-parse", "HEAD"])).trim();
+  const result = await indexCommit(workspaceRepo, workspaceHead);
+  await git(workspaceRepo, ["push", "-q", "-f", hostRepo, `${result}:${REF_INDEX_RESULT}`]);
+  const resultTree = (await git(hostRepo, ["rev-parse", `${REF_INDEX_RESULT}^{tree}`])).trim();
+  if (hostIndexBefore === recorded) {
+    await git(hostRepo, ["read-tree", resultTree]);
+    return;
+  }
+  const patch = await git(hostRepo, ["diff", "--binary", "--full-index", recorded, resultTree]);
+  if (!patch.trim()) return;
+  try {
+    await git(hostRepo, ["apply", "--cached", "--whitespace=nowarn", "-"], { input: patch });
+  } catch {
+    notes.push(`couldn't stage the run's checkpoint in ${label} on top of what you staged; its changes are there unstaged`);
   }
 }
 
@@ -434,15 +482,17 @@ async function syncRepoIn(hostRepo: string, workspaceRepo: string): Promise<bool
   const { head, snapshot } = await snapshotWorkingTree(hostRepo);
   await git(hostRepo, ["update-ref", REF_HEAD, head]);
   await git(hostRepo, ["update-ref", REF_SNAPSHOT, snapshot]);
+  await git(hostRepo, ["update-ref", REF_INDEX, await indexCommit(hostRepo, head)]);
   await git(workspaceRepo, ["fetch", "-q", "--no-tags", hostRepo, "+refs/saf-workspace/*:refs/saf-workspace/*"]);
   // `-f` and `clean` discard whatever the last advance left; it was synced
   // out already. `clean` without `-x` keeps ignored files (node_modules).
   await git(workspaceRepo, ["checkout", "-q", "-f", "-B", WORKSPACE_BRANCH, REF_HEAD]);
   await git(workspaceRepo, ["clean", "-q", "-fd"]);
   if (snapshot !== head) {
-    // The checkout's uncommitted changes, uncommitted here too.
+    // The checkout's uncommitted changes, uncommitted here too, with its
+    // index (the run's staged checkpoints) staged as it was.
     await git(workspaceRepo, ["read-tree", "-m", "-u", REF_HEAD, REF_SNAPSHOT]);
-    await git(workspaceRepo, ["reset", "-q"]);
+    await git(workspaceRepo, ["read-tree", `${REF_INDEX}^{tree}`]);
   }
   return snapshot !== head;
 }
@@ -516,6 +566,7 @@ export async function syncOut(config: WorkflowWorkspaceConfig, runId: string, lo
   const workspaceHead = (await git(root, ["rev-parse", "HEAD"])).trim();
   const { snapshot: final } = await snapshotWorkingTree(root);
   const committed = workspaceHead !== recordedHead;
+  const hostIndexBefore = (await git(hostRoot, ["write-tree"])).trim();
 
   if (committed) {
     await git(root, ["push", "-q", "-f", hostRoot, `${workspaceHead}:${REF_RESULT}`]);
@@ -534,6 +585,9 @@ export async function syncOut(config: WorkflowWorkspaceConfig, runId: string, lo
       // only the leftovers are worth reporting as uncommitted.
       await applyWorkspacePatch(hostRoot, root, recordedSnapshot, final, "checkout", notes, false);
       await noteUncommitted(root, workspaceHead, final, "checkout", notes);
+      // The reset above emptied the index; the workspace's is relative to the same new HEAD.
+      await git(root, ["push", "-q", "-f", hostRoot, `${await indexCommit(root, workspaceHead)}:${REF_INDEX_RESULT}`]);
+      await git(hostRoot, ["read-tree", `${REF_INDEX_RESULT}^{tree}`]);
     } else {
       const branch = runBranchName(runId);
       await git(hostRoot, ["update-ref", `refs/heads/${branch}`, workspaceHead]);
@@ -545,6 +599,7 @@ export async function syncOut(config: WorkflowWorkspaceConfig, runId: string, lo
     }
   } else {
     await applyWorkspacePatch(hostRoot, root, recordedSnapshot, final, "checkout", notes);
+    await syncIndexOut(hostRoot, root, hostIndexBefore, "checkout", notes);
   }
 
   // Submodules: never committed for the user; their changes come back uncommitted.
@@ -553,7 +608,10 @@ export async function syncOut(config: WorkflowWorkspaceConfig, runId: string, lo
     if (!(await tryGit(workspaceSub, ["rev-parse", "--verify", "-q", REF_SNAPSHOT]))) continue;
     const subSnapshot = (await git(workspaceSub, ["rev-parse", REF_SNAPSHOT])).trim();
     const { snapshot: subFinal } = await snapshotWorkingTree(workspaceSub);
-    await applyWorkspacePatch(path.join(hostRoot, sub), workspaceSub, subSnapshot, subFinal, sub, notes);
+    const hostSub = path.join(hostRoot, sub);
+    const subIndexBefore = (await git(hostSub, ["write-tree"])).trim();
+    await applyWorkspacePatch(hostSub, workspaceSub, subSnapshot, subFinal, sub, notes);
+    await syncIndexOut(hostSub, workspaceSub, subIndexBefore, sub, notes);
   }
 
   await writeState(config, {});

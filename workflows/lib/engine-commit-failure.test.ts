@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
 import { mkdtempSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { DbKey } from "@saflib/workflows-db";
@@ -9,25 +10,47 @@ import { defineWorkflow, step, createRun, advanceRun } from "./engine.ts";
 import { collectOutput } from "./output.ts";
 import * as git from "./git.ts";
 
-// Regression: a container with no git identity configured (no
-// user.name/user.email — exactly what happens when the host's git identity
-// isn't forwarded into the container) makes `git commit` fail with "Author
-// identity unknown". Previously that was just a `write({level: "error",
-// ...})` log line inside `runStep`, and the run kept advancing to the next
-// step on top of an ever-growing pile of uncommitted changes, defeating the
-// whole point of committing after every step. `commitIfDirty` is stubbed
-// here (rather than reproducing a real failing `git commit`, which depends
-// on OS-specific identity-fallback behavior — macOS's git happily falls
-// back to the system username/hostname where Linux's doesn't) so this
-// exercises `runStep`'s handling deterministically everywhere. A scoped
-// `vi.spyOn` (restored per-test), not `vi.mock` — under this suite's
-// `isolate:false`, a module-level `vi.mock` replaces `./git.ts` for every
-// test file sharing the worker, not just this one.
+// A step's work is staged as a checkpoint, and a finished root run commits
+// it once. Either failing must stop the run, not just log: a container with
+// no git identity (no user.name/user.email forwarded) makes `git commit`
+// fail with "Author identity unknown". The git helpers are stubbed with a
+// scoped `vi.spyOn` (restored per test) rather than reproducing a real
+// failure, which depends on OS-specific identity fallbacks; a module-level
+// `vi.mock` would replace `./git.ts` for every file in this isolate:false
+// worker.
 
 async function initRepo(): Promise<string> {
   const dir = mkdtempSync(path.join(tmpdir(), "engine-commit-failure-"));
+  const run = (args: string[]) => execFileSync("git", args, { cwd: dir, stdio: "ignore" });
+  run(["init"]);
+  run(["config", "user.email", "test@example.com"]);
+  run(["config", "user.name", "Test"]);
+  writeFileSync(path.join(dir, "README.md"), "hi\n");
+  run(["add", "-A"]);
+  run(["commit", "-m", "initial"]);
   return dir;
 }
+
+const definition = defineWorkflow<Record<string, unknown>, Record<string, unknown>>({
+  id: "test/commit-failure",
+  description: "test",
+  context: ({ input }) => input,
+  steps: [
+    step(
+      "command",
+      async (_input, ctx) => {
+        writeFileSync(path.join(ctx.cwd, "generated.ts"), "export const x = 1;\n");
+        return { status: "success" };
+      },
+      () => ({ command: "true", args: [] }),
+    ),
+    step(
+      "command",
+      async () => ({ status: "success" }),
+      () => ({ command: "true", args: [] }),
+    ),
+  ],
+});
 
 describe("advanceRun when the post-step commit fails", () => {
   let dbKey: DbKey;
@@ -48,44 +71,46 @@ describe("advanceRun when the post-step commit fails", () => {
     vi.restoreAllMocks();
   });
 
-  it("fails the run (not just a log line) instead of silently continuing", async () => {
-    vi.spyOn(git, "commitIfDirty").mockRejectedValue(
-      new Error("Command failed: git commit -m ...: fatal: unable to auto-detect email address"),
-    );
+  it("fails the run at the step when staging its work fails", async () => {
+    vi.spyOn(git, "stageCheckpoint").mockRejectedValue(new Error("git add -A failed: index.lock exists"));
     const cwd = await initRepo();
-    const definition = defineWorkflow<Record<string, unknown>, Record<string, unknown>>({
-      id: "test/commit-failure",
-      description: "test",
-      context: ({ input }) => input,
-      steps: [
-        step(
-          "command",
-          async (_input, ctx) => {
-            writeFileSync(path.join(ctx.cwd, "generated.ts"), "export const x = 1;\n");
-            return { status: "success" };
-          },
-          () => ({ command: "true", args: [] }),
-        ),
-        step(
-          "command",
-          async () => ({ status: "success" }),
-          () => ({ command: "true", args: [] }),
-        ),
-      ],
-    });
-
     const runId = await createRun(dbKey, definition, { input: {}, cwd, mode: "run" });
     const { output, result } = advanceRun(dbKey, definition, runId);
     await collectOutput(output);
     const outcome = await result;
 
     expect(outcome.status).toBe("error");
-    if (outcome.status === "error") {
-      expect(outcome.message).toContain("failed to commit");
-    }
+    if (outcome.status === "error") expect(outcome.message).toContain("failed to stage");
     const { result: run } = await getByIdWorkflowRun(dbKey, { id: runId });
-    // Must not have advanced past the step whose commit failed.
     expect(run?.current_step_index).toBe(0);
     expect(run?.status).toBe("failed");
+  });
+
+  it("stops past the last step when the run's commit fails, and retries just the commit", async () => {
+    const cwd = await initRepo();
+    const runId = await createRun(dbKey, definition, { input: {}, cwd, mode: "run" });
+    const commit = vi.spyOn(git, "commitIfDirty").mockRejectedValue(
+      new Error("git commit failed: fatal: unable to auto-detect email address"),
+    );
+    const advance = async () => {
+      const { output, result } = advanceRun(dbKey, definition, runId);
+      await collectOutput(output);
+      return result;
+    };
+    expect((await advance()).status).toBe("success");
+    const outcome = await advance();
+    expect(outcome.status).toBe("error");
+    if (outcome.status === "error") expect(outcome.message).toContain("commit failed");
+    const { result: failed } = await getByIdWorkflowRun(dbKey, { id: runId });
+    expect(failed).toMatchObject({ status: "failed", current_step_index: 2, completion_hash: null });
+
+    commit.mockRestore();
+    const retry = advanceRun(dbKey, definition, runId);
+    await collectOutput(retry.output);
+    expect((await retry.result).status).toBe("done");
+    const { result: done } = await getByIdWorkflowRun(dbKey, { id: runId });
+    expect(done?.status).toBe("done");
+    expect(done?.completion_hash).toBe(execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8" }).trim());
+    expect(execFileSync("git", ["log", "-1", "--format=%s"], { cwd, encoding: "utf8" }).trim()).toBe("test/commit-failure");
   });
 });

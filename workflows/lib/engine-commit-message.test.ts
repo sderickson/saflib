@@ -35,7 +35,7 @@ const writeFile: StepFn<{ file: string }> = async (input, ctx) => {
   return { status: "success" };
 };
 
-describe("step commits", () => {
+describe("staged steps, one commit per run", () => {
   let dbKey: DbKey;
 
   beforeAll(() => {
@@ -46,8 +46,9 @@ describe("step commits", () => {
     workflowsDbManager.disconnect(dbKey);
   });
 
-  it("addresses nested commits within their plan phase, with trailers and a commit_hash back-link", async () => {
+  it("stages each step as a checkpoint, then commits the run once, listing nested steps", async () => {
     const cwd = await initRepo();
+    const initial = await git(cwd, ["rev-parse", "HEAD"]);
     const Child = defineWorkflow<{ name: string }, Record<string, never>>({
       id: "test/add-thing",
       description: "writes a file",
@@ -68,37 +69,40 @@ describe("step commits", () => {
     });
     const runId = await createRun(dbKey, Phase, { input: {}, cwd, mode: "script" });
 
-    for (let i = 0; i < 2; i++) {
-      const { output, result } = advanceRun(dbKey, Phase, runId);
-      await collectOutput(output);
-      expect((await result).status).toBe("success");
-    }
+    // The first step stages; nothing is committed yet.
+    const first = advanceRun(dbKey, Phase, runId);
+    await collectOutput(first.output);
+    expect((await first.result).status).toBe("success");
+    expect(await git(cwd, ["rev-parse", "HEAD"])).toBe(initial);
+    expect(await git(cwd, ["diff", "--cached", "--name-only"])).toBe("first.ts");
+    const { result: afterFirst } = await listByRunWorkflowStep(dbKey, { run_id: runId });
+    expect(afterFirst![0].checkpoint_tree).toBe(await git(cwd, ["write-tree"]));
+    expect(afterFirst![0].commit_hash).toBeNull();
 
-    const subjects = (await git(cwd, ["log", "--format=%s", "-3"])).split("\n");
-    expect(subjects[0]).toMatch(/^widgets 3\.2\.1 test\/add-thing\(sprocket\) /);
-    expect(subjects[1]).toMatch(/^widgets 3\.1 /);
+    // The nested workflow stages too; the root's finish makes the one commit.
+    const second = advanceRun(dbKey, Phase, runId);
+    await collectOutput(second.output);
+    expect((await second.result).status).toBe("success");
+    expect(await git(cwd, ["rev-list", "--count", `${initial}..HEAD`])).toBe("1");
+    expect(await git(cwd, ["status", "--porcelain"])).toBe("");
+    expect((await git(cwd, ["show", "--name-only", "--format=", "HEAD"])).split("\n").sort()).toEqual(["first.ts", "thing.ts"]);
 
-    const { result: child } = await getChildByParentStepWorkflowRun(dbKey, {
-      parent_run_id: runId,
-      parent_step_index: 1,
-    });
-    const trailers = await git(cwd, ["log", "-1", "--format=%(trailers:only,unfold)"]);
-    expect(trailers.split("\n")).toEqual([
-      "Workflow-Plan: plans/notes/2026-10-15-widgets",
-      `Workflow-Run: ${runId}`,
-      "Workflow-Step: 3.2.1",
-      `Workflow-Source-Run: ${child!.id}`,
-      "Workflow-Source: test/add-thing",
-    ]);
-    expect(await git(cwd, ["log", "--format=%s", `--grep=Workflow-Run: ${runId}`])).toContain(
-      "widgets 3.1",
+    const message = await git(cwd, ["log", "-1", "--format=%B"]);
+    const { result: child } = await getChildByParentStepWorkflowRun(dbKey, { parent_run_id: runId, parent_step_index: 1 });
+    expect(message).toBe(
+      [
+        "widgets phase 3",
+        "",
+        "Steps:",
+        "1 command",
+        "2 test/add-thing",
+        "2.1 command",
+        "",
+        "Workflow-Plan: plans/notes/2026-10-15-widgets",
+        `Workflow-Run: ${runId}`,
+      ].join("\n"),
     );
-
     const { result: childSteps } = await listByRunWorkflowStep(dbKey, { run_id: child!.id });
-    expect(childSteps![0].commit_hash).toBe(await git(cwd, ["rev-parse", "HEAD"]));
-    const { result: phaseSteps } = await listByRunWorkflowStep(dbKey, { run_id: runId });
-    expect(phaseSteps![0].commit_hash).toBe(await git(cwd, ["rev-parse", "HEAD~1"]));
-    // The call-workflow step itself had nothing left to commit.
-    expect(phaseSteps![1].commit_hash).toBeNull();
+    expect(childSteps![0].checkpoint_tree).toBeTruthy();
   });
 });

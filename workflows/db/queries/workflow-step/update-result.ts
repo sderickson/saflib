@@ -18,6 +18,8 @@ export type UpdateResultWorkflowStepParams = {
   label?: string | null;
   /** See `WorkflowStepEntity.commit_hash`. Omit to leave it unchanged. */
   commit_hash?: string | null;
+  /** See `WorkflowStepEntity.checkpoint_tree`. Omit to leave it unchanged. */
+  checkpoint_tree?: string | null;
   /** See `WorkflowStepEntity.unexpected_files`. Omit to leave it unchanged. */
   unexpected_files?: string[] | null;
   now: Date;
@@ -45,6 +47,7 @@ export const updateResultWorkflowStep = queryWrapper(
         error: params.error,
         ...(params.label !== undefined ? { label: params.label } : {}),
         ...(params.commit_hash !== undefined ? { commit_hash: params.commit_hash } : {}),
+        ...(params.checkpoint_tree !== undefined ? { checkpoint_tree: params.checkpoint_tree } : {}),
         ...(params.unexpected_files !== undefined
           ? { unexpected_files: params.unexpected_files }
           : {}),

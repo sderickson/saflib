@@ -5,16 +5,15 @@ import {
   createWorkflowStep,
   updateResultWorkflowStep,
   listByRunWorkflowStep,
-  listByRunStepWorkflowAgentTurn,
+  getChildByParentStepWorkflowRun,
 } from "@saflib/workflows-db";
 import type { DbKey, WorkflowRunEntity, WorkflowRunStatus } from "@saflib/workflows-db";
 import { resolveRef } from "@saflib/git";
 import { createOutputStream } from "./output.ts";
-import { commitIfDirty, revertUncommittedChanges } from "./git.ts";
+import { commitIfDirty, revertUncommittedChanges, stageCheckpoint } from "./git.ts";
 import { findUnexpectedFiles } from "./expected-files.ts";
 import { summarizeStepInput } from "./describe-steps.ts";
-import { buildCommitMessage, summarizeAgentTurns } from "./commit-message.ts";
-import { loadRunChain } from "./run-chain.ts";
+import { buildRunCommitMessage, type RunCommitStep } from "./commit-message.ts";
 import { withRunLock, RUN_LOCK_MESSAGE, getActiveLockHolder } from "./run-lock.ts";
 import { withWorkspace, type WorkflowWorkspaceConfig } from "./workspace.ts";
 import { toWorkspacePath } from "./workspace-context.ts";
@@ -173,48 +172,51 @@ export function advanceRun(
  * right now" even though its own `status` field is still whatever it was
  * after the *last completed* step.
  */
-/**
- * The commit message for a step's changes — see `commit-message.ts` for
- * the format. Best-effort: anything going wrong while gathering its
- * context falls back to the plain `<workflow>: <label>` form rather than
- * blocking the commit.
- */
-async function stepCommitMessage(
-  dbKey: DbKey,
-  args: {
-    run: WorkflowRunEntity;
-    def: WorkflowDefinition<any, any>;
-    step: WorkflowStep<unknown>;
-    stepIndex: number;
-    stepInput: unknown;
-    stepResult: Record<string, unknown> | undefined;
-    label: string;
-    skipped: boolean;
-    startedAt: Date;
-  },
-): Promise<string> {
-  const fallback = `${args.def.id}: ${args.skipped ? "skip " : ""}${args.label}`;
-  try {
-    const chain = await loadRunChain(dbKey, args.run);
-    const { result: turns } = await listByRunStepWorkflowAgentTurn(dbKey, {
-      run_id: args.run.id,
-      step_index: args.stepIndex,
-      since: args.startedAt,
-    });
-    return buildCommitMessage({
-      chain,
-      stepIndex: args.stepIndex,
-      stepCount: args.def.steps.length,
-      kind: args.step.kind,
-      stepInput: args.stepInput,
-      stepResult: args.stepResult,
-      label: args.label,
-      skipped: args.skipped,
-      agentSummary: summarizeAgentTurns(turns ?? []),
-    });
-  } catch {
-    return fallback;
+/** Every successful step a run took, nested runs' steps under their caller's address. */
+async function collectRunSteps(dbKey: DbKey, runId: string, prefix: number[] = []): Promise<RunCommitStep[]> {
+  const { result: rows } = await listByRunWorkflowStep(dbKey, { run_id: runId });
+  // The last attempt at each step (retries leave earlier rows), if it succeeded.
+  const last = new Map<number, NonNullable<typeof rows>[number]>();
+  for (const row of rows ?? []) last.set(row.step_index, row);
+  const steps: RunCommitStep[] = [];
+  for (const [index, row] of [...last.entries()].sort(([a], [b]) => a - b)) {
+    if (row.status !== "success") continue;
+    const address = [...prefix, index + 1];
+    steps.push({ address: address.join("."), label: row.label ?? row.kind });
+    if (row.kind === "call-workflow") {
+      const { result: child } = await getChildByParentStepWorkflowRun(dbKey, { parent_run_id: runId, parent_step_index: index });
+      if (child) steps.push(...(await collectRunSteps(dbKey, child.id, address)));
+    }
   }
+  return steps;
+}
+
+/**
+ * Commits a finished root run's work (staged step by step) as one commit,
+ * and returns the hash to record as its `completion_hash`. A nested run
+ * leaves its work staged for its root. Returns an error message when the
+ * commit fails (e.g. a pre-commit hook), so the run isn't marked done.
+ */
+async function finishRun(
+  dbKey: DbKey,
+  run: WorkflowRunEntity,
+  write: (chunk: Parameters<WorkflowContext["log"]>[0]) => void,
+): Promise<{ hash: string | null } | { error: string }> {
+  if (run.parent_run_id === null) {
+    try {
+      const message = buildRunCommitMessage({
+        root: { id: run.id, workflow_ref: run.workflow_ref, input: run.input, parent_step_index: null, cwd: run.cwd },
+        steps: await collectRunSteps(dbKey, run.id),
+      });
+      const timings: Array<{ command: string; ms: number }> = [];
+      if (await commitIfDirty(run.cwd, message, (command, ms) => timings.push({ command, ms }))) {
+        write({ channel: "tool", level: "info", content: `Committed: ${message.split("\n")[0]} ${formatCommitTimings(timings)}` });
+      }
+    } catch (error) {
+      return { error: `The run finished but its commit failed: ${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
+  return { hash: resolveRef(run.cwd, "HEAD").result ?? null };
 }
 
 export function isRunAdvancing(dbKey: DbKey, runId: string): boolean {
@@ -251,14 +253,14 @@ async function runStep(
     // the run does not stay `running` forever while `/advance` keeps
     // returning `{ status: "done" }` without updating the row.
     if (run.status !== "done") {
-      const finishedAt = new Date();
-      const completionHash = resolveRef(run.cwd, "HEAD").result ?? null;
+      const finished = await finishRun(dbKey, run, write);
+      if ("error" in finished) return { status: "error", message: finished.error };
       await updateStatusAndStepWorkflowRun(dbKey, {
         id: runId,
         status: "done",
         current_step_index: stepIndex,
-        completion_hash: completionHash,
-        now: finishedAt,
+        completion_hash: finished.hash,
+        now: new Date(),
       });
     }
     return { status: "done" };
@@ -345,40 +347,21 @@ async function runStep(
   }
 
   const label = summarizeStepInput(step.kind, stepInput) ?? step.kind;
-  let commitHash: string | null | undefined;
+  let checkpointTree: string | null | undefined;
   let unexpectedFiles: string[] | null | undefined;
   if (stepResult.status === "success") {
-    const commitMessage = await stepCommitMessage(dbKey, {
-      run,
-      def,
-      step,
-      stepIndex,
-      stepInput,
-      stepResult: stepResult.result,
-      label,
-      skipped: Boolean(options?.skip),
-      startedAt: now,
-    });
     try {
       const timings: Array<{ command: string; ms: number }> = [];
-      let staged: { files: string[]; repoRoot: string } | undefined;
-      const committed = await commitIfDirty(
-        run.cwd,
-        commitMessage,
-        (command, ms) => timings.push({ command, ms }),
-        (files, repoRoot) => {
-          staged = { files, repoRoot };
-        },
-      );
-      if (committed) {
-        commitHash = resolveRef(run.cwd, "HEAD").result ?? null;
+      const staged = await stageCheckpoint(run.cwd, (command, ms) => timings.push({ command, ms }));
+      if (staged) {
+        checkpointTree = staged.tree;
         write({
           channel: "tool",
           level: "info",
-          content: `Committed: ${commitMessage.split("\n")[0]} ${formatCommitTimings(timings)}`,
+          content: `Staged: ${def.id} ${options?.skip ? "skip " : ""}${label} ${formatCommitTimings(timings)}`,
         });
       }
-      if (committed && staged && expectedFiles.length > 0) {
+      if (staged && expectedFiles.length > 0) {
         const stepCopied = (stepResult.result as { copiedFiles?: Record<string, string> } | undefined)
           ?.copiedFiles;
         const unexpected = findUnexpectedFiles({
@@ -401,17 +384,15 @@ async function runStep(
         }
       }
     } catch (error) {
-      // The whole revert/skip/retry recovery flow (`options.revert`,
+      // The revert/skip/retry recovery flow (`options.revert`,
       // `call-workflow.ts`'s stale-input refresh on a *failed* child, etc.)
-      // assumes every successful step leaves a clean commit behind before
-      // the next step runs. A commit failure breaks that invariant — left
-      // as just a log line, the run would silently keep going with an
-      // ever-growing pile of uncommitted, unattributed changes instead of
-      // stopping where the problem actually is. Treat it as this step
-      // failing outright instead.
+      // assumes every successful step leaves its work staged before the
+      // next step runs: a revert goes back to the index. A staging failure
+      // breaks that, so treat it as the step failing rather than letting
+      // the run go on with unattributed changes.
       stepResult = {
         status: "error",
-        message: `Step succeeded but failed to commit its changes: ${error instanceof Error ? error.message : String(error)}`,
+        message: `Step succeeded but failed to stage its changes: ${error instanceof Error ? error.message : String(error)}`,
       };
     }
   }
@@ -423,7 +404,7 @@ async function runStep(
     result: "result" in stepResult ? (stepResult.result ?? null) : null,
     error: stepResult.status === "error" ? stepResult.message : null,
     label,
-    commit_hash: commitHash,
+    checkpoint_tree: checkpointTree,
     unexpected_files: unexpectedFiles,
     now: finishedAt,
   });
@@ -449,17 +430,36 @@ async function runStep(
       ? "done"
       : statusForStepResult(stepResult.status);
 
-  // Best-effort, not fatal, same as `createRun`'s `base_commit_hash` —
-  // captured right now, once, rather than left to a later live `HEAD`
-  // lookup that would drift as unrelated work lands afterward.
-  const completionHash =
-    nextStatus === "done" ? resolveRef(cwd, "HEAD").result ?? null : undefined;
+  // A finished root run commits its staged work now; `completion_hash` is
+  // captured right after, once, rather than left to a later live `HEAD`
+  // lookup that would drift as unrelated work lands afterward. If the
+  // commit fails, the run stops past its last step, so advancing again
+  // retries just the commit (the past-the-end path above).
+  if (nextStatus === "done") {
+    const finished = await finishRun(dbKey, run, write);
+    if ("error" in finished) {
+      await updateStatusAndStepWorkflowRun(dbKey, {
+        id: runId,
+        status: "failed",
+        current_step_index: nextStepIndex,
+        now: finishedAt,
+      });
+      return { status: "error", message: finished.error };
+    }
+    await updateStatusAndStepWorkflowRun(dbKey, {
+      id: runId,
+      status: nextStatus,
+      current_step_index: nextStepIndex,
+      completion_hash: finished.hash,
+      now: finishedAt,
+    });
+    return reported;
+  }
 
   await updateStatusAndStepWorkflowRun(dbKey, {
     id: runId,
     status: nextStatus,
     current_step_index: nextStepIndex,
-    completion_hash: completionHash,
     now: finishedAt,
   });
 
