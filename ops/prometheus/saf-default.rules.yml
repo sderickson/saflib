@@ -100,26 +100,27 @@ groups:
           summary: "{{ $labels.saf_app }}: jobs went dead (out of retries)"
           description: "See the jobs admin page or the jobs.dead issue."
 
-      # Background work (job deliveries, scheduled syncs) arrives as POSTs at a
-      # steady rate; one that ran at least 3 times in every hour of the day
-      # before and not once in the last hour has stopped. All 24 hours must
-      # count: a series that only appeared a few hours ago (counters start on
-      # first use after a deploy) is user-driven bursts, not a schedule, and
-      # its few hours would otherwise pass alone. `unless` (not `== 0`)
-      # so it also fires when the series is gone, e.g. after a restart. A
-      # legitimate stop (a mailbox disconnected) fires once and clears within
-      # about an hour, as the quiet hour enters the baseline.
+      # Scheduled work: job deliveries a cron tick enqueued directly
+      # (`scheduled="true"`, set by the jobs runtime). Jobs started by people
+      # (uploads, edits) or by inbound events come in bursts and never count,
+      # however steady they look. One that ran in every hour of the day before
+      # and not in the last hour has stopped. All 24 hours must count, so a
+      # series that only appeared a few hours ago (counters start on first use
+      # after a deploy) can't pass on its few hours. Schedules slower than
+      # hourly can't qualify. `unless` (not `== 0`) so it also fires when the
+      # series is gone. A deliberate stop (the cron job disabled) fires once
+      # and clears within about an hour, as the quiet hour enters the baseline.
       - alert: SafRecurringWorkStopped
         expr: |
-          count_over_time((sum by (saf_app, operation_id) (increase(http_request_duration_seconds_count{method="POST", operation_id!=""}[1h])) >= 3)[24h:1h] offset 1h) >= 24
+          count_over_time((sum by (saf_app, operation_id) (increase(jobs_delivery_duration_seconds_count{scheduled="true"}[1h])) > 0)[24h:1h] offset 1h) >= 24
           unless on (saf_app, operation_id)
-          sum by (saf_app, operation_id) (increase(http_request_duration_seconds_count{method="POST", operation_id!=""}[1h])) > 0
+          sum by (saf_app, operation_id) (increase(jobs_delivery_duration_seconds_count{scheduled="true"}[1h])) > 0
         for: 10m
         labels:
           severity: critical
         annotations:
           summary: "{{ $labels.saf_app }}: {{ $labels.operation_id }} stopped running"
-          description: "It ran at least 3 times every hour for the previous day, and not at all in the last hour. Check whatever schedules it (cron, the jobs queue, an external webhook) and its recent logs."
+          description: "A cron schedule ran it every hour for the previous day, and not at all in the last hour. Check the cron job (enabled? its enabling admin still valid?), the jobs queue, and its recent logs."
 
   - name: saf-performance
     rules:

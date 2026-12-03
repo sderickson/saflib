@@ -13,7 +13,9 @@ export type JobsEnqueuedOutcome = "created" | "deduped" | "rejected";
 const deliveryHistogram = new client.Histogram({
   name: "jobs_delivery_duration_seconds",
   help: "Duration of job delivery attempts",
-  labelNames: ["service_name", "operation_id", "status"],
+  // scheduled: "true" when a cron tick enqueued the job itself (not a job it
+  // spawned), so alerts can watch schedules apart from user-driven work.
+  labelNames: ["service_name", "operation_id", "scheduled", "status"],
   buckets: latencyBuckets,
 });
 
@@ -36,14 +38,17 @@ export interface JobsDeliveryLabels {
 
 /**
  * Start a timer for a delivery attempt; call the returned function with the
- * final status when the attempt completes.
+ * final status when the attempt completes. `scheduled` is true when a cron
+ * tick enqueued the job directly.
  */
-export function startJobsDeliveryTimer(operation_id: string): (
-  status: JobsDeliveryMetricStatus,
-) => void {
+export function startJobsDeliveryTimer(
+  operation_id: string,
+  scheduled: boolean,
+): (status: JobsDeliveryMetricStatus) => void {
   const end = deliveryHistogram.startTimer({
     service_name: getServiceName(),
     operation_id: operation_id,
+    scheduled: scheduled ? "true" : "false",
   });
   return (status) => {
     end({ status });

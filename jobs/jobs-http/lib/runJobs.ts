@@ -26,6 +26,7 @@ import {
 } from "./constants.ts";
 import {
   buildOperationMap,
+  isCronTriggerKey,
   validateJobsStartup,
 } from "./operations.ts";
 import type { JobsServiceOptions, OperationMap, RunJobsOptions } from "./types.ts";
@@ -251,7 +252,10 @@ export async function runJobs(
 
     await safContextStorage.run(context, async () => {
       await safReportersStorage.run(reporters, async () => {
-        const endTimer = startJobsDeliveryTimer(job.operation_id);
+        const endTimer = startJobsDeliveryTimer(
+          job.operation_id,
+          isCronTriggerKey(job.enqueued_by_operation_id),
+        );
         const resolved = ops.get(job.operation_id);
         const now = () => new Date();
 

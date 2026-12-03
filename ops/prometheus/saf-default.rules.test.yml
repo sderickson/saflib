@@ -253,14 +253,14 @@ tests:
         alertname: SafHostAptCheckMissing
         exp_alerts: []
 
-  - name: steady background work that stops pages; work that keeps going doesn't
+  - name: a scheduled job that stops pages; one that keeps going doesn't
     interval: 5m
     input_series:
-      # 12 calls an hour for 26h, then nothing (series stays, flat).
-      - series: 'http_request_duration_seconds_count{saf_app="hub", method="POST", operation_id="importMail", status_code="2xx"}'
+      # A cron tick every 5 minutes for 26h, then nothing (series stays, flat).
+      - series: 'jobs_delivery_duration_seconds_count{saf_app="hub", operation_id="importMail", scheduled="true", status="succeeded"}'
         values: "0+1x312 312x30"
       # Keeps going throughout.
-      - series: 'http_request_duration_seconds_count{saf_app="hub", method="POST", operation_id="syncCalendar", status_code="2xx"}'
+      - series: 'jobs_delivery_duration_seconds_count{saf_app="hub", operation_id="syncCalendar", scheduled="true", status="succeeded"}'
         values: "0+1x342"
     alert_rule_test:
       - eval_time: 26h
@@ -272,28 +272,44 @@ tests:
           - exp_labels: { severity: critical, saf_app: hub, operation_id: importMail }
             exp_annotations:
               summary: "hub: importMail stopped running"
-              description: "It ran at least 3 times every hour for the previous day, and not at all in the last hour. Check whatever schedules it (cron, the jobs queue, an external webhook) and its recent logs."
+              description: "A cron schedule ran it every hour for the previous day, and not at all in the last hour. Check the cron job (enabled? its enabling admin still valid?), the jobs queue, and its recent logs."
 
-  - name: occasional user POSTs don't count as recurring work
+  - name: an hourly schedule counts too
     interval: 5m
     input_series:
-      # A burst, then quiet: never 3+ in every hour.
-      - series: 'http_request_duration_seconds_count{saf_app="hub", method="POST", operation_id="createOrg", status_code="2xx"}'
-        values: "0 5 9 9x300"
+      # Once an hour for 26h (sampled every 5m, as a scrape would), then nothing.
+      - series: 'jobs_delivery_duration_seconds_count{saf_app="hub", operation_id="renewWatch", scheduled="true", status="succeeded"}'
+        values: "0x11 1x11 2x11 3x11 4x11 5x11 6x11 7x11 8x11 9x11 10x11 11x11 12x11 13x11 14x11 15x11 16x11 17x11 18x11 19x11 20x11 21x11 22x11 23x11 24x11 25x11 26x47"
     alert_rule_test:
       - eval_time: 26h
         alertname: SafRecurringWorkStopped
         exp_alerts: []
+      - eval_time: 27h25m
+        alertname: SafRecurringWorkStopped
+        exp_alerts:
+          - exp_labels: { severity: critical, saf_app: hub, operation_id: renewWatch }
+            exp_annotations:
+              summary: "hub: renewWatch stopped running"
+              description: "A cron schedule ran it every hour for the previous day, and not at all in the last hour. Check the cron job (enabled? its enabling admin still valid?), the jobs queue, and its recent logs."
 
-  - name: user-driven work after a restart doesn't count as recurring work
+  - name: steady user-driven jobs that stop don't page
     interval: 5m
     input_series:
-      # After a deploy the counter only appears on its first request: absent
-      # for most of the day, a 2h burst of uploads, then quiet. The burst's
-      # hours are the only ones that exist, so on their own they look like
-      # "3+ every hour".
-      - series: 'http_request_duration_seconds_count{saf_app="hub", method="POST", operation_id="extractUpload", status_code="2xx"}'
-        values: "_x264 0+5x24 120x48"
+      # As steady as importMail above, but started by people, not a schedule.
+      - series: 'jobs_delivery_duration_seconds_count{saf_app="hub", operation_id="extractUpload", scheduled="false", status="succeeded"}'
+        values: "0+1x312 312x30"
+    alert_rule_test:
+      - eval_time: 27h25m
+        alertname: SafRecurringWorkStopped
+        exp_alerts: []
+
+  - name: a schedule that only started a few hours ago doesn't page
+    interval: 5m
+    input_series:
+      # Counters start on first use after a deploy: absent for most of the
+      # day, then 2h of ticks, then quiet.
+      - series: 'jobs_delivery_duration_seconds_count{saf_app="hub", operation_id="newSync", scheduled="true", status="succeeded"}'
+        values: "_x264 0+1x24 24x48"
     alert_rule_test:
       - eval_time: 25h15m
         alertname: SafRecurringWorkStopped
