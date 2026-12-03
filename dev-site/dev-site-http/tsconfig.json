@@ -17,16 +17,16 @@
       "path": "../../monorepo"
     },
     {
-      "path": "../../new-workflows/cli"
+      "path": "../../workflows/cli"
     },
     {
-      "path": "../../new-workflows/db"
+      "path": "../../workflows/db"
     },
     {
-      "path": "../../new-workflows/http"
+      "path": "../../workflows/http"
     },
     {
-      "path": "../../new-workflows/lib"
+      "path": "../../workflows/lib"
     },
     {
       "path": "../../node"

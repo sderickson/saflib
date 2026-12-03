@@ -16,13 +16,13 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@saflib/new-workflows": "*",
+    "@saflib/workflows": "*",
     "@saflib/templates": "*"
   },
   "devDependencies": {
     "@saflib/dev-tools": "*",
     "@saflib/monorepo": "*",
-    "@saflib/new-workflows-db": "*",
+    "@saflib/workflows-db": "*",
     "@saflib/vitest": "*"
   },
   "sideEffects": false

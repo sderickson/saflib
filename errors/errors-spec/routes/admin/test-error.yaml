@@ -1,0 +1,26 @@
+postAdminTestError:
+  summary: Admin-only intentional server error
+  description: >
+    Throws an error on the server for verifying error reporting (e.g. Sentry and the admin Errors page). Requires an authenticated site admin.
+  operationId: postAdminTestError
+  security:
+    - session: [site-admin]
+  responses:
+    "401":
+      description: Unauthorized — missing or invalid auth.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Admin privileges required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "500":
+      description: Intentional error for monitoring verification.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

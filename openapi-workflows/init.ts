@@ -11,7 +11,7 @@ import {
   type CdStepInput,
   type CommandStepInput,
   type OffshootInitContext,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { offshootStubRoot } from "@saflib/templates";
 
 const offshootSpecRoot = path.join(offshootStubRoot, "spec");

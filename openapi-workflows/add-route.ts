@@ -15,7 +15,7 @@ import {
   type TransformFileStepInput,
   type PromptStepInput,
   type ParsePathOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { templatesProductRoot } from "@saflib/templates";
 import path from "node:path";
 

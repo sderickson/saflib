@@ -4,19 +4,14 @@
 
 # index
 
+## Functions
+
+| Function                                                                        | Description                                                                                                                         |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| [createGetMetricsSnapshotHandler](functions/createGetMetricsSnapshotHandler.md) | -                                                                                                                                   |
+| [createMetricsRouter](functions/createMetricsRouter.md)                         | Development-only metrics routes: every group in `routers.ts` (`GET /admin/metrics/snapshot`, parsed in-process Prometheus metrics). |
+
 ## References
-
-### createGetMetricsSnapshotHandler
-
-Re-exports [createGetMetricsSnapshotHandler](../express/get-metrics-snapshot/functions/createGetMetricsSnapshotHandler.md)
-
----
-
-### createMetricsRouter
-
-Re-exports [createMetricsRouter](../express/createMetricsRouter/functions/createMetricsRouter.md)
-
----
 
 ### parsePromText
 

@@ -3,7 +3,7 @@ import { DrizzleInitWorkflowDefinition } from "./init.ts";
 import { AddDrizzleQueryWorkflowDefinition } from "./add-query.ts";
 import { UpdateSchemaWorkflowDefinition } from "./update-schema.ts";
 // END WORKFLOW AREA
-import type { WorkflowDefinition } from "@saflib/new-workflows";
+import type { WorkflowDefinition } from "@saflib/workflows";
 
 const workflows: WorkflowDefinition<any, any>[] = [
   // BEGIN WORKFLOW AREA workflow-array FOR workflows/add-workflow

@@ -3,7 +3,7 @@ import { createErrorMiddleware, createGlobalMiddleware } from "@saflib/express";
 import type { DbKey, DbOptions } from "@saflib/drizzle";
 import { opsDb } from "@saflib/ops-db";
 import { opsServiceStorage, type OpsServiceContext } from "./context.ts";
-import { createOpsRoutes } from "./routes/index.ts";
+import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 import {
   createOpsTokenSecurityResolver,
   type OpsTokenResolverOptions,
@@ -28,6 +28,7 @@ import { backupsTile } from "./backups/tile.ts";
 import { securityScansTile } from "./security-scans/tile.ts";
 import { registerSecurityScanMetrics } from "./security-scans/metrics.ts";
 
+/** Options for {@link createOpsRouter}: the ops database, health checks, and which optional features (logs, issues, metrics, backups, …) the product enables. */
 export interface OpsRouterOptions {
   /** Connection to the ops database; connects with `dbOptions` when omitted. */
   dbKey?: DbKey;
@@ -97,6 +98,11 @@ export interface OpsRouterOptions {
   dependencies?: false | { lockfilePath?: string; acceptedAdvisories?: AcceptedAdvisory[] };
   /** Release stamp override (tests); defaults to `/etc/saf/release/release.json`. */
   releaseInfo?: ReleaseInfo;
+  /**
+   * The handler groups to mount; defaults to all of them. Route tests mount
+   * one (see `test/slim-route-test.ts`).
+   */
+  mounts?: GroupRouterMount[];
 }
 
 /**
@@ -144,6 +150,7 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
   const metrics = effectiveMetricsConfig(options.metrics);
   const context: OpsServiceContext = {
     dbKey,
+    opsTokenResolver: createOpsTokenSecurityResolver(() => dbKey, options.rateLimits),
     healthChecks: [processCheck(), ...(options.healthChecks ?? [])],
     logsDbKey: options.logsDbKey,
     issuesDbKey: options.issuesDbKey,
@@ -198,13 +205,13 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
     context.dependencyChecks = true;
     registerDependencyMetrics(dbKey, context.acceptedAdvisories ?? []);
   }
-  const resolver = createOpsTokenSecurityResolver(() => dbKey, options.rateLimits);
-
   const inner = express.Router();
   inner.use((_req, _res, next) => {
     opsServiceStorage.run(context, () => next());
   });
-  inner.use(createOpsRoutes(resolver));
+  for (const mount of options.mounts ?? groupRouterMounts()) {
+    inner.use(mount.createRouter());
+  }
   inner.use(createErrorMiddleware());
 
   const router = express.Router();

@@ -31,14 +31,19 @@ if [ -d /repo ]; then
 fi
 
 # Same story for /data: the sqlite files (dev-site.sqlite and
-# new-workflows/local.sqlite) belong on a container-only named volume, not a
+# workflows/local.sqlite) belong on a container-only named volume, not a
 # macOS bind mount — WAL's mmap'd -shm files on the host file share can leak
 # inode references and panic Docker Desktop's VM on shutdown. A fresh named
 # volume mount is root-owned, so hand it to `node` before dropping to it.
 if [ -d /data ]; then
-  mkdir -p /data/new-workflows
+  mkdir -p /data/workflows
+  # Run history used to live in /data/new-workflows; move it on first start.
+  if [ -f /data/new-workflows/local.sqlite ] && [ ! -f /data/workflows/local.sqlite ]; then
+    mv /data/new-workflows/local.sqlite* /data/workflows/
+    rmdir /data/new-workflows 2>/dev/null || true
+  fi
   chown node:node /data
-  chown -R node:node /data/new-workflows
+  chown -R node:node /data/workflows
 fi
 
 # The workflow workspace (DEV_SITE_WORKFLOW_WORKSPACE, e.g. /workspace/repo)

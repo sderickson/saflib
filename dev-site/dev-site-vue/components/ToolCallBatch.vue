@@ -36,7 +36,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { parseToolLogPayload } from "@saflib/new-workflows-spec";
+import { parseToolLogPayload } from "@saflib/workflows-spec";
 import type { ToolCallGroup } from "../group-logs.ts";
 import { formatToolInvocation } from "../tool-display.ts";
 import { formatLogTime } from "../format-log-time.ts";

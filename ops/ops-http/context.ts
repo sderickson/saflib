@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { DbKey } from "@saflib/drizzle";
+import type { SecurityResolver } from "@saflib/express";
 import type { OpsBoot } from "@saflib/ops-db";
 import type { HealthCheck } from "./health/types.ts";
 import type { OpsMetricsConfig } from "./metrics/prometheus.ts";
@@ -33,6 +34,8 @@ export interface OpsServiceContext {
   diagnostics?: { probes: DiagnosticProbe[]; registry: RunRegistry };
   /** This process's boot record, once written. */
   currentBoot: Promise<OpsBoot | undefined>;
+  /** This router's `ops-token` resolver (its rate limiters and database). */
+  opsTokenResolver: SecurityResolver;
 }
 
 export const opsServiceStorage = new AsyncLocalStorage<OpsServiceContext>();

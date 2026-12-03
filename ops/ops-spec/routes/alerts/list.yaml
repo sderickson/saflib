@@ -1,0 +1,66 @@
+x-common-errors: &common-errors
+  "401":
+    description: Missing, malformed, unknown, revoked or expired token.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "403":
+    description: The token lacks the required scope.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "429":
+    description: Rate limited.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+
+listOpsAlerts:
+  summary: Alerts
+  description: >
+    Firing alerts by default, newest first. `status=all` with `since` lists
+    everything that fired since then, including resolved alerts. The
+    Watchdog heartbeat is left out (see the digest's `pipeline_last_seen_at`).
+  operationId: listOpsAlerts
+  security:
+    - ops-token: [ "ops:read" ]
+    - session: [ site-admin ]
+  parameters:
+    - name: status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [ firing, resolved, all ]
+        default: firing
+    - { name: since, in: query, required: false, allowReserved: true, schema: { type: string, format: date-time } }
+    - name: unacked
+      in: query
+      required: false
+      schema:
+        type: boolean
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+  responses:
+    "200":
+      description: Alerts.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ alerts ]
+            properties:
+              alerts:
+                type: array
+                items:
+                  $ref: "../../schemas/ops-alert.yaml"
+    <<: *common-errors

@@ -1,0 +1,30 @@
+listOpsTokens:
+  summary: List ops tokens (admin)
+  operationId: listOpsTokens
+  security:
+    - session: [ site-admin ]
+  responses:
+    "200":
+      description: Every token, newest first, including revoked and expired ones.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ ops_tokens ]
+            properties:
+              ops_tokens:
+                type: array
+                items:
+                  $ref: "../../schemas/ops-token.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Not a site admin.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

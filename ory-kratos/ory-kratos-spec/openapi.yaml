@@ -17,14 +17,18 @@ components:
       $ref: "./schemas/identity-record.yaml"
     Error:
       $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
 
 paths:
   /admin/identities:
     get:
-      $ref: "./routes/identities.yaml#/listIdentitiesAdmin"
+      $ref: "./routes/admin-identities/list.yaml#/listIdentitiesAdmin"
   /admin/identities/{id}:
     get:
-      $ref: "./routes/identities.yaml#/getIdentityAdmin"
+      $ref: "./routes/admin-identities/get.yaml#/getIdentityAdmin"
   /admin/identities/lookup:
     post:
-      $ref: "./routes/identities.yaml#/lookupIdentitiesAdmin"
+      $ref: "./routes/admin-identities/lookup.yaml#/lookupIdentitiesAdmin"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA

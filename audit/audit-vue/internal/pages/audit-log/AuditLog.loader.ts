@@ -1,8 +1,8 @@
 import { computed, inject, ref, watch, type InjectionKey, type Ref } from "vue";
 import { useRoute } from "vue-router";
 import type { AuditLog } from "@saflib/audit-spec/types";
-import { useListAuditLogs } from "@saflib/audit-sdk/requests/list-audit-logs";
-import { useSealAuditLog } from "@saflib/audit-sdk/requests/seal-audit-log";
+import { useListAuditLogs } from "@saflib/audit-sdk/requests/audit-logs/list";
+import { useSealAuditLog } from "@saflib/audit-sdk/requests/audit-logs/seal";
 import { getClient } from "@saflib/audit-sdk/client";
 import {
   getTanstackErrorMessage,

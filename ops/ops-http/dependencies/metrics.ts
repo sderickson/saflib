@@ -1,6 +1,6 @@
 import client from "@prometheus-io/client";
 import type { DbKey } from "@saflib/drizzle";
-import { latestDependencies } from "../routes/get-ops-dependencies.ts";
+import { latestDependencies } from "../handlers/dependencies/_helpers.ts";
 import type { AcceptedAdvisory } from "./accepted.ts";
 
 /** Get-or-create, so creating the router twice (tests) doesn't throw. */

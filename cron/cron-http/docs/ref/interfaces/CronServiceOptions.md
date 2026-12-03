@@ -38,3 +38,12 @@ from `@saflib/jobs-http`, wired by the product monolith.
 > **jobs**: [`JobsMap`](../type-aliases/JobsMap.md)
 
 Map of job names to their configurations.
+
+---
+
+### mounts?
+
+> `optional` **mounts?**: `GroupRouterMount`[]
+
+The handler groups to mount; defaults to all of them. Route tests mount
+one.

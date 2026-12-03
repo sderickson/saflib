@@ -4,7 +4,7 @@
 
 # Function: createSecurityPlaywrightConfig()
 
-> **createSecurityPlaywrightConfig**(`options`): `PlaywrightTestConfig`\<\{ \}, \{ \}\>
+> **createSecurityPlaywrightConfig**(`options?`): `PlaywrightTestConfig`\<\{ \}, \{ \}\>
 
 Default config for prod-local docker compose security suites.
 
@@ -14,9 +14,9 @@ Default config for prod-local docker compose security suites.
 
 ## Parameters
 
-| Parameter | Type                                                                                                |
-| --------- | --------------------------------------------------------------------------------------------------- |
-| `options` | [`CreateSecurityPlaywrightConfigOptions`](../type-aliases/CreateSecurityPlaywrightConfigOptions.md) |
+| Parameter  | Type                                                                                                |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| `options?` | [`CreateSecurityPlaywrightConfigOptions`](../type-aliases/CreateSecurityPlaywrightConfigOptions.md) |
 
 ## Returns
 

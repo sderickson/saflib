@@ -42,8 +42,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { marked } from "marked";
-import type { WorkflowLogEntry } from "@saflib/new-workflows-spec";
-import { parseToolLogPayload } from "@saflib/new-workflows-spec";
+import type { WorkflowLogEntry } from "@saflib/workflows-spec";
+import { parseToolLogPayload } from "@saflib/workflows-spec";
 import { formatLogTime } from "../format-log-time.ts";
 import ToolResultBody from "./ToolResultBody.vue";
 

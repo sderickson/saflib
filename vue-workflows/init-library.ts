@@ -13,7 +13,7 @@ import {
   type PromptStepInput,
   type CommandStepInput,
   type CdStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { vueLibraryStubRoot } from "@saflib/templates";
 
 interface InitVueLibraryInput {
@@ -95,7 +95,7 @@ export const InitVueLibraryWorkflowDefinition = defineWorkflow<InitVueLibraryInp
       prompt: `How a SAF Vue library is laid out (keep to it as you add to ${context.packageName}):
 
 - Public folders hold only what apps import, exported by glob: \`pages/\` holds each page's \`*Async.vue\` wrapper (the route component), \`components/\` the components apps place themselves. Imports keep the extension: \`${context.packageName}/pages/JobsAsync.vue\`.
-- Everything else (each page's implementation, loader and strings, helpers, requests) goes under \`internal/\`, e.g. \`internal/pages/Jobs/JobsPage.vue\`, reached in the package as \`#internal/...\`. A glob exposes subfolders too, so nothing private goes in a public folder.
+- Everything else (each page's implementation, loader and strings, helpers, requests) goes under \`internal/\`, e.g. \`internal/pages/JobsPage.vue\`, reached in the package as \`#internal/...\`. Add pages with \`vue/add-library-page\` (run from the library). A glob exposes subfolders too, so nothing private goes in a public folder.
 - No \`index.ts\` barrel.
 - Every string goes through \`t()\` from \`useReverseT\` (\`#i18n.ts\`); keep each page's or component's strings in a \`*.strings.ts\` beside it and add them to \`strings.ts\`.
 - Give each public page and component a leading doc comment in its \`<script setup>\` (what it shows, where it goes) and document every prop: they become the reference docs.

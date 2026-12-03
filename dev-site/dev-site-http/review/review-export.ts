@@ -1,14 +1,23 @@
 /**
  * The branch review as markdown for a PR comment: the narrative's overview,
- * then each feature, fix or refactoring with its summary and the commits it
- * claims (in a collapsible list), and any commits no bundle claims.
+ * then each feature, fix or refactoring with its summary, its decisions (each
+ * question's current answer), and the commits it claims (in a collapsible
+ * list), and any commits no bundle claims.
  */
+
+/** A question as the export needs it: what was asked and how it stands now. */
+export interface ExportQuestion {
+  prompt: string;
+  options: Array<{ label: string; current: boolean }>;
+  current_text: string | null;
+}
 
 export interface ExportBundle {
   kind: string;
   title: string;
   summary: string;
   commits: string[];
+  questions?: ExportQuestion[];
 }
 
 export interface ExportInput {
@@ -21,6 +30,13 @@ export interface ExportInput {
 }
 
 const KIND_LABELS: Record<string, string> = { feature: "Feature", fix: "Fix", refactor: "Refactor", chore: "Chore" };
+
+/** How a question stands: its current option, its `Current:` text, or open. */
+export function decisionOf(q: ExportQuestion): string {
+  const current = q.options.find((o) => o.current);
+  if (current) return current.label;
+  return q.current_text ?? "_Open._";
+}
 
 /**
  * Join hard-wrapped lines: PR comments render a single newline as a line
@@ -55,6 +71,9 @@ export function renderReviewExport(input: ExportInput): string {
   for (const b of input.bundles) {
     out.push("", `## ${KIND_LABELS[b.kind] ?? b.kind}: ${b.title}`, "");
     if (b.summary.trim()) out.push(unwrap(b.summary.trim()), "");
+    if (b.questions?.length) {
+      out.push("**Decisions**", "", ...b.questions.map((q) => `- **${q.prompt}** ${unwrap(decisionOf(q))}`), "");
+    }
     out.push(
       `<details><summary>${b.commits.length} commit${b.commits.length === 1 ? "" : "s"}</summary>`,
       "",

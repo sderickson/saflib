@@ -21,11 +21,13 @@ components:
       $ref: "./schemas/seal-audit-log-response.yaml"
     Error:
       $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
 
 paths:
   /audit-logs:
     get:
-      $ref: "./routes/audit-logs.yaml#/listAuditLogs"
+      $ref: "./routes/audit-logs/list.yaml#/listAuditLogs"
   /audit-logs/seal:
     post:
       $ref: "./routes/audit-logs/seal.yaml#/sealAuditLog"
@@ -35,3 +37,5 @@ paths:
   /maintenance/check-audit-log-rotation:
     post:
       $ref: "./routes/maintenance/check-audit-log-rotation.yaml#/checkAuditLogRotationMaintenance"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA

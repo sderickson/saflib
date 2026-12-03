@@ -34,7 +34,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { WorkflowLogEntry } from "@saflib/new-workflows-spec";
+import type { WorkflowLogEntry } from "@saflib/workflows-spec";
 import { formatLogTime } from "../format-log-time.ts";
 
 const props = defineProps<{ logs: WorkflowLogEntry[] }>();

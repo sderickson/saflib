@@ -111,3 +111,6 @@ export const issueHourlyCounts = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.group_id, t.hour] }), index("issue_hourly_hour_idx").on(t.hour)],
 );
+
+// BEGIN SORTED WORKFLOW AREA schema-exports FOR drizzle/update-schema
+// END WORKFLOW AREA

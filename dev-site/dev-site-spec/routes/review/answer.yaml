@@ -1,0 +1,45 @@
+putReviewAnswer:
+  summary: Answer a question in the branch's review narrative
+  operationId: putReviewAnswer
+  x-public: true
+  tags: [ block-html-exempt ]
+  description: >
+    Save the reviewer's answer to one question in a bundle: a choice (for a
+    multiple-choice question) and/or free text. Both null clears the answer.
+    Answers are kept apart from the narrative, so the author rewriting the
+    narrative keeps them; an answer to a question the author has since changed
+    shows as `changed`.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [ bundle, question, choice, text ]
+          properties:
+            bundle: { type: string, description: "The bundle's slug." }
+            question: { type: string, description: "The question's id." }
+            choice: { type: [ string, "null" ], description: "An option id of the question." }
+            text: { type: [ string, "null" ], maxLength: 20000 }
+            base: { type: string }
+            head: { type: string }
+  responses:
+    "200":
+      description: The question with its answer and status.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ question ]
+            properties:
+              question: { $ref: "../../schemas/review-question.yaml" }
+    "400":
+      description: The choice isn't one of the question's options, or the refs are unknown.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "404":
+      description: No narrative for the branch, or no such bundle or question in it.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

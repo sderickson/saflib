@@ -14,6 +14,33 @@ export interface ReviewBundle {
   summary: string;
   /** Full commit hashes, oldest first. */
   commits: string[];
+  /** Questions for the reviewer (absent in narratives saved before questions existed). */
+  questions?: ReviewQuestionDefinition[];
+}
+
+/** A choice in a multiple-choice question. */
+export interface ReviewQuestionOption {
+  /** Stable id within the question. */
+  id: string;
+  label: string;
+  /** The state the branch is in now (exactly one option per question). */
+  current: boolean;
+}
+
+/**
+ * A question the author poses in a bundle. Multiple choice when it has
+ * options, one of them current, so the summary describes things as they
+ * are; free-form when it has none.
+ */
+export interface ReviewQuestionDefinition {
+  /** Stable id within the bundle. */
+  id: string;
+  prompt: string;
+  /** Markdown context; empty when there's none. */
+  context: string;
+  options: ReviewQuestionOption[];
+  /** For a free-form question, how things are now once settled; null until then. */
+  current_text: string | null;
 }
 
 export interface ReviewNarrativeDocument {

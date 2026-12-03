@@ -15,7 +15,7 @@ Research this session established the shape of the problem:
   They're the only step kinds that produce file content from a pure/local
   computation; `prompt`/`command`/`npm-script`/`update` genuinely need a real
   agent or shell process and can't be faked. Confirmed by reading
-  `new-workflows/lib/steps/copy/copy-step.ts` and `transform-file.ts`.
+  `workflows/lib/steps/copy/copy-step.ts` and `transform-file.ts`.
 - **Those two kinds never appear in a YAML/config plan directly** — config
   workflows only get `prompt`/`command`/`cd`/`npm-script`/`call-workflow`
   (`copy`/`update`/`transform-file` are deliberately code-only, per
@@ -91,10 +91,10 @@ New file(s) alongside `read-blob.ts`/`list-tree.ts` (same `execGit`/
   confirm `git cat-file -p` on the result matches, confirm the real repo's
   index/working tree are untouched.
 
-### 2. `@saflib/new-workflows` — the preview walker
+### 2. `@saflib/workflows` — the preview walker
 
 New `lib/preview/` module (depends on the new `@saflib/git` exports — add
-`@saflib/git` to `new-workflows`'s `lib/package.json` deps; no existing
+`@saflib/git` to `workflows`'s `lib/package.json` deps; no existing
 dependency cycle):
 
 - `previewRun(dbKey, definition: WorkflowDefinition, input, options: { repoRoot: string; baseHash: string }): Promise<PreviewResult>`
@@ -130,7 +130,7 @@ dependency cycle):
   step, a `call-workflow` step nesting one more level with its own copy
   step, and a `command` step interleaved between two previewable ones
   (asserting the walk continues past it) — run against a scratch temp git
-  repo fixture (new `new-workflows`-side test helper, or reuse `@saflib/git`
+  repo fixture (new `workflows`-side test helper, or reuse `@saflib/git`
   test's temp-repo setup if it's exported/exportable for tests).
 
 ### 3. `dev-site-http` — ephemeral diff endpoint
@@ -143,8 +143,8 @@ dependency cycle):
   behavior for real commits, unchanged.
 - New `previewRunDiff(dbKey, runId, repo: RepoReadOptions):
   Promise<ReturnsError<CommitDiff, ...>>` in a new `preview-diff.ts`: loads
-  the run (`new-workflows-db`), calls `previewRun` from `@saflib/
-  new-workflows` to get `{ baseHash, finalHash, entries }`, computes an
+  the run (`workflows-db`), calls `previewRun` from `@saflib/
+  workflows` to get `{ baseHash, finalHash, entries }`, computes an
   `AnalyzedSnapshot` for *both* `baseHash` and `finalHash` fresh via
   `analyzeCommit` (bypassing `getByHash`/`listByCommit` entirely — no DB
   rows read or written), and reuses the extracted diffing logic to build the
@@ -197,7 +197,7 @@ dependency cycle):
 
 - `cd git && npm test && npm run typecheck` — new plumbing helpers plus a
   scratch-repo integration test.
-- `cd new-workflows/lib && npm test && npm run typecheck` — `previewRun`
+- `cd workflows/lib && npm test && npm run typecheck` — `previewRun`
   fixtures (copy, transform-file, nested call-workflow, skip-and-continue
   past a command step).
 - `cd dev-site/dev-site-http && npm test && npm run typecheck` — the new

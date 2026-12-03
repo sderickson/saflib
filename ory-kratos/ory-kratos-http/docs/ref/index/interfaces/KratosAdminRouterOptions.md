@@ -4,7 +4,17 @@
 
 # Interface: KratosAdminRouterOptions
 
+Options for [createKratosAdminRouter](../functions/createKratosAdminRouter.md).
+
 ## Properties
+
+### mounts?
+
+> `optional` **mounts?**: `GroupRouterMount`[]
+
+The handler groups to mount; defaults to all of them (route tests mount one).
+
+---
 
 ### resolveProfiles?
 

@@ -1,3 +1,4 @@
+// BEGIN WORKFLOW AREA string-imports FOR vue/add-library-page
 import { build_chip } from "#internal/components/BuildChip.strings.ts";
 import { ops_overview } from "#internal/components/OpsOverview.strings.ts";
 import { health_pill } from "#internal/components/HealthPill.strings.ts";
@@ -12,6 +13,7 @@ import { ops_logs } from "#internal/pages/Logs.strings.ts";
 import { ops_metrics } from "#internal/pages/OpsMetrics.strings.ts";
 import { ops_tokens } from "#internal/pages/OpsTokens.strings.ts";
 import { ops_security_scans } from "#internal/pages/SecurityScans.strings.ts";
+// END WORKFLOW AREA
 
 /**
  * All of ops-vue's copy, for translation: SPAs that use these pages spread
@@ -19,6 +21,7 @@ import { ops_security_scans } from "#internal/pages/SecurityScans.strings.ts";
  * pages look strings up through `useReverseT` from `#i18n.ts`.
  */
 export const ops_vue_strings = {
+  // BEGIN WORKFLOW AREA string-object FOR vue/add-library-page
   build_chip,
   ops_overview,
   health_pill,
@@ -33,4 +36,5 @@ export const ops_vue_strings = {
   ops_metrics,
   ops_tokens,
   ops_security_scans,
+  // END WORKFLOW AREA
 };

@@ -14,7 +14,7 @@ import {
   type CommandStepInput,
   type TransformFileStepInput,
   type OffshootInitContext,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { offshootStubRoot, templatesProductRoot } from "@saflib/templates";
 
 const offshootDbRoot = path.join(offshootStubRoot, "db");

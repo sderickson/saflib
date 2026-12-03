@@ -19,7 +19,7 @@ import {
   type CallWorkflowStepInput,
   type ParsePackageNameOutput,
   type ParsePathOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { kebabCaseToCamelCase, kebabCaseToPascalCase } from "@saflib/utils";
 import { templatesProductRoot, templatesSaflibRoot } from "@saflib/templates";
 import { ServiceAddStoreWorkflowDefinition } from "@saflib/service-workflows";
@@ -55,7 +55,7 @@ interface AddHandlerWorkflowContext extends ParsePackageNameOutput, ParsePathOut
  * The old `makeWorkflowMachine(ServiceAddStoreWorkflowDefinition)` nested
  * call becomes a `call-workflow` step; its `skipIf: !context.upload`
  * (and this workflow has no other conditional steps) becomes `stepSkipIf`
- * — see `new-workflows/lib/conditional-step.ts`.
+ * — see `workflows/lib/conditional-step.ts`.
  */
 export const AddHandlerWorkflowDefinition = defineWorkflow<
   AddHandlerInput,
@@ -117,9 +117,14 @@ export const AddHandlerWorkflowDefinition = defineWorkflow<
   },
 
   steps: [
-    step<CdStepInput, AddHandlerWorkflowContext>("cd", runCdStep, () => ({
-      path: "../common",
-    })),
+    // Only the upload path adds a store to ../common (service/add-store);
+    // library http packages have no common package.
+    stepSkipIf<CdStepInput, AddHandlerWorkflowContext>(
+      ({ context }) => !context.upload,
+      "cd",
+      runCdStep,
+      () => ({ path: "../common" }),
+    ),
 
     stepSkipIf<CallWorkflowStepInput, AddHandlerWorkflowContext>(
       ({ context }) => !context.upload,

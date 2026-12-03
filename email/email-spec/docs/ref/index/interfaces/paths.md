@@ -15,19 +15,19 @@ Do not make direct changes to the file.
 
 #### delete?
 
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get?
 
-> `optional` **get**: `undefined`
+> `optional` **get?**: `undefined`
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -35,23 +35,23 @@ Do not make direct changes to the file.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post
 
@@ -65,19 +65,19 @@ Receive email dispatch from Ory Kratos HTTP courier
 
 ##### post.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### post.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### post.parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### post.parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 ##### post.requestBody
 
@@ -97,7 +97,7 @@ Receive email dispatch from Ory Kratos HTTP courier
 
 ##### post.requestBody.content.application/json.template\_data?
 
-> `optional` **template\_data**: `object`
+> `optional` **template\_data?**: `object`
 
 ###### Index Signature
 
@@ -121,7 +121,7 @@ Email accepted for delivery
 
 ##### post.responses.204.content?
 
-> `optional` **content**: `undefined`
+> `optional` **content?**: `undefined`
 
 ##### post.responses.204.headers
 
@@ -149,7 +149,7 @@ Failed to send email
 
 ##### post.responses.500.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -157,7 +157,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### post.responses.500.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -179,11 +179,11 @@ The requested resource could not be found.
 
 #### put?
 
-> `optional` **put**: `undefined`
+> `optional` **put?**: `undefined`
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`
 
 ---
 
@@ -193,7 +193,7 @@ The requested resource could not be found.
 
 #### delete?
 
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get
 
@@ -207,23 +207,23 @@ List all sent emails
 
 ##### get.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### get.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### get.parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### get.parameters.query?
 
-> `optional` **query**: `object`
+> `optional` **query?**: `object`
 
 ##### get.parameters.query.user\_email?
 
-> `optional` **user\_email**: `string`
+> `optional` **user\_email?**: `string`
 
 ###### Description
 
@@ -231,7 +231,7 @@ The email address of the user to get sent emails to or from
 
 ##### get.requestBody?
 
-> `optional` **requestBody**: `undefined`
+> `optional` **requestBody?**: `undefined`
 
 ##### get.responses
 
@@ -279,7 +279,7 @@ Forbidden - server is not mocking email sends
 
 ##### get.responses.403.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -287,7 +287,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### get.responses.403.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -309,11 +309,11 @@ The requested resource could not be found.
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -321,32 +321,32 @@ The requested resource could not be found.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post?
 
-> `optional` **post**: `undefined`
+> `optional` **post?**: `undefined`
 
 #### put?
 
-> `optional` **put**: `undefined`
+> `optional` **put?**: `undefined`
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`

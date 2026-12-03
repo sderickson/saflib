@@ -4,6 +4,8 @@
 
 # Interface: ProductEventsRouterOptions
 
+Options for [createProductEventsRouter](../functions/createProductEventsRouter.md): which events browsers may send, and rate limits.
+
 ## Properties
 
 ### allowedEvents?
@@ -45,6 +47,14 @@ Per-minute limits. Defaults: 300 per signed-in user, 60 per IP, 600 for all anon
 #### perUser?
 
 > `optional` **perUser?**: `number`
+
+---
+
+### mounts?
+
+> `optional` **mounts?**: `GroupRouterMount`[]
+
+The handler groups to mount; defaults to all of them (route tests mount one).
 
 ---
 

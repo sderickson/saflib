@@ -1,16 +1,16 @@
-import { startJobs } from "./src/index.ts";
+import { startJobs } from "./lib/start-jobs.ts";
 import { cronDb } from "@saflib/cron-db";
-import { createCronRouter } from "./http.ts";
+import { createCronRouter } from "./router.ts";
 import { makeSubsystemReporters } from "@saflib/node";
-import type { CronServiceOptions } from "./http.ts";
+import type { CronServiceOptions } from "./router.ts";
 import type { CronJob } from "cron";
 import { cronServiceStorage } from "./context.ts";
 
 export type { CronServiceOptions };
 
 export { createCronRouter };
-export { createCronHealthCheck } from "./src/health-check.ts";
-export { cronDigestTile, nextDueAfter, CRON_LATE_GRACE_MS, type CronDigestTileProvider } from "./src/digest-tile.ts";
+export { createCronHealthCheck } from "./lib/health-check.ts";
+export { cronDigestTile, nextDueAfter, CRON_LATE_GRACE_MS, type CronDigestTileProvider } from "./lib/digest-tile.ts";
 
 export type {
   JobsMap,
@@ -21,7 +21,7 @@ export type {
   CronEnqueueResult,
   CronEnqueuer,
   CronJobRequest,
-} from "./src/types.ts";
+} from "./lib/types.ts";
 
 /**
  * Runs the cron jobs until the process is killed. Returns an array of cron jobs.

@@ -8,24 +8,24 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { DbKey } from "@saflib/new-workflows-db";
-import { newWorkflowsDbManager } from "@saflib/new-workflows-db/instances";
-import { createRun, advanceRun, collectOutput } from "@saflib/new-workflows";
+import type { DbKey } from "@saflib/workflows-db";
+import { workflowsDbManager } from "@saflib/workflows-db/instances";
+import { createRun, advanceRun, collectOutput } from "@saflib/workflows";
 import { InitIntegrationWorkflowDefinition } from "./init-integration.ts";
 
 describe("integrations/init (ported to the new engine)", () => {
   let dbKey: DbKey;
 
   beforeAll(() => {
-    dbKey = newWorkflowsDbManager.connect();
+    dbKey = workflowsDbManager.connect();
   });
 
   afterAll(() => {
-    newWorkflowsDbManager.disconnect(dbKey);
+    workflowsDbManager.disconnect(dbKey);
   });
 
   beforeEach(() => {
-    newWorkflowsDbManager.clearAllTablesForTests(dbKey);
+    workflowsDbManager.clearAllTablesForTests(dbKey);
   });
 
   it("scaffolds from a monorepo-root path and weaves configure into common (products not yet migrated)", async () => {

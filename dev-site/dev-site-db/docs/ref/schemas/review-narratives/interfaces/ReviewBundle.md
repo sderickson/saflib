@@ -22,6 +22,14 @@ Full commit hashes, oldest first.
 
 ---
 
+### questions?
+
+> `optional` **questions?**: [`ReviewQuestionDefinition`](ReviewQuestionDefinition.md)[]
+
+Questions for the reviewer (absent in narratives saved before questions existed).
+
+---
+
 ### slug
 
 > **slug**: `string`

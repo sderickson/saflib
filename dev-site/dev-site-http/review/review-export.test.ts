@@ -25,4 +25,29 @@ describe("review export", () => {
     expect(md).toContain("<details><summary>2 commits</summary>\n\n- `aaaaaaaa` Add backups\n- `bbbbbbbb` Backups page\n\n</details>");
     expect(md).toContain("## Not in a bundle yet\n\n- `cccccccc` Stray fix");
   });
+
+  it("lists each bundle's decisions: the current option, the settled text, or open", () => {
+    const markdown = renderReviewExport({
+      title: "T",
+      overview: "O",
+      bundles: [
+        {
+          kind: "feature",
+          title: "Audit",
+          summary: "S",
+          commits: [],
+          questions: [
+            { prompt: "Always mount the seal route?", options: [{ label: "Always", current: false }, { label: "Only when set up", current: true }], current_text: null },
+            { prompt: "Anything to rename?", options: [], current_text: "Renamed to seal-on-demand." },
+            { prompt: "Other notes?", options: [], current_text: null },
+          ],
+        },
+      ],
+      commits: [],
+      unassigned: [],
+    });
+    expect(markdown).toContain(
+      "**Decisions**\n\n- **Always mount the seal route?** Only when set up\n- **Anything to rename?** Renamed to seal-on-demand.\n- **Other notes?** _Open._\n",
+    );
+  });
 });

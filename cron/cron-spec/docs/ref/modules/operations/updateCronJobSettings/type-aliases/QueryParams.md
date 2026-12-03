@@ -4,4 +4,4 @@
 
 # Type Alias: QueryParams
 
-> **QueryParams** = `ExtractRequestQueryParams`\<[`operations`](../interfaces/operations.md)>\>
+> **QueryParams** = `ExtractRequestQueryParams`\<[`operations`](operations.md)\>

@@ -11,7 +11,7 @@ import {
   type CdStepInput,
   type CommandStepInput,
   type ParsePackageNameOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { templatesProductRoot } from "@saflib/templates";
 
 const sourceDir = path.join(templatesProductRoot, "service", "common");

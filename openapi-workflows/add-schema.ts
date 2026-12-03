@@ -13,7 +13,7 @@ import {
   type CommandStepInput,
   type ParsePathOutput,
   type ParsePackageNameOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { templatesProductRoot } from "@saflib/templates";
 import { existsSync } from "node:fs";
 import path from "node:path";

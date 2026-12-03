@@ -3,10 +3,10 @@ import {
   createInternalMiddleware,
   createErrorMiddleware,
 } from "@saflib/express";
-import type { KratosActionHandler } from "./actions.ts";
-import type { KratosCourierCallbacks } from "./courier-callbacks.ts";
-import { makePostKratosActionHandler } from "./post-kratos-action.ts";
-import { createPostKratosCourierHandler } from "./routes/post-kratos-courier.ts";
+import type { KratosActionHandler } from "./lib/actions.ts";
+import type { KratosCourierCallbacks } from "./lib/courier-callbacks.ts";
+import { makePostKratosActionHandler } from "./lib/post-kratos-action.ts";
+import { createPostKratosCourierHandler } from "./lib/post-kratos-courier.ts";
 
 export interface CreateOryKratosAppOptions {
   courierCallbacks?: KratosCourierCallbacks;

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import { injectDevSiteRuntimeConfig, createDevSiteHttpApp } from "./http.ts";
-import { releaseSlimRouteTest } from "./testing/slim-route-test.ts";
+import { releaseSlimRouteTest } from "./test/slim-route-test.ts";
 
 describe("injectDevSiteRuntimeConfig", () => {
   it("injects before </head> when present", () => {

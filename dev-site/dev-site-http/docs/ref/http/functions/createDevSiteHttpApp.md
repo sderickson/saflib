@@ -9,7 +9,7 @@
 Creates the HTTP server for the dev-site service.
 
 Route handler tests should mount a **group router** via acquireRouterSlimRouteTest
-in `testing/slim-route-test.ts`, not this factory with the default mount list.
+in `test/slim-route-test.ts`, not this factory with the default mount list.
 
 ## Parameters
 

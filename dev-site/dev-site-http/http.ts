@@ -2,7 +2,7 @@ import {
   createErrorMiddleware,
   createGlobalMiddleware,
 } from "@saflib/express";
-import express, { type Router } from "express";
+import express from "express";
 import type { DbKey } from "@saflib/drizzle";
 import path from "node:path";
 import fs from "node:fs";
@@ -11,21 +11,12 @@ import { devSiteDb } from "@saflib/dev-site-db/instances";
 import { devSiteHttpStorage } from "./context.ts";
 import type { JobTriggerMap } from "./annotate-spec-inventory-jobs.ts";
 
-// BEGIN WORKFLOW AREA router-imports FOR express/add-handler
-import { createCommitsRouter } from "./routes/commits/index.ts";
-import { createReviewRouter } from "./routes/review/index.ts";
-import { createScanRouter } from "./routes/scan/index.ts";
-import { createCheckoutRouter } from "./routes/checkout/index.ts";
-import { createRepoRouter } from "./routes/repo/index.ts";
-import { createWorkflowsRouter } from "./routes/workflows/index.ts";
-import { createWorkflowRunsRouter } from "./routes/workflow-runs/index.ts";
-// END WORKFLOW AREA
+import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 
-export type HttpRouterMount = {
-  kind: "router";
-  createRouter: () => Router;
-};
+/** A router the app mounts (see `routers.ts`). */
+export type HttpRouterMount = GroupRouterMount;
 
+/** Options for {@link createDevSiteHttpApp}: the repo to analyze, its database, and what to mount. */
 export type CreateDevSiteHttpAppOptions = {
   devSiteDbKey?: DbKey;
   /** Absolute path to the git repo to analyze. Defaults to process.cwd(). */
@@ -46,7 +37,7 @@ export type CreateDevSiteHttpAppOptions = {
   staticDir?: string;
   /**
    * Slim route tests mount one or more production routers. When omitted, every
-   * product router from the workflow area below is mounted (monolith / smoke).
+   * router in `routers.ts` is mounted (monolith / smoke).
    */
   mounts?: HttpRouterMount[];
   /**
@@ -112,30 +103,11 @@ function allowNonceInResponseCsp(res: express.Response, nonce: string): void {
   res.setHeader("Content-Security-Policy", withNonce);
 }
 
-function defaultRouterMounts(): HttpRouterMount[] {
-  return [
-    // BEGIN WORKFLOW AREA default-router-mounts FOR express/add-handler
-    { kind: "router", createRouter: createCommitsRouter },
-    { kind: "router", createRouter: createReviewRouter },
-    { kind: "router", createRouter: createScanRouter },
-    { kind: "router", createRouter: createCheckoutRouter },
-    { kind: "router", createRouter: createRepoRouter },
-    // Before `createWorkflowsRouter`: that one mounts the whole
-    // `new-workflows-http` router, which ends in its own catch-all
-    // `[notFoundHandler, errorHandler]` for any unmatched `/api/*` path —
-    // mounted first, it would 404 these routes itself before Express ever
-    // reaches this router's own (later, more specific) handlers.
-    { kind: "router", createRouter: createWorkflowRunsRouter },
-    { kind: "router", createRouter: createWorkflowsRouter },
-    // END WORKFLOW AREA
-  ];
-}
-
 /**
  * Creates the HTTP server for the dev-site service.
  *
  * Route handler tests should mount a **group router** via {@link acquireRouterSlimRouteTest}
- * in `testing/slim-route-test.ts`, not this factory with the default mount list.
+ * in `test/slim-route-test.ts`, not this factory with the default mount list.
  */
 export function createDevSiteHttpApp(
   options: CreateDevSiteHttpAppOptions = {},
@@ -177,14 +149,10 @@ export function createDevSiteHttpApp(
     );
   });
 
-  const mounts = options.mounts ?? defaultRouterMounts();
+  const mounts = options.mounts ?? groupRouterMounts();
   for (const mount of mounts) {
     app.use(mount.createRouter());
   }
-
-  // BEGIN WORKFLOW AREA app-use-routes FOR express/add-handler
-
-  // END WORKFLOW AREA
 
   if (options.staticDir) {
     const staticRoot = path.resolve(options.staticDir);

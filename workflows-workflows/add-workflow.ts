@@ -12,7 +12,7 @@ import {
   type UpdateStepInput,
   type PromptStepInput,
   type CommandStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { packageStubRoot } from "@saflib/templates";
 
 const sourceDir = path.join(packageStubRoot, "workflows");
@@ -37,7 +37,7 @@ interface AddWorkflowContext {
 /**
  * Adds a workflow to the `*-workflows` package it's run from: the workflow
  * file, its test, and an entry in the package's `index.ts` default export,
- * which is what the shared registry (`@saflib/new-workflows-cli/registry`)
+ * which is what the shared registry (`@saflib/workflows-cli/registry`)
  * reads.
  */
 export const AddWorkflowDefinition = defineWorkflow<AddWorkflowInput, AddWorkflowContext>({
@@ -100,7 +100,7 @@ export const AddWorkflowDefinition = defineWorkflow<AddWorkflowInput, AddWorkflo
     })),
 
     step<PromptStepInput, AddWorkflowContext>("prompt", runPromptStep, ({ context }) => ({
-      prompt: `Make sure ${context.packageName}'s default export is in saflib's shared registry, \`new-workflows/cli/registry.ts\` (and a dependency of \`@saflib/new-workflows-cli\`). If it's already there, there's nothing to do.`,
+      prompt: `Make sure ${context.packageName}'s default export is in saflib's shared registry, \`workflows/cli/registry.ts\` (and a dependency of \`@saflib/workflows-cli\`). If it's already there, there's nothing to do.`,
     })),
 
     step<CommandStepInput, AddWorkflowContext>("command", runCommandStep, () => ({

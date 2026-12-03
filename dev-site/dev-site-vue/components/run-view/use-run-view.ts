@@ -26,7 +26,7 @@ import {
 } from "../../run-alerts.ts";
 import { getAgentCli } from "../../agent-settings.ts";
 import { formatClockSummary, summarizeRunTimings } from "../../plan-run-stats.ts";
-import { isMechanicalPreviewFailure } from "@saflib/new-workflows/preview/preview-failures";
+import { isMechanicalPreviewFailure } from "@saflib/workflows/preview/preview-failures";
 import {
   buildSidebarItems,
   displayStepNumber,

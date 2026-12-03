@@ -1,4 +1,4 @@
-import type { AuditMapEntry } from "@saflib/audit-http/express/audit-map";
+import type { AuditMapEntry } from "@saflib/audit-http/lib/audit-map";
 import { opsAuditMap } from "@saflib/ops-http";
 
 /**

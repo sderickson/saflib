@@ -44,7 +44,7 @@ import { computed, ref } from "vue";
 import {
   parseToolLogPayload,
   type WorkflowLogEntry,
-} from "@saflib/new-workflows-spec";
+} from "@saflib/workflows-spec";
 import { formatToolInvocation } from "../tool-display.ts";
 import { formatLogTime } from "../format-log-time.ts";
 import ToolResultBody from "./ToolResultBody.vue";

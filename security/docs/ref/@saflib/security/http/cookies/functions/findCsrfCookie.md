@@ -4,7 +4,7 @@
 
 # Function: findCsrfCookie()
 
-> **findCsrfCookie**(`cookies`): `undefined` \| `Cookie`
+> **findCsrfCookie**(`cookies`): `Cookie` \| `undefined`
 
 Double-submit CSRF cookie set by `@saflib/express` CSRF middleware.
 
@@ -16,4 +16,4 @@ Double-submit CSRF cookie set by `@saflib/express` CSRF middleware.
 
 ## Returns
 
-`undefined` \| `Cookie`
+`Cookie` \| `undefined`

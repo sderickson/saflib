@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import {
   makeLineReplace,
   type ParsePackageNameOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { kebabCaseToPascalCase, kebabCaseToSnakeCase } from "@saflib/utils";
 import { getDeployDirName } from "@saflib/templates";
 

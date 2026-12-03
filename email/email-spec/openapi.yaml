@@ -8,11 +8,15 @@ components:
   schemas:
     SentEmail:
       $ref: "./schemas/sent-email.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
 
 paths:
   /email/sent:
     get:
-      $ref: "./routes/email_routes.yaml#/get"
+      $ref: "./routes/email/list-sent.yaml#/listSentEmails"
   /email/kratos-courier:
     post:
-      $ref: "./routes/kratos_courier.yaml#/post"
+      $ref: "./routes/email/kratos-courier.yaml#/postKratosCourier"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA

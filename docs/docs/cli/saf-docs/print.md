@@ -29,11 +29,6 @@ Commands:
   @saflib/audit-sdk                              TanStack Query hooks for audit log admin browse
   @saflib/audit-spec                             OpenAPI specification for hash-chained audit log admin browse
   @saflib/audit-vue                              Admin audit log browse page
-  @saflib/backup-cron                            Cron service for the backup service
-  @saflib/backup-http                            HTTP server for the backup service
-  @saflib/backup-sdk                             Tanstack queries and shared components for backup service
-  @saflib/backup-service-common                  Shared types and utilities for the backup service
-  @saflib/backup-spec                            API specs for the backup service
   @saflib/base-__integration-name__-integration  Golden integration stub for Base (expansion via integrations/add-call)
   @saflib/base-__offshoot-name__-db              Offshoot schemas for Base __offshoot-name__; composed into the parent db SQLite
   @saflib/base-__offshoot-name__-http            Offshoot Express router for Base __offshoot-name__; mounted by the composition root

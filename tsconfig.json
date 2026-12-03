@@ -35,21 +35,6 @@
       "path": "./audit/audit-vue"
     },
     {
-      "path": "./backup/backup-cron"
-    },
-    {
-      "path": "./backup/backup-http"
-    },
-    {
-      "path": "./backup/backup-sdk"
-    },
-    {
-      "path": "./backup/backup-service-common"
-    },
-    {
-      "path": "./backup/backup-spec"
-    },
-    {
       "path": "./base/platform"
     },
     {
@@ -302,19 +287,19 @@
       "path": "./monorepo-workflows"
     },
     {
-      "path": "./new-workflows/cli"
+      "path": "./workflows/cli"
     },
     {
-      "path": "./new-workflows/db"
+      "path": "./workflows/db"
     },
     {
-      "path": "./new-workflows/http"
+      "path": "./workflows/http"
     },
     {
-      "path": "./new-workflows/lib"
+      "path": "./workflows/lib"
     },
     {
-      "path": "./new-workflows/spec"
+      "path": "./workflows/spec"
     },
     {
       "path": "./node"
@@ -324,6 +309,9 @@
     },
     {
       "path": "./node-log/node-log-http"
+    },
+    {
+      "path": "./node-log/node-log-service"
     },
     {
       "path": "./node-log/node-log-spec"

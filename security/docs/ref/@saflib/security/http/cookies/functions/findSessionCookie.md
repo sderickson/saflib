@@ -4,7 +4,7 @@
 
 # Function: findSessionCookie()
 
-> **findSessionCookie**(`cookies`): `undefined` \| `Cookie`
+> **findSessionCookie**(`cookies`): `Cookie` \| `undefined`
 
 Ory/Kratos session cookie (excludes CSRF and continuity cookies).
 
@@ -16,4 +16,4 @@ Ory/Kratos session cookie (excludes CSRF and continuity cookies).
 
 ## Returns
 
-`undefined` \| `Cookie`
+`Cookie` \| `undefined`

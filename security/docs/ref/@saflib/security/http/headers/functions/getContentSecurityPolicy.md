@@ -4,7 +4,7 @@
 
 # Function: getContentSecurityPolicy()
 
-> **getContentSecurityPolicy**(`headers`): `undefined` \| `string`
+> **getContentSecurityPolicy**(`headers`): `string` \| `undefined`
 
 ## Parameters
 
@@ -14,4 +14,4 @@
 
 ## Returns
 
-`undefined` \| `string`
+`string` \| `undefined`

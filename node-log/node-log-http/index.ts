@@ -6,6 +6,6 @@ export {
   resetDevLogBufferForTests,
   subscribeDevLogs,
   type DevLogEntry,
-} from "./lib/devLogBuffer.ts";
+} from "@saflib/node-log-service/lib/devLogBuffer";
 
-export { createDevLogsRouter } from "./express/createDevLogsRouter.ts";
+export { createDevLogsRouter } from "./router.ts";

@@ -10,9 +10,7 @@
     "./http": "./http.ts",
     "./boot": "./boot.ts",
     "./env": "./env.ts",
-    "./package-issues": "./package-issues.ts",
-    "./testing/slim-route-test": "./testing/slim-route-test.ts",
-    "./routes/*": "./routes/*.ts"
+    "./package-issues": "./package-issues.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -28,10 +26,10 @@
     "@saflib/git": "*",
     "@saflib/imports": "*",
     "@saflib/monorepo": "*",
-    "@saflib/new-workflows": "*",
-    "@saflib/new-workflows-cli": "*",
-    "@saflib/new-workflows-db": "*",
-    "@saflib/new-workflows-http": "*",
+    "@saflib/workflows": "*",
+    "@saflib/workflows-cli": "*",
+    "@saflib/workflows-db": "*",
+    "@saflib/workflows-http": "*",
     "@saflib/node": "*",
     "@saflib/parser": "*",
     "@saflib/review": "*",
@@ -43,5 +41,9 @@
     "@saflib/drizzle-workflows": "*",
     "@saflib/vitest": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "imports": {
+    "#handlers/*": "./handlers/*",
+    "#test/*": "./test/*"
+  }
 }

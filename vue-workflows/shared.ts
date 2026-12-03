@@ -1,6 +1,6 @@
 import path from "node:path";
 import { existsSync } from "node:fs";
-import { makeLineReplace } from "@saflib/new-workflows";
+import { makeLineReplace } from "@saflib/workflows";
 import { kebabCaseToPascalCase, kebabCaseToSnakeCase } from "@saflib/utils";
 import {
   templatesProductRoot,

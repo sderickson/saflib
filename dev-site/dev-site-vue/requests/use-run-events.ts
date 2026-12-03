@@ -42,22 +42,22 @@ export function useRunEvents(runId: MaybeRefOrGetter<string | undefined>): void 
   let failures = 0;
 
   const refreshRun = throttle((id: string) => {
-    queryClient.invalidateQueries({ queryKey: ["new-workflows", "run", id] });
+    queryClient.invalidateQueries({ queryKey: ["workflows", "run", id] });
     // Cheap, and a new direct message should show in the sidebar as it starts.
-    queryClient.invalidateQueries({ queryKey: ["new-workflows", "run-messages", id] });
+    queryClient.invalidateQueries({ queryKey: ["workflows", "run-messages", id] });
     void prependNewerRunLogs(queryClient, id);
   }, RUN_REFRESH_MS);
   const refreshRunList = throttle((id: string) => {
     const cached = queryClient.getQueryData<{ run?: { workflow_ref?: string } }>([
-      "new-workflows",
+      "workflows",
       "run",
       id,
     ]);
     const workflowRef = cached?.run?.workflow_ref;
     queryClient.invalidateQueries({
       queryKey: workflowRef
-        ? ["new-workflows", "workflow-runs", workflowRef]
-        : ["new-workflows", "workflow-runs"],
+        ? ["workflows", "workflow-runs", workflowRef]
+        : ["workflows", "workflow-runs"],
     });
   }, RUN_LISTS_REFRESH_MS);
   const refresh = (id: string) => {

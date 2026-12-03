@@ -1,0 +1,63 @@
+x-common-errors: &common-errors
+  "401":
+    description: Missing, malformed, unknown, revoked or expired token.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "403":
+    description: The token lacks the required scope.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+  "429":
+    description: Rate limited.
+    content:
+      application/json:
+        schema:
+          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+
+listOpsSecurityScanHistory:
+  summary: One scan's history
+  description: Reports for one kind and target, newest first.
+  operationId: listOpsSecurityScanHistory
+  security:
+    - ops-token: [ "ops:read" ]
+    - session: [ site-admin ]
+  parameters:
+    - name: kind
+      in: query
+      required: true
+      schema:
+        type: string
+        enum: [ zap, testssl, nmap, trivy, canary ]
+    - name: target
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+  responses:
+    "200":
+      description: Reports, newest first.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ scans ]
+            properties:
+              scans:
+                type: array
+                items:
+                  $ref: "../../schemas/ops-security-scan.yaml"
+    <<: *common-errors

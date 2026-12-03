@@ -14,7 +14,7 @@ import {
   type CdStepInput,
   type CommandStepInput,
   type TransformFileStepInput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { isEmbeddedProductMonorepo } from "@saflib/monorepo";
 import { readOwner } from "./make-satellite.ts";
 import {

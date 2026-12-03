@@ -134,7 +134,7 @@ describe("ReviewPage narrative", () => {
           base: "main",
           title: "Faster digest",
           overview: "Why.",
-          bundles: [{ slug: "digest-speed", kind: "feature", title: "Recorded totals", summary: "What.", commits: ["67e8d78c"] }],
+          bundles: [{ slug: "digest-speed", kind: "feature", title: "Recorded totals", summary: "What.", commits: ["67e8d78c"], questions: [] }],
           markdown,
           updated_at: "2026-11-30T00:00:00.000Z",
         },

@@ -15,7 +15,7 @@ Do not make direct changes to the file.
 
 #### delete?
 
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get
 
@@ -29,23 +29,23 @@ List all cron jobs
 
 ##### get.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### get.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### get.parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### get.parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 ##### get.requestBody?
 
-> `optional` **requestBody**: `undefined`
+> `optional` **requestBody?**: `undefined`
 
 ##### get.responses
 
@@ -93,7 +93,7 @@ Unauthorized - Invalid or missing authentication.
 
 ##### get.responses.401.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -101,7 +101,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### get.responses.401.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -139,7 +139,7 @@ Forbidden - Insufficient permissions (requires cron:read).
 
 ##### get.responses.403.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -147,7 +147,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### get.responses.403.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -169,11 +169,11 @@ The requested resource could not be found.
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -181,35 +181,35 @@ The requested resource could not be found.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post?
 
-> `optional` **post**: `undefined`
+> `optional` **post?**: `undefined`
 
 #### put?
 
-> `optional` **put**: `undefined`
+> `optional` **put?**: `undefined`
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`
 
 ---
 
@@ -219,19 +219,19 @@ The requested resource could not be found.
 
 #### delete?
 
-> `optional` **delete**: `undefined`
+> `optional` **delete?**: `undefined`
 
 #### get?
 
-> `optional` **get**: `undefined`
+> `optional` **get?**: `undefined`
 
 #### head?
 
-> `optional` **head**: `undefined`
+> `optional` **head?**: `undefined`
 
 #### options?
 
-> `optional` **options**: `undefined`
+> `optional` **options?**: `undefined`
 
 #### parameters
 
@@ -239,27 +239,27 @@ The requested resource could not be found.
 
 ##### parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 #### patch?
 
-> `optional` **patch**: `undefined`
+> `optional` **patch?**: `undefined`
 
 #### post?
 
-> `optional` **post**: `undefined`
+> `optional` **post?**: `undefined`
 
 #### put
 
@@ -273,19 +273,19 @@ Update settings for a specific cron job by name
 
 ##### put.parameters.cookie?
 
-> `optional` **cookie**: `undefined`
+> `optional` **cookie?**: `undefined`
 
 ##### put.parameters.header?
 
-> `optional` **header**: `undefined`
+> `optional` **header?**: `undefined`
 
 ##### put.parameters.path?
 
-> `optional` **path**: `undefined`
+> `optional` **path?**: `undefined`
 
 ##### put.parameters.query?
 
-> `optional` **query**: `undefined`
+> `optional` **query?**: `undefined`
 
 ##### put.requestBody
 
@@ -341,7 +341,7 @@ Job settings updated successfully.
 
 ##### put.responses.200.content.application/json.created\_at?
 
-> `readonly` `optional` **created\_at**: `string`
+> `readonly` `optional` **created\_at?**: `string`
 
 Format: date-time
 
@@ -359,7 +359,7 @@ Whether the job is enabled to run.
 
 ##### put.responses.200.content.application/json.enabled\_by?
 
-> `optional` **enabled\_by**: `null` \| `string`
+> `optional` **enabled\_by?**: `string` \| `null`
 
 ###### Description
 
@@ -367,7 +367,7 @@ Kratos identity id of the admin who last enabled the job. Null for pre-migration
 
 ##### put.responses.200.content.application/json.id?
 
-> `readonly` `optional` **id**: `number`
+> `readonly` `optional` **id?**: `number`
 
 ###### Description
 
@@ -383,7 +383,7 @@ The unique name of the cron job.
 
 ##### put.responses.200.content.application/json.last\_run\_at?
 
-> `optional` **last\_run\_at**: `null` \| `string`
+> `optional` **last\_run\_at?**: `string` \| `null`
 
 Format: date-time
 
@@ -393,7 +393,7 @@ Timestamp of the last time the job ran.
 
 ##### put.responses.200.content.application/json.last\_run\_status?
 
-> `optional` **last\_run\_status**: `null` \| `"success"` \| `"fail"` \| `"running"` \| `"timed out"`
+> `optional` **last\_run\_status?**: `"success"` \| `"fail"` \| `"running"` \| `"timed out"` \| `null`
 
 ###### Description
 
@@ -401,7 +401,7 @@ Status of the last job run.
 
 ##### put.responses.200.content.application/json.runs\_next\_at?
 
-> `readonly` `optional` **runs\_next\_at**: `null` \| `string`
+> `readonly` `optional` **runs\_next\_at?**: `string` \| `null`
 
 Format: date-time
 
@@ -411,7 +411,7 @@ Next scheduled tick when the job is enabled; null when disabled or schedule is u
 
 ##### put.responses.200.content.application/json.schedule?
 
-> `readonly` `optional` **schedule**: `null` \| `string`
+> `readonly` `optional` **schedule?**: `string` \| `null`
 
 ###### Description
 
@@ -419,7 +419,7 @@ Cron schedule string from the registered JobsMap (e.g. `*/15 * * * *`).
 
 ##### put.responses.200.content.application/json.updated\_at?
 
-> `readonly` `optional` **updated\_at**: `string`
+> `readonly` `optional` **updated\_at?**: `string`
 
 Format: date-time
 
@@ -453,7 +453,7 @@ Unauthorized - Invalid or missing authentication.
 
 ##### put.responses.401.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -461,7 +461,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### put.responses.401.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -499,7 +499,7 @@ Forbidden - Insufficient permissions (requires cron:write).
 
 ##### put.responses.403.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -507,7 +507,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### put.responses.403.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -545,7 +545,7 @@ Job setting with the specified name not found.
 
 ##### put.responses.404.content.application/json.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -553,7 +553,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### put.responses.404.content.application/json.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -575,4 +575,4 @@ The requested resource could not be found.
 
 #### trace?
 
-> `optional` **trace**: `undefined`
+> `optional` **trace?**: `undefined`

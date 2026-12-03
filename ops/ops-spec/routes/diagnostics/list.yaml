@@ -1,0 +1,34 @@
+listOpsDiagnostics:
+  summary: List observability self-test probes
+  description: >
+    The probes the Diagnostics page can run here, each with where its signal
+    should land, and why it's skipped when something it needs (Prometheus,
+    Alertmanager, the jobs queue) isn't configured. Site admins only.
+  operationId: listOpsDiagnostics
+  security:
+    - session: [ site-admin ]
+  responses:
+    "200":
+      description: The probes.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ probes ]
+            properties:
+              probes:
+                type: array
+                items:
+                  $ref: "../../schemas/ops-diagnostic-probe.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

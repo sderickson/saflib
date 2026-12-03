@@ -19,7 +19,7 @@
   },
   "references": [
     {
-      "path": "../../new-workflows/lib"
+      "path": "../../workflows/lib"
     }
   ]
 }

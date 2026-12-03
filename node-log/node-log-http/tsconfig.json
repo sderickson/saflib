@@ -25,6 +25,9 @@
       "path": "../../notify"
     },
     {
+      "path": "../node-log-service"
+    },
+    {
       "path": "../node-log-spec"
     }
   ]

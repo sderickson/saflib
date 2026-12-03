@@ -255,7 +255,7 @@ export interface paths {
         };
         /**
          * A workflow run's actual effect as a commit diff
-         * @description Diffs `base_commit_hash` (the repo's HEAD when the run started) against `completion_hash` (HEAD the moment it finished) — both real commits, so this stays correct regardless of what else has landed in the repo since, unlike comparing against the repo's live current HEAD would. For a run that hasn't finished yet, falls back to live HEAD instead — `is_final: false` on the result marks that as a still-moving view.
+         * @description Diffs `base_commit_hash` (the repo's HEAD when the run started) against `completion_hash` (the run's one commit, made when it finished). Both are fixed, so this stays correct whatever else lands in the repo since. For a run that hasn't finished yet, diffs to the tree its latest step staged (or live HEAD when nothing is staged yet); `is_final: false` on the result marks that as a still-moving view.
          */
         get: operations["reflectWorkflowRunDiff"];
         put?: never;
@@ -390,6 +390,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a question in the branch's review narrative
+         * @description Save the reviewer's answer to one question in a bundle: a choice (for a multiple-choice question) and/or free text. Both null clears the answer. Answers are kept apart from the narrative, so the author rewriting the narrative keeps them; an answer to a question the author has since changed shows as `changed`.
+         */
+        put: operations["putReviewAnswer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -427,6 +447,7 @@ export interface components {
         ScanJob: components["schemas"]["scan-job"];
         ScanProgress: components["schemas"]["scan-progress"];
         ScanResult: components["schemas"]["scan-result"];
+        ReviewQuestion: components["schemas"]["review-question"];
         /** @description A branch or tag pointer observed at scan time for a commit. */
         "commit-ref": {
             /**
@@ -1155,6 +1176,49 @@ export interface components {
             items: components["schemas"]["review-item"][];
             files: components["schemas"]["review-file"][];
         };
+        /** @description A question the branch's author poses in a bundle, for the reviewer to answer inline. Multiple choice when it has options (exactly one is the current state, so the bundle's summary describes things as they are); free-form when it has none. */
+        "review-question": {
+            /**
+             * @description Stable id within the bundle (from the authoring format's `{#id}`, or the prompt).
+             * @example seal-mount
+             */
+            id: string;
+            /**
+             * @description The question.
+             * @example Should POST /audit-logs/seal always be mounted?
+             */
+            prompt: string;
+            /** @description Markdown: what the reviewer needs to answer it. Empty when there's none. */
+            context: string;
+            /** @description The choices; empty for a free-form question. */
+            options: {
+                /**
+                 * @description Stable id within the question.
+                 * @example always
+                 */
+                id: string;
+                /** @example Always mount it; 404 when sealing isn't set up */
+                label: string;
+                /** @description The state the branch is in now. */
+                current: boolean;
+            }[];
+            /** @description For a free-form question, how things are now, once the author has settled it; null until then. */
+            current_text: string | null;
+            /** @description The reviewer's answer, or null. */
+            answer: null | {
+                /** @description The chosen option's id (multiple choice). */
+                choice: string | null;
+                /** @description Free text: the answer to a free-form question, or a note with a choice. */
+                text: string | null;
+                /** Format: date-time */
+                answered_at: string;
+            };
+            /**
+             * @description unanswered: no answer yet. settled: the chosen option is the current one. waiting: answered, and the author hasn't changed the question since. changed: the author changed the question since it was answered (look again).
+             * @enum {string}
+             */
+            status: "unanswered" | "settled" | "waiting" | "changed";
+        };
         /** @description A group of commits with one purpose (feature, fix, refactoring or upkeep). */
         "review-bundle": {
             /** @description Stable id within the branch. */
@@ -1166,6 +1230,8 @@ export interface components {
             summary: string;
             /** @description Full commit hashes, oldest first. */
             commits: string[];
+            /** @description Questions for the reviewer, in order. */
+            questions: components["schemas"]["review-question"][];
         };
         /** @description The author's account of a branch for review (the PR description), and its bundles. */
         "review-narrative": {
@@ -1726,7 +1792,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         commit_diff: components["schemas"]["commit-diff"];
-                        /** @description True when this reflects the run's fixed `completion_hash`; false when it fell back to a live (still-moving) HEAD because the run hasn't finished yet. */
+                        /** @description True when this reflects the run's fixed `completion_hash`; false when the run hasn't finished, so this is its staged work so far. */
                         is_final: boolean;
                     };
                 };
@@ -2032,6 +2098,60 @@ export interface operations {
                 };
             };
             /** @description No such bundle. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    putReviewAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The bundle's slug. */
+                    bundle: string;
+                    /** @description The question's id. */
+                    question: string;
+                    /** @description An option id of the question. */
+                    choice: string | null;
+                    text: string | null;
+                    base?: string;
+                    head?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The question with its answer and status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        question: components["schemas"]["review-question"];
+                    };
+                };
+            };
+            /** @description The choice isn't one of the question's options, or the refs are unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No narrative for the branch, or no such bundle or question in it. */
             404: {
                 headers: {
                     [name: string]: unknown;

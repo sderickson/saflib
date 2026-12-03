@@ -13,4 +13,4 @@ export { configureMockErrors } from "@saflib/errors-service";
 export {
   createDevErrorsRouter,
   createErrorsRouter,
-} from "./express/createErrorsRouter.ts";
+} from "./router.ts";

@@ -46,7 +46,7 @@
 
 ##### error.code?
 
-> `optional` **code**: `string`
+> `optional` **code?**: `string`
 
 ###### Description
 
@@ -54,7 +54,7 @@ A short, machine-readable error code, for when HTTP status codes are not suffici
 
 ##### error.message?
 
-> `optional` **message**: `string`
+> `optional` **message?**: `string`
 
 ###### Description
 
@@ -72,15 +72,15 @@ The requested resource could not be found.
 
 ##### sent-email.attachments?
 
-> `optional` **attachments**: `string`[]
+> `optional` **attachments?**: `string`[]
 
 ##### sent-email.bcc?
 
-> `optional` **bcc**: `string`[]
+> `optional` **bcc?**: `string`[]
 
 ##### sent-email.cc?
 
-> `optional` **cc**: `string`[]
+> `optional` **cc?**: `string`[]
 
 ##### sent-email.from
 
@@ -88,11 +88,11 @@ The requested resource could not be found.
 
 ##### sent-email.html?
 
-> `optional` **html**: `string`
+> `optional` **html?**: `string`
 
 ##### sent-email.reply\_to?
 
-> `optional` **reply\_to**: `string`[]
+> `optional` **reply\_to?**: `string`[]
 
 ##### sent-email.subject
 
@@ -100,12 +100,56 @@ The requested resource could not be found.
 
 ##### sent-email.text?
 
-> `optional` **text**: `string`
+> `optional` **text?**: `string`
 
 ##### sent-email.time\_sent?
 
-> `optional` **time\_sent**: `number`
+> `optional` **time\_sent?**: `number`
 
 ##### sent-email.to
+
+> **to**: `string`[]
+
+#### SentEmail
+
+> **SentEmail**: `object`
+
+##### SentEmail.attachments?
+
+> `optional` **attachments?**: `string`[]
+
+##### SentEmail.bcc?
+
+> `optional` **bcc?**: `string`[]
+
+##### SentEmail.cc?
+
+> `optional` **cc?**: `string`[]
+
+##### SentEmail.from
+
+> **from**: `string`
+
+##### SentEmail.html?
+
+> `optional` **html?**: `string`
+
+##### SentEmail.reply\_to?
+
+> `optional` **reply\_to?**: `string`[]
+
+##### SentEmail.subject
+
+> **subject**: `string`
+
+##### SentEmail.text?
+
+> `optional` **text?**: `string`
+
+##### SentEmail.time\_sent?
+
+> `optional` **time\_sent?**: `number`
+
+##### SentEmail.to
 
 > **to**: `string`[]

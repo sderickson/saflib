@@ -15,11 +15,15 @@ components:
   schemas:
     JobSettings:
       $ref: "./schemas/job_settings.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
 
 paths:
   /cron/jobs:
     get:
-      $ref: "./routes/cron_routes.yaml#/get"
+      $ref: "./routes/cron/list.yaml#/listCronJobs"
   /cron/jobs/settings:
     put:
-      $ref: "./routes/cron_routes.yaml#/put"
+      $ref: "./routes/cron/update-settings.yaml#/updateCronJobSettings"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA

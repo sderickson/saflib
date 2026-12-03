@@ -4,9 +4,9 @@ import {
   createOperationScopedMiddleware,
   uploadToDiskOptions,
 } from "@saflib/express";
-import { operationJsonSpec as __targetName____GroupName__OperationJsonSpec } from "@saflib/base-spec/operations/__operationId__";
 
 // BEGIN WORKFLOW AREA handler-imports FOR express/add-handler
+import { operationJsonSpec as __targetName____GroupName__OperationJsonSpec } from "@saflib/base-spec/operations/__operationId__";
 import { __targetName____GroupName__Handler } from "./__target-name__.ts";
 // END WORKFLOW AREA
 

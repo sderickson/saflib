@@ -22,10 +22,10 @@
       "path": "../monorepo"
     },
     {
-      "path": "../new-workflows/db"
+      "path": "../workflows/db"
     },
     {
-      "path": "../new-workflows/lib"
+      "path": "../workflows/lib"
     },
     {
       "path": "../templates"

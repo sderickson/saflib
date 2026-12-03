@@ -1,0 +1,35 @@
+runOpsBackups:
+  summary: Back up every database now
+  description: Starts a manual backup of each database and returns right away. Site admins only.
+  operationId: runOpsBackups
+  security:
+    - session: [ site-admin ]
+  responses:
+    "202":
+      description: Started.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ started ]
+            properties:
+              started:
+                type: boolean
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Not a site admin.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: Backups aren't configured.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

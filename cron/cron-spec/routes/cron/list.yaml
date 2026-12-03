@@ -1,0 +1,28 @@
+listCronJobs:
+  summary: List all cron jobs
+  operationId: listCronJobs
+  security:
+    - session: [site-admin]
+  responses:
+    "200":
+      description: A list of cron jobs.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: "../../schemas/job_settings.yaml"
+    "401":
+      description: Unauthorized - Invalid or missing authentication.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Forbidden - Insufficient permissions (requires cron:read).
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+
+# PUT /cron/jobs/settings

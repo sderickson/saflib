@@ -10,10 +10,14 @@
   "scripts": {
     "build": "saf-specs generate -f openapi.yaml -o dist",
     "typecheck": "tsc -b",
-    "generate": "npm exec saf-specs generate"
+    "generate": "npm exec saf-specs generate",
+    "test": "vitest run"
   },
   "dependencies": {
     "@saflib/openapi": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "devDependencies": {
+    "@saflib/vitest": "*"
+  }
 }

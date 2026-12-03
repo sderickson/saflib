@@ -19,8 +19,8 @@
   },
   "dependencies": {
     "@saflib/drizzle": "*",
-    "@saflib/new-workflows": "*",
-    "@saflib/new-workflows-db": "*",
+    "@saflib/workflows": "*",
+    "@saflib/workflows-db": "*",
     "@saflib/templates": "*"
   },
   "devDependencies": {

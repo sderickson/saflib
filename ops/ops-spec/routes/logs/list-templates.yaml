@@ -1,0 +1,54 @@
+listOpsLogTemplates:
+  summary: Message templates active in a window
+  description: >
+    Busiest first. With `only_new`, just templates first seen in the window,
+    the "new behavior" signal. `since` defaults to 24 hours ago.
+  operationId: listOpsLogTemplates
+  security:
+    - ops-token: [ "ops:read" ]
+    - session: [ site-admin ]
+  parameters:
+    - { name: since, in: query, allowReserved: true, required: false, schema: { type: string, format: date-time } }
+    - { name: only_new, in: query, required: false, schema: { type: boolean, default: false } }
+    - { name: service, in: query, required: false, schema: { type: string, maxLength: 100 } }
+    - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+  responses:
+    "200":
+      description: Templates with counts.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ since, templates ]
+            properties:
+              since:
+                type: string
+                format: date-time
+              templates:
+                type: array
+                items:
+                  $ref: "../../schemas/ops-log-template.yaml"
+    "401":
+      description: Missing, malformed, unknown, revoked or expired token.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: The token lacks the required scope.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: Logs are not enabled for this product.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "429":
+      description: Rate limited.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

@@ -1,6 +1,6 @@
 import { auditDb } from "@saflib/audit-db/instances";
-import { createAuditRecorder } from "@saflib/audit-http/express/audit-recorder";
-import { createAuditLogsRouter } from "@saflib/audit-http/express/createAuditLogsRouter";
+import { createAuditRecorder } from "@saflib/audit-http/lib/audit-recorder";
+import { createAuditLogsRouter } from "@saflib/audit-http/router";
 import { createOnDiskDbKeyAccessor, type DbKey } from "@saflib/drizzle";
 import {
   baseServiceStorage,

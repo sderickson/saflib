@@ -1,3 +1,3 @@
 export { parsePromText } from "./lib/parsePromText.ts";
-export { createGetMetricsSnapshotHandler } from "./express/get-metrics-snapshot.ts";
-export { createMetricsRouter } from "./express/createMetricsRouter.ts";
+export { createGetMetricsSnapshotHandler } from "./handlers/metrics/snapshot.ts";
+export { createMetricsRouter } from "./router.ts";

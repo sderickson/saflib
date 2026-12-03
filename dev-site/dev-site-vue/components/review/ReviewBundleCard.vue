@@ -8,6 +8,15 @@
     </button>
     <div class="review-bundle__summary">
       <ReviewMarkdown v-if="bundle.summary" :source="bundle.summary" />
+      <ReviewQuestion
+        v-for="q in bundle.questions"
+        :key="q.id"
+        :question="q"
+        :bundle="bundle.slug"
+        :subdomain="subdomain"
+        :base-ref="baseRef"
+        :head-ref="headRef"
+      />
     </div>
     <div v-if="open" class="review-bundle__body">
       <div class="review-bundle__label">Commits</div>
@@ -37,10 +46,11 @@
 import { computed, inject, ref, type ComputedRef } from "vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
 import ReviewItemRow from "./ReviewItemRow.vue";
+import ReviewQuestion from "./ReviewQuestion.vue";
 import { useReviewBundleItems } from "../../requests/queries.ts";
 import { COMMIT_CONTEXT_KEY, groupByPackage, type CommitContext, type ReviewBundle } from "../../review-format.ts";
 
-/** One feature, fix, refactoring or chore: its summary, commits and the changes they made. */
+/** One feature, fix, refactoring or chore: its summary, questions for the reviewer, commits and the changes they made. */
 const props = defineProps<{ bundle: ReviewBundle; subdomain: string; baseRef: string; headRef: string; base: string; head: string }>();
 const context = inject<ComputedRef<CommitContext>>(COMMIT_CONTEXT_KEY)!;
 const open = ref(false);

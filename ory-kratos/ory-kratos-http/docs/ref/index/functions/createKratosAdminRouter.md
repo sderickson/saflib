@@ -6,7 +6,8 @@
 
 > **createKratosAdminRouter**(`options?`): `Router`
 
-Site-admin identity routes, mounted on the product's API:
+Site-admin identity routes, mounted on the product's API (every group in
+`routers.ts`):
 
 - `POST /admin/identities/lookup`: ids → names and emails, for display.
 - `GET /admin/identities`: list and search, for the Users page.

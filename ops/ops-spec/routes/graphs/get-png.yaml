@@ -1,0 +1,59 @@
+x-graph-image: &graph-image
+  description: >
+    Renders a graph from a signed link (see `createOpsGraphLink`). Public: the
+    signature is the credential. Responses are immutable and cacheable.
+    Rate limited per IP.
+  parameters:
+    - { name: q, in: query, required: true, allowReserved: true, schema: { type: string, minLength: 1, maxLength: 4000 } }
+    - { name: start, in: query, required: true, schema: { type: integer } }
+    - { name: end, in: query, required: true, schema: { type: integer } }
+    - { name: step, in: query, required: true, schema: { type: integer, minimum: 60 } }
+    - { name: w, in: query, required: true, schema: { type: integer, minimum: 200, maximum: 1600 } }
+    - { name: h, in: query, required: true, schema: { type: integer, minimum: 120, maximum: 1000 } }
+    - { name: title, in: query, required: false, allowReserved: true, schema: { type: string, maxLength: 120 } }
+    - { name: kid, in: query, required: true, schema: { type: string, maxLength: 64 } }
+    - { name: sig, in: query, required: true, schema: { type: string, maxLength: 128 } }
+
+getOpsGraphPng:
+  <<: *graph-image
+  x-public: true
+  summary: Graph image (PNG)
+  operationId: getOpsGraphPng
+  responses:
+    "200":
+      description: The graph, rendered at 2x.
+      content:
+        image/png:
+          schema:
+            type: string
+            format: binary
+    "400":
+      description: The graph's query is invalid or over a limit.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Bad signature, or the signing key was revoked.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: Metrics are not enabled for this product.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "429":
+      description: Rate limited.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "502":
+      description: Prometheus is unreachable or timed out.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

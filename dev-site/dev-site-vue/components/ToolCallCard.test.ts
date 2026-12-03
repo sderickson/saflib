@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { mountWithPlugins } from "@saflib/vue/testing";
 import ToolCallCard from "./ToolCallCard.vue";
-import type { WorkflowLogEntry } from "@saflib/new-workflows-spec";
+import type { WorkflowLogEntry } from "@saflib/workflows-spec";
 
 function resultLog(overrides: Partial<WorkflowLogEntry> = {}): WorkflowLogEntry {
   return {

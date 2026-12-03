@@ -2464,6 +2464,362 @@ The requested resource could not be found.
 
 ---
 
+### /api/review/answers
+
+> **/api/review/answers**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get?
+
+> `optional` **get?**: `undefined`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post?
+
+> `optional` **post?**: `undefined`
+
+#### put
+
+> **put**: `object`
+
+Answer a question in the branch's review narrative
+
+##### Description
+
+Save the reviewer's answer to one question in a bundle: a choice (for a multiple-choice question) and/or free text. Both null clears the answer. Answers are kept apart from the narrative, so the author rewriting the narrative keeps them; an answer to a question the author has since changed shows as `changed`.
+
+##### put.parameters
+
+> **parameters**: `object`
+
+##### put.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### put.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### put.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### put.parameters.query?
+
+> `optional` **query?**: `undefined`
+
+##### put.requestBody
+
+> **requestBody**: `object`
+
+##### put.requestBody.content
+
+> **content**: `object`
+
+##### put.requestBody.content.application/json
+
+> **application/json**: `object`
+
+##### put.requestBody.content.application/json.base?
+
+> `optional` **base?**: `string`
+
+##### put.requestBody.content.application/json.bundle
+
+> **bundle**: `string`
+
+###### Description
+
+The bundle's slug.
+
+##### put.requestBody.content.application/json.choice
+
+> **choice**: `string` \| `null`
+
+###### Description
+
+An option id of the question.
+
+##### put.requestBody.content.application/json.head?
+
+> `optional` **head?**: `string`
+
+##### put.requestBody.content.application/json.question
+
+> **question**: `string`
+
+###### Description
+
+The question's id.
+
+##### put.requestBody.content.application/json.text
+
+> **text**: `string` \| `null`
+
+##### put.responses
+
+> **responses**: `object`
+
+##### put.responses.200
+
+> **200**: `object`
+
+###### Description
+
+The question with its answer and status.
+
+##### put.responses.200.content
+
+> **content**: `object`
+
+##### put.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### put.responses.200.content.application/json.question
+
+> **question**: `object`
+
+##### put.responses.200.content.application/json.question.answer
+
+> **answer**: \{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \} \| `null`
+
+###### Union Members
+
+###### Type Literal
+
+\{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \}
+
+###### answered\_at
+
+> **answered\_at**: `string`
+
+Format: date-time
+
+###### choice
+
+> **choice**: `string` \| `null`
+
+###### Description
+
+The chosen option's id (multiple choice).
+
+###### text
+
+> **text**: `string` \| `null`
+
+###### Description
+
+Free text: the answer to a free-form question, or a note with a choice.
+
+---
+
+`null`
+
+###### Description
+
+The reviewer's answer, or null.
+
+##### put.responses.200.content.application/json.question.context
+
+> **context**: `string`
+
+###### Description
+
+Markdown: what the reviewer needs to answer it. Empty when there's none.
+
+##### put.responses.200.content.application/json.question.current\_text
+
+> **current\_text**: `string` \| `null`
+
+###### Description
+
+For a free-form question, how things are now, once the author has settled it; null until then.
+
+##### put.responses.200.content.application/json.question.id
+
+> **id**: `string`
+
+###### Description
+
+Stable id within the bundle (from the authoring format's `{#id}`, or the prompt).
+
+###### Example
+
+```ts
+seal - mount;
+```
+
+##### put.responses.200.content.application/json.question.options
+
+> **options**: `object`[]
+
+###### Description
+
+The choices; empty for a free-form question.
+
+##### put.responses.200.content.application/json.question.prompt
+
+> **prompt**: `string`
+
+###### Description
+
+The question.
+
+###### Example
+
+```ts
+Should POST /audit-logs/seal always be mounted?
+```
+
+##### put.responses.200.content.application/json.question.status
+
+> **status**: `"changed"` \| `"unanswered"` \| `"settled"` \| `"waiting"`
+
+###### Description
+
+unanswered: no answer yet. settled: the chosen option is the current one. waiting: answered, and the author hasn't changed the question since. changed: the author changed the question since it was answered (look again).
+
+##### put.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### put.responses.400
+
+> **400**: `object`
+
+###### Description
+
+The choice isn't one of the question's options, or the refs are unknown.
+
+##### put.responses.400.content
+
+> **content**: `object`
+
+##### put.responses.400.content.application/json
+
+> **application/json**: `object`
+
+##### put.responses.400.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### put.responses.400.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### put.responses.400.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### put.responses.404
+
+> **404**: `object`
+
+###### Description
+
+No narrative for the branch, or no such bundle or question in it.
+
+##### put.responses.404.content
+
+> **content**: `object`
+
+##### put.responses.404.content.application/json
+
+> **application/json**: `object`
+
+##### put.responses.404.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### put.responses.404.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### put.responses.404.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
 ### /api/review/bundle
 
 > **/api/review/bundle**: `object`
@@ -2603,6 +2959,226 @@ The requested resource could not be found.
 ###### Description
 
 No such bundle.
+
+##### get.responses.404.content
+
+> **content**: `object`
+
+##### get.responses.404.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.404.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.404.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.404.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post?
+
+> `optional` **post?**: `undefined`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
+### /api/review/export
+
+> **/api/review/export**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get
+
+> **get**: `object`
+
+The branch review as a PR description
+
+##### Description
+
+The narrative rendered for a pull request: the title and overview, then each bundle with its summary and claimed commits (in a collapsible list), and any commits no bundle claims. Hard-wrapped lines are joined, since PR markdown renders single newlines. What `saf-dev-site review export` prints and the Review page's "Copy for PR" copies.
+
+##### get.parameters
+
+> **parameters**: `object`
+
+##### get.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### get.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### get.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### get.parameters.query?
+
+> `optional` **query?**: `object`
+
+##### get.parameters.query.base?
+
+> `optional` **base?**: `string`
+
+##### get.parameters.query.head?
+
+> `optional` **head?**: `string`
+
+##### get.requestBody?
+
+> `optional` **requestBody?**: `undefined`
+
+##### get.responses
+
+> **responses**: `object`
+
+##### get.responses.200
+
+> **200**: `object`
+
+###### Description
+
+The markdown.
+
+##### get.responses.200.content
+
+> **content**: `object`
+
+##### get.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.200.content.application/json.markdown
+
+> **markdown**: `string`
+
+##### get.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.400
+
+> **400**: `object`
+
+###### Description
+
+Unknown refs.
+
+##### get.responses.400.content
+
+> **content**: `object`
+
+##### get.responses.400.content.application/json
+
+> **application/json**: `object`
+
+##### get.responses.400.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### get.responses.400.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### get.responses.400.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### get.responses.404
+
+> **404**: `object`
+
+###### Description
+
+No narrative for the branch yet.
 
 ##### get.responses.404.content
 
@@ -3249,6 +3825,10 @@ The package's changes.
 ##### get.responses.200.content.application/json.review\_package.package.counts.docs
 
 > **docs**: `object`
+
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
 
 ##### get.responses.200.content.application/json.review\_package.package.counts.docs.added
 
@@ -4230,7 +4810,7 @@ A workflow run's actual effect as a commit diff
 
 ##### Description
 
-Diffs `base_commit_hash` (the repo's HEAD when the run started) against `completion_hash` (HEAD the moment it finished) — both real commits, so this stays correct regardless of what else has landed in the repo since, unlike comparing against the repo's live current HEAD would. For a run that hasn't finished yet, falls back to live HEAD instead — `is_final: false` on the result marks that as a still-moving view.
+Diffs `base_commit_hash` (the repo's HEAD when the run started) against `completion_hash` (the run's one commit, made when it finished). Both are fixed, so this stays correct whatever else lands in the repo since. For a run that hasn't finished yet, diffs to the tree its latest step staged (or live HEAD when nothing is staged yet); `is_final: false` on the result marks that as a still-moving view.
 
 ##### get.parameters
 
@@ -4382,7 +4962,7 @@ Comparison commit hash (the "after").
 
 ###### Description
 
-True when this reflects the run's fixed `completion_hash`; false when it fell back to a live (still-moving) HEAD because the run hasn't finished yet.
+True when this reflects the run's fixed `completion_hash`; false when the run hasn't finished, so this is its staged work so far.
 
 ##### get.responses.200.headers
 

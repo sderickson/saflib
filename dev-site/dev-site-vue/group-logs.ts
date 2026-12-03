@@ -1,7 +1,7 @@
 import {
   parseToolLogPayload,
   type WorkflowLogEntry,
-} from "@saflib/new-workflows-spec";
+} from "@saflib/workflows-spec";
 
 export interface ToolCallGroup {
   type: "tool-call";

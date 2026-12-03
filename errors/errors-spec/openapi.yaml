@@ -13,20 +13,24 @@ components:
       $ref: "./schemas/reported-error.yaml"
     Error:
       $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    # END WORKFLOW AREA
 
 paths:
   /errors/record:
     post:
-      $ref: "./routes/errors.yaml#/recordReportedError"
+      $ref: "./routes/errors/record.yaml#/recordReportedError"
   /errors/report:
     post:
-      $ref: "./routes/errors.yaml#/reportClientError"
+      $ref: "./routes/errors/report.yaml#/reportClientError"
   /csp-violations:
     post:
-      $ref: "./routes/errors.yaml#/postCspViolationReport"
+      $ref: "./routes/csp-violations/report.yaml#/postCspViolationReport"
   /admin/test-error:
     post:
-      $ref: "./routes/errors.yaml#/postAdminTestError"
+      $ref: "./routes/admin/test-error.yaml#/postAdminTestError"
   /maintenance/raise-test-error:
     post:
       $ref: "./routes/maintenance/raise-test-error.yaml#/raiseTestErrorMaintenance"
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  # END WORKFLOW AREA

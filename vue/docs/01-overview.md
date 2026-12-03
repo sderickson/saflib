@@ -6,12 +6,14 @@ Each SPA is one npm package under `{product}/clients/{subdomain}/`, named after 
 
 Use the workflow [vue/add-spa](./workflows/add-spa.md) to create a new SPA or [vue/add-static-site](./workflows/add-static-site.md) to create a static subdomain with Vitepress, then [vue/add-view](./workflows/add-view.md) to add pages to your SPA and [vue/add-e2e-test](./workflows/add-e2e-test.md) to add Playwright tests.
 
-| Workflow                                              | Use                                    |
-| ----------------------------------------------------- | -------------------------------------- |
-| [vue/add-spa](./workflows/add-spa.md)                 | New subdomain SPA + build shim + Caddy |
-| [vue/add-view](./workflows/add-view.md)               | New page under an existing SPA         |
-| [vue/add-e2e-test](./workflows/add-e2e-test.md)       | Playwright spec stub                   |
-| [vue/add-static-site](./workflows/add-static-site.md) | Non-Vue static client                  |
+| Workflow                                                | Use                                           |
+| ------------------------------------------------------- | --------------------------------------------- |
+| [vue/add-spa](./workflows/add-spa.md)                   | New subdomain SPA + build shim + Caddy        |
+| [vue/add-view](./workflows/add-view.md)                 | New page under an existing SPA                |
+| [vue/add-e2e-test](./workflows/add-e2e-test.md)         | Playwright spec stub                          |
+| [vue/add-static-site](./workflows/add-static-site.md)   | Non-Vue static client                         |
+| [vue/init-library](./workflows/init-library.md)         | Vue library package (pages other apps import) |
+| [vue/add-library-page](./workflows/add-library-page.md) | New page in a Vue library package             |
 
 ## What this package provides
 

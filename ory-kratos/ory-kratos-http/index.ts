@@ -2,8 +2,8 @@ import { startExpressServer } from "@saflib/express";
 import { makeSubsystemReporters } from "@saflib/node";
 import { typedEnv } from "./env.ts";
 import { createOryKratosApp } from "./app.ts";
-import type { KratosActionHandler } from "./actions.ts";
-import type { KratosCourierCallbacks } from "./courier-callbacks.ts";
+import type { KratosActionHandler } from "./lib/actions.ts";
+import type { KratosCourierCallbacks } from "./lib/courier-callbacks.ts";
 
 export interface StartOryKratosServiceOptions {
   courierCallbacks?: KratosCourierCallbacks;
@@ -46,13 +46,13 @@ export {
   createOryKratosApp,
   type CreateOryKratosAppOptions,
 } from "./app.ts";
-export { makePostKratosActionHandler } from "./post-kratos-action.ts";
-export { createPostKratosCourierHandler } from "./routes/post-kratos-courier.ts";
-export { resolveAuthFromIdentityId } from "./resolveAuthFromIdentityId.ts";
+export { makePostKratosActionHandler } from "./lib/post-kratos-action.ts";
+export { createPostKratosCourierHandler } from "./lib/post-kratos-courier.ts";
+export { resolveAuthFromIdentityId } from "./lib/resolveAuthFromIdentityId.ts";
 export {
   createKratosAdminRouter,
   type KratosAdminRouterOptions,
-} from "./routes/admin-identities.ts";
+} from "./router.ts";
 export {
   createIdentityDirectory,
   matchesIdentitySearch,
@@ -61,7 +61,7 @@ export {
   MFA_CREDENTIAL_TYPES,
   type IdentityProfile,
   type ResolveProfiles,
-} from "./routes/identity-directory.ts";
+} from "./lib/identity-directory.ts";
 export {
   kratosAdminBaseUrl,
   resolveUserIdByEmail,
@@ -72,7 +72,7 @@ export type {
   KratosAction,
   KratosActionContext,
   KratosActionHandler,
-} from "./actions.ts";
+} from "./lib/actions.ts";
 export type {
   KratosCourierCallbacks,
   KratosCourierTemplateId,
@@ -83,4 +83,4 @@ export type {
   VerificationValidPayload,
   LoginCodeValidPayload,
   RegistrationCodeValidPayload,
-} from "./courier-callbacks.ts";
+} from "./lib/courier-callbacks.ts";

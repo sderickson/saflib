@@ -17,8 +17,8 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@saflib/new-workflows": "*",
-    "@saflib/new-workflows-db": "*",
+    "@saflib/workflows": "*",
+    "@saflib/workflows-db": "*",
     "@saflib/service-workflows": "*",
     "@saflib/templates": "*",
     "@saflib/utils": "*"

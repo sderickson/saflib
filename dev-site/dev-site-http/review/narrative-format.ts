@@ -18,8 +18,23 @@
  * Bundle headings are `## <Feature|Fix|Refactor|Chore>: <title> {#slug}`
  * (slug optional; derived from the title). The `Commits:` paragraph lists
  * hash prefixes, separated by spaces or commas, until a blank line.
+ *
+ * Questions for the reviewer come after a bundle's summary, each a
+ * `### Question: <prompt> {#id}` heading (id optional) followed by optional
+ * context and, for multiple choice, options; exactly one is checked, the
+ * state the branch is in now. A question without options is free-form; a
+ * `Current:` line says how it was settled.
+ *
+ * ```md
+ * ### Question: Should the seal route always be mounted? {#seal-mount}
+ *
+ * It used to exist only when sealing was set up.
+ *
+ * - [x] Always mount it; 404 when sealing isn't set up {#always}
+ * - [ ] Mount it only when sealing is set up
+ * ```
  */
-import type { ReviewBundleKind, ReviewNarrativeDocument } from "@saflib/dev-site-db/types";
+import type { ReviewBundleKind, ReviewNarrativeDocument, ReviewQuestionDefinition } from "@saflib/dev-site-db/types";
 
 export interface ParsedNarrative {
   document: ReviewNarrativeDocument;
@@ -35,6 +50,77 @@ function slugify(title: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+const QUESTION_HEADING = /^###\s+Question:\s*(.+?)(?:\s*\{#([a-z0-9-]+)\})?\s*$/i;
+const OPTION_LINE = /^\s*[-*]\s+\[( |x|X)\]\s+(.+?)(?:\s*\{#([a-z0-9-]+)\})?\s*$/;
+const CURRENT_LINE = /^current:\s*(.*)$/i;
+
+/** A bundle's body: its summary, then any `### Question:` blocks. */
+function parseBundleBody(
+  body: string[],
+  slug: string,
+): { summary: string; questions: ReviewQuestionDefinition[]; problems: string[] } {
+  const problems: string[] = [];
+  const summary: string[] = [];
+  const questions: ReviewQuestionDefinition[] = [];
+  let q: { prompt: string; id: string; context: string[]; options: ReviewQuestionDefinition["options"]; current: string[] | null } | null = null;
+  let inCurrent = false;
+  const finishQuestion = () => {
+    if (!q) return;
+    const where = `question "${q.id}" in ${slug}`;
+    const checked = q.options.filter((o) => o.current).length;
+    if (q.options.length && checked !== 1) problems.push(`${where}: check exactly one option ("- [x]"), the state the branch is in now`);
+    if (q.options.length && q.current) problems.push(`${where}: "Current:" is for free-form questions; check an option instead`);
+    const optionIds = new Set<string>();
+    for (const o of q.options) {
+      if (optionIds.has(o.id)) problems.push(`${where}: two options share the id "${o.id}"`);
+      optionIds.add(o.id);
+    }
+    if (questions.some((other) => other.id === q!.id)) problems.push(`Two questions in ${slug} share the id "${q.id}"`);
+    const current = q.current ? q.current.join("\n").trim() : "";
+    questions.push({
+      id: q.id,
+      prompt: q.prompt,
+      context: q.context.join("\n").trim(),
+      options: q.options,
+      current_text: current || null,
+    });
+    q = null;
+  };
+  for (const line of body) {
+    const heading = QUESTION_HEADING.exec(line);
+    if (heading) {
+      finishQuestion();
+      q = { prompt: heading[1]!.trim(), id: heading[2] ?? slugify(heading[1]!), context: [], options: [], current: null };
+      inCurrent = false;
+      continue;
+    }
+    if (!q) {
+      summary.push(line);
+      continue;
+    }
+    const option = OPTION_LINE.exec(line);
+    if (option) {
+      q.options.push({ id: option[3] ?? slugify(option[2]!), label: option[2]!.trim(), current: option[1] !== " " });
+      continue;
+    }
+    const currentLine = CURRENT_LINE.exec(line);
+    if (currentLine && !q.current) {
+      q.current = [currentLine[1]!];
+      inCurrent = true;
+      continue;
+    }
+    // The Current: paragraph runs to the next blank line.
+    if (inCurrent && line.trim()) {
+      q.current!.push(line);
+      continue;
+    }
+    inCurrent = false;
+    q.context.push(line);
+  }
+  finishQuestion();
+  return { summary: summary.join("\n").trim(), questions, problems };
+}
+
 export function parseNarrative(markdown: string): ParsedNarrative {
   const problems: string[] = [];
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
@@ -45,12 +131,15 @@ export function parseNarrative(markdown: string): ParsedNarrative {
 
   const finish = () => {
     if (!current) return;
+    const { summary, questions, problems: questionProblems } = parseBundleBody(current.body, current.slug);
+    problems.push(...questionProblems);
     bundles.push({
       slug: current.slug,
       kind: current.kind,
       title: current.title,
-      summary: current.body.join("\n").trim(),
+      summary,
       commits: current.commits,
+      questions,
     });
   };
 
@@ -107,6 +196,15 @@ export function parseNarrative(markdown: string): ParsedNarrative {
 
 const KIND_LABELS: Record<ReviewBundleKind, string> = { feature: "Feature", fix: "Fix", refactor: "Refactor", chore: "Chore" };
 
+/** One question in the authoring format. */
+export function renderQuestion(q: ReviewQuestionDefinition): string[] {
+  const lines = [`### Question: ${q.prompt} {#${q.id}}`, ""];
+  if (q.context) lines.push(q.context, "");
+  for (const o of q.options) lines.push(`- [${o.current ? "x" : " "}] ${o.label} {#${o.id}}`);
+  if (q.current_text) lines.push(`Current: ${q.current_text}`);
+  return lines;
+}
+
 /** Back to the authoring format (hashes shortened). */
 export function renderNarrative(doc: ReviewNarrativeDocument): string {
   const parts = [`# ${doc.title}`, "", doc.overview, ""];
@@ -114,6 +212,7 @@ export function renderNarrative(doc: ReviewNarrativeDocument): string {
     parts.push(`## ${KIND_LABELS[b.kind]}: ${b.title} {#${b.slug}}`, "");
     if (b.commits.length) parts.push(`Commits: ${b.commits.map((c) => c.slice(0, 8)).join(" ")}`, "");
     if (b.summary) parts.push(b.summary, "");
+    for (const q of b.questions ?? []) parts.push(...renderQuestion(q), "");
   }
   return parts.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
 }

@@ -1,0 +1,32 @@
+import { createHandler } from "@saflib/express";
+import type { RequestBody, ResponseBody } from "@saflib/dev-site-spec/operations/putReviewAnswer";
+import { GitCommandError } from "@saflib/git";
+import createError from "http-errors";
+import { getDevSiteHttpContext } from "../../context.ts";
+import { answerQuestion, InvalidChoiceError, QuestionNotFoundError } from "../../review/narrative.ts";
+
+/** Save or clear the reviewer's answer to one question in the branch's narrative. */
+export const putReviewAnswerHandler = createHandler(async (req, res) => {
+  const { dbKey, repo_root, product_root, mainRef } = getDevSiteHttpContext();
+  const body = req.body as RequestBody["putReviewAnswer"];
+  const { result, error } = await answerQuestion(dbKey, { repo_root, product_root }, body.base || mainRef, body.head || "HEAD", {
+    bundle: body.bundle,
+    question: body.question,
+    choice: body.choice,
+    text: body.text,
+  });
+  if (error) {
+    switch (true) {
+      case error instanceof QuestionNotFoundError:
+        throw createError(404, error.message);
+      case error instanceof InvalidChoiceError:
+        throw createError(400, error.message, { code: "INVALID_CHOICE" });
+      case error instanceof GitCommandError:
+        throw createError(400, error.message, { code: "GIT_COMMAND_FAILED" });
+      default:
+        throw error satisfies never;
+    }
+  }
+  const response: ResponseBody["putReviewAnswer"][200] = { question: result };
+  res.status(200).json(response);
+});

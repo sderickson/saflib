@@ -70,7 +70,7 @@ ENV NODE_ENV=production \
   DEV_SITE_MAIN_REF=main \
   DEV_SITE_STATIC_DIR=#{ package_root }#/clients/app/dist \
   DEV_SITE_DB_PATH=/data/dev-site.sqlite \
-  NEW_WORKFLOWS_DB_PATH=/data/new-workflows/local.sqlite
+  WORKFLOWS_DB_PATH=/data/workflows/local.sqlite
 
 # Install/build match other Node images (monolith, clients builder):
 # root + `npm ci` with the `/root/.npm` cache mount — no build-time chown.

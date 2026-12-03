@@ -18,6 +18,9 @@ npm exec saf-workflow -- kickoff <workflow> --arg=value   # from the package it 
 npm exec saf-workflow next                                # after each step
 ```
 
+Each step's work is staged as a checkpoint, and the run makes one commit
+when it finishes.
+
 If a piece you need has no workflow, that's worth noting: it's a candidate for
 one.
 
@@ -43,3 +46,32 @@ npm exec -- saf-analyze-package --since main   # from saflib
 Fix what the last one reports: reference docs behind the code (run
 `npm exec saf-docs generate` in the package), missing doc comments, layer
 violations, and exports nothing else uses.
+
+## Review
+
+When a branch's work is done, write its review narrative: the dev site's
+Review page stands in for a PR description. From saflib's root,
+`npm run dev-site` serves this checkout at http://localhost:3098 (rebuilding
+the image if it changed) and `npm run dev-site:down` stops it. Then:
+
+```bash
+npm exec -- saf-dev-site review narrative put narrative.md --url http://localhost:3098
+```
+
+Group the commits into a few bundles a reviewer can judge on their own
+(`## Feature|Fix|Refactor|Chore: Title`, each with a `Commits:` line), fold
+plan and follow-up commits into the bundle they belong to, and write for the
+reviewer: why, how it was verified, where to start reading.
+
+Describe things as they are now, and put anything the reviewer should weigh
+in on as a question at the end of its bundle (`### Question: ...`, options
+as `- [x]`/`- [ ]` with the current state checked, or free-form), not in
+the prose or the chat. When the reviewer says they've answered:
+
+```bash
+npm exec -- saf-dev-site review questions --open --url http://localhost:3098
+```
+
+For each answered one, make the change, check the chosen option (or add a
+`Current:` line for a free-form one), update the summary, and put the
+narrative again. See [dev-site/docs/01-overview.md](./dev-site/docs/01-overview.md).

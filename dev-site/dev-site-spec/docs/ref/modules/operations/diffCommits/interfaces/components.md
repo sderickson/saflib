@@ -208,6 +208,10 @@ One package's changes in a branch review.
 
 > **docs**: `object`
 
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
+
 ##### branch-review-package.package.counts.docs.added
 
 > **added**: `number`
@@ -487,6 +491,10 @@ The branch's commits, oldest first.
 ##### BranchReviewPackage.package.counts.docs
 
 > **docs**: `object`
+
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
 
 ##### BranchReviewPackage.package.counts.docs.added
 
@@ -2784,6 +2792,14 @@ Full commit hashes, oldest first.
 
 > **kind**: `"feature"` \| `"fix"` \| `"refactor"` \| `"chore"`
 
+##### review-bundle.questions
+
+> **questions**: `object`[]
+
+###### Description
+
+Questions for the reviewer, in order.
+
 ##### review-bundle.slug
 
 > **slug**: `string`
@@ -3068,6 +3084,14 @@ For `changed`, which parts (`contract`, `doc`, `visibility`).
 
 Hashes of the branch commits that changed it, oldest first.
 
+##### review-item.covers?
+
+> `optional` **covers?**: `string`
+
+###### Description
+
+Tests and generated reference pages: the id of the symbol they're about (the review shows them inside it).
+
 ##### review-item.doc\_findings?
 
 > `optional` **doc\_findings?**: `string`[]
@@ -3075,6 +3099,14 @@ Hashes of the branch commits that changed it, oldest first.
 ###### Description
 
 Public symbols, where its docs fall short (no doc comment; docs mention it but weren't updated).
+
+##### review-item.doc\_mentions?
+
+> `optional` **doc\_mentions?**: `string`[]
+
+###### Description
+
+Symbols: ids of changed written docs that mention it.
 
 ##### review-item.id
 
@@ -3112,7 +3144,7 @@ export:@saflib/ops-http:runBackup
 
 ###### Description
 
-Columns: the table's item id.
+Columns: the table's item id; a component's props: the component's.
 
 ##### review-item.section
 
@@ -3129,6 +3161,14 @@ Exports at head, where they're used (pages, API handlers, jobs, CLI commands), a
 ##### review-item.used\_by.entries
 
 > **entries**: `object`[]
+
+##### review-item.used\_by.external
+
+> **external**: `number`
+
+###### Description
+
+Non-test files in other packages that import it directly.
 
 ##### review-item.used\_by.files
 
@@ -3149,6 +3189,14 @@ Files that use it, directly or not.
 ###### Description
 
 Whether base depends on its package at all.
+
+##### review-item.used\_by.unused\_outside
+
+> **unused\_outside**: `boolean`
+
+###### Description
+
+Public, but nothing outside its package imports it: a candidate to stop exporting (move it under internal/). Not set for apps, test helpers or workflow and config entry points.
 
 ##### review-item.violation?
 
@@ -3352,6 +3400,10 @@ One package's row in a branch review.
 
 > **docs**: `object`
 
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
+
 ##### review-package.counts.docs.added
 
 > **added**: `number`
@@ -3472,6 +3524,114 @@ Packages outside the template, whether base depends on it (directly or through o
 
 Layer rule breaks from this package at head.
 
+#### review-question
+
+> **review-question**: `object`
+
+##### Description
+
+A question the branch's author poses in a bundle, for the reviewer to answer inline. Multiple choice when it has options (exactly one is the current state, so the bundle's summary describes things as they are); free-form when it has none.
+
+##### review-question.answer
+
+> **answer**: \{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \} \| `null`
+
+###### Union Members
+
+###### Type Literal
+
+\{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \}
+
+###### answered\_at
+
+> **answered\_at**: `string`
+
+Format: date-time
+
+###### choice
+
+> **choice**: `string` \| `null`
+
+###### Description
+
+The chosen option's id (multiple choice).
+
+###### text
+
+> **text**: `string` \| `null`
+
+###### Description
+
+Free text: the answer to a free-form question, or a note with a choice.
+
+---
+
+`null`
+
+###### Description
+
+The reviewer's answer, or null.
+
+##### review-question.context
+
+> **context**: `string`
+
+###### Description
+
+Markdown: what the reviewer needs to answer it. Empty when there's none.
+
+##### review-question.current\_text
+
+> **current\_text**: `string` \| `null`
+
+###### Description
+
+For a free-form question, how things are now, once the author has settled it; null until then.
+
+##### review-question.id
+
+> **id**: `string`
+
+###### Description
+
+Stable id within the bundle (from the authoring format's `{#id}`, or the prompt).
+
+###### Example
+
+```ts
+seal - mount;
+```
+
+##### review-question.options
+
+> **options**: `object`[]
+
+###### Description
+
+The choices; empty for a free-form question.
+
+##### review-question.prompt
+
+> **prompt**: `string`
+
+###### Description
+
+The question.
+
+###### Example
+
+```ts
+Should POST /audit-logs/seal always be mounted?
+```
+
+##### review-question.status
+
+> **status**: `"changed"` \| `"unanswered"` \| `"settled"` \| `"waiting"`
+
+###### Description
+
+unanswered: no answer yet. settled: the chosen option is the current one. waiting: answered, and the author hasn't changed the question since. changed: the author changed the question since it was answered (look again).
+
 #### ReviewBehavior
 
 > **ReviewBehavior**: `object`
@@ -3507,6 +3667,14 @@ Full commit hashes, oldest first.
 ##### ReviewBundle.kind
 
 > **kind**: `"feature"` \| `"fix"` \| `"refactor"` \| `"chore"`
+
+##### ReviewBundle.questions
+
+> **questions**: `object`[]
+
+###### Description
+
+Questions for the reviewer, in order.
 
 ##### ReviewBundle.slug
 
@@ -3780,6 +3948,14 @@ For `changed`, which parts (`contract`, `doc`, `visibility`).
 
 Hashes of the branch commits that changed it, oldest first.
 
+##### ReviewItem.covers?
+
+> `optional` **covers?**: `string`
+
+###### Description
+
+Tests and generated reference pages: the id of the symbol they're about (the review shows them inside it).
+
 ##### ReviewItem.doc\_findings?
 
 > `optional` **doc\_findings?**: `string`[]
@@ -3787,6 +3963,14 @@ Hashes of the branch commits that changed it, oldest first.
 ###### Description
 
 Public symbols, where its docs fall short (no doc comment; docs mention it but weren't updated).
+
+##### ReviewItem.doc\_mentions?
+
+> `optional` **doc\_mentions?**: `string`[]
+
+###### Description
+
+Symbols: ids of changed written docs that mention it.
 
 ##### ReviewItem.id
 
@@ -3824,7 +4008,7 @@ export:@saflib/ops-http:runBackup
 
 ###### Description
 
-Columns: the table's item id.
+Columns: the table's item id; a component's props: the component's.
 
 ##### ReviewItem.section
 
@@ -3841,6 +4025,14 @@ Exports at head, where they're used (pages, API handlers, jobs, CLI commands), a
 ##### ReviewItem.used\_by.entries
 
 > **entries**: `object`[]
+
+##### ReviewItem.used\_by.external
+
+> **external**: `number`
+
+###### Description
+
+Non-test files in other packages that import it directly.
 
 ##### ReviewItem.used\_by.files
 
@@ -3861,6 +4053,14 @@ Files that use it, directly or not.
 ###### Description
 
 Whether base depends on its package at all.
+
+##### ReviewItem.used\_by.unused\_outside
+
+> **unused\_outside**: `boolean`
+
+###### Description
+
+Public, but nothing outside its package imports it: a candidate to stop exporting (move it under internal/). Not set for apps, test helpers or workflow and config entry points.
 
 ##### ReviewItem.violation?
 
@@ -4052,6 +4252,10 @@ Format: date-time
 
 > **docs**: `object`
 
+###### Description
+
+The package's own written docs (not shared feature docs or the generated reference).
+
 ##### ReviewPackage.counts.docs.added
 
 > **added**: `number`
@@ -4171,6 +4375,110 @@ Packages outside the template, whether base depends on it (directly or through o
 ###### Description
 
 Layer rule breaks from this package at head.
+
+#### ReviewQuestion
+
+> **ReviewQuestion**: `object`
+
+##### ReviewQuestion.answer
+
+> **answer**: \{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \} \| `null`
+
+###### Union Members
+
+###### Type Literal
+
+\{ `answered_at`: `string`; `choice`: `string` \| `null`; `text`: `string` \| `null`; \}
+
+###### answered\_at
+
+> **answered\_at**: `string`
+
+Format: date-time
+
+###### choice
+
+> **choice**: `string` \| `null`
+
+###### Description
+
+The chosen option's id (multiple choice).
+
+###### text
+
+> **text**: `string` \| `null`
+
+###### Description
+
+Free text: the answer to a free-form question, or a note with a choice.
+
+---
+
+`null`
+
+###### Description
+
+The reviewer's answer, or null.
+
+##### ReviewQuestion.context
+
+> **context**: `string`
+
+###### Description
+
+Markdown: what the reviewer needs to answer it. Empty when there's none.
+
+##### ReviewQuestion.current\_text
+
+> **current\_text**: `string` \| `null`
+
+###### Description
+
+For a free-form question, how things are now, once the author has settled it; null until then.
+
+##### ReviewQuestion.id
+
+> **id**: `string`
+
+###### Description
+
+Stable id within the bundle (from the authoring format's `{#id}`, or the prompt).
+
+###### Example
+
+```ts
+seal - mount;
+```
+
+##### ReviewQuestion.options
+
+> **options**: `object`[]
+
+###### Description
+
+The choices; empty for a free-form question.
+
+##### ReviewQuestion.prompt
+
+> **prompt**: `string`
+
+###### Description
+
+The question.
+
+###### Example
+
+```ts
+Should POST /audit-logs/seal always be mounted?
+```
+
+##### ReviewQuestion.status
+
+> **status**: `"changed"` \| `"unanswered"` \| `"settled"` \| `"waiting"`
+
+###### Description
+
+unanswered: no answer yet. settled: the chosen option is the current one. waiting: answered, and the author hasn't changed the question since. changed: the author changed the question since it was answered (look again).
 
 #### scan-job
 

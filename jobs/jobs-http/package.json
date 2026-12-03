@@ -31,5 +31,9 @@
     "@saflib/vitest": "*",
     "@saflib/monorepo": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "imports": {
+    "#handlers/*": "./handlers/*",
+    "#test/*": "./test/*"
+  }
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { mountWithPlugins } from "@saflib/vue/testing";
 import ToolCallBatch from "./ToolCallBatch.vue";
 import { groupLogs, type ToolBatch } from "../group-logs.ts";
-import type { WorkflowLogEntry } from "@saflib/new-workflows-spec";
+import type { WorkflowLogEntry } from "@saflib/workflows-spec";
 
 let n = 0;
 function logFixture(content: object): WorkflowLogEntry {

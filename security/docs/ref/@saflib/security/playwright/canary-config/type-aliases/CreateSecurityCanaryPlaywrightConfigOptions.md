@@ -10,7 +10,7 @@
 
 ### config?
 
-> `optional` **config**: `PlaywrightTestConfig`
+> `optional` **config?**: `PlaywrightTestConfig`
 
 Extra Playwright config merged last.
 

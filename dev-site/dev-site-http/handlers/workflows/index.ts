@@ -1,0 +1,110 @@
+import path from "node:path";
+import type { IRouter } from "express";
+import { workflowsDbManager } from "@saflib/workflows-db/instances";
+import { createWorkflowsApiRouter } from "@saflib/workflows-http";
+import { pruneWorkflowHistory } from "@saflib/workflows";
+import { makeSubsystemReporters } from "@saflib/node";
+import { registry } from "@saflib/workflows-cli/registry";
+import { devSiteHttpStorage } from "../../context.ts";
+
+/**
+ * Re-exported: `preview-diff.ts` needs the same registry to resolve a run's
+ * `WorkflowDefinition` outside the mounted `workflows-http` router's own
+ * request-scoped context.
+ */
+export { registry };
+
+// A local dev tool, not a server: default to a real on-disk db so runs
+// persist across dev-site restarts, without requiring deployment env vars
+// to be configured first (same defaults the workflows CLI uses).
+process.env.DEPLOYMENT_NAME ??= "local";
+process.env.ALLOW_DB_CREATION ??= "true";
+
+let _workflowsDbKey:
+  ReturnType<typeof workflowsDbManager.connect> | undefined;
+
+/**
+ * `onDisk: true` (the default) writes into the package's own `data/`
+ * folder — fine on a host checkout, but inside the docker container that
+ * package dir is the bind-mounted `/repo` (see `dev-site.env` from
+ * `saf-dev-site prepare` / DEV_SITE_SAFLIB_ROOT for the same class of
+ * problem with @saflib/templates).
+ * Writing a heavily-written sqlite file onto a macOS bind mount from a
+ * Linux container risks the same mmap/locking trouble as sharing
+ * node_modules did (see docker-entrypoint.sh) — so docker-compose points
+ * this at a container-only named volume instead, via WORKFLOWS_DB_PATH.
+ *
+ * Connected lazily on first call, then memoized — NOT at module load: the
+ * container's own service-name/logging context isn't set up yet at import
+ * time (`DbManager.connect`'s own logger setup throws "Service name is not
+ * set" if called that early), and `preview-diff.ts` needs the exact same
+ * connection the mounted router uses, to read the same runs.
+ */
+export function getWorkflowsDbKey() {
+  _workflowsDbKey ??= workflowsDbManager.connect(
+    process.env.WORKFLOWS_DB_PATH
+      ? { onDisk: process.env.WORKFLOWS_DB_PATH }
+      : { onDisk: true },
+  );
+  return _workflowsDbKey;
+}
+
+/**
+ * Mounts `workflows-http`'s router as monolith chrome — the workflows
+ * engine's HTTP surface lives here, not as its own service (see
+ * `workflows/plans/spec.md`'s Phase 4 notes on why). Serves the
+ * shared registry from `@saflib/workflows-cli/registry`.
+ */
+export function createWorkflowsRouter(): IRouter {
+  return createWorkflowsApiRouter({
+    dbKey: getWorkflowsDbKey(),
+    registry,
+    // dev-site-http's own `repo_root` isn't known until *its* per-request
+    // context is set up, so this is resolved fresh per request.
+    defaultCwd: () => devSiteHttpStorage.getStore()!.repo_root,
+    workspace: () => {
+      const store = devSiteHttpStorage.getStore()!;
+      return store.workflow_workspace
+        ? { hostRoot: store.repo_root, root: store.workflow_workspace }
+        : undefined;
+    },
+    plansRoot: () => {
+      const store = devSiteHttpStorage.getStore()!;
+      // Same `plans/notes/<date>-<name>/` layout the SPA lists and the
+      // process templates document (see `plansPrefix` in plan-files.ts).
+      return path.join(store.repo_root, store.product_root, "plans", "notes");
+    },
+  });
+}
+
+const PRUNE_FIRST_DELAY_MS = 30_000;
+const PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Ages out old runs' logs and raw agent output (`pruneWorkflowHistory`):
+ * once shortly after startup, so it never delays the server coming up,
+ * then daily for a dev-site left running. Timers are unref'd so they
+ * never hold the process open.
+ */
+export function scheduleWorkflowHistoryPruning(): void {
+  const { log, logError } = makeSubsystemReporters(
+    "init",
+    "prune-workflow-history",
+  );
+  const prune = async () => {
+    try {
+      const result = await pruneWorkflowHistory(getWorkflowsDbKey());
+      if (result.logRowsDeleted || result.rawRowsDeleted) {
+        log.info(
+          `Pruned workflow history: ${result.logRowsDeleted} log rows from ${result.runsPruned} runs, ${result.rawRowsDeleted} raw agent outputs${result.vacuumed ? ", vacuumed" : ""}`,
+        );
+      }
+    } catch (error) {
+      logError(error);
+    }
+  };
+  setTimeout(() => {
+    void prune();
+    setInterval(() => void prune(), PRUNE_INTERVAL_MS).unref();
+  }, PRUNE_FIRST_DELAY_MS).unref();
+}

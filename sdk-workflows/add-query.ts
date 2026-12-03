@@ -16,7 +16,7 @@ import {
   type CommandStepInput,
   type ParsePackageNameOutput,
   type ParsePathOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { templatesProductRoot, templatesSaflibRoot } from "@saflib/templates";
 
 const sdkRoot = path.join(templatesProductRoot, "service", "sdk");

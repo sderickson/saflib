@@ -4,7 +4,7 @@
 
 # Function: normalizeHeaders()
 
-> **normalizeHeaders**(`headers`): `Record`\<`string`, `string`>\>
+> **normalizeHeaders**(`headers`): `Record`\<`string`, `string`\>
 
 Lower-case header names for case-insensitive lookup.
 

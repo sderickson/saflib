@@ -14,7 +14,7 @@ import {
   type CommandStepInput,
   type TransformFileStepInput,
   type ParsePackageNameOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import {
   appendCommaSeparatedEnvValue,
   caddyDev,

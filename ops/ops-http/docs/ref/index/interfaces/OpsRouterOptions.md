@@ -4,6 +4,8 @@
 
 # Interface: OpsRouterOptions
 
+Options for [createOpsRouter](../functions/createOpsRouter.md): the ops database, health checks, and which optional features (logs, issues, metrics, backups, …) the product enables.
+
 ## Properties
 
 ### audit?
@@ -120,6 +122,15 @@ log endpoints respond 404.
 
 Metrics query proxy (`/ops/metrics/*`). Requires the host's
 prom-label-proxy; when omitted, the metrics endpoints respond 404.
+
+---
+
+### mounts?
+
+> `optional` **mounts?**: `GroupRouterMount`[]
+
+The handler groups to mount; defaults to all of them. Route tests mount
+one (see `test/slim-route-test.ts`).
 
 ---
 

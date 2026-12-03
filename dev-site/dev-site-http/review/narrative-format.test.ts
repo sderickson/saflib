@@ -30,8 +30,8 @@ describe("narrative format", () => {
     expect(document.title).toBe("Make products easy to maintain");
     expect(document.overview).toBe("Why this branch exists.\n\n- a list in the overview");
     expect(document.bundles).toEqual([
-      { slug: "analytics", kind: "feature", title: "Product analytics", summary: "Events land in the logs DB.\n\nSecond paragraph.", commits: ["aaaa1111", "bbbb2222", "cccc3333"] },
-      { slug: "request-ids", kind: "fix", title: "Request ids", summary: "Internal callers got one shared id.", commits: ["dddd4444"] },
+      { slug: "analytics", kind: "feature", title: "Product analytics", summary: "Events land in the logs DB.\n\nSecond paragraph.", commits: ["aaaa1111", "bbbb2222", "cccc3333"], questions: [] },
+      { slug: "request-ids", kind: "fix", title: "Request ids", summary: "Internal callers got one shared id.", commits: ["dddd4444"], questions: [] },
     ]);
   });
 
@@ -54,5 +54,62 @@ describe("narrative format", () => {
     expect(r.document.bundles[0]!.commits).toEqual(["aaaa1111ffff", "bbbb2222ffff", "cccc3333ffff"]);
     expect(r.problems).toEqual(["dddd4444 (in request-ids) isn't a commit on this branch"]);
     expect(r.unassigned).toEqual(["eeee5555ffff"]);
+  });
+
+  describe("questions", () => {
+    const withQuestions = `# T
+
+## Feature: Audit routes {#audit}
+
+Commits: aaaa1111
+
+The seal route is always mounted.
+
+### Question: Should the seal route always be mounted? {#seal-mount}
+
+It used to exist only when sealing was set up.
+
+- [x] Always mount it; 404 when sealing isn't set up {#always}
+- [ ] Mount it only when sealing is set up
+
+### Question: Anything to rename?
+
+Current: Nothing yet.
+`;
+
+    it("parses multiple-choice and free-form questions after the summary", () => {
+      const { document, problems } = parseNarrative(withQuestions);
+      expect(problems).toEqual([]);
+      const b = document.bundles[0]!;
+      expect(b.summary).toBe("The seal route is always mounted.");
+      expect(b.questions).toEqual([
+        {
+          id: "seal-mount",
+          prompt: "Should the seal route always be mounted?",
+          context: "It used to exist only when sealing was set up.",
+          options: [
+            { id: "always", label: "Always mount it; 404 when sealing isn't set up", current: true },
+            { id: "mount-it-only-when-sealing-is-set-up", label: "Mount it only when sealing is set up", current: false },
+          ],
+          current_text: null,
+        },
+        { id: "anything-to-rename", prompt: "Anything to rename?", context: "", options: [], current_text: "Nothing yet." },
+      ]);
+    });
+
+    it("round-trips questions through render", () => {
+      const { document } = parseNarrative(withQuestions);
+      expect(parseNarrative(renderNarrative(document)).document).toEqual(document);
+    });
+
+    it("needs exactly one current option, and unique ids", () => {
+      const bad = "# T\n\n## Feature: X\n\n### Question: Q {#q}\n\n- [ ] a\n- [ ] b\n\n### Question: Q {#q}\n\n- [x] a {#a}\n- [x] b {#a}\n";
+      expect(parseNarrative(bad).problems).toEqual([
+        'question "q" in x: check exactly one option ("- [x]"), the state the branch is in now',
+        'question "q" in x: check exactly one option ("- [x]"), the state the branch is in now',
+        'question "q" in x: two options share the id "a"',
+        'Two questions in x share the id "q"',
+      ]);
+    });
   });
 });

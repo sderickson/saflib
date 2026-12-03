@@ -33,5 +33,9 @@
     "@types/supertest": "^7.0.0",
     "supertest": "^7.0.0"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "imports": {
+    "#handlers/*": "./handlers/*",
+    "#test/*": "./test/*"
+  }
 }

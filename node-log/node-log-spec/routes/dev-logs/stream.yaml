@@ -1,0 +1,35 @@
+streamDevLogs:
+  summary: SSE stream of development log entries
+  operationId: streamDevLogs
+  x-public: true
+  parameters:
+    - name: Last-Event-ID
+      in: header
+      schema:
+        type: string
+      description: Replay entries with id greater than this value, then stream new entries.
+  responses:
+    "200":
+      description: "Server-sent events (event: log frames with DevLogEntry JSON payloads)."
+      content:
+        text/event-stream:
+          schema:
+            type: string
+    "400":
+      description: Invalid Last-Event-ID header.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Dev logs are only available in development.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "503":
+      description: Dev log buffer is not enabled.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

@@ -10,10 +10,10 @@
 
 ### domain?
 
-> `optional` **domain**: `string`
+> `optional` **domain?**: `string`
 
 ---
 
 ### protocol?
 
-> `optional` **protocol**: `"http"` \| `"https"`
+> `optional` **protocol?**: `"http"` \| `"https"`

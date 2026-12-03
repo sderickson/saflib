@@ -41,6 +41,11 @@
           </v-btn>
         </div>
         <ReviewMarkdown :source="narrative.overview" />
+        <p v-if="questionCounts.total" class="review-page__questions text-body-2" data-test="question-counts">
+          <v-icon icon="mdi-help-circle-outline" size="16" />
+          {{ questionCounts.total }} question{{ questionCounts.total === 1 ? "" : "s" }}:
+          {{ questionCounts.summary }}
+        </p>
       </section>
       <v-tabs v-if="!packageName" v-model="tab" density="compact" class="mb-3">
         <v-tab value="features">Features <span class="text-caption ms-1">{{ narrative?.bundles.length ?? 0 }}</span></v-tab>
@@ -139,11 +144,23 @@ async function copyForPullRequest() {
   clearTimeout(copiedTimer);
   copiedTimer = setTimeout(() => (copied.value = false), 2000);
 }
+/** How the narrative's questions stand, for the overview: "2 unanswered, 1 waiting on the author". */
+const questionCounts = computed(() => {
+  const questions = narrative.value?.bundles.flatMap((b) => b.questions) ?? [];
+  const labels = { unanswered: "unanswered", changed: "changed since you answered", waiting: "waiting on the author", settled: "settled" } as const;
+  const summary = (Object.keys(labels) as Array<keyof typeof labels>)
+    .map((s) => [labels[s], questions.filter((q) => q.status === s).length] as const)
+    .filter(([, n]) => n)
+    .map(([label, n]) => `${n} ${label}`)
+    .join(", ");
+  return { total: questions.length, summary };
+});
+
 /** The narrative's bundles, then commits no bundle claims yet. */
 const bundles = computed<ReviewBundle[]>(() => {
   const list = [...(narrative.value?.bundles ?? [])];
   const unassigned = narrativeQuery.data.value?.unassigned ?? [];
-  if (unassigned.length) list.push({ slug: "unassigned", kind: "chore", title: "Not in a bundle yet", summary: "", commits: unassigned });
+  if (unassigned.length) list.push({ slug: "unassigned", kind: "chore", title: "Not in a bundle yet", summary: "", commits: unassigned, questions: [] });
   return list;
 });
 provide(

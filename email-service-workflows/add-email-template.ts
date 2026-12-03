@@ -12,7 +12,7 @@ import {
   type UpdateStepInput,
   type ParsePackageNameOutput,
   type ParsePathOutput,
-} from "@saflib/new-workflows";
+} from "@saflib/workflows";
 import { templatesProductRoot } from "@saflib/templates";
 
 const emailStub = path.join(templatesProductRoot, "service/email/emails/__target-name__.ts");
