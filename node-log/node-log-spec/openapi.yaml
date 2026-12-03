@@ -16,9 +16,9 @@ components:
 paths:
   /dev/logs:
     get:
-      $ref: "./routes/dev_logs.yaml#/listDevLogs"
+      $ref: "./routes/dev-logs/list.yaml#/listDevLogs"
   /dev/logs/stream:
     get:
-      $ref: "./routes/dev_logs.yaml#/streamDevLogs"
+      $ref: "./routes/dev-logs/stream.yaml#/streamDevLogs"
   # BEGIN WORKFLOW AREA route-paths FOR openapi/route
   # END WORKFLOW AREA

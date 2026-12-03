@@ -19,16 +19,16 @@ components:
 paths:
   /errors/record:
     post:
-      $ref: "./routes/errors.yaml#/recordReportedError"
+      $ref: "./routes/errors/record.yaml#/recordReportedError"
   /errors/report:
     post:
-      $ref: "./routes/errors.yaml#/reportClientError"
+      $ref: "./routes/errors/report.yaml#/reportClientError"
   /csp-violations:
     post:
-      $ref: "./routes/errors.yaml#/postCspViolationReport"
+      $ref: "./routes/csp-violations/report.yaml#/postCspViolationReport"
   /admin/test-error:
     post:
-      $ref: "./routes/errors.yaml#/postAdminTestError"
+      $ref: "./routes/admin/test-error.yaml#/postAdminTestError"
   /maintenance/raise-test-error:
     post:
       $ref: "./routes/maintenance/raise-test-error.yaml#/raiseTestErrorMaintenance"

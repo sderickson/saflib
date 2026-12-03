@@ -27,7 +27,7 @@ components:
 paths:
   /audit-logs:
     get:
-      $ref: "./routes/audit-logs.yaml#/listAuditLogs"
+      $ref: "./routes/audit-logs/list.yaml#/listAuditLogs"
   /audit-logs/seal:
     post:
       $ref: "./routes/audit-logs/seal.yaml#/sealAuditLog"

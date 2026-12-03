@@ -4,7 +4,7 @@ import { cspReportJsonBody } from "./_helpers.ts";
 
 // BEGIN WORKFLOW AREA handler-imports FOR express/add-handler
 import { operationJsonSpec as postCspViolationReportOperationJsonSpec } from "@saflib/errors-spec/operations/postCspViolationReport";
-import { postCspViolationReportHandler } from "./post.ts";
+import { postCspViolationReportHandler } from "./report.ts";
 // END WORKFLOW AREA
 
 /** `POST /csp-violations`: browser CSP reports. */

@@ -1,0 +1,44 @@
+recordReportedError:
+  summary: Record a client-reported error
+  operationId: recordReportedError
+  # Stack traces and messages routinely contain things like <anonymous>; they
+  # are stored and shown as escaped text.
+  tags: [ block-html-exempt ]
+  x-public: true
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            reported_error:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - client
+                message:
+                  type: string
+                stack:
+                  type: string
+                metadata:
+                  type: object
+                  additionalProperties: true
+                source:
+                  type: string
+              required:
+                - kind
+                - message
+          required:
+            - reported_error
+  responses:
+    "204":
+      description: Error recorded in the server ring buffer.
+    "400":
+      description: Invalid request body.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

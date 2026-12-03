@@ -1,4 +1,5 @@
-import { recordReportedError, reportClientError } from "@saflib/errors-sdk";
+import { recordReportedError } from "@saflib/errors-sdk/requests/errors/record";
+import { reportClientError } from "@saflib/errors-sdk/requests/errors/report";
 import type { ErrorsRequestBody } from "@saflib/errors-spec";
 import { isRecoveringFromStaleBuild } from "@saflib/vue/lib/stale-build";
 

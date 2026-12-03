@@ -38,7 +38,7 @@ const mockAuditLogs: ListAuditLogsResponse = {
 };
 
 const listOptions: { userId?: { value: string | undefined } }[] = [];
-vi.mock("@saflib/audit-sdk/requests/list-audit-logs", () => ({
+vi.mock("@saflib/audit-sdk/requests/audit-logs/list", () => ({
   useListAuditLogs: (options: { userId?: { value: string | undefined } }) => {
     listOptions.push(options);
     return {
@@ -51,7 +51,7 @@ vi.mock("@saflib/audit-sdk/requests/list-audit-logs", () => ({
   },
 }));
 
-vi.mock("@saflib/audit-sdk/requests/seal-audit-log", () => ({
+vi.mock("@saflib/audit-sdk/requests/audit-logs/seal", () => ({
   useSealAuditLog: () => ({
     isPending: ref(false),
     mutateAsync: vi.fn(),

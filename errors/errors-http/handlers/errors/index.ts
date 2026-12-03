@@ -5,6 +5,7 @@ import { operationJsonSpec as recordReportedErrorOperationJsonSpec } from "@safl
 // BEGIN WORKFLOW AREA handler-imports FOR express/add-handler
 import { operationJsonSpec as reportClientErrorOperationJsonSpec } from "@saflib/errors-spec/operations/reportClientError";
 import { recordReportedErrorHandler } from "./record.ts";
+import { reportClientErrorHandler } from "./report.ts";
 // END WORKFLOW AREA
 
 /** `POST /errors/report`: browser errors from signed-in users. */
@@ -15,7 +16,7 @@ export function createErrorReportsRouter(): IRouter {
   router.post(
     "/errors/report",
     ...createOperationScopedMiddleware(reportClientErrorOperationJsonSpec),
-    recordReportedErrorHandler,
+    reportClientErrorHandler,
   );
   // END WORKFLOW AREA
 

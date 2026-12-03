@@ -21,9 +21,9 @@ components:
 paths:
   /cron/jobs:
     get:
-      $ref: "./routes/cron_routes.yaml#/get"
+      $ref: "./routes/cron/list.yaml#/listCronJobs"
   /cron/jobs/settings:
     put:
-      $ref: "./routes/cron_routes.yaml#/put"
+      $ref: "./routes/cron/update-settings.yaml#/updateCronJobSettings"
   # BEGIN WORKFLOW AREA route-paths FOR openapi/route
   # END WORKFLOW AREA

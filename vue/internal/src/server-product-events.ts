@@ -1,5 +1,5 @@
 import type { AnalyticsRequestBody } from "@saflib/analytics-spec";
-import { recordProductEvent } from "@saflib/analytics-sdk/requests/record-product-event";
+import { recordProductEvent } from "@saflib/analytics-sdk/requests/product-events/record";
 import {
   registerProductEventConnector,
   setProductEventsForwardedToServer,

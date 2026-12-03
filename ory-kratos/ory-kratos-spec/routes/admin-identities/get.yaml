@@ -1,0 +1,58 @@
+getIdentityAdmin:
+  summary: Get one identity
+  description: One identity with its second factors and active session count. Site admins only.
+  operationId: getIdentityAdmin
+  security:
+    - session: [site-admin]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 128
+  responses:
+    "200":
+      description: The identity.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - identity
+              - mfa_methods
+              - active_sessions
+            properties:
+              identity:
+                $ref: "../../schemas/identity-record.yaml"
+              mfa_methods:
+                type: array
+                description: Second factors set up, e.g. `totp`, `webauthn`, `passkey`.
+                items:
+                  type: string
+              active_sessions:
+                type: integer
+    "404":
+      description: No such identity.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "502":
+      description: The identity service could not be reached.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

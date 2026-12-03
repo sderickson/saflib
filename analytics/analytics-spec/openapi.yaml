@@ -16,6 +16,6 @@ components:
 paths:
   /product-events:
     post:
-      $ref: "./routes/product_events.yaml#/recordProductEvent"
+      $ref: "./routes/product-events/record.yaml#/recordProductEvent"
   # BEGIN WORKFLOW AREA route-paths FOR openapi/route
   # END WORKFLOW AREA

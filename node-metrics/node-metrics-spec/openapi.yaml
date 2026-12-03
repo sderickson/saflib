@@ -16,6 +16,6 @@ components:
 paths:
   /admin/metrics/snapshot:
     get:
-      $ref: "./routes/admin_metrics.yaml#/getMetricsSnapshot"
+      $ref: "./routes/metrics/snapshot.yaml#/getMetricsSnapshot"
   # BEGIN WORKFLOW AREA route-paths FOR openapi/route
   # END WORKFLOW AREA

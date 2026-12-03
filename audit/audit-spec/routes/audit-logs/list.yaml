@@ -1,0 +1,96 @@
+listAuditLogs:
+  summary: List audit log events (admin)
+  description: >
+    Paginated keyset scan of the audit database, ordered by timestamp then id. `head_at` / `tail_at` describe the earliest and latest timestamps currently stored. Requires an authenticated site admin.
+  operationId: listAuditLogs
+  security:
+    - session: [site-admin]
+
+  parameters:
+    - name: from
+      in: query
+      required: false
+      description: >
+        Only return events with `ts` greater than or equal to this instant (ISO-8601).
+      schema:
+        type: string
+        format: date-time
+    - name: cursor
+      in: query
+      required: false
+      description: Opaque pagination cursor from a previous response's `next_cursor`.
+      schema:
+        type: string
+    - name: limit
+      in: query
+      required: false
+      description: Page size (default 100, max 1000).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 1000
+    - name: user_id
+      in: query
+      required: false
+      description: Only events where this user is the actor or the one acted for.
+      schema:
+        type: string
+        maxLength: 128
+    - name: order
+      in: query
+      required: false
+      description: Sort by `ts` then `id`. `desc` returns newest events first (admin UI default).
+      schema:
+        type: string
+        enum: [ asc, desc ]
+        default: desc
+
+  responses:
+    "200":
+      description: Audit events for this page plus table timestamp span.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - audit_logs
+              - head_at
+              - tail_at
+              - next_cursor
+            properties:
+              audit_logs:
+                type: array
+                items:
+                  $ref: "../../schemas/audit-log.yaml"
+              head_at:
+                type: [ string, "null" ]
+                format: date-time
+                description: Earliest `ts` in the audit table, if any rows exist.
+              tail_at:
+                type: [ string, "null" ]
+                format: date-time
+                description: Latest `ts` in the audit table, if any rows exist.
+              next_cursor:
+                type: [ string, "null" ]
+                description: Pass as `cursor` to fetch the next page, if more rows exist.
+
+    "400":
+      description: Invalid `from`, `cursor`, or `order`.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+
+    "401":
+      description: Unauthorized - missing or invalid auth headers, or not logged in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+
+    "403":
+      description: Forbidden - admin privileges required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

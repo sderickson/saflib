@@ -6,9 +6,7 @@
 
 ## Modules
 
-| Module                                                                          | Description |
-| ------------------------------------------------------------------------------- | ----------- |
-| [client](client/index.md)                                                       | -           |
-| [index](index/index.md)                                                         | -           |
-| [requests/record-product-event](requests/record-product-event/index.md)         | -           |
-| [requests/use-record-product-event](requests/use-record-product-event/index.md) | -           |
+| Module                                                                    | Description |
+| ------------------------------------------------------------------------- | ----------- |
+| [client](client/index.md)                                                 | -           |
+| [requests/product-events/record](requests/product-events/record/index.md) | -           |
