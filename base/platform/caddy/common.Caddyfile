@@ -16,6 +16,12 @@ http://caddy:2020 {
 # Caddy is the source of request IDs for API requests.
 (reverse_proxy_common) {
 	header_up X-Request-ID {http.request.uuid}
+	# Drop idle upstream connections well before the app does (Node: 125s,
+	# set by startExpressServer). If the app closes first, Caddy can reuse a
+	# closing connection and answer 502, and it won't retry a request with a body.
+	transport http {
+		keepalive 60s
+	}
 }
 
 # Shared edge headers for HTML sites (marketing + SPAs). Not for api.* / kratos.* .
