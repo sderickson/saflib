@@ -9,9 +9,9 @@ import {
   isRunAdvancing,
 } from "@saflib/workflows";
 import { workflowsHttpStorage } from "../../context.ts";
-import { mapRunToWire } from "../../map-run.ts";
-import { wasRunCancelled } from "../../run-cancellation.ts";
-import { publishRunChanged } from "../../change-emitter.ts";
+import { mapRunToWire } from "../../lib/map-run.ts";
+import { wasRunCancelled } from "../../lib/run-cancellation.ts";
+import { publishRunChanged } from "../../lib/change-emitter.ts";
 
 export const gotoWorkflowRunHandler = createHandler(async (req, res) => {
   const ctx = workflowsHttpStorage.getStore()!;

@@ -7,7 +7,7 @@ import type {
 import { createRun, loadWorkflowDefinition } from "@saflib/workflows";
 import { getByIdWorkflowRun } from "@saflib/workflows-db";
 import { workflowsHttpStorage } from "../../context.ts";
-import { mapRunToWire } from "../../map-run.ts";
+import { mapRunToWire } from "../../lib/map-run.ts";
 
 export const createWorkflowRunHandler = createHandler(async (req, res) => {
   const ctx = workflowsHttpStorage.getStore()!;

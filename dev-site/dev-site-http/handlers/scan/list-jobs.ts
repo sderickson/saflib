@@ -2,7 +2,7 @@ import { createHandler } from "@saflib/express";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/listScanJobs";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { listScanJobs } from "../../scan-dispatch.ts";
-import { toApiScanJob } from "./wire.ts";
+import { toApiScanJob } from "./_helpers.ts";
 
 export const listScanJobsHandler = createHandler(async (_req, res) => {
   const { dbKey } = getDevSiteHttpContext();

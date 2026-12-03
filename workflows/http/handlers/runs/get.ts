@@ -4,8 +4,8 @@ import type { WorkflowsResponseBody } from "@saflib/workflows-spec";
 import { getByIdWorkflowRun, WorkflowRunNotFoundError } from "@saflib/workflows-db";
 import { isRunAdvancing } from "@saflib/workflows";
 import { workflowsHttpStorage } from "../../context.ts";
-import { mapRunToWire } from "../../map-run.ts";
-import { wasRunCancelled } from "../../run-cancellation.ts";
+import { mapRunToWire } from "../../lib/map-run.ts";
+import { wasRunCancelled } from "../../lib/run-cancellation.ts";
 
 export const getWorkflowRunHandler = createHandler(async (req, res) => {
   const ctx = workflowsHttpStorage.getStore()!;

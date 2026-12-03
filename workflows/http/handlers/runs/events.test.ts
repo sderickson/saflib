@@ -8,7 +8,7 @@ import type { DbKey } from "@saflib/drizzle";
 import { workflowsDbManager } from "@saflib/workflows-db/instances";
 import { HelloWorkflowDefinition } from "@saflib/workflows";
 import { createWorkflowsApiRouter } from "../../index.ts";
-import { workflowsChangeEmitter, runEventsChannel } from "../../change-emitter.ts";
+import { workflowsChangeEmitter, runEventsChannel } from "../../lib/change-emitter.ts";
 
 /**
  * The SSE route's replay/heartbeat/lifetime mechanics are the same shape

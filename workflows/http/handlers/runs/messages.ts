@@ -3,7 +3,7 @@ import type { WorkflowsResponseBody } from "@saflib/workflows-spec";
 import { listDirectMessagesWorkflowLog } from "@saflib/workflows-db";
 import { FREEFORM_MESSAGE_MARKER } from "@saflib/workflows";
 import { workflowsHttpStorage } from "../../context.ts";
-import { mapLogToWire } from "../../map-log.ts";
+import { mapLogToWire } from "../../lib/map-log.ts";
 
 export const listWorkflowRunMessagesHandler = createHandler(async (req, res) => {
   const ctx = workflowsHttpStorage.getStore()!;

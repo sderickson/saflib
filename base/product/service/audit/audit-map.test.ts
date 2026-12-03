@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   assertAuditMap,
   collectOpenApiRouteKeys,
-} from "@saflib/audit-http/express/audit-map-assertions";
+} from "@saflib/audit-http/lib/audit-map-assertions";
 import { jsonSpec } from "@saflib/base-spec";
 import { jsonSpec as opsJsonSpec } from "@saflib/ops-spec";
 import { baseAuditMap } from "./audit-map.ts";

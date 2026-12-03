@@ -4,7 +4,7 @@ import type { WorkflowsResponseBody } from "@saflib/workflows-spec";
 import { getByIdWorkflowRun, WorkflowRunNotFoundError, appendWorkflowLog } from "@saflib/workflows-db";
 import { sendFreeformAgentMessage, type LogChunk } from "@saflib/workflows";
 import { workflowsHttpStorage } from "../../context.ts";
-import { publishRunChanged } from "../../change-emitter.ts";
+import { publishRunChanged } from "../../lib/change-emitter.ts";
 
 export const sendFreeformAgentMessageHandler = createHandler(async (req, res) => {
   const ctx = workflowsHttpStorage.getStore()!;

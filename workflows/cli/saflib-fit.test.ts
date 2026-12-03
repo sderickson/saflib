@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import type { DbKey } from "@saflib/drizzle";
 import { workflowsDbManager } from "@saflib/workflows-db/instances";
@@ -112,5 +112,53 @@ describe("saflib packages take the standard workflows", () => {
         expect(existsSync(path.join(repoRoot, dir, "package.json")), dir).toBe(true);
       }
     }
+  });
+});
+
+/**
+ * `routes/<group>/<op>.yaml`, `handlers/<group>/<op>.ts` and
+ * `requests/<group>/<op>.ts` within a feature share names, so a request leads
+ * to its route and its handler (see express/docs/03-routes.md).
+ */
+describe("specs, handlers and SDK requests mirror each other", () => {
+  /** `<group>/<op>` for each file two levels under `dir`, leaving out helpers, tests, fakes and group routers. */
+  function operations(dir: string, ext: string): string[] {
+    if (!existsSync(dir)) return [];
+    const ops: string[] = [];
+    for (const group of readdirSync(dir, { withFileTypes: true })) {
+      if (!group.isDirectory()) continue;
+      for (const file of readdirSync(path.join(dir, group.name))) {
+        if (!file.endsWith(ext) || file.startsWith("_") || file.startsWith("index.")) continue;
+        if (/\.(test|fake|fakes|integration\.test)\.ts$/.test(file) || file === "mocks.ts") continue;
+        ops.push(`${group.name}/${file.slice(0, -ext.length)}`);
+      }
+    }
+    return ops.sort();
+  }
+
+  /** The sibling package of `spec` with the other layer, e.g. `audit/audit-spec` → `audit/audit-http`. */
+  function sibling(spec: string, layer: string): string | undefined {
+    const dir = spec.endsWith("-spec") ? `${spec.slice(0, -"spec".length)}${layer}` : path.join(path.dirname(spec), layer);
+    return existsSync(path.join(repoRoot, dir, "package.json")) ? dir : undefined;
+  }
+
+  it.each(specs)("%s: every route is routes/<group>/<op>.yaml", (spec) => {
+    const routes = path.join(repoRoot, spec, "routes");
+    const loose = existsSync(routes)
+      ? readdirSync(routes).filter((f) => f.endsWith(".yaml"))
+      : [];
+    expect(loose).toEqual([]);
+  });
+
+  it.each(specs.filter((s) => sibling(s, "http")))("%s: handlers match routes", (spec) => {
+    const routes = operations(path.join(repoRoot, spec, "routes"), ".yaml");
+    const handlers = operations(path.join(repoRoot, sibling(spec, "http")!, "handlers"), ".ts");
+    expect(handlers).toEqual(routes);
+  });
+
+  it.each(specs.filter((s) => sibling(s, "sdk")))("%s: every SDK request has a route", (spec) => {
+    const routes = new Set(operations(path.join(repoRoot, spec, "routes"), ".yaml"));
+    const requests = operations(path.join(repoRoot, sibling(spec, "sdk")!, "requests"), ".ts");
+    expect(requests.filter((r) => !routes.has(r))).toEqual([]);
   });
 });

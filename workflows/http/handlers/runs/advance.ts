@@ -1,7 +1,7 @@
 import { createHandler } from "@saflib/express";
 import type { WorkflowsResponseBody } from "@saflib/workflows-spec";
 import { workflowsHttpStorage } from "../../context.ts";
-import { advanceOnce } from "../../advance-once.ts";
+import { advanceOnce } from "../../lib/advance-once.ts";
 
 /**
  * Matches `advance.yaml`'s (optional) requestBody schema — hand-typed

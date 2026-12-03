@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { kratosAdminStorage, type KratosAdminContext } from "./context.ts";
-import { createIdentityDirectory } from "./identity-directory.ts";
+import { createIdentityDirectory } from "./lib/identity-directory.ts";
 import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 
 /** Options for {@link createKratosAdminRouter}. */

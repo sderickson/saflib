@@ -1,0 +1,25 @@
+listSentEmails:
+  summary: List all sent emails
+  operationId: listSentEmails
+  x-public: true
+  parameters:
+    - name: user_email
+      in: query
+      schema:
+        type: string
+      description: The email address of the user to get sent emails to or from
+  responses:
+    "200":
+      description: A list of sent emails.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: "../../schemas/sent-email.yaml"
+    "403":
+      description: Forbidden - server is not mocking email sends
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

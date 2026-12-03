@@ -1,5 +1,5 @@
 import type { KratosActionHandler } from "@saflib/ory-kratos-http";
-import { recordKratosAction } from "@saflib/audit-http/express/kratos-action-audit";
+import { recordKratosAction } from "@saflib/audit-http/lib/kratos-action-audit";
 import { getBaseAuditDbKey } from "@saflib/base-audit";
 
 /**

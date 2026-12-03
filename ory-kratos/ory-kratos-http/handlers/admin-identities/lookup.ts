@@ -2,8 +2,8 @@ import createError from "http-errors";
 import { createHandler } from "@saflib/express";
 import type { IdentitySummary, KratosAdminRequestBody, KratosAdminResponseBody } from "@saflib/ory-kratos-spec";
 import { kratosAdminStorage } from "../../context.ts";
-import { toIdentitySummary } from "../../identity-directory.ts";
-import { fetchKratosIdentitiesByIds } from "../../kratos-admin-lists.ts";
+import { toIdentitySummary } from "../../lib/identity-directory.ts";
+import { fetchKratosIdentitiesByIds } from "../../lib/kratos-admin-lists.ts";
 
 /** `POST /admin/identities/lookup`: ids → names and emails, for display. */
 export const lookupIdentitiesAdminHandler = createHandler(async (req, res) => {

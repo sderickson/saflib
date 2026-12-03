@@ -4,8 +4,8 @@ import type {
   JobsServiceResponseBody,
 } from "@saflib/jobs-spec";
 
-import { jobsServiceStorage } from "../../src/context.ts";
-import { mapJobToWire } from "../../src/mapJob.ts";
+import { jobsServiceStorage } from "../../context.ts";
+import { mapJobToWire } from "../../lib/mapJob.ts";
 
 import { cancelByOriginalRequestIdJob } from "@saflib/jobs-db";
 export const cancelJobsByOriginalRequestHandler = createHandler(

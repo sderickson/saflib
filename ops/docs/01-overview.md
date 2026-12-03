@@ -92,7 +92,7 @@ Built-ins from `@saflib/ops-http`:
 
 Suites export checks for their own state (the `HealthCheck` type lives in `@saflib/node`, so suites don't depend on ops):
 
-- `createAuditRotationHealthCheck` (`@saflib/audit-http/express/audit-rotation-health-check`): the oldest active audit row; warns past 25h, fails past 26h (the rotation watchdog's limit).
+- `createAuditRotationHealthCheck` (`@saflib/audit-http/lib/audit-rotation-health-check`): the oldest active audit row; warns past 25h, fails past 26h (the rotation watchdog's limit).
 - `createJobsHealthCheck` (`@saflib/jobs-http`): warns if any job went dead in the last 24h; reports queue depth.
 - `createCronHealthCheck` (`@saflib/cron-http`): warns if an enabled cron job's last run failed or timed out.
 

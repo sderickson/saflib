@@ -5,7 +5,7 @@
 # Interface: JobOperationConfig
 
 Optional per-target-operation overrides. All fields optional; defaults come
-from `src/constants.ts`.
+from `lib/constants.ts`.
 
 ## Properties
 

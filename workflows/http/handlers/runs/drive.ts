@@ -4,7 +4,7 @@ import type {
   WorkflowsResponseBody,
 } from "@saflib/workflows-spec";
 import { workflowsHttpStorage } from "../../context.ts";
-import { getRunDriver } from "../../run-driver.ts";
+import { getRunDriver } from "../../lib/run-driver.ts";
 
 export const driveWorkflowRunHandler = createHandler(async (req, res) => {
   const ctx = workflowsHttpStorage.getStore()!;

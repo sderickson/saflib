@@ -2,7 +2,7 @@ import createError from "http-errors";
 import { createHandler } from "@saflib/express";
 import type { KratosAdminResponseBody } from "@saflib/ory-kratos-spec";
 import { kratosAdminStorage } from "../../context.ts";
-import { matchesIdentitySearch } from "../../identity-directory.ts";
+import { matchesIdentitySearch } from "../../lib/identity-directory.ts";
 
 /** `GET /admin/identities`: list and search, for the Users page. */
 export const listIdentitiesAdminHandler = createHandler(async (req, res) => {

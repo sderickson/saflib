@@ -35,4 +35,5 @@ export const reviewAnswerTable = sqliteTable(
   (t) => [primaryKey({ columns: [t.branch, t.bundle, t.question] })],
 );
 
+/** Compile-time check that `ReviewAnswerEntity` matches the table. */
 export type ReviewAnswerEntityTest = Expect<Equal<ReviewAnswerEntity, typeof reviewAnswerTable.$inferSelect>>;

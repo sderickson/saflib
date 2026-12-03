@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { devSiteDbManager } from "../../instances.ts";
 import { reviewAnswerTable, type ReviewAnswerEntity } from "../../schemas/review-answer.ts";
 
+/** One reviewer answer to save; a null choice and text clears it. */
 export interface PutReviewAnswerParams {
   branch: string;
   bundle: string;

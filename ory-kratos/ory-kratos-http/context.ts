@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { IdentityDirectory, ResolveProfiles } from "./identity-directory.ts";
+import type { IdentityDirectory, ResolveProfiles } from "./lib/identity-directory.ts";
 
 /** What the admin identity handlers need, set per router by `createKratosAdminRouter`. */
 export interface KratosAdminContext {

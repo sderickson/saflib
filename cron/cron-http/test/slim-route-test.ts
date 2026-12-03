@@ -2,8 +2,8 @@ import express, { type Express, type Router } from "express";
 import { createGlobalMiddleware } from "@saflib/express";
 import { cronDb } from "@saflib/cron-db";
 import type { DbKey } from "@saflib/drizzle";
-import { createCronRouter, type CronServiceOptions } from "../http.ts";
-import { mockEnqueueJob, mockJobs } from "../mock-jobs.ts";
+import { createCronRouter, type CronServiceOptions } from "../router.ts";
+import { mockEnqueueJob, mockJobs } from "./mock-jobs.ts";
 
 /** What {@link releaseSlimRouteTest} cleans up. */
 export interface CronSlimRouteLease {

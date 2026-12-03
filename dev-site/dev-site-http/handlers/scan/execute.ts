@@ -5,7 +5,7 @@ import type {
 } from "@saflib/dev-site-spec/operations/executeScan";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { enqueueScan } from "../../scan-dispatch.ts";
-import { toApiScanJob } from "./wire.ts";
+import { toApiScanJob } from "./_helpers.ts";
 
 export const executeScanHandler = createHandler(async (req, res) => {
   const { dbKey, repo_root, product_root, mainRef, dbPath } =

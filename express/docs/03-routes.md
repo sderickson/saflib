@@ -23,7 +23,12 @@ saflib's own http packages (`ops-http`, `jobs-http`, `audit-http`, …) use the 
 - `handlers/<group>/<operation>.ts`, one handler per file, exported as a constant (`export const listJobsHandler = createHandler(...)`), with the group's shared code in `handlers/<group>/_helpers.ts`.
 - `handlers/<group>/index.ts`: the group router, with the `handler-imports` and `route-registrations` workflow areas.
 - `routers.ts`: `groupRouterMounts()`, the groups in mount order, inside the `router-imports` and `router-mounts` areas.
-- The package's public router factory (e.g. `createJobsRouter(options)`) mounts `groupRouterMounts()` and takes a `mounts` option so route tests can mount one group (`test/slim-route-test.ts`, reached as `#test/slim-route-test.ts`).
+- `router.ts`: the package's public router factory (e.g. `createJobsRouter(options)`), which mounts `groupRouterMounts()` and takes a `mounts` option so route tests can mount one group (`test/slim-route-test.ts`, reached as `#test/slim-route-test.ts`).
+- `context.ts`: the request context the factory sets (see below).
+- `lib/`: everything else, such as recorders, maps, digest tiles and probes. An http package is mostly handlers; one with a lot of other code should be split into more packages.
+- `index.ts` (or glob exports) for what products import.
+
+Handlers mirror the spec and the SDK: `spec/routes/<group>/<operation>.yaml`, `http/handlers/<group>/<operation>.ts` and `sdk/requests/<group>/<operation>.ts` share the same group and operation names, so a request leads to its route and its handler.
 
 A library router is configured by the product (`createOpsRouter({ backups, metrics, … })`), but group routers take no arguments. So the factory puts its options in a request context (an `AsyncLocalStorage`, e.g. `opsServiceStorage`) for its own paths, and handlers read them from there. Don't build handlers as closures over options. When routes need a product security scheme, export a `registerRoute` built with [`makeRegisterRoute`](./ref/@saflib/express/functions/makeRegisterRoute.md) from `handlers/register-route.ts` (see `ops-http`).
 

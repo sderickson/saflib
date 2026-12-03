@@ -2,8 +2,8 @@ import { createHandler } from "@saflib/express";
 import createError from "http-errors";
 import type { JobsServiceResponseBody } from "@saflib/jobs-spec";
 import { JobNotCancellableError, JobNotFoundError, cancelByIdJob } from "@saflib/jobs-db";
-import { jobsServiceStorage } from "../../src/context.ts";
-import { mapJobToWire } from "../../src/mapJob.ts";
+import { jobsServiceStorage } from "../../context.ts";
+import { mapJobToWire } from "../../lib/mapJob.ts";
 
 export const cancelJobHandler = createHandler(async (req, res) => {
   const ctx = jobsServiceStorage.getStore()!;

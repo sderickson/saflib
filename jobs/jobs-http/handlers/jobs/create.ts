@@ -10,11 +10,11 @@ import type {
   JobsServiceRequestBody,
   JobsServiceResponseBody,
 } from "@saflib/jobs-spec";
-import { DEFAULT_MAX_ATTEMPTS, REQUEST_SIZE_CAP_BYTES, SPAWN_CAP } from "../../src/constants.ts";
-import { jobsServiceStorage } from "../../src/context.ts";
-import { mapJobToWire } from "../../src/mapJob.ts";
-import { observeJobsEnqueued } from "../../src/metrics.ts";
-import { signalJobsWake } from "../../src/runJobs.ts";
+import { DEFAULT_MAX_ATTEMPTS, REQUEST_SIZE_CAP_BYTES, SPAWN_CAP } from "../../lib/constants.ts";
+import { jobsServiceStorage } from "../../context.ts";
+import { mapJobToWire } from "../../lib/mapJob.ts";
+import { observeJobsEnqueued } from "../../lib/metrics.ts";
+import { signalJobsWake } from "../../lib/runJobs.ts";
 
 function parseAssertionToken(token: string): JobAuthorityAssertion {
   const parts = token.split(".");

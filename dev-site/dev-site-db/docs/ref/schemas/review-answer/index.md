@@ -12,9 +12,9 @@
 
 ## Type Aliases
 
-| Type Alias                                                       | Description |
-| ---------------------------------------------------------------- | ----------- |
-| [ReviewAnswerEntityTest](type-aliases/ReviewAnswerEntityTest.md) | -           |
+| Type Alias                                                       | Description                                                     |
+| ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| [ReviewAnswerEntityTest](type-aliases/ReviewAnswerEntityTest.md) | Compile-time check that `ReviewAnswerEntity` matches the table. |
 
 ## Variables
 

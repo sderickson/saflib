@@ -16,10 +16,10 @@ import { createBaseOpsRouter, getBaseRateLimitDbPath, isOpsApiRequest } from "@s
 import { createProductEventsRouter, productEventNames } from "@saflib/analytics-http";
 import { jsonSpec } from "@saflib/base-spec";
 import { kratosCheck, probeCheck } from "@saflib/ops-http";
-import { createAuditRotationHealthCheck } from "@saflib/audit-http/express/audit-rotation-health-check";
-import { auditDigestTile } from "@saflib/audit-http/express/audit-digest-tile";
-import { auditDiagnosticProbe } from "@saflib/audit-http/express/audit-diagnostic-probe";
-import { opsAuditSource } from "@saflib/audit-http/express/ops-audit-source";
+import { createAuditRotationHealthCheck } from "@saflib/audit-http/lib/audit-rotation-health-check";
+import { auditDigestTile } from "@saflib/audit-http/lib/audit-digest-tile";
+import { auditDiagnosticProbe } from "@saflib/audit-http/lib/audit-diagnostic-probe";
+import { opsAuditSource } from "@saflib/audit-http/lib/ops-audit-source";
 import {
   baseAuditRecorderMiddleware,
   createBaseAuditRouter,

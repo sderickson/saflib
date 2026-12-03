@@ -4,7 +4,7 @@ import { createHandler } from "@saflib/express";
 import { getSafContext } from "@saflib/node";
 import type { AnalyticsRequestBody } from "@saflib/analytics-spec";
 import { productEventsStorage } from "../../context.ts";
-import { productEventsRateLimited } from "../../metrics.ts";
+import { productEventsRateLimited } from "../../lib/metrics.ts";
 
 /** Largest `context` (the event's properties) accepted, as JSON. */
 export const MAX_CONTEXT_BYTES = 2048;

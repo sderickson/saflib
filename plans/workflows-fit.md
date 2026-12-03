@@ -6,10 +6,10 @@
 
 ## Status
 
-- **Phase:** 1–7 done on branch `workflows-fit`; phase 8 (mirrored layouts)
-  in progress. Phase 6 lists what the product needs when it bumps saflib.
+- **Phase:** 1–8 done on branch `workflows-fit`. Phase 6 lists what the
+  product needs when it bumps saflib.
 - **Last updated:** 2026-12-02
-- **Next action:** phase 8.
+- **Next action:** the product's bump PR (see phase 6).
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
@@ -20,7 +20,7 @@
 | 5 | Keep it fitting: a check that validates workflows against saflib packages | done |
 | 6 | Loose ends (see the list) | done |
 | 7 | Runs stage each step and commit once | done |
-| 8 | Spec routes, handlers and SDK requests mirror each other; non-handler http code in one place | in progress |
+| 8 | Spec routes, handlers and SDK requests mirror each other; non-handler http code in one place | done |
 
 ## Context
 
@@ -184,6 +184,9 @@ For the product, when it bumps saflib to this branch:
 - Any product package whose tests import `@testing-library/vue` must declare
   it: backup-sdk was the only saflib package that did, so after that
   install it's no longer hoisted for free.
+- audit-http's `express/*` entry points moved: `@saflib/audit-http/express/createAuditLogsRouter`
+  and `.../createAuditMaintenanceRouter` → `@saflib/audit-http/router`;
+  every other `@saflib/audit-http/express/<name>` → `@saflib/audit-http/lib/<name>`.
 - `createDevLogsRouter` is imported from `@saflib/express` (a re-export of
   node-log-http's). Import it from `@saflib/node-log-http` instead, then
   remove the re-export; node-log-http can then use `@saflib/express`
@@ -200,10 +203,15 @@ Workflow snags seen while doing this, not yet fixed:
 - Running workflows from the product root can't preview into the saflib
   submodule (preview stages files in the superproject's index); run them
   from saflib.
-- `openapi/route`'s test step assumes a `test` script the package may lack.
-- The operationId is derived from the path, which doesn't always match the
+- `openapi/route`'s test step runs `npm test -- no-root-response-bodies`,
+  which saflib specs mostly lack (`saf-workflow goto` past it).
+- The operationId is derived from the path (`eventsRuns` for
+  `routes/runs/events.yaml`), which doesn't always match the
   name the handler group wants.
 - `express/add-handler` leaves blank lines in `routers.ts` areas.
+- A run's checkpoints are `git add -A`, so a run started on a dirty tree
+  stages (and finally commits) unrelated work too. Start runs on a clean
+  tree, or have checkpoints stage only the run's own files.
 
 ## Phase 7: stage, then commit once (done)
 
@@ -218,7 +226,7 @@ travels between checkout and clone as commit objects
 unexpected-changes link points at the run's commit, and an unfinished run's
 "changes so far" diff to its latest checkpoint.
 
-## Phase 8: mirrored layouts (in progress)
+## Phase 8: mirrored layouts (done)
 
 Decided 2026-12-02. Phase 3 moved handlers without lining up their specs
 and SDKs, and left audit-http's entry points in `express/`. The rule:
@@ -228,23 +236,35 @@ and SDKs, and left audit-http's entry points in `express/`. The rule:
   request maps to its route and its handler.
 - An http package is mostly handlers. At its root: `index.ts`, `router.ts`
   (the router factories), `routers.ts` (`groupRouterMounts()`), `context.ts`.
-  Small supporting code (audit recorder and map, digest tiles, probes) goes
-  in `lib/`; `test/` holds test helpers.
+  Other code (audit recorder and map, digest tiles, probes) goes in `lib/`;
+  `test/` holds test helpers. Written up in `express/docs/03-routes.md`.
 - ops-http and dev-site-http carry a lot of non-handler code. They stay as
-  they are for now and should later be split into separate packages rather
-  than moved under `lib/`.
-- The fit check enforces the mirroring.
+  they are and should later be split into separate packages rather than
+  moved under `lib/`. jobs-http (the job runner) and cron-http (the
+  scheduler) are smaller cases of the same; their `src/` became `lib/`.
 
-To do:
+What changed:
 
-- Split the specs that group operations per file (errors, cron, analytics,
-  node-log, node-metrics, ory-kratos, audit) into `routes/<group>/<op>.yaml`,
-  with handler groups renamed to match.
-- Group every saflib SDK's requests as `requests/<group>/<op>.ts`.
-- audit-http: router factories to `router.ts`, the rest of `express/` to
-  `lib/` (product imports change; list them for the bump PR). Same for the
-  stray root files in analytics, node-log, node-metrics, errors, kratos.
-- Extend `saflib-fit.test.ts` to check the mirroring.
+- Specs that grouped operations per file (audit, cron, analytics, errors,
+  node-log, node-metrics, ory-kratos, email) now have one file per
+  operation, named like the handler; their bundled specs are unchanged.
+- errors-http: `csp-violations/post` → `report`; `POST /errors/report` has
+  its own handler file (an alias of `record`'s).
+- SDKs (analytics, audit, errors): `requests/<group>/<op>.ts`, one file per
+  operation with its hook; the analytics and errors SDK barrels are gone.
+- audit-http: `router.ts` (both factories) and `lib/` replace `express/`.
+  analytics, cron, jobs, ory-kratos and workflows http moved their other
+  root files into `lib/` (behind their unchanged `index.ts`).
+- workflows-spec models `GET /api/runs/{runId}/events` (made with
+  `openapi/route`), like node-log's stream.
+- `saflib-fit.test.ts` checks that routes are `routes/<group>/<op>.yaml`,
+  that handlers and routes match one to one, and that every SDK request
+  has a route.
+
+Left:
+
+- email's `GET /email/sent` handler lives in `email-service/express/`;
+  email has no http package yet.
 
 ## Decisions log
 

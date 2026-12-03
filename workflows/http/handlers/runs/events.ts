@@ -6,7 +6,7 @@ import {
   writeSseEvent,
 } from "@saflib/notify";
 import type { ChangeEventWithId } from "@saflib/notify";
-import { workflowsChangeEmitter, runEventsChannel } from "../../change-emitter.ts";
+import { workflowsChangeEmitter, runEventsChannel } from "../../lib/change-emitter.ts";
 
 /**
  * SSE hints only — no log content on the wire (per spec.md's "hints, not

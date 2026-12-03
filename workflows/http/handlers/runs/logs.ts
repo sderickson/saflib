@@ -2,7 +2,7 @@ import { createHandler } from "@saflib/express";
 import type { WorkflowsResponseBody } from "@saflib/workflows-spec";
 import { listByRunWorkflowLog } from "@saflib/workflows-db";
 import { workflowsHttpStorage } from "../../context.ts";
-import { mapLogToWire } from "../../map-log.ts";
+import { mapLogToWire } from "../../lib/map-log.ts";
 
 export const listWorkflowRunLogsHandler = createHandler(async (req, res) => {
   const ctx = workflowsHttpStorage.getStore()!;

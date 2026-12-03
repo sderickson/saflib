@@ -4,8 +4,8 @@ import type {
 } from "@saflib/jobs-spec";
 
 import type { JobStatus } from "@saflib/jobs-db";
-import { jobsServiceStorage } from "../../src/context.ts";
-import { mapJobToWire } from "../../src/mapJob.ts";
+import { jobsServiceStorage } from "../../context.ts";
+import { mapJobToWire } from "../../lib/mapJob.ts";
 
 import { listJob } from "@saflib/jobs-db";
 export const listJobsHandler = createHandler(async (req, res) => {

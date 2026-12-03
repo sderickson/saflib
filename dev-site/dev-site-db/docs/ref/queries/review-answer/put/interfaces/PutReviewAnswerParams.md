@@ -4,6 +4,8 @@
 
 # Interface: PutReviewAnswerParams
 
+One reviewer answer to save; a null choice and text clears it.
+
 ## Properties
 
 ### answered\_at?

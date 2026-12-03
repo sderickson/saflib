@@ -1,7 +1,7 @@
 import express, { type Express, type Router } from "express";
 import type { DbKey } from "@saflib/drizzle";
 import { jobsDbManager } from "@saflib/jobs-db/instances";
-import { createJobsRouter } from "../src/createJobsRouter.ts";
+import { createJobsRouter } from "../router.ts";
 
 /** What {@link releaseSlimRouteTest} cleans up. */
 export interface JobsSlimRouteLease {

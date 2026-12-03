@@ -6,9 +6,9 @@
 
 ## Interfaces
 
-| Interface                                                    | Description |
-| ------------------------------------------------------------ | ----------- |
-| [PutReviewAnswerParams](interfaces/PutReviewAnswerParams.md) | -           |
+| Interface                                                    | Description                                                    |
+| ------------------------------------------------------------ | -------------------------------------------------------------- |
+| [PutReviewAnswerParams](interfaces/PutReviewAnswerParams.md) | One reviewer answer to save; a null choice and text clears it. |
 
 ## Variables
 

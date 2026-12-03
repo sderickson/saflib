@@ -6,7 +6,7 @@ import { workflowsHttpStorage } from "./context.ts";
 import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 
 export type { WorkflowsHttpContext } from "./context.ts";
-export { workflowsChangeEmitter, publishRunChanged } from "./change-emitter.ts";
+export { workflowsChangeEmitter, publishRunChanged } from "./lib/change-emitter.ts";
 
 /** Options for {@link createWorkflowsApiRouter}: the workflows database and registry, and where runs and plans live. */
 export interface CreateWorkflowsApiRouterOptions {
