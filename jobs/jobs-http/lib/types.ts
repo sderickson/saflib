@@ -1,5 +1,6 @@
 import type { DbKey, DbOptions } from "@saflib/drizzle";
 import type { OpenApiDocument } from "@saflib/openapi";
+import type { ChangeEvent } from "@saflib/notify";
 
 /**
  * Calling operation_id → operationIds it may enqueue.
@@ -58,6 +59,14 @@ export interface JobsServiceOptions {
    * Options to connect the jobs DB when `dbKey` is not provided.
    */
   dbOptions?: DbOptions;
+
+  /**
+   * Publishes a job delivery's change event (from `createChangeEventMiddleware`)
+   * once the job's outcome is saved, so clients that refetch on it see the
+   * job's new status. Pass the same emitter the HTTP app's middleware uses.
+   * Without it, job deliveries publish no change events.
+   */
+  publishChange?: (event: ChangeEvent) => void;
 }
 
 /**

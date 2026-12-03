@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import express from "express";
 import request from "supertest";
 import type { ChangeEmitter, ChangeEvent } from "@saflib/notify";
-import { createChangeEventMiddleware } from "./changeEvent.ts";
+import { safContextStorage, type SafContext } from "@saflib/node";
+import {
+  createChangeEventMiddleware,
+  DEFERRED_CHANGE_EVENT_HEADER,
+  readDeferredChangeEvent,
+} from "./changeEvent.ts";
 
 function mockEmitter() {
   const published: ChangeEvent[] = [];
@@ -25,8 +30,16 @@ function buildApp(options: {
   /** Defaults to `updateMatter`. Pass `null` to omit openapi.schema.operationId. */
   operationId?: string | null;
   routePath?: string;
+  /** Run each request as this job's delivery (sets `jobId` in the SAF context). */
+  jobId?: string;
 }) {
   const app = express();
+  if (options.jobId) {
+    const jobId = options.jobId;
+    app.use((_req, _res, next) => {
+      safContextStorage.run({ requestId: "req-1", jobId } as SafContext, next);
+    });
+  }
   app.use(
     createChangeEventMiddleware({
       emitter: options.emitter,
@@ -159,5 +172,52 @@ describe("createChangeEventMiddleware", () => {
     await request(app).post("/matters/m-1").expect(200);
 
     expect(emitter.publish).not.toHaveBeenCalled();
+  });
+
+  describe("job deliveries", () => {
+    it("returns the event in a response header instead of publishing", async () => {
+      const { emitter } = mockEmitter();
+      const app = buildApp({ emitter, jobId: "job-1", routePath: "/matters/:matterId" });
+
+      const response = await request(app).post("/matters/m-42").expect(200);
+
+      expect(emitter.publish).not.toHaveBeenCalled();
+      const headers = new Headers({
+        [DEFERRED_CHANGE_EVENT_HEADER]: response.headers[DEFERRED_CHANGE_EVENT_HEADER],
+      });
+      expect(readDeferredChangeEvent(headers)).toEqual({
+        operation_id: "updateMatter",
+        params: { matterId: "m-42" },
+        channel_id: "org:1",
+      });
+    });
+
+    it("returns the event for a failed delivery too, so its outcome reaches clients", async () => {
+      const { emitter } = mockEmitter();
+      const app = buildApp({ emitter, jobId: "job-1", status: 500 });
+
+      const response = await request(app).post("/matters/m-1").expect(500);
+
+      expect(emitter.publish).not.toHaveBeenCalled();
+      expect(response.headers[DEFERRED_CHANGE_EVENT_HEADER]).toBeTruthy();
+    });
+
+    it("adds no header when there is no channel", async () => {
+      const { emitter } = mockEmitter();
+      const app = buildApp({ emitter, jobId: "job-1", getChannelId: () => undefined });
+
+      const response = await request(app).post("/matters/m-1").expect(200);
+
+      expect(response.headers[DEFERRED_CHANGE_EVENT_HEADER]).toBeUndefined();
+    });
+  });
+});
+
+describe("readDeferredChangeEvent", () => {
+  it("ignores a missing or malformed header", () => {
+    expect(readDeferredChangeEvent(new Headers())).toBeUndefined();
+    expect(
+      readDeferredChangeEvent(new Headers({ [DEFERRED_CHANGE_EVENT_HEADER]: "not-base64-json" })),
+    ).toBeUndefined();
   });
 });

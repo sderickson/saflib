@@ -17,7 +17,8 @@ import express from "express";
 import { asOpenApiDocument } from "@saflib/openapi";
 import type { DbKey } from "@saflib/drizzle";
 import { addErrorCollector, verifyAssertion } from "@saflib/node";
-import { startExpressServer } from "@saflib/express";
+import { DEFERRED_CHANGE_EVENT_HEADER, startExpressServer } from "@saflib/express";
+import type { ChangeEvent } from "@saflib/notify";
 import { jobsDbManager } from "@saflib/jobs-db/instances";
 
 import type { JobAuthority, JobRequest, JobStatus } from "@saflib/jobs-db";
@@ -471,6 +472,53 @@ describe("runJobs", () => {
     expect(lastAssertion?.claims).toMatchObject({
       jobId: "job-ok",
       originalRequestId: "r-chain-1",
+    });
+  });
+
+  describe("change events", () => {
+    const event: ChangeEvent = {
+      operation_id: "jobsDemoWork",
+      params: { id: "w-1" },
+      channel_id: "org:1",
+    };
+    const encoded = Buffer.from(JSON.stringify(event)).toString("base64url");
+
+    async function publishedWithStatus(script: ScriptedResponse, jobId: string) {
+      scripts.push(script);
+      const seen: { event: ChangeEvent; status: string | undefined }[] = [];
+      await createJob(dbKey, jobParams({ id: jobId, max_attempts: 1 }));
+      await startRuntime({
+        publishChange: (published) => {
+          // better-sqlite3 is synchronous: this reads the row as it is now.
+          void getByIdJob(dbKey, { id: jobId }).then(({ result }) => {
+            seen.push({ event: published, status: result?.status });
+          });
+        },
+      });
+      await waitForJob(dbKey, jobId, (j) => j.status !== "pending" && j.status !== "running");
+      await new Promise((r) => setTimeout(r, 50));
+      return seen;
+    }
+
+    it("publishes the delivery's change event after the job is marked succeeded", async () => {
+      const seen = await publishedWithStatus(
+        { status: 200, body: { ok: true }, headers: { [DEFERRED_CHANGE_EVENT_HEADER]: encoded } },
+        "job-event-ok",
+      );
+      expect(seen).toEqual([{ event, status: "succeeded" }]);
+    });
+
+    it("publishes it after a failed delivery is recorded too", async () => {
+      const seen = await publishedWithStatus(
+        { status: 400, body: { error: "bad" }, headers: { [DEFERRED_CHANGE_EVENT_HEADER]: encoded } },
+        "job-event-dead",
+      );
+      expect(seen).toEqual([{ event, status: "dead" }]);
+    });
+
+    it("publishes nothing when the response carries no event", async () => {
+      const seen = await publishedWithStatus({ status: 200, body: { ok: true } }, "job-event-none");
+      expect(seen).toEqual([]);
     });
   });
 

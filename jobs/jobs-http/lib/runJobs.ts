@@ -11,7 +11,7 @@ import {
   type SafContext,
   type SafReporters,
 } from "@saflib/node";
-import { createInternalCaller } from "@saflib/express";
+import { createInternalCaller, readDeferredChangeEvent } from "@saflib/express";
 import { claimNextJob, countByStatusJob, deleteExpiredTerminalJob, heartbeatJob, jobsDb, listRunningJobsJob, recordAttemptResultJob, recoverStalledJob } from "@saflib/jobs-db";
 import type { JobAuthority, JobRequest } from "@saflib/jobs-db";
 import {
@@ -403,6 +403,18 @@ export async function runJobs(
               terminalReason: classification.terminal_reason,
             },
           });
+        }
+
+        // The handler's change event comes back in a response header rather
+        // than being published when the response finished: publishing now,
+        // after the outcome is saved, means clients refetching on it see it.
+        const changeEvent = response ? readDeferredChangeEvent(response.headers) : undefined;
+        if (changeEvent && options.publishChange) {
+          try {
+            options.publishChange(changeEvent);
+          } catch (err) {
+            logError(err instanceof Error ? err : new Error(String(err)));
+          }
         }
 
         endTimer(classification.metricStatus);

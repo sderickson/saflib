@@ -81,6 +81,16 @@ When the runtime delivers a job, it invokes the target background handler over t
 
 Chained jobs inherit lineage via assertion claims (`jobId`, `originalRequestId`) so spawn caps and cancel-by-chain can reason about the tree.
 
+## Change events
+
+If the app publishes change events (`createChangeEventMiddleware` from `@saflib/express`) so clients refetch on writes, pass the same emitter to `runJobs`:
+
+```ts
+runJobs({ ...options, publishChange: (event) => emitter.publish(event) });
+```
+
+A job's handler finishes its response before the runtime records the job as succeeded, so an event published when the response finished would reach clients while the job still reads as running, and nothing would correct them. For job deliveries the middleware returns the event in a response header instead, and the runtime publishes it after saving the outcome (succeeded, retry or dead). Without `publishChange`, job deliveries publish no change events.
+
 ## Relationship with cron
 
 Cron schedules recurring **enqueue** only — it does not run background handlers itself. Each cron job name must have a matching `cron:{jobName}` entry in the product trigger map (validated at startup against the registered cron jobs map).

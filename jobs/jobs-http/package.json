@@ -22,6 +22,7 @@
     "@saflib/jobs-db": "*",
     "@saflib/jobs-spec": "*",
     "@saflib/node": "*",
+    "@saflib/notify": "*",
     "@saflib/openapi": "*",
     "@saflib/utils": "*",
     "http-errors": "^2.0.0",
