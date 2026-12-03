@@ -11,9 +11,9 @@ Validates the trigger map / operation config against `apiSpec` at startup.
 
 ## Parameters
 
-| Parameter | Type                                                        |
-| --------- | ----------------------------------------------------------- |
-| `options` | [`JobsServiceOptions`](../interfaces/JobsServiceOptions.md) |
+| Parameter | Type                                                |
+| --------- | --------------------------------------------------- |
+| `options` | [`RunJobsOptions`](../interfaces/RunJobsOptions.md) |
 
 ## Returns
 

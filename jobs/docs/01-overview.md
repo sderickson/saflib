@@ -83,13 +83,13 @@ Chained jobs inherit lineage via assertion claims (`jobId`, `originalRequestId`)
 
 ## Change events
 
-If the app publishes change events (`createChangeEventMiddleware` from `@saflib/express`) so clients refetch on writes, pass the same emitter to `runJobs`:
+`runJobs` takes a `publishChange` function. If the app publishes change events (`createChangeEventMiddleware` from `@saflib/express`) so clients refetch on writes, pass the same emitter:
 
 ```ts
 runJobs({ ...options, publishChange: (event) => emitter.publish(event) });
 ```
 
-A job's handler finishes its response before the runtime records the job as succeeded, so an event published when the response finished would reach clients while the job still reads as running, and nothing would correct them. For job deliveries the middleware returns the event in a response header instead, and the runtime publishes it after saving the outcome (succeeded, retry or dead). Without `publishChange`, job deliveries publish no change events.
+A job's handler finishes its response before the runtime records the job as succeeded, so an event published when the response finished would reach clients while the job still reads as running, and nothing would correct them. For job deliveries the middleware returns the event in a response header instead, and the runtime publishes it after saving the outcome (succeeded, retry or dead). `publishChange` is required: an app without change events passes `() => {}`, so one that has them can't forget it.
 
 ## Relationship with cron
 

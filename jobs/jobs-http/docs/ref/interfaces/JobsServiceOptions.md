@@ -6,6 +6,10 @@
 
 Options passed when starting the jobs service / creating its surfaces.
 
+## Extended by
+
+- [`RunJobsOptions`](RunJobsOptions.md)
+
 ## Properties
 
 ### apiSpec
@@ -39,27 +43,6 @@ Options to connect the jobs DB when `dbKey` is not provided.
 > `optional` **operationConfig?**: [`JobOperationConfigMap`](../type-aliases/JobOperationConfigMap.md)
 
 Optional per-target overrides (timeout, maxAttempts).
-
----
-
-### publishChange?
-
-> `optional` **publishChange?**: (`event`) => `void`
-
-Publishes a job delivery's change event (from `createChangeEventMiddleware`)
-once the job's outcome is saved, so clients that refetch on it see the
-job's new status. Pass the same emitter the HTTP app's middleware uses.
-Without it, job deliveries publish no change events.
-
-#### Parameters
-
-| Parameter | Type          |
-| --------- | ------------- |
-| `event`   | `ChangeEvent` |
-
-#### Returns
-
-`void`
 
 ---
 

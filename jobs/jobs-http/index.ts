@@ -4,6 +4,7 @@ export type {
   JobOperationConfig,
   JobOperationConfigMap,
   JobsServiceOptions,
+  RunJobsOptions,
   ResolvedOperation,
   OperationMap,
 } from "./lib/types.ts";

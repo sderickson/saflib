@@ -403,6 +403,7 @@ describe("runJobs", () => {
     overrides: Partial<Parameters<typeof runJobs>[0]> = {},
   ): Promise<JobsRuntimeHandle> {
     runtime = await runJobs({
+      publishChange: () => {},
       triggerMap,
       apiSpec,
       targetSocketPath: socketPath,
@@ -879,6 +880,7 @@ describe("runJobs", () => {
   it("throws on invalid trigger map at startup", async () => {
     await expect(
       runJobs({
+        publishChange: () => {},
         triggerMap: { startJobsDemo: ["notBackground"] },
         apiSpec,
         targetSocketPath: socketPath,

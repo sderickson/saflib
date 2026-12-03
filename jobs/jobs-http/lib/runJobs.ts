@@ -28,7 +28,7 @@ import {
   buildOperationMap,
   validateJobsStartup,
 } from "./operations.ts";
-import type { JobsServiceOptions, OperationMap } from "./types.ts";
+import type { JobsServiceOptions, OperationMap, RunJobsOptions } from "./types.ts";
 import {
   classifyDelivery,
   computeBackoffMs,
@@ -131,7 +131,7 @@ function isJobStalled(
  * Validates the trigger map / operation config against `apiSpec` at startup.
  */
 export async function runJobs(
-  options: JobsServiceOptions,
+  options: RunJobsOptions,
 ): Promise<JobsRuntimeHandle> {
   const { log, logError } = makeSubsystemReporters("init", "runJobs");
   log.info("Starting jobs service...");
@@ -409,7 +409,7 @@ export async function runJobs(
         // than being published when the response finished: publishing now,
         // after the outcome is saved, means clients refetching on it see it.
         const changeEvent = response ? readDeferredChangeEvent(response.headers) : undefined;
-        if (changeEvent && options.publishChange) {
+        if (changeEvent) {
           try {
             options.publishChange(changeEvent);
           } catch (err) {
