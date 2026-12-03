@@ -17,7 +17,7 @@ import express from "express";
 import { asOpenApiDocument } from "@saflib/openapi";
 import type { DbKey } from "@saflib/drizzle";
 import { addErrorCollector, verifyAssertion } from "@saflib/node";
-import { DEFERRED_CHANGE_EVENT_HEADER, startExpressServer } from "@saflib/express";
+import { startExpressServer } from "@saflib/express";
 import type { ChangeEvent } from "@saflib/notify";
 import { jobsDbManager } from "@saflib/jobs-db/instances";
 
@@ -482,6 +482,8 @@ describe("runJobs", () => {
       channel_id: "org:1",
     };
     const encoded = Buffer.from(JSON.stringify(event)).toString("base64url");
+    // The header createChangeEventMiddleware sets on job deliveries.
+    const DEFERRED_CHANGE_EVENT_HEADER = "x-saf-change-event";
 
     async function publishedWithStatus(script: ScriptedResponse, jobId: string) {
       scripts.push(script);
