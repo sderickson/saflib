@@ -32,7 +32,7 @@ let _workflowsDbKey:
  * Writing a heavily-written sqlite file onto a macOS bind mount from a
  * Linux container risks the same mmap/locking trouble as sharing
  * node_modules did (see docker-entrypoint.sh) — so docker-compose points
- * this at a container-only named volume instead, via NEW_WORKFLOWS_DB_PATH.
+ * this at a container-only named volume instead, via WORKFLOWS_DB_PATH.
  *
  * Connected lazily on first call, then memoized — NOT at module load: the
  * container's own service-name/logging context isn't set up yet at import
@@ -42,8 +42,8 @@ let _workflowsDbKey:
  */
 export function getWorkflowsDbKey() {
   _workflowsDbKey ??= workflowsDbManager.connect(
-    process.env.NEW_WORKFLOWS_DB_PATH
-      ? { onDisk: process.env.NEW_WORKFLOWS_DB_PATH }
+    process.env.WORKFLOWS_DB_PATH
+      ? { onDisk: process.env.WORKFLOWS_DB_PATH }
       : { onDisk: true },
   );
   return _workflowsDbKey;

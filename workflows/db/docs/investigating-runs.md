@@ -4,10 +4,10 @@ How to answer "why was this run slow / expensive / weird" from the workflow data
 
 ## Getting the database
 
-In the dev-site container it lives on a named volume at `/data/new-workflows/local.sqlite`. Copy it out rather than querying the live file:
+In the dev-site container it lives on a named volume at `/data/workflows/local.sqlite`. Copy it out rather than querying the live file:
 
 ```sh
-mkdir -p /tmp/wfdb && docker cp <project>-dev-site-1:/data/new-workflows/. /tmp/wfdb/
+mkdir -p /tmp/wfdb && docker cp <project>-dev-site-1:/data/workflows/. /tmp/wfdb/
 sqlite3 /tmp/wfdb/local.sqlite
 ```
 

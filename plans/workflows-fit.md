@@ -157,8 +157,9 @@ Done:
   `@saflib/workflows*` (2026-12-01). Identifiers dropped `new` too
   (`workflowsDbManager`, `WorkflowsResponseBody`, ...); the package router is
   `createWorkflowsApiRouter`, since `createWorkflowsRouter` is a group router
-  name. The dev-site's `NEW_WORKFLOWS_DB_PATH` and `/data/new-workflows`
-  volume keep their names, so existing run history stays where it is.
+  name. The dev site's `NEW_WORKFLOWS_DB_PATH` is now `WORKFLOWS_DB_PATH`
+  (`/data/workflows/local.sqlite`, the image's default); the container
+  entrypoint moves run history from `/data/new-workflows` on first start.
 - jobs-db: migration 0001 was hand-written and journaled without its
   snapshot, so drizzle-kit kept proposing it again. Added the snapshot; no
   new migration (products already have 0001).
@@ -184,6 +185,10 @@ For the product, when it bumps saflib to this branch:
 - Any product package whose tests import `@testing-library/vue` must declare
   it: backup-sdk was the only saflib package that did, so after that
   install it's no longer hoisted for free.
+- Its dev-site compose files: `NEW_WORKFLOWS_DB_PATH` is ignored now (run
+  history moves to `/data/workflows` by itself); rename it to
+  `WORKFLOWS_DB_PATH: /data/workflows/local.sqlite` or drop it, and update
+  the comments that mention `new-workflows/local.sqlite`.
 - audit-http's `express/*` entry points moved: `@saflib/audit-http/express/createAuditLogsRouter`
   and `.../createAuditMaintenanceRouter` → `@saflib/audit-http/router`;
   every other `@saflib/audit-http/express/<name>` → `@saflib/audit-http/lib/<name>`.
