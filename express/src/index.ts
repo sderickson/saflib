@@ -56,6 +56,7 @@ export {
 export { makeCsrfTokenMiddleware } from "./middleware/csrf-token.ts";
 export {
   createChangeEventMiddleware,
+  readDeferredChangeEvent,
   type CreateChangeEventMiddlewareOptions,
 } from "./middleware/changeEvent.ts";
 

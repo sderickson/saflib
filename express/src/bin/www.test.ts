@@ -115,4 +115,15 @@ describe("startExpressServer", () => {
     expect(overSocket.status).toBe(200);
     expect(overSocket.body).toEqual({ internal: true });
   });
+
+  it("keeps idle public connections open longer than the reverse proxy does", async () => {
+    const result = startExpressServer(makeProbeApp(), { port: 0 });
+    started.push({ close: result.close });
+    await waitForListening(result.server!);
+
+    // Caddy keeps idle upstream connections for 2 minutes; Node must outlast
+    // that, or the proxy reuses a closing connection and answers 502.
+    expect(result.server!.keepAliveTimeout).toBeGreaterThan(120_000);
+    expect(result.server!.headersTimeout).toBeGreaterThan(result.server!.keepAliveTimeout);
+  });
 });

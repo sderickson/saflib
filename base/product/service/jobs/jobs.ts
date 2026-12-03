@@ -81,6 +81,9 @@ export const runBaseJobs = (
     validateCronTriggerKeys(baseTriggerMap, Object.keys(baseJobs));
 
     return runJobs({
+      // Base publishes no change events. If the app adds createChangeEventMiddleware,
+      // pass the same emitter here: (event) => emitter.publish(event).
+      publishChange: () => {},
       triggerMap: baseTriggerMap,
       operationConfig: baseJobOperations,
       apiSpec: baseJobsApiSpec(apiSpec),

@@ -160,6 +160,7 @@ describe("jobs-demo integration", () => {
     const context = makeContext({ baseDbKey });
     runtime = await baseServiceStorage.run(context, () =>
       runJobs({
+        publishChange: () => {},
         triggerMap: baseTriggerMap,
         operationConfig: baseJobOperations,
         apiSpec: baseJobsApiSpec(jsonSpec),

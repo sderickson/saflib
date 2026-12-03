@@ -37,6 +37,9 @@ export interface StartedExpressServer {
   close: () => Promise<void>;
 }
 
+/** Idle keep-alive for the public listener: longer than the proxy's (Caddy: 2m). */
+const PUBLIC_KEEP_ALIVE_TIMEOUT_MS = 125_000;
+
 /**
  * Given an Express app and options, starts the server and sets it up for graceful shutdown.
  */
@@ -61,6 +64,12 @@ export const startExpressServer = (
 
     // Create HTTP server
     server = http.createServer(app);
+    // Outlive the reverse proxy's idle upstream connections (Caddy keeps them
+    // 2 minutes). With Node's 5s default, the proxy can reuse a connection
+    // just as Node closes it, get a reset and answer 502; it won't retry a
+    // request with a body, so uploads and other POSTs fail at random.
+    server.keepAliveTimeout = PUBLIC_KEEP_ALIVE_TIMEOUT_MS;
+    server.headersTimeout = PUBLIC_KEEP_ALIVE_TIMEOUT_MS + 1_000;
 
     // Listen on provided port, on all network interfaces
     server.listen(port);

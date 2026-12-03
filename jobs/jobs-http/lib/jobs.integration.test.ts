@@ -236,6 +236,7 @@ describe("jobs integration", () => {
     await waitForListening(workStarted.internalServer!);
 
     runtime = await runJobs({
+      publishChange: () => {},
       triggerMap,
       apiSpec: workApiSpec,
       targetSocketPath: workSocketPath,

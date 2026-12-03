@@ -6,6 +6,10 @@
 
 Options passed when starting the jobs service / creating its surfaces.
 
+## Extended by
+
+- [`RunJobsOptions`](RunJobsOptions.md)
+
 ## Properties
 
 ### apiSpec

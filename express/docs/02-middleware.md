@@ -38,4 +38,4 @@ Auth assumes a reverse proxy (typically Caddy `forward_auth`) has already verifi
 
 ## Optional
 
-- **Change events** — `createChangeEventMiddleware` publishes `@saflib/notify` change hints after successful writes (for SSE subscribers)
+- **Change events** — `createChangeEventMiddleware` publishes `@saflib/notify` change hints after successful writes (for SSE subscribers). For job deliveries it hands the event back to the jobs runtime instead, which publishes it once the job's outcome is saved; pass the same emitter to `runJobs` as `publishChange` (see the [jobs overview](../../jobs/docs/01-overview.md#change-events)).
