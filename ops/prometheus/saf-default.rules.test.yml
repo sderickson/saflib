@@ -285,6 +285,23 @@ tests:
         alertname: SafRecurringWorkStopped
         exp_alerts: []
 
+  - name: user-driven work after a restart doesn't count as recurring work
+    interval: 5m
+    input_series:
+      # After a deploy the counter only appears on its first request: absent
+      # for most of the day, a 2h burst of uploads, then quiet. The burst's
+      # hours are the only ones that exist, so on their own they look like
+      # "3+ every hour".
+      - series: 'http_request_duration_seconds_count{saf_app="hub", method="POST", operation_id="extractUpload", status_code="2xx"}'
+        values: "_x264 0+5x24 120x48"
+    alert_rule_test:
+      - eval_time: 25h15m
+        alertname: SafRecurringWorkStopped
+        exp_alerts: []
+      - eval_time: 26h
+        alertname: SafRecurringWorkStopped
+        exp_alerts: []
+
   # promtool evaluates every group each evaluation_interval (1m), ignoring the
   # group's 5m, so summing these over a window can't be checked here.
   - name: five-minute request totals sum over instances (colors)
