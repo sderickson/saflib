@@ -3,7 +3,7 @@
   "info": {
     "title": "workflows API",
     "version": "1.0.0",
-    "description": "HTTP surface + shared business-object schemas for the sqlite-backed workflows engine rewrite (see workflows/plans/spec.md). Mounted into dev-site-http as monolith chrome, not run as a standalone service — see workflows-http's docs. The SSE run-events route (GET /api/runs/{runId}/events) is intentionally not modeled here; text/event-stream doesn't fit request/response validation and isn't a validated operation, matching node-log-http's precedent.\n"
+    "description": "HTTP surface + shared business-object schemas for the sqlite-backed workflows engine rewrite (see workflows/plans/spec.md). Mounted into dev-site-http as monolith chrome, not run as a standalone service — see workflows-http's docs.\n"
   },
   "paths": {
     "/api/workflows": {
@@ -1099,6 +1099,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{runId}/events": {
+      "get": {
+        "summary": "SSE stream of a run's change hints",
+        "description": "Server-sent `change` events whenever the run changes; hints only, with no log content on the wire. Clients re-fetch the run, its steps or logs in response. Not validated as an operation: the handler is mounted without operation middleware, like node-log's dev log stream.\n",
+        "operationId": "streamWorkflowRunEvents",
+        "x-public": true,
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "0SG36FJe6m4W"
+            }
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Replay events after this id, then stream new ones."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Server-sent events (event: change frames with ChangeEvent JSON payloads).",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }

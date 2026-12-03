@@ -6,10 +6,7 @@ info:
     HTTP surface + shared business-object schemas for the sqlite-backed
     workflows engine rewrite (see workflows/plans/spec.md). Mounted
     into dev-site-http as monolith chrome, not run as a standalone
-    service — see workflows-http's docs. The SSE run-events route
-    (GET /api/runs/{runId}/events) is intentionally not modeled here;
-    text/event-stream doesn't fit request/response validation and isn't
-    a validated operation, matching node-log-http's precedent.
+    service — see workflows-http's docs.
 
 paths:
   /api/workflows:
@@ -68,6 +65,9 @@ paths:
     get:
       $ref: "./routes/plans/unexpected-changes.yaml#/listPlanUnexpectedChanges"
   # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  /api/runs/{runId}/events:
+    get:
+      $ref: "./routes/runs/events.yaml#/streamWorkflowRunEvents"
   # END WORKFLOW AREA
 
 components:
