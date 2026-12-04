@@ -1,6 +1,6 @@
 import { computed, type Ref } from "vue";
 import { useQuery } from "@tanstack/vue-query";
-import { handleClientMethod } from "@saflib/sdk";
+import { handleClientMethod, type TanstackError } from "@saflib/sdk";
 import { getClient } from "#internal/client.ts";
 
 export function sentEmailsQueryOptions(userEmail: Ref<string>) {
@@ -19,5 +19,7 @@ export function sentEmailsQueryOptions(userEmail: Ref<string>) {
 }
 
 export function useSentEmailsQuery(userEmail: Ref<string>) {
-  return useQuery(sentEmailsQueryOptions(userEmail));
+  return useQuery<Awaited<ReturnType<ReturnType<typeof sentEmailsQueryOptions>["queryFn"]>>, TanstackError>(
+    sentEmailsQueryOptions(userEmail),
+  );
 }
