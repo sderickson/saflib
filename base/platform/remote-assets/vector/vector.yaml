@@ -1,0 +1,82 @@
+# The platform's log shipper. Docker's fluentd log driver on the edge (Caddy)
+# and Kratos sends their output here (see docker-compose.prod.yaml); Vector
+# posts it in batches to each product's POST /ops/logs/ingest, which parses,
+# filters (edge access lines: 4xx, 5xx and slow requests only), redacts and
+# stores it in the product's ops logs. Nothing else is collected.
+#
+# Each product gets a filter and a sink: edge lines for its own hosts, plus
+# everything that belongs to the platform (Kratos, and edge lines with no
+# host or the platform's kratos.* host). Its token has only the
+# ops:logs-ingest scope (mint it on the product's admin Ops tokens page) and
+# is a file in /opt/vector/secrets on the server, named <app>-ops-token and
+# readable by uid 65534 (nobody). Vector won't start until every token it
+# names is there.
+
+data_dir: /var/lib/vector
+
+# Health checks only (vector's own API, never published).
+api:
+  enabled: true
+  address: 127.0.0.1:8686
+
+# Vector 0.63 doesn't read env vars in its config, so tokens come from files.
+secret:
+  files:
+    type: directory
+    path: /etc/vector/secrets
+    remove_trailing_whitespace: true
+
+sources:
+  platform:
+    type: fluent
+    address: 0.0.0.0:24224
+
+transforms:
+  # What the ingest route takes: the service (the log driver's tag), when it
+  # arrived, and the raw line.
+  lines:
+    type: remap
+    inputs: [platform]
+    source: |
+      . = { "source": .tag, "ts": .timestamp, "line": .log }
+
+  lines-__product-name__:
+    type: filter
+    inputs: [lines]
+    condition: |
+      host = ""
+      if .source == "caddy" {
+        parsed, err = parse_json(.line)
+        if err == null && is_object(parsed) {
+          host = to_string(parsed.request.host) ?? ""
+        }
+      }
+      host == "" || match(host, r'^([a-z0-9-]+\.)?__escaped-domain-name__(:\d+)?$')
+
+sinks:
+  __product-name__:
+    type: http
+    inputs: [lines-__product-name__]
+    uri: http://__product-name__-monolith:3001/ops/logs/ingest
+    method: post
+    auth:
+      strategy: bearer
+      token: "SECRET[files.__product-name__-ops-token]"
+    encoding:
+      codec: json
+    # The JSON codec sends a batch as an array; the route takes {lines: [...]}.
+    payload_prefix: '{"lines":'
+    payload_suffix: "}"
+    # Under the app's 100 KB JSON body limit, with room for the wrapper.
+    batch:
+      max_events: 500
+      max_bytes: 80000
+      timeout_secs: 5
+    # Lines wait in memory while the app is away (a deploy, a restart), and
+    # the newest are dropped past that rather than holding up the services.
+    buffer:
+      type: memory
+      max_events: 10000
+      when_full: drop_newest
+    request:
+      retry_attempts: 10

@@ -6,12 +6,33 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "3"
 
-# Platform deploy: the edge (Caddy) and identity (Kratos). Each product deploys
+# Platform deploy: the edge (Caddy), identity (Kratos) and host monitoring
+# (Prometheus, Alertmanager, prom-label-proxy, node_exporter, host-apt) and
+# the log shipper (Vector); see saflib's ops docs. Each product deploys
 # separately (<product>/deploy), joins the `edge` network and registers its
 # routes with the edge (`saf-deploy up`).
+#
+# Secrets: .env.kratos.secrets here; on the server, ops tokens in
+# /opt/alertmanager/secrets (ops:alerts-ingest) and /opt/vector/secrets
+# (ops:logs-ingest), readable by uid 65534.
+
+# The edge and Kratos log through Docker's fluentd driver to the log shipper
+# (vector, below), which posts their lines to each product's ops logs. The
+# Docker daemon makes that connection, so the address is the host's: vector
+# publishes 24224 on loopback only. Async: while vector is down, lines are
+# buffered and then dropped; the services never block, and `docker logs`
+# still works (Docker's dual logging).
+x-shipped-logging-options: &shipped-logging-options
+  fluentd-address: "127.0.0.1:24224"
+  fluentd-async: "true"
+  fluentd-sub-second-precision: "true"
 services:
   caddy:
-    logging: *default-logging
+    logging:
+      driver: fluentd
+      options:
+        <<: *shipped-logging-options
+        tag: caddy
     cap_add:
       - NET_ADMIN
     image: $CONTAINER_REGISTRY/__organization-name__-caddy:latest
@@ -54,7 +75,11 @@ services:
       - /opt/kratos/data:/var/lib/sqlite
 
   kratos:
-    logging: *default-logging
+    logging:
+      driver: fluentd
+      options:
+        <<: *shipped-logging-options
+        tag: kratos
     image: $CONTAINER_REGISTRY/__organization-name__-kratos:v26.2.0
     depends_on:
       kratos-migrate:
@@ -76,15 +101,142 @@ services:
   node_exporter:
     logging: *default-logging
     image: prom/node-exporter:v1.13.1
+    # Reads the host's /proc, /sys and / as the host sees them, so it opts
+    # out of Docker's user-namespace remapping (read-only).
+    userns_mode: host
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
+      - host_apt_metrics:/textfile:ro
     command:
       - "--path.procfs=/host/proc"
       - "--path.sysfs=/host/sys"
       - "--path.rootfs=/rootfs"
       - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($|/)"
+      # Host package updates, written by the host-apt service below.
+      - "--collector.textfile.directory=/textfile"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Host package updates for node_exporter's textfile collector: runs the
+  # host's own `apt-get -s` (a simulation: no locks, no writes) against its
+  # read-only root every hour. See host-apt/host-apt-metrics.sh (saflib).
+  host-apt:
+    logging: *default-logging
+    image: busybox:1.37
+    userns_mode: host
+    command: ["sh", "/host-apt-metrics.sh"]
+    volumes:
+      - /:/host:ro
+      - ./host-apt/host-apt-metrics.sh:/host-apt-metrics.sh:ro
+      - host_apt_metrics:/textfile
+    tmpfs:
+      - /host/tmp
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [SYS_CHROOT, CHOWN]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Never exposed publicly: products query it through prom-label-proxy. On the
+  # edge network to scrape products' monoliths.
+  prometheus:
+    logging: *default-logging
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=2GB
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    networks:
+      - default
+      - edge
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+
+  # Routes alerts (alertmanager/alertmanager.yml) to each product's
+  # /ops/alerts/webhook, with a token file from /opt/alertmanager/secrets.
+  alertmanager:
+    logging: *default-logging
+    image: prom/alertmanager:v0.35.1
+    command:
+      - --config.file=/etc/alertmanager/conf/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./alertmanager:/etc/alertmanager/conf:ro
+      - /opt/alertmanager/secrets:/etc/alertmanager/secrets:ro
+      - alertmanager_data:/alertmanager
+    networks:
+      - default
+      - edge
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9093/-/ready"]
+
+  # Products send X-Saf-App: <product>,host; every query gets
+  # saf_app=~"<product>|host" injected, and only read endpoints are proxied.
+  prom-label-proxy:
+    logging: *default-logging
+    image: quay.io/prometheuscommunity/prom-label-proxy:v0.16.2
+    command:
+      - -insecure-listen-address=0.0.0.0:8080
+      - -upstream=http://prometheus:9090
+      - -label=saf_app
+      - -header-name=X-Saf-App
+      - -header-uses-list-syntax
+      - -enable-label-apis
+    networks:
+      - default
+      - edge
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # The log shipper (vector/vector.yaml): receives the edge's and Kratos's
+  # output from Docker's fluentd driver and posts it to each product's
+  # POST /ops/logs/ingest, with a token file from /opt/vector/secrets.
+  vector:
+    logging: *default-logging
+    image: timberio/vector:0.63.0-alpine
+    user: "65534:65534"
+    ports:
+      - "127.0.0.1:24224:24224"
+    volumes:
+      - ./vector/vector.yaml:/etc/vector/vector.yaml:ro
+      - /opt/vector/secrets:/etc/vector/secrets:ro
+    networks:
+      - default
+      - edge
+    read_only: true
+    tmpfs:
+      - /var/lib/vector:size=64m
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8686/health"]
 
 networks:
   edge:
@@ -100,3 +252,9 @@ volumes:
     name: __organization-name__-caddy-sites
   kratos_home:
     name: __organization-name__-prod-kratos-home
+  prometheus_data:
+    name: __organization-name__-prod-prometheus-data
+  alertmanager_data:
+    name: __organization-name__-prod-alertmanager-data
+  host_apt_metrics:
+    name: __organization-name__-prod-host-apt-metrics

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
 import {
   defineWorkflow,
   step,
@@ -21,6 +21,7 @@ import {
   templatesProductRoot,
   templatesPlatformRoot,
   templatesScaffoldRoot,
+  templatesSaflibRoot,
   resolveDeployDir,
   getDeployDirName,
 } from "@saflib/templates";
@@ -76,6 +77,22 @@ const nodeScript = (script: string, ...args: string[]): CommandStepInput => ({
  */
 const skipPlatformCopy = ({ context }: { context: C }) =>
   context.productOnly || context.platformExists;
+
+// Runs after the platform copy (when `platformExists` is already true), so it
+// checks for its own output instead.
+const skipMonitoringLinks = ({ context }: { context: C }) =>
+  context.productOnly ||
+  !existsSync(path.join(resolveDeployDir(context.cwd), "remote-assets")) ||
+  lstatSync(
+    path.join(
+      resolveDeployDir(context.cwd),
+      "remote-assets",
+      "prometheus",
+      "rules",
+      "saf-default.rules.yml",
+    ),
+    { throwIfNoEntry: false },
+  ) !== undefined;
 
 const skipScaffold = ({ context }: { context: C }) =>
   context.productOnly ||
@@ -249,6 +266,20 @@ export const InitProductWorkflowDefinition = defineWorkflow<
         targetDir: resolveDeployDir(context.cwd),
         lineReplace: makeProductInitLineReplace(context),
       }),
+    ),
+
+    // SAF's alert rules and the host-apt script stay links to saflib's, so the
+    // platform's monitoring picks up saflib's changes.
+    stepSkipIf<CommandStepInput, C>(
+      skipMonitoringLinks,
+      "command",
+      runCommandStep,
+      ({ context }) =>
+        nodeScript(
+          "link-platform-monitoring.ts",
+          resolveDeployDir(context.cwd),
+          templatesSaflibRoot,
+        ),
     ),
 
     // Products deploy to the platform's server and registry.
