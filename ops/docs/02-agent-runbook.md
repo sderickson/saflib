@@ -107,6 +107,17 @@ histogram_quantile(0.95, sum by (le, path) (rate(http_request_duration_seconds_b
 topk(10, histogram_quantile(0.95, sum by (le, method, path) (rate(http_request_duration_seconds_bucket{path!="unspecified"}[1h]))))
 ```
 
+The edge (Caddy) and Kratos have their own series. Edge requests include
+the ones the app never saw (502s when no color answers, auth rejections,
+static sites); Kratos's are shared by every product on the host.
+
+```promql
+# Edge 5xx per minute by host
+sum by (host) (rate(caddy_http_request_duration_seconds_count{code=~"5.."}[5m])) * 60
+# Kratos 5xx per minute by endpoint
+sum by (endpoint) (rate(kratos_http_requests_total{code=~"5.."}[5m])) * 60
+```
+
 To put a graph in a report, `POST /ops/metrics/graph-links` returns signed
 PNG/SVG URLs that work without a token for a while.
 

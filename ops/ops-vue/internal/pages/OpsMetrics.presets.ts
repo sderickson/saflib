@@ -15,7 +15,14 @@ export interface MetricPreset {
 const REQ = 'http_request_duration_seconds_count{path!="unspecified"}';
 const BUCKET = 'http_request_duration_seconds_bucket{path!="unspecified"}';
 
-const REQ_5XX = REQ.replace("}", ',status_code="5xx"}');
+/**
+ * Requests at the edge (Caddy), which also counts ones the app never saw
+ * (502s, forward_auth rejections, static sites). `_other` is requests no site
+ * matched. Caddy's `requests_total` has no status code, so use the histogram.
+ */
+const EDGE_REQ = 'caddy_http_request_duration_seconds_count{host!="_other"}';
+
+const REQ_5XX =REQ.replace("}", ',status_code="5xx"}');
 
 /** The ten slowest routes by p95 over the last hour (the Overview links here). */
 export const SLOWEST_ENDPOINTS_QUERY = `topk(10, histogram_quantile(0.95, sum by (le, method, path) (rate(${BUCKET}[1h]))))`;
@@ -36,6 +43,14 @@ export const METRIC_PRESETS: MetricPreset[] = [
   { group: "Database", label: "Query p95", query: "histogram_quantile(0.95, sum by (le) (rate(db_query_duration_seconds_bucket[5m])))", unit: "seconds" },
   { group: "Database", label: "Queries per minute", query: "sum(rate(db_query_duration_seconds_count[5m])) * 60", unit: "count" },
   { group: "Database", label: "Failing queries per minute", query: 'sum(rate(db_query_duration_seconds_count{outcome="error"}[5m])) * 60', unit: "count" },
+  { group: "Edge", label: "Requests per minute by host", query: `sum by (host) (rate(${EDGE_REQ}[5m])) * 60`, unit: "count" },
+  { group: "Edge", label: "5xx per minute by host", query: `sum by (host) (rate(${EDGE_REQ.replace("}", ',code=~"5.."}')}[5m])) * 60`, unit: "count" },
+  { group: "Edge", label: "Responses by status code", query: `sum by (code) (rate(${EDGE_REQ}[5m])) * 60`, unit: "count" },
+  { group: "Edge", label: "p95 latency by host", query: `histogram_quantile(0.95, sum by (le, host) (rate(caddy_http_request_duration_seconds_bucket{host!="_other"}[5m])))`, unit: "seconds" },
+  { group: "Edge", label: "Healthy upstreams", query: "sum(caddy_reverse_proxy_upstreams_healthy)", unit: "count" },
+  { group: "Kratos", label: "Requests per minute by endpoint", query: "sum by (endpoint) (rate(kratos_http_requests_total[5m])) * 60", unit: "count" },
+  { group: "Kratos", label: "5xx per minute by endpoint", query: 'sum by (endpoint) (rate(kratos_http_requests_total{code=~"5.."}[5m])) * 60', unit: "count" },
+  { group: "Kratos", label: "p95 latency by endpoint", query: "histogram_quantile(0.95, sum by (le, endpoint) (rate(kratos_http_response_time_seconds_bucket[5m])))", unit: "seconds" },
   { group: "Host", label: "Memory available %", query: "100 * node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes", unit: "percent" },
   { group: "Host", label: "Disk used %", query: '100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})', unit: "percent" },
   { group: "Host", label: "CPU used %", query: '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])))', unit: "percent" },
