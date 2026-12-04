@@ -27,7 +27,7 @@
     "vue-tsc": "^3.0.6"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "overrides": {
     "vue-router": "^5.0.0",
@@ -63,5 +63,15 @@
     "./../ory-kratos/ory-kratos-sdk/vitest.config.js",
     "./../ory-kratos/ory-kratos-sdk/vue-query-register.ts",
     "./base/product/service/sdk/client.ts"
-  ]
+  ],
+  "allowScripts": {
+    "better-sqlite3": true,
+    "@parcel/watcher": false,
+    "core-js": false,
+    "esbuild": false,
+    "fsevents": false,
+    "msw": false,
+    "protobufjs": false,
+    "vue-demi": false
+  }
 }
