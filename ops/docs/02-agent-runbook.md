@@ -89,6 +89,11 @@ quickest way to spot a new kind of warning ("this template appeared today").
 Messages and stacks are redacted when they're written (tokens, emails, long
 secrets), so a `[redacted:…]` marker is expected, not a bug.
 
+The edge (`service=caddy`) and Kratos (`service=kratos`) log here too. Edge
+lines are only the requests that went wrong or were slow (4xx, 5xx, 2s or
+more), including ones the app never saw (a 502 when no color answered).
+They share the app's request id, so a request's group shows both sides.
+
 ## Metrics
 
 When the product runs Prometheus, `GET /ops/metrics/query?query=…` (instant)

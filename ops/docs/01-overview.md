@@ -22,7 +22,7 @@ The base product wires these through `@saflib/base-ops` (`base/product/service/o
 
 - Format `safops_` + 32 random bytes (base64url). The prefix lets secret scanners recognize leaked tokens.
 - Only the SHA-256 is stored. The plaintext is returned once, by `POST /admin/ops-tokens`.
-- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert, backup and scan-finding acknowledgement, and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), `ops:report` (only posting security scan reports; a scan runner's token), `ops:query` (read-only SQL over the logs DB), and `ops:exchange` (trade the token for a short-lived one; see below).
+- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert, backup and scan-finding acknowledgement, and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), `ops:report` (only posting security scan reports; a scan runner's token), `ops:logs-ingest` (only posting platform log lines; the log shipper's token), `ops:query` (read-only SQL over the logs DB), and `ops:exchange` (trade the token for a short-lived one; see below).
 - Optional expiry; revocation is permanent. Creating and revoking tokens is audit-logged.
 - Ops API reads are audit-logged against the token: `auth_method: ops_token`, `actor_user_id: ops_token:<id>` (via `opsMachineActor`, passed to `createAuditRecorder({ resolveMachineActor })`). `GET /ops/health` is not audited, since uptime checks poll it.
 - Requests are rate limited per token (default 120/min), and failed authentications per client IP (default 20/min).
@@ -132,6 +132,25 @@ Products opt in with `enableBasePersistentLogs()` (or their equivalent) at start
 - Search uses SQLite FTS5. Free text is matched word by word as literals.
 
 `GET /ops/logs` filters by time, minimum level, service, request id, template and text, newest first with cursor paging. `GET /ops/logs/templates` lists templates active in a window (default 24h), busiest first; `only_new=true` returns only templates first seen in the window, the "new behavior" signal. Message, fields, template text and sample lines are returned under `untrusted`.
+
+### Platform logs (edge and Kratos)
+
+The edge (Caddy) and Kratos run in the platform deploy, outside any product, so their output reaches a product's logs through a log shipper. Docker's `fluentd` log driver on those two services sends their output to a Vector container in the platform deploy (`vector/vector.yaml`; async, so the services never block and `docker logs` still works). Vector posts batches of raw lines to each product's `POST /ops/logs/ingest` with a token whose only scope is `ops:logs-ingest`: edge lines for the product's own hosts, plus the platform's (Kratos, and edge lines with no host or the platform's `kratos.` host). The route parses and filters them, then writes them through the same redaction, templates and retention as the app's own lines (`ingestLogLines` in `@saflib/node-log-db`), with `service_name` `caddy` or `kratos`:
+
+- **Edge access lines** (the `access-log` snippet in the platform's `common.Caddyfile`, imported in every site block) are kept only for 4xx (`info`), 5xx (`error`) and requests of 2s or more (`warn`); metrics cover the rest. The message is `METHOD host/path status`, query values are masked (`?token=…`), and the client's address isn't kept. Each carries the edge's request id (the uuid Caddy sends upstream as `X-Request-ID`), so `GET /ops/logs/groups?context_id=<id>` shows the edge's line with the app's.
+- **Edge runtime lines** (TLS, config reloads) and **Kratos** lines (`format: json`, warning and up) keep their level, message and fields; a Kratos request line keeps its method, host and path and joins its request group by `x-request-id`.
+
+Vector's tokens are files on the server, named in its config (`SECRET[files.<app>-ops-token]`; Vector 0.63 doesn't read env vars in its config). It won't start until each one exists:
+
+```sh
+sudo mkdir -p /opt/vector/secrets
+# ops token with only ops:logs-ingest, from the app's admin Ops tokens page
+printf '%s' 'safops_…' | sudo tee /opt/vector/secrets/hub-ops-token >/dev/null
+# Vector runs as nobody (65534)
+sudo chown -R 65534 /opt/vector/secrets && sudo chmod 700 /opt/vector/secrets && sudo chmod 600 /opt/vector/secrets/*
+```
+
+A product on the same host gets its own filter (its hosts) and sink (its monolith, its token file) in `vector.yaml`. Batches stay under 80 KB (the app's JSON body limit is 100 KB), lines wait in memory while the app is away and the newest are dropped past 10,000, and the ingest is neither audited nor request-logged.
 
 ## Issues
 

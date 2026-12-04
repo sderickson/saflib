@@ -29,6 +29,8 @@ ingestOpsLogs:
     the app's request group. Lines are redacted like the app's own and only
     ever returned under `untrusted`.
   operationId: ingestOpsLogs
+  # Posted every few seconds; a line per batch would flood the logs it fills.
+  x-skip-request-log: true
   security:
     - ops-token: [ "ops:logs-ingest" ]
   # Lines are stored and returned under `untrusted`, never rendered;

@@ -7,6 +7,18 @@ http://caddy:2020 {
 # sites/). Product-specific values (domains, CSP) live in each product's own
 # routes, so nothing here reads product env.
 
+# Access logs, as JSON on stderr. The platform's log shipper sends them to
+# each product's ops logs, which keep 4xx, 5xx and slow requests. request_id
+# is the uuid the edge sends upstream as X-Request-ID, so a line joins the
+# app's request group. Import in every site block.
+(access-log) {
+	log {
+		output stderr
+		format json
+	}
+	log_append request_id {http.request.uuid}
+}
+
 # For old URLs, or domains you don't want people to use (such as "www").
 # args[0]: the origin to redirect to (e.g. https://example.com).
 (redirect) {

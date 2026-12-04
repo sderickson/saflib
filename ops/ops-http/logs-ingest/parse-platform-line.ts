@@ -97,7 +97,7 @@ function parseCaddyAccess(obj: Json, ts: Date, service: string): LogLineInput | 
   const path = maskQuery(str(req.uri, 2000) ?? "");
   const headers = isObject(req.headers) ? req.headers : {};
   const userAgent = Array.isArray(headers["User-Agent"]) ? str(headers["User-Agent"][0], 200) : null;
-  const requestId = str(obj.request_id, 100);
+  const requestId = str(obj.request_id, 100) ?? str(obj.uuid, 100);
 
   return {
     ts,
@@ -118,6 +118,22 @@ function parseCaddyAccess(obj: Json, ts: Date, service: string): LogLineInput | 
       proto: str(req.proto, 16),
       user_agent: userAgent,
       size: typeof obj.size === "number" ? obj.size : null,
+    },
+  };
+}
+
+/**
+ * Kratos's `http_request` minus the client's address, its headers (cookies
+ * are already masked, but the rest says little) and the query (tokens):
+ * the same as the app records about a request.
+ */
+function slimRequest(httpRequest: Json | null): Json | undefined {
+  if (!httpRequest) return undefined;
+  return {
+    http_request: {
+      method: str(httpRequest.method, 16),
+      host: str(httpRequest.host, 253),
+      path: str(httpRequest.path, 2000),
     },
   };
 }
@@ -170,6 +186,6 @@ export function parsePlatformLine(input: PlatformLine): LogLineInput | null {
     context_kind: requestId ? "request" : null,
     context_id: requestId,
     message: str(obj.msg, 4000) ?? str(obj.message, 4000) ?? raw.slice(0, 4000),
-    fields: rest(obj, KRATOS_KEYS),
+    fields: { ...rest(obj, KRATOS_KEYS), ...slimRequest(httpRequest) },
   };
 }

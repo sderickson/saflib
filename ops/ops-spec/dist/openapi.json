@@ -7742,6 +7742,7 @@
         "summary": "Platform log shipper",
         "description": "The platform's log shipper (Vector) posts batches of raw lines from platform services (`caddy`, `kratos`) here with a token holding `ops:logs-ingest`. Known formats are parsed into log lines with `service_name` set to the source; edge access lines are kept only for 4xx, 5xx and slow requests, and carry the edge's request id so they join the app's request group. Lines are redacted like the app's own and only ever returned under `untrusted`.\n",
         "operationId": "ingestOpsLogs",
+        "x-skip-request-log": true,
         "security": [
           {
             "ops-token": [

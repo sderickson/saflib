@@ -2138,7 +2138,7 @@ Format: date-time
 
 ##### ops-token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### ops-token.token\_prefix
 
@@ -4020,7 +4020,7 @@ Format: date-time
 
 ##### OpsToken.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### OpsToken.token\_prefix
 

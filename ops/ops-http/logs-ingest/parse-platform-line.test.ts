@@ -55,12 +55,20 @@ describe("parsePlatformLine", () => {
         time: "2026-12-01T10:00:00Z",
         audience: "application",
         service_name: "Ory Kratos",
-        http_request: { headers: { "x-request-id": "rid-2" }, path: "/self-service/login" },
+        http_request: {
+          headers: { "x-request-id": "rid-2", "user-agent": "x" },
+          path: "/self-service/login",
+          method: "POST",
+          remote: "203.0.113.9:4000",
+          query: "token=secret",
+        },
       }),
     })!;
     expect(kratos).toMatchObject({ level: "error", request_id: "rid-2", context_id: "rid-2", ts: new Date("2026-12-01T10:00:00Z") });
     expect(kratos.fields).not.toHaveProperty("service_name");
     expect(kratos.fields).not.toHaveProperty("audience");
+    expect(kratos.fields).toMatchObject({ http_request: { method: "POST", path: "/self-service/login" } });
+    expect(JSON.stringify(kratos.fields)).not.toMatch(/203\.0\.113\.9|token=secret|user-agent/);
   });
 
   it("keeps anything else as text, honouring a logfmt level", () => {
