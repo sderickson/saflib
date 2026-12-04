@@ -167,6 +167,16 @@ function looksLikeSecret(match: string): boolean {
   return shannonEntropy(token) >= 4;
 }
 
+/**
+ * A run that has a lowercase word between slashes (`com/matters/xK3p…/logs`)
+ * is a URL or file path, not one base64 secret: `/` is in the base64
+ * alphabet, so without this every longer path read as high entropy. Its
+ * segments are still checked one by one (below).
+ */
+function looksLikePath(match: string): boolean {
+  return match.includes("/") && match.split("/").some((seg) => /^[a-z]{3,}(?:-[a-z]+)*$/.test(seg));
+}
+
 /** Order matters: specific shapes before the generic high-entropy catch-all. */
 const PATTERNS: Pattern[] = [
   {
@@ -207,6 +217,12 @@ const PATTERNS: Pattern[] = [
   {
     kind: "high_entropy",
     regex: /[A-Za-z0-9+/_=-]{32,}/g,
+    accept: (m) => !looksLikePath(m) && looksLikeSecret(m),
+  },
+  {
+    // A secret as one segment of a path (`/reset/<token>`).
+    kind: "high_entropy",
+    regex: /[A-Za-z0-9+_=-]{32,}/g,
     accept: looksLikeSecret,
   },
 ];

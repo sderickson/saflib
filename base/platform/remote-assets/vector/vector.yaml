@@ -6,11 +6,12 @@
 #
 # Each product gets a filter and a sink: edge lines for its own hosts, plus
 # everything that belongs to the platform (Kratos, and edge lines with no
-# host or the platform's kratos.* host). Its token has only the
-# ops:logs-ingest scope (mint it on the product's admin Ops tokens page) and
-# is a file in /opt/vector/secrets on the server, named <app>-ops-token and
-# readable by uid 65534 (nobody). Vector won't start until every token it
-# names is there.
+# host or the platform's kratos.* host). Its token (only ops:logs-ingest) is
+# <deploy>-logs-token in the platform's ops_logs_tokens volume, put there by the product's
+# `saf-deploy up` from the token its app keeps (nobody mints or places it by
+# hand), which then sends Vector SIGHUP to reread it. Until a product's first
+# deploy its token reads as a placeholder the app refuses, so the other
+# products' logs keep flowing.
 
 data_dir: /var/lib/vector
 
@@ -22,9 +23,8 @@ api:
 # Vector 0.63 doesn't read env vars in its config, so tokens come from files.
 secret:
   files:
-    type: directory
-    path: /etc/vector/secrets
-    remove_trailing_whitespace: true
+    type: exec
+    command: ["/bin/sh", "/etc/vector/read-tokens.sh"]
 
 sources:
   platform:
@@ -61,7 +61,7 @@ sinks:
     method: post
     auth:
       strategy: bearer
-      token: "SECRET[files.__product-name__-ops-token]"
+      token: "SECRET[files.__product-name__-logs-token]"
     encoding:
       codec: json
     # The JSON codec sends a batch as an array; the route takes {lines: [...]}.

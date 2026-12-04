@@ -21,7 +21,8 @@ components:
         (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest`
         (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL
         over the logs DB), `ops:report` (only posting security scan reports; a
-        scan runner's token).
+        scan runner's token), `ops:logs-ingest` (only posting platform log
+        lines; the log shipper's token).
   schemas:
     OpsHealth:
       $ref: "./schemas/ops-health.yaml"
@@ -200,4 +201,7 @@ paths:
   /ops/security-scans/acks/{id}:
     delete:
       $ref: "./routes/security-scans/remove-ack.yaml#/removeOpsSecurityScanAck"
+  /ops/logs/ingest:
+    post:
+      $ref: "./routes/logs/ingest.yaml#/ingestOpsLogs"
   # END WORKFLOW AREA

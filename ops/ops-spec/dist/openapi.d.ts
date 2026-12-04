@@ -849,6 +849,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/logs/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Platform log shipper
+         * @description The platform's log shipper (Vector) posts batches of raw lines from platform services (`caddy`, `kratos`) here with a token holding `ops:logs-ingest`. Known formats are parsed into log lines with `service_name` set to the source; edge access lines are kept only for 4xx, 5xx and slow requests, and carry the edge's request id so they join the app's request group. Lines are redacted like the app's own and only ever returned under `untrusted`.
+         */
+        post: operations["ingestOpsLogs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1579,7 +1599,7 @@ export interface components {
             name: string;
             /** @description First characters after `safops_`, to recognize which token is which. */
             token_prefix: string;
-            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
+            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report" | "ops:logs-ingest")[];
             /** @description Kratos identity id of the admin who created it. */
             created_by: string | null;
             /** Format: date-time */
@@ -4029,7 +4049,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description Scopes for the new token; each must be one the caller holds. Defaults to all of the caller's scopes except `ops:exchange`. */
-                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query" | "ops:report")[];
+                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query" | "ops:report" | "ops:logs-ingest")[];
                     /** @description Lifetime, up to 8 hours. Defaults to 3600 (1 hour). */
                     expires_in_seconds?: number;
                 };
@@ -4138,7 +4158,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
+                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report" | "ops:logs-ingest")[];
                     /**
                      * Format: date-time
                      * @description Optional expiry; omit or null for no expiry.
@@ -4428,6 +4448,69 @@ export interface operations {
             };
             /** @description No acknowledgement with that id. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    ingestOpsLogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: {
+                        /** @description The platform service that wrote the line (`caddy`, `kratos`). */
+                        source: string;
+                        /** @description When the shipper received it (ISO 8601). A timestamp inside the line wins. */
+                        ts?: string;
+                        /** @description The raw line, usually JSON. */
+                        line: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Lines received; `kept` were stored (the rest were filtered out). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        received: number;
+                        kept: number;
+                    };
+                };
+            };
+            /** @description Missing, malformed, unknown, revoked or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The token lacks the required scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Rate limited. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

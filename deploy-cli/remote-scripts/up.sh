@@ -4,6 +4,67 @@
 # default 60s) routes switch to it and the old color is removed.
 cd "$REMOTE_ASSETS_FOLDER_PATH"
 
+# hand_off_ingest_tokens <color>: a container labelled `saf.ops-ingest-tokens`
+# (the folder of ops tokens its app keeps for the platform, one per
+# consumer, `<consumer>-token`; see ops-http's ingestTokenDir) has each
+# copied into that consumer's platform volume (labelled
+# `saf.ops-ingest-tokens.consumer=<consumer>`, mounted only in that service)
+# as <deploy>-<consumer>-token, readable only by uid 65534. Written from a
+# throwaway container, so ownership is right under userns-remap too. When a
+# token changed, containers labelled `saf.ops-ingest-tokens.reload=<consumer>`
+# get SIGHUP to reread it (the log shipper; Alertmanager reads per request).
+# Tokens never leave the server.
+hand_off_ingest_tokens() {
+  [ -n "${1:-}" ] || return 0
+  for c in $(bg_compose "$1" ps -q); do
+    dir=$(docker_cmd inspect -f '{{index .Config.Labels "saf.ops-ingest-tokens"}}' "$c")
+    [ -n "$dir" ] || continue
+    volumes=$(docker_cmd volume ls --filter label=saf.ops-ingest-tokens.consumer --format '{{.Name}} {{.Label "saf.ops-ingest-tokens.consumer"}}')
+    if [ -z "$volumes" ]; then
+      echo "No platform ingest-token volumes here (no platform monitoring, or its platform deploy predates them); not handing off ingest tokens."
+      return 0
+    fi
+    failed=""
+    while read -r volume consumer; do
+      case "$consumer" in "" | *[!a-z0-9-]*) continue ;; esac
+      token=""
+      # The app writes them at boot; give it a few seconds past healthy.
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        token=$(docker_cmd exec "$c" cat "$dir/$consumer-token" < /dev/null 2>/dev/null | tr -cd 'A-Za-z0-9_-') || true
+        [ -z "$token" ] || break
+        sleep 1
+      done
+      if [ -z "$token" ]; then
+        echo "No $consumer token at $dir in the $1 color." >&2
+        failed=1
+        continue
+      fi
+      name="$(deploy_name)-$consumer-token"
+      status=0
+      printf '%s' "$token" | docker_cmd run --rm -i --network none -v "$volume:/t" busybox:1.37 sh -c "
+        new=\$(cat)
+        [ \"\$(cat /t/$name 2>/dev/null)\" != \"\$new\" ] || exit 3
+        umask 077
+        printf '%s\\n' \"\$new\" > /t/.$name.tmp
+        chown 65534:65534 /t/.$name.tmp
+        chmod 400 /t/.$name.tmp
+        mv /t/.$name.tmp /t/$name
+      " || status=$?
+      case "$status" in
+        3) echo "The platform already has this deploy's $consumer token." ;;
+        0)
+          echo "Handed the platform this deploy's $consumer token ($name)."
+          for r in $(docker_cmd ps -q --filter "label=saf.ops-ingest-tokens.reload=$consumer"); do
+            docker_cmd kill -s HUP "$r" > /dev/null
+          done
+          ;;
+        *) failed=1 ;;
+      esac
+    done <<< "$volumes"
+    [ -z "$failed" ] || return 1
+  done
+}
+
 up_main() {
   # When everything deploys blue-green, only clear out containers the main
   # project used to run (e.g. before the services moved to blue-green).
@@ -44,6 +105,10 @@ if [ "${SAF_DEPLOY_LOCAL:-}" != 1 ] && [ -z "${SAF_SKIP_MAIN:-}" ] && [ -z "$mai
 fi
 
 register_sites "$new"
+
+# Hand the platform the tokens its Alertmanager and log shipper post to this
+# deploy with. Never fails the deploy: without them they're refused, not down.
+hand_off_ingest_tokens "$new" || echo "Couldn't hand the platform all of this deploy's ingest tokens; what's missing is refused until the next deploy." >&2
 
 if [ -n "$new" ]; then
   mkdir -p "$(state_dir)"

@@ -1,10 +1,11 @@
 # Per-host Alertmanager (platform deploy). Prometheus sends it alerts from
 # prometheus/rules/; it routes on saf_app (the product, or "host").
 #
-# Secrets are files on the server in /opt/alertmanager/secrets/ (mounted
-# read-only, readable by uid 65534), never in this repo:
-#   __product-name__-ops-token   ops token with only the ops:alerts-ingest
-#                                scope (mint on the admin Ops tokens page)
+# Each product's token (only ops:alerts-ingest) is <deploy>-alerts-token in
+# the platform's ops_alerts_tokens volume, mounted read-only at
+# /etc/alertmanager/secrets and nowhere else: the product's app makes it and
+# its deploy (saf-deploy up) puts it there.
+# Alertmanager reads it on each request, so a new one needs no reload.
 #
 # Email to site admins is sent by the product (batched, rate limited), not
 # here. A product joining the host gets its own route and receivers.
@@ -35,16 +36,16 @@ inhibit_rules:
 receivers:
   - name: __product-name__
     webhook_configs:
-      # Straight to the monolith over the edge network (no Caddy hop).
+      # Straight to the monolith over the ops network (the edge never routes here).
       - url: http://__product-name__-monolith:3001/ops/alerts/webhook
         send_resolved: true
         http_config:
           authorization:
-            credentials_file: /etc/alertmanager/secrets/__product-name__-ops-token
+            credentials_file: /etc/alertmanager/secrets/__product-name__-alerts-token
   - name: __product-name__-watchdog
     webhook_configs:
       - url: http://__product-name__-monolith:3001/ops/alerts/webhook
         send_resolved: false
         http_config:
           authorization:
-            credentials_file: /etc/alertmanager/secrets/__product-name__-ops-token
+            credentials_file: /etc/alertmanager/secrets/__product-name__-alerts-token

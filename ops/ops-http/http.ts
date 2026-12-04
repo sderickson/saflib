@@ -10,6 +10,7 @@ import {
 } from "./auth/ops-token-resolver.ts";
 import { processCheck } from "./health/builtin-checks.ts";
 import { recordCurrentBoot } from "./boot.ts";
+import { ensureIngestTokens } from "./ingest-token/ensure-ingest-tokens.ts";
 import { registerHealthCheckMetric } from "./health/health-metric.ts";
 import { readManifest } from "./dependencies/manifest.ts";
 import { startDependencyChecks } from "./dependencies/scheduler.ts";
@@ -98,6 +99,14 @@ export interface OpsRouterOptions {
   dependencies?: false | { lockfilePath?: string; acceptedAdvisories?: AcceptedAdvisory[] };
   /** Release stamp override (tests); defaults to `/etc/saf/release/release.json`. */
   releaseInfo?: ReleaseInfo;
+  /**
+   * Where to keep the ops tokens the platform's Alertmanager and log shipper
+   * post with, one each with only its own scope (a folder in the app's data
+   * volume). In production the router keeps them there, and `saf-deploy up`
+   * hands them to the platform. Unset: no tokens are made, and they need
+   * ones placed by hand.
+   */
+  ingestTokenDir?: string;
   /**
    * The handler groups to mount; defaults to all of them. Route tests mount
    * one (see `test/slim-route-test.ts`).
@@ -188,6 +197,9 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
       // A deploy backup when this process is the first of a new build.
       buildRef: context.currentBoot.then((b) => (b?.new_build ? b.build_ref : null)),
     });
+  }
+  if (options.ingestTokenDir && process.env.NODE_ENV === "production") {
+    void ensureIngestTokens(dbKey, options.ingestTokenDir);
   }
   registerHealthCheckMetric(context.healthChecks);
   const manifest =

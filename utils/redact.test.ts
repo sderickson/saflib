@@ -40,6 +40,18 @@ describe("redactString", () => {
       "secret [redacted:high_entropy]",
       "high_entropy",
     ],
+    [
+      // A secret with slashes (base64) but no word between them.
+      "key wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY9 set",
+      "key [redacted:high_entropy] set",
+      "high_entropy",
+    ],
+    [
+      // A token as one segment of a path: only the segment goes.
+      "GET app.example.com/reset/Zk9mQ2xwYXJ0aWNsZXNBbmRXYXZlczEyMzQ1Njc4OTA 404",
+      "GET app.example.com/reset/[redacted:high_entropy] 404",
+      "high_entropy",
+    ],
   ])("masks %j", (input, expected, kind) => {
     const r = redactString(input);
     expect(r.value).toBe(expected);
@@ -59,6 +71,9 @@ describe("redactString", () => {
     "backup /var/lib/app/backups/snapshot-2026-11-24T00:05:00Z.tar",
     // Leading groups all digits and Luhn-valid as one 16-digit run.
     "distinct_id 52345678-1234-4120-8a1b-1c2d3e4f5a6b",
+    // URL paths with generated ids (the edge's access lines).
+    "GET api.example.com/matters/Pwh0zolJ-EkI/packet-review-context 200",
+    "GET api.example.com/users/aB3dE5fG7hJ9kL1mN/settings/notifications 200",
   ])("leaves identifiers alone: %j", (input) => {
     const r = redactString(input);
     expect(r.value).toBe(input);

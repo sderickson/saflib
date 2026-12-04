@@ -12,9 +12,12 @@ x-logging: &default-logging
 # separately (<product>/deploy), joins the `edge` network and registers its
 # routes with the edge (`saf-deploy up`).
 #
-# Secrets: .env.kratos.secrets here; on the server, ops tokens in
-# /opt/alertmanager/secrets (ops:alerts-ingest) and /opt/vector/secrets
-# (ops:logs-ingest), readable by uid 65534.
+# Secrets: .env.kratos.secrets here. The tokens Alertmanager and the log
+# shipper post to a product with (one each) are made by the product and put
+# in their volumes by its deploy (saf-deploy up); nobody handles them.
+# They talk to products over the ops network, not the edge network, so they
+# can't reach Kratos's admin API or the edge, and the edge never routes to
+# the ingest endpoints.
 
 # The edge and Kratos log through Docker's fluentd driver to the log shipper
 # (vector, below), which posts their lines to each product's ops logs. The
@@ -143,7 +146,7 @@ services:
     restart: unless-stopped
 
   # Never exposed publicly: products query it through prom-label-proxy. On the
-  # edge network to scrape products' monoliths.
+  # edge network to scrape products' monoliths, and ops to reach Alertmanager.
   prometheus:
     logging: *default-logging
     image: prom/prometheus:v3.16.0
@@ -158,6 +161,7 @@ services:
     networks:
       - default
       - edge
+      - ops
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
@@ -168,7 +172,8 @@ services:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
 
   # Routes alerts (alertmanager/alertmanager.yml) to each product's
-  # /ops/alerts/webhook, with a token file from /opt/alertmanager/secrets.
+  # /ops/alerts/webhook over the ops network, with the product's token from
+  # the ops_alerts_tokens volume (read on each request).
   alertmanager:
     logging: *default-logging
     image: prom/alertmanager:v0.35.1
@@ -177,11 +182,10 @@ services:
       - --storage.path=/alertmanager
     volumes:
       - ./alertmanager:/etc/alertmanager/conf:ro
-      - /opt/alertmanager/secrets:/etc/alertmanager/secrets:ro
+      - ops_alerts_tokens:/etc/alertmanager/secrets:ro
       - alertmanager_data:/alertmanager
     networks:
-      - default
-      - edge
+      - ops
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
@@ -213,7 +217,9 @@ services:
 
   # The log shipper (vector/vector.yaml): receives the edge's and Kratos's
   # output from Docker's fluentd driver and posts it to each product's
-  # POST /ops/logs/ingest, with a token file from /opt/vector/secrets.
+  # POST /ops/logs/ingest over the ops network. Its tokens are in the
+  # ops_logs_tokens volume (read by vector/read-tokens.sh); a product's
+  # deploy sends SIGHUP (the label) after replacing one.
   vector:
     logging: *default-logging
     image: timberio/vector:0.63.0-alpine
@@ -222,10 +228,12 @@ services:
       - "127.0.0.1:24224:24224"
     volumes:
       - ./vector/vector.yaml:/etc/vector/vector.yaml:ro
-      - /opt/vector/secrets:/etc/vector/secrets:ro
+      - ./vector/read-tokens.sh:/etc/vector/read-tokens.sh:ro
+      - ops_logs_tokens:/etc/vector/secrets:ro
+    labels:
+      saf.ops-ingest-tokens.reload: logs
     networks:
-      - default
-      - edge
+      - ops
     read_only: true
     tmpfs:
       - /var/lib/vector:size=64m
@@ -241,6 +249,12 @@ services:
 networks:
   edge:
     name: __organization-name__-edge
+  # Alertmanager and the log shipper, Prometheus (to send alerts), and each
+  # product's monolith (joined as external). Not internal only because Docker
+  # publishes no ports from internal networks, and the log shipper's fluentd
+  # port is published on loopback.
+  ops:
+    name: __organization-name__-ops
 
 volumes:
   caddy_data:
@@ -258,3 +272,14 @@ volumes:
     name: __organization-name__-prod-alertmanager-data
   host_apt_metrics:
     name: __organization-name__-prod-host-apt-metrics
+  # Each product's tokens, one volume per consumer, written by its deploy
+  # (<deploy>-<consumer>-token) and mounted only in that consumer, so
+  # neither can use the other's. The label is how saf-deploy finds them.
+  ops_alerts_tokens:
+    name: __organization-name__-ops-alerts-tokens
+    labels:
+      saf.ops-ingest-tokens.consumer: alerts
+  ops_logs_tokens:
+    name: __organization-name__-ops-logs-tokens
+    labels:
+      saf.ops-ingest-tokens.consumer: logs

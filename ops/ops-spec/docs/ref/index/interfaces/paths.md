@@ -261,7 +261,7 @@ Optional expiry; omit or null for no expiry.
 
 ##### post.requestBody.content.application/json.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### post.responses
 
@@ -341,7 +341,7 @@ Format: date-time
 
 ##### post.responses.201.content.application/json.ops\_token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### post.responses.201.content.application/json.ops\_token.token\_prefix
 
@@ -679,7 +679,7 @@ Format: date-time
 
 ##### post.responses.200.content.application/json.ops\_token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### post.responses.200.content.application/json.ops\_token.token\_prefix
 
@@ -10015,6 +10015,280 @@ The requested resource could not be found.
 
 ---
 
+### /ops/logs/ingest
+
+> **/ops/logs/ingest**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get?
+
+> `optional` **get?**: `undefined`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post
+
+> **post**: `object`
+
+Platform log shipper
+
+##### Description
+
+The platform's log shipper (Vector) posts batches of raw lines from platform services (`caddy`, `kratos`) here with a token holding `ops:logs-ingest`. Known formats are parsed into log lines with `service_name` set to the source; edge access lines are kept only for 4xx, 5xx and slow requests, and carry the edge's request id so they join the app's request group. Lines are redacted like the app's own and only ever returned under `untrusted`.
+
+##### post.parameters
+
+> **parameters**: `object`
+
+##### post.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### post.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### post.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### post.parameters.query?
+
+> `optional` **query?**: `undefined`
+
+##### post.requestBody
+
+> **requestBody**: `object`
+
+##### post.requestBody.content
+
+> **content**: `object`
+
+##### post.requestBody.content.application/json
+
+> **application/json**: `object`
+
+##### post.requestBody.content.application/json.lines
+
+> **lines**: `object`[]
+
+##### post.responses
+
+> **responses**: `object`
+
+##### post.responses.200
+
+> **200**: `object`
+
+###### Description
+
+Lines received; `kept` were stored (the rest were filtered out).
+
+##### post.responses.200.content
+
+> **content**: `object`
+
+##### post.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.200.content.application/json.kept
+
+> **kept**: `number`
+
+##### post.responses.200.content.application/json.received
+
+> **received**: `number`
+
+##### post.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.401
+
+> **401**: `object`
+
+###### Description
+
+Missing, malformed, unknown, revoked or expired token.
+
+##### post.responses.401.content
+
+> **content**: `object`
+
+##### post.responses.401.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.401.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.401.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.401.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.403
+
+> **403**: `object`
+
+###### Description
+
+The token lacks the required scope.
+
+##### post.responses.403.content
+
+> **content**: `object`
+
+##### post.responses.403.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.403.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.403.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.403.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.429
+
+> **429**: `object`
+
+###### Description
+
+Rate limited.
+
+##### post.responses.429.content
+
+> **content**: `object`
+
+##### post.responses.429.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.429.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.429.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.429.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
 ### /ops/logs/query
 
 > **/ops/logs/query**: `object`
@@ -15273,7 +15547,7 @@ Lifetime, up to 8 hours. Defaults to 3600 (1 hour).
 
 ##### post.requestBody.content.application/json.scopes?
 
-> `optional` **scopes?**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"`)[]
+> `optional` **scopes?**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"`)[]
 
 ###### Description
 
@@ -15357,7 +15631,7 @@ Format: date-time
 
 ##### post.responses.201.content.application/json.ops\_token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### post.responses.201.content.application/json.ops\_token.token\_prefix
 

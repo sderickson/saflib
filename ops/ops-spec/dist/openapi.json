@@ -16,7 +16,7 @@
       "ops-token": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Machine credential for the ops API (`Authorization: Bearer safops_…`). Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest` (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL over the logs DB), `ops:report` (only posting security scan reports; a scan runner's token).\n"
+        "description": "Machine credential for the ops API (`Authorization: Bearer safops_…`). Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest` (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL over the logs DB), `ops:report` (only posting security scan reports; a scan runner's token), `ops:logs-ingest` (only posting platform log lines; the log shipper's token).\n"
       }
     },
     "schemas": {
@@ -2532,7 +2532,8 @@
                 "ops:alerts-ingest",
                 "ops:exchange",
                 "ops:query",
-                "ops:report"
+                "ops:report",
+                "ops:logs-ingest"
               ]
             }
           },
@@ -6720,6 +6721,7 @@
         "summary": "Alertmanager webhook",
         "description": "Alertmanager's webhook receiver (payload version 4) posts here with a token holding `ops:alerts-ingest`. Each alert is recorded by fingerprint.\n",
         "operationId": "receiveOpsAlerts",
+        "x-skip-request-log": true,
         "tags": [
           "block-html-exempt"
         ],
@@ -7070,7 +7072,8 @@
                         "ops:triage",
                         "ops:alerts-ingest",
                         "ops:query",
-                        "ops:report"
+                        "ops:report",
+                        "ops:logs-ingest"
                       ]
                     },
                     "description": "Scopes for the new token; each must be one the caller holds. Defaults to all of the caller's scopes except `ops:exchange`.\n"
@@ -7247,7 +7250,8 @@
                         "ops:alerts-ingest",
                         "ops:exchange",
                         "ops:query",
-                        "ops:report"
+                        "ops:report",
+                        "ops:logs-ingest"
                       ]
                     }
                   },
@@ -7723,6 +7727,121 @@
           },
           "404": {
             "description": "No acknowledgement with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/logs/ingest": {
+      "post": {
+        "summary": "Platform log shipper",
+        "description": "The platform's log shipper (Vector) posts batches of raw lines from platform services (`caddy`, `kratos`) here with a token holding `ops:logs-ingest`. Known formats are parsed into log lines with `service_name` set to the source; edge access lines are kept only for 4xx, 5xx and slow requests, and carry the edge's request id so they join the app's request group. Lines are redacted like the app's own and only ever returned under `untrusted`.\n",
+        "operationId": "ingestOpsLogs",
+        "x-skip-request-log": true,
+        "security": [
+          {
+            "ops-token": [
+              "ops:logs-ingest"
+            ]
+          }
+        ],
+        "tags": [
+          "block-html-exempt"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "lines"
+                ],
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "maxItems": 1000,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "source",
+                        "line"
+                      ],
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "description": "The platform service that wrote the line (`caddy`, `kratos`).",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "ts": {
+                          "type": "string",
+                          "description": "When the shipper received it (ISO 8601). A timestamp inside the line wins."
+                        },
+                        "line": {
+                          "type": "string",
+                          "description": "The raw line, usually JSON.",
+                          "maxLength": 65536
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lines received; `kept` were stored (the rest were filtered out).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "received",
+                    "kept"
+                  ],
+                  "properties": {
+                    "received": {
+                      "type": "integer"
+                    },
+                    "kept": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
             "content": {
               "application/json": {
                 "schema": {

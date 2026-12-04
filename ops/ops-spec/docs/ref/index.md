@@ -25,6 +25,7 @@
 | [modules/operations/getOpsHealth](modules/operations/getOpsHealth/index.md)                             | -           |
 | [modules/operations/getOpsIssue](modules/operations/getOpsIssue/index.md)                               | -           |
 | [modules/operations/ignoreOpsIssue](modules/operations/ignoreOpsIssue/index.md)                         | -           |
+| [modules/operations/ingestOpsLogs](modules/operations/ingestOpsLogs/index.md)                           | -           |
 | [modules/operations/listOpsAlerts](modules/operations/listOpsAlerts/index.md)                           | -           |
 | [modules/operations/listOpsAuditEvents](modules/operations/listOpsAuditEvents/index.md)                 | -           |
 | [modules/operations/listOpsBackups](modules/operations/listOpsBackups/index.md)                         | -           |

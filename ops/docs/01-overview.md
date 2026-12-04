@@ -22,7 +22,7 @@ The base product wires these through `@saflib/base-ops` (`base/product/service/o
 
 - Format `safops_` + 32 random bytes (base64url). The prefix lets secret scanners recognize leaked tokens.
 - Only the SHA-256 is stored. The plaintext is returned once, by `POST /admin/ops-tokens`.
-- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert, backup and scan-finding acknowledgement, and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), `ops:report` (only posting security scan reports; a scan runner's token), `ops:query` (read-only SQL over the logs DB), and `ops:exchange` (trade the token for a short-lived one; see below).
+- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert, backup and scan-finding acknowledgement, and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), `ops:report` (only posting security scan reports; a scan runner's token), `ops:logs-ingest` (only posting platform log lines; the log shipper's token), `ops:query` (read-only SQL over the logs DB), and `ops:exchange` (trade the token for a short-lived one; see below).
 - Optional expiry; revocation is permanent. Creating and revoking tokens is audit-logged.
 - Ops API reads are audit-logged against the token: `auth_method: ops_token`, `actor_user_id: ops_token:<id>` (via `opsMachineActor`, passed to `createAuditRecorder({ resolveMachineActor })`). `GET /ops/health` is not audited, since uptime checks poll it.
 - Requests are rate limited per token (default 120/min), and failed authentications per client IP (default 20/min).
@@ -125,13 +125,34 @@ The same build is published to Prometheus as `saf_build_info{service_name, build
 
 Products opt in with `enableBasePersistentLogs()` (or their equivalent) at startup, which adds a `@saflib/node-log-db` Winston transport:
 
-- Every `info`-or-worse line is **redacted at write time** (`@saflib/utils/redact`): secret and PII field names are masked whole; emails, phone numbers, tokens, card numbers and high-entropy strings are masked in text; query strings are stripped and IPs truncated. Each masked value is counted in `saf_log_redactions_total{kind}`, since it's a log call that should be fixed. Redaction is the safety net; `assertLogHygiene(rootDir)` from `@saflib/node` is the guard upstream: a test that fails when a log call logs a whole error object (`{ err }`) or interpolates one into its message. Log `errorLogFields(err)` (name, code, message) instead. saflib runs it on itself; products add a one-line test for their own code.
+- Every `info`-or-worse line is **redacted at write time** (`@saflib/utils/redact`): secret and PII field names are masked whole; emails, phone numbers, tokens, card numbers and high-entropy strings are masked in text (a URL or file path is judged segment by segment, so generated ids in paths stay); query strings are stripped and IPs truncated. Each masked value is counted in `saf_log_redactions_total{kind}`, since it's a log call that should be fixed. Redaction is the safety net; `assertLogHygiene(rootDir)` from `@saflib/node` is the guard upstream: a test that fails when a log call logs a whole error object (`{ err }`) or interpolates one into its message. Log `errorLogFields(err)` (name, code, message) instead. saflib runs it on itself; products add a one-line test for their own code.
 - Lines are queued and written in batches; the transport never blocks or throws into the caller. Overflow is dropped and counted in `saf_logs_dropped_total`.
 - Messages are normalized into **templates** (ids, numbers and quoted values become placeholders), tracked with first/last seen and counts.
 - Retention: 14 days, 512 MB of live data, templates unseen for 90 days.
 - Search uses SQLite FTS5. Free text is matched word by word as literals.
 
 `GET /ops/logs` filters by time, minimum level, service, request id, template and text, newest first with cursor paging. `GET /ops/logs/templates` lists templates active in a window (default 24h), busiest first; `only_new=true` returns only templates first seen in the window, the "new behavior" signal. Message, fields, template text and sample lines are returned under `untrusted`.
+
+### Platform logs (edge and Kratos)
+
+The edge (Caddy) and Kratos run in the platform deploy, outside any product, so their output reaches a product's logs through a log shipper. Docker's `fluentd` log driver on those two services sends their output to a Vector container in the platform deploy (`vector/vector.yaml`; async, so the services never block and `docker logs` still works). Vector posts batches of raw lines to each product's `POST /ops/logs/ingest` with a token whose only scope is `ops:logs-ingest`: edge lines for the product's own hosts, plus the platform's (Kratos, and edge lines with no host or the platform's `kratos.` host). The route parses and filters them, then writes them through the same redaction, templates and retention as the app's own lines (`ingestLogLines` in `@saflib/node-log-db`), with `service_name` `caddy` or `kratos`:
+
+- **Edge access lines** (the `access-log` snippet in the platform's `common.Caddyfile`, imported in every site block) are kept only for 4xx (`info`; not a fast 499, a client cancelling), 5xx (`error`) and requests of 2s or more (`warn`); metrics cover the rest. The message is `METHOD host/path status`, query values are masked (`?token=…`), and the client's address isn't kept. Each carries the edge's request id (the uuid Caddy sends upstream as `X-Request-ID`), so `GET /ops/logs/groups?context_id=<id>` shows the edge's line with the app's.
+- **Edge runtime lines** (TLS, config reloads, proxy errors) and **Kratos** lines (`format: json`, warning and up) keep their level, message and fields, with two exceptions: Caddy's notes on each reload about servers that are plain HTTP on purpose ("HTTP/2 skipped because it requires TLS", "listening only on the HTTP port") are `info`, and a proxied event stream the browser closed ("aborting with incomplete response", `context canceled`) is dropped, like a fast 499. A request on either keeps only its method, host and path (query values masked), not the client's address or headers; a Kratos request line joins its request group by `x-request-id`.
+
+### Ingest tokens
+
+Alertmanager and the log shipper each post to a product with their own ops token, holding only their own scope (`ops:alerts-ingest`, `ops:logs-ingest`), and nobody mints or places them:
+
+1. The product's ops router keeps them in a folder in its data volume (`ingestTokenDir` in `createOpsRouter`, production only), as `alerts-token` and `logs-token`: each reused while active, replaced at boot when it's missing, revoked or expired. They're listed on the Ops tokens page as *Platform Alertmanager* and *Platform log shipper*.
+2. `saf-deploy up` reads them from the new color's container (the `saf.ops-ingest-tokens` label names the folder) and writes each into its consumer's platform volume (labelled `saf.ops-ingest-tokens.consumer=alerts` or `=logs`, each mounted only in that service, so neither can read the other's) as `<deploy>-<consumer>-token`, readable only by uid 65534, from a throwaway container, so ownership holds under userns-remap. When one changed, it sends SIGHUP to containers labelled `saf.ops-ingest-tokens.reload=<consumer>` (the log shipper). Alertmanager reads its `credentials_file` on each request.
+3. Vector reads its volume through `vector/read-tokens.sh` (its `exec` secret backend): a token not there yet is a placeholder the app refuses, so adding a product's sink before its first deploy doesn't stop the other products' logs (with Vector's file backend, a missing file stops Vector).
+
+To rotate one, revoke it on the Ops tokens page and redeploy (a restart alone mints a replacement the platform doesn't get until the next deploy). Tokens never leave the server.
+
+Alertmanager and Vector reach products over the platform's `ops` network, not the edge network: they can't reach Kratos's admin API or the edge, and the products' Caddyfiles answer 404 at the edge for `/ops/alerts/webhook` and `/ops/logs/ingest`, so a leaked ingest token is useless from outside. Deploy order: the platform first (it creates the `ops` network and the volumes products' deploys use), then products.
+
+A product on the same host gets its own filter (its hosts) and sink (its monolith, `SECRET[files.<deploy>-logs-token]`) in `vector.yaml`. Batches stay under 80 KB (the app's JSON body limit is 100 KB), lines wait in memory while the app is away and the newest are dropped past 10,000, and the ingest is neither audited nor request-logged (no `ops api call` line either).
 
 ## Issues
 
@@ -174,13 +195,13 @@ sum by (endpoint) (rate(kratos_http_requests_total{code=~"5.."}[5m])) * 60
 
 `POST /ops/metrics/graph-links {query, start?, end?, step?, width?, height?, title?}` (`ops:read`) returns `svg_url` and `png_url` for a line graph. They work without a token, so they can go in `<img>` tags in GitHub, Slack or email. Relative times are resolved when minted, and the HMAC signature covers every parameter, so a link shows exactly one graph; changing anything returns 403. Images render through the same proxy and limits, are `immutable`-cacheable, and are rate limited (60/minute per IP). Signing keys are in ops-db, created on first use; `revokeGraphKey` breaks every link a key signed. Rendering is a small built-in SVG line renderer (UTC axis, up to 10 lines), and PNGs use resvg with a bundled DejaVu font, since images have no system fonts.
 
-The template's platform deploy (`base/platform/remote-assets`) runs all of this, wired to a repo's first product by `product/init`: Prometheus with `scrape.d/<app>.yml`, Alertmanager routing to its webhook, prom-label-proxy, node_exporter with host-apt, and the log shipper (Vector). SAF's default rules and the host-apt script are links into saflib (made by `product/init`; the upload follows them), so they move with saflib. Before the first platform deploy, put the ops tokens in `/opt/alertmanager/secrets` and `/opt/vector/secrets` (below).
+The template's platform deploy (`base/platform/remote-assets`) runs all of this, wired to a repo's first product by `product/init`: Prometheus with `scrape.d/<app>.yml`, Alertmanager routing to its webhook, prom-label-proxy, node_exporter with host-apt, and the log shipper (Vector). SAF's default rules and the host-apt script are links into saflib (made by `product/init`; the upload follows them), so they move with saflib. Deploy the platform first, then the product: the product's deploy hands the platform its ingest token (see *Ingest tokens*).
 
 To add another product on a host, put its scrape config in the platform's `prometheus/scrape.d/<app>.yml` (DNS discovery on `<app>-monolith`, relabelled `saf_app: <app>`, and `metric_relabel_configs` turning the app's `saf_color` label into `instance: <app>-<color>`), as the first product's is. Without that, `instance` is the container's address and every deploy starts new series, which every long-window query then reads. Add its `caddy-<app>` job there too (static target `caddy:2020`; `metric_relabel_configs` keeping `__name__` `caddy_http_.+` and its hosts, and dropping the platform's).
 
 ## Alerts
 
-The host's Alertmanager posts every alert to each app's `POST /ops/alerts/webhook`, using a token whose only scope is `ops:alerts-ingest` (mint one on the ops tokens page and store it on the server; see the platform deploy). Alerts are kept by fingerprint in `ops-db`; one that fires again after resolving updates its row and loses its ack. Resolved alerts are kept 30 days. The webhook is exempt from the HTML body check: annotations are stored and only ever returned under `untrusted`.
+The host's Alertmanager posts every alert to each app's `POST /ops/alerts/webhook`, using the product's ingest token (see *Ingest tokens*). Alerts are kept by fingerprint in `ops-db`; one that fires again after resolving updates its row and loses its ack. Resolved alerts are kept 30 days. The webhook is exempt from the HTML body check: annotations are stored and only ever returned under `untrusted`.
 
 - `GET /ops/alerts` (`ops:read`): firing alerts by default; `status=all&since=` for everything active since then; `unacked=true`.
 - `POST /ops/alerts/{id}/ack` (`ops:triage`): marks it seen, recorded as `ops_token:<id>`.
@@ -204,18 +225,16 @@ SAF's default rules are `ops/prometheus/saf-default.rules.yml`; the platform dep
 
 `promtool test rules saf-default.rules.test.yml` (in Docker: `docker run --rm -v "$PWD:/r" -w /r --entrypoint promtool prom/prometheus:v3.16.0 test rules saf-default.rules.test.yml`) checks them; run it after changing a rule. Products add or tighten rules with their own file in the platform's `prometheus/rules/`.
 
-Alertmanager (platform deploy, `alertmanager/alertmanager.yml`) routes on `saf_app`: each app's alerts go to its `/ops/alerts/webhook` (straight over the edge network) and Slack, and the Watchdog goes to the webhook as a heartbeat. A critical alert silences the matching warning. There is no external dead man's switch yet; one is planned on a separate monitoring machine, and the config says how to add it. Secrets are files on the server, never in the repo; a missing one only stops that integration:
+Alertmanager (platform deploy, `alertmanager/alertmanager.yml`) routes on `saf_app`: each app's alerts go to its `/ops/alerts/webhook` (straight over the `ops` network) and Slack, and the Watchdog goes to the webhook as a heartbeat. A critical alert silences the matching warning. There is no external dead man's switch yet; one is planned on a separate monitoring machine, and the config says how to add it. Its product tokens come from its own ingest-tokens volume (mounted at `/etc/alertmanager/secrets`). Other secrets, such as a Slack webhook URL, are files on the server, never in the repo, mounted beside it (`/opt/alertmanager/secrets:/etc/alertmanager/host-secrets:ro`); a missing one only stops that integration:
 
 ```sh
 sudo mkdir -p /opt/alertmanager/secrets
-# ops token with only ops:alerts-ingest, from the app's admin Ops tokens page
-printf '%s' 'safops_…' | sudo tee /opt/alertmanager/secrets/hub-ops-token >/dev/null
 printf '%s' 'https://hooks.slack.com/services/…' | sudo tee /opt/alertmanager/secrets/slack-webhook-url >/dev/null
-# Alertmanager runs as nobody (65534)
+# Alertmanager runs as nobody (65534); under userns-remap, chown to the remapped uid instead
 sudo chown -R 65534 /opt/alertmanager/secrets && sudo chmod 700 /opt/alertmanager/secrets && sudo chmod 600 /opt/alertmanager/secrets/*
 ```
 
-A product on the same host gets its own route (`saf_app="<app>"`) and receiver pointing at its webhook, with its own token file.
+A product on the same host gets its own route (`saf_app="<app>"`) and receiver pointing at its webhook, with `credentials_file: /etc/alertmanager/secrets/<deploy>-alerts-token`.
 
 ## Security scans
 

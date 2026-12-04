@@ -98,6 +98,18 @@ their databases.
 
 ---
 
+### ingestTokenDir?
+
+> `optional` **ingestTokenDir?**: `string`
+
+Where to keep the ops tokens the platform's Alertmanager and log shipper
+post with, one each with only its own scope (a folder in the app's data
+volume). In production the router keeps them there, and `saf-deploy up`
+hands them to the platform. Unset: no tokens are made, and they need
+ones placed by hand.
+
+---
+
 ### issuesDbKey?
 
 > `optional` **issuesDbKey?**: `symbol`

@@ -4,6 +4,7 @@
 # in {$...} from kratos.env (or kratos.prod-local.env with --local).
 
 {$PROTOCOL}://kratos.{$DOMAIN} {
+	import access-log
 	import transport-security
 	import cors {$CORS_ORIGINS}
 	reverse_proxy kratos:4433 {

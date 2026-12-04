@@ -22,32 +22,38 @@
 # Client subdomains (served by the web container)
 
 {$PROTOCOL}://{$DOMAIN} {
+	import access-log
 	import __product-name__-security-headers-marketing
 	reverse_proxy __product-name__-web-{$SAF_COLOR}:80
 }
 
 {$PROTOCOL}://auth.{$DOMAIN} {
+	import access-log
 	import __product-name__-security-headers-spa
 	reverse_proxy __product-name__-web-{$SAF_COLOR}:80
 }
 
 {$PROTOCOL}://app.{$DOMAIN} {
+	import access-log
 	import __product-name__-security-headers-spa
 	reverse_proxy __product-name__-web-{$SAF_COLOR}:80
 }
 
 {$PROTOCOL}://admin.{$DOMAIN} {
+	import access-log
 	import __product-name__-security-headers-spa
 	reverse_proxy __product-name__-web-{$SAF_COLOR}:80
 }
 
 {$PROTOCOL}://account.{$DOMAIN} {
+	import access-log
 	import __product-name__-security-headers-spa
 	reverse_proxy __product-name__-web-{$SAF_COLOR}:80
 }
 
 # BEGIN WORKFLOW AREA client-subdomains FOR vue/add-spa
 {$PROTOCOL}://__subdomain-name__.{$DOMAIN} {
+	import access-log
 	import __product-name__-security-headers-spa
 	reverse_proxy __product-name__-web-{$SAF_COLOR}:80
 }
@@ -55,6 +61,7 @@
 
 # BEGIN WORKFLOW AREA static-subdomains FOR vue/add-static-site
 {$PROTOCOL}://__static-subdomain-name__.{$DOMAIN} {
+	import access-log
 	import __product-name__-security-headers-spa
 	reverse_proxy __product-name__-web-{$SAF_COLOR}:80
 }
@@ -66,8 +73,15 @@
 # /ops/* authenticates by ops bearer token in the app, so the session lookup is skipped.
 
 {$PROTOCOL}://api.{$DOMAIN} {
+	import access-log
 	import transport-security
 	import cors {$CORS_ORIGINS}
+	# The platform's Alertmanager and log shipper post to these over the ops
+	# network; from outside they're refused even with a token.
+	@platform_ingest path /ops/alerts/webhook /ops/logs/ingest
+	handle @platform_ingest {
+		respond 404
+	}
 	@public_monolith path /health /ops/* /csp-violations /user-configs/unsubscribe-marketing /product-events
 	handle @public_monolith {
 		reverse_proxy __product-name__-monolith-{$SAF_COLOR}:3001 {

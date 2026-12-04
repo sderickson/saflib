@@ -24,6 +24,10 @@ receiveOpsAlerts:
     Alertmanager's webhook receiver (payload version 4) posts here with a
     token holding `ops:alerts-ingest`. Each alert is recorded by fingerprint.
   operationId: receiveOpsAlerts
+  # The Watchdog posts every 5 minutes as a heartbeat. Alerts are recorded in
+  # ops-db (and the Watchdog as the pipeline's last-seen time), so a request
+  # line per post would only be noise.
+  x-skip-request-log: true
   # Annotations are stored and returned under `untrusted`, never rendered;
   # rejecting a batch for a stray `<` would lose real alerts.
   tags: [ block-html-exempt ]
