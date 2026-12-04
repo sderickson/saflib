@@ -849,6 +849,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/logs/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Platform log shipper
+         * @description The platform's log shipper (Vector) posts batches of raw lines from platform services (`caddy`, `kratos`) here with a token holding `ops:logs-ingest`. Known formats are parsed into log lines with `service_name` set to the source; edge access lines are kept only for 4xx, 5xx and slow requests, and carry the edge's request id so they join the app's request group. Lines are redacted like the app's own and only ever returned under `untrusted`.
+         */
+        post: operations["ingestOpsLogs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1579,7 +1599,7 @@ export interface components {
             name: string;
             /** @description First characters after `safops_`, to recognize which token is which. */
             token_prefix: string;
-            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
+            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report" | "ops:logs-ingest")[];
             /** @description Kratos identity id of the admin who created it. */
             created_by: string | null;
             /** Format: date-time */
@@ -1597,7 +1617,53 @@ export interface components {
             exchanged_from: string | null;
         };
     };
-    responses: never;
+    responses: {
+        /** @description Missing, malformed, unknown, revoked or expired token. */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["error"];
+            };
+        };
+        /** @description The token lacks the required scope. */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["error"];
+            };
+        };
+        /** @description Rate limited. */
+        RateLimited: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["error"];
+            };
+        };
+        /** @description Not signed in. */
+        NotSignedIn: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["error"];
+            };
+        };
+        /** @description Not a site admin. */
+        NotSiteAdmin: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["error"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -1625,33 +1691,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     getOpsAccess: {
@@ -1704,33 +1746,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsDeploys: {
@@ -1759,33 +1777,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsSecurityScans: {
@@ -1810,33 +1804,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     reportOpsSecurityScan: {
@@ -1878,33 +1848,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     removeOpsSecurityScan: {
@@ -1931,24 +1877,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description No reports for that kind and target. */
             404: {
                 headers: {
@@ -1958,15 +1888,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsSecurityScanHistory: {
@@ -1993,33 +1915,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsBackups: {
@@ -2047,33 +1945,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     runOpsBackups: {
@@ -2096,24 +1970,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Not a site admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["NotSignedIn"];
+            403: components["responses"]["NotSiteAdmin"];
             /** @description Backups aren't configured. */
             404: {
                 headers: {
@@ -2156,24 +2014,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Not a site admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["NotSignedIn"];
+            403: components["responses"]["NotSiteAdmin"];
         };
     };
     listOpsAuditEvents: {
@@ -2216,24 +2058,8 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description The product has no audit log. */
             404: {
                 headers: {
@@ -2243,15 +2069,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     getOpsDependencies: {
@@ -2274,33 +2092,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsLogs: {
@@ -2340,24 +2134,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Logs are not enabled for this product. */
             404: {
                 headers: {
@@ -2367,15 +2145,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsDiagnostics: {
@@ -2398,24 +2168,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Site admin required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["NotSignedIn"];
+            403: components["responses"]["NotSiteAdmin"];
         };
     };
     getOpsDiagnosticRun: {
@@ -2453,24 +2207,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Site admin required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["NotSignedIn"];
+            403: components["responses"]["NotSiteAdmin"];
         };
     };
     runOpsDiagnosticProbe: {
@@ -2581,24 +2319,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Site admin required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["NotSignedIn"];
+            403: components["responses"]["NotSiteAdmin"];
         };
     };
     clearOpsDiagnostics: {
@@ -2625,24 +2347,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Site admin required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["NotSignedIn"];
+            403: components["responses"]["NotSiteAdmin"];
         };
     };
     listOpsLogGroups: {
@@ -2676,24 +2382,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Logs are not enabled for this product. */
             404: {
                 headers: {
@@ -2703,15 +2393,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     queryOpsLogs: {
@@ -2754,15 +2436,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
             /** @description The token lacks `ops:query`. */
             403: {
                 headers: {
@@ -2790,15 +2464,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsLogTemplates: {
@@ -2828,24 +2494,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Logs are not enabled for this product. */
             404: {
                 headers: {
@@ -2855,15 +2505,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsIssues: {
@@ -2899,24 +2541,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Unknown issue, or issues are not enabled for this product. */
             404: {
                 headers: {
@@ -2926,15 +2552,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     getOpsIssue: {
@@ -2959,24 +2577,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Unknown issue, or issues are not enabled for this product. */
             404: {
                 headers: {
@@ -2986,15 +2588,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsIssueOccurrences: {
@@ -3021,24 +2615,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Unknown issue, or issues are not enabled for this product. */
             404: {
                 headers: {
@@ -3048,15 +2626,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     resolveOpsIssue: {
@@ -3090,24 +2660,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Unknown issue, or issues are not enabled for this product. */
             404: {
                 headers: {
@@ -3117,15 +2671,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     ignoreOpsIssue: {
@@ -3159,24 +2705,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Unknown issue, or issues are not enabled for this product. */
             404: {
                 headers: {
@@ -3186,15 +2716,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     reopenOpsIssue: {
@@ -3226,24 +2748,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Unknown issue, or issues are not enabled for this product. */
             404: {
                 headers: {
@@ -3253,15 +2759,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     queryOpsMetrics: {
@@ -3297,24 +2795,8 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Metrics are not enabled for this product. */
             404: {
                 headers: {
@@ -3324,15 +2806,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
             /** @description Prometheus is unreachable or timed out. */
             502: {
                 headers: {
@@ -3379,24 +2853,8 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Metrics are not enabled for this product. */
             404: {
                 headers: {
@@ -3406,15 +2864,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
             /** @description Prometheus is unreachable or timed out. */
             502: {
                 headers: {
@@ -3464,24 +2914,8 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Metrics are not enabled for this product. */
             404: {
                 headers: {
@@ -3491,15 +2925,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
             /** @description Prometheus is unreachable or timed out. */
             502: {
                 headers: {
@@ -3572,24 +2998,8 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Metrics are not enabled for this product. */
             404: {
                 headers: {
@@ -3599,15 +3009,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
             /** @description Prometheus is unreachable or timed out. */
             502: {
                 headers: {
@@ -3674,15 +3076,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
             /** @description Prometheus is unreachable or timed out. */
             502: {
                 headers: {
@@ -3749,15 +3143,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
             /** @description Prometheus is unreachable or timed out. */
             502: {
                 headers: {
@@ -3794,33 +3180,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     receiveOpsAlerts: {
@@ -3861,33 +3223,9 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     ackOpsAlert: {
@@ -3916,24 +3254,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description No alert with that id. */
             404: {
                 headers: {
@@ -3943,15 +3265,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     resolveOpsAlert: {
@@ -3980,24 +3294,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing, malformed, unknown, revoked or expired token. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The token lacks the required scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description No alert with that id. */
             404: {
                 headers: {
@@ -4007,15 +3305,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     exchangeOpsToken: {
@@ -4029,7 +3319,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description Scopes for the new token; each must be one the caller holds. Defaults to all of the caller's scopes except `ops:exchange`. */
-                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query" | "ops:report")[];
+                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query" | "ops:report" | "ops:logs-ingest")[];
                     /** @description Lifetime, up to 8 hours. Defaults to 3600 (1 hour). */
                     expires_in_seconds?: number;
                 };
@@ -4076,15 +3366,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Rate limited. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            429: components["responses"]["RateLimited"];
         };
     };
     listOpsTokens: {
@@ -4107,24 +3389,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Not a site admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["NotSignedIn"];
+            403: components["responses"]["NotSiteAdmin"];
         };
     };
     createOpsToken: {
@@ -4138,7 +3404,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
+                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report" | "ops:logs-ingest")[];
                     /**
                      * Format: date-time
                      * @description Optional expiry; omit or null for no expiry.
@@ -4170,24 +3436,8 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Not a site admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["NotSignedIn"];
+            403: components["responses"]["NotSiteAdmin"];
         };
     };
     revokeOpsToken: {
@@ -4216,24 +3466,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description Not a site admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
+            401: components["responses"]["NotSignedIn"];
+            403: components["responses"]["NotSiteAdmin"];
             /** @description No token with that id. */
             404: {
                 headers: {
@@ -4435,6 +3669,45 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
+        };
+    };
+    ingestOpsLogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: {
+                        /** @description The platform service that wrote the line (`caddy`, `kratos`). */
+                        source: string;
+                        /** @description When the shipper received it (ISO 8601). A timestamp inside the line wins. */
+                        ts?: string;
+                        /** @description The raw line, usually JSON. */
+                        line: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Lines received; `kept` were stored (the rest were filtered out). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        received: number;
+                        kept: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
 }

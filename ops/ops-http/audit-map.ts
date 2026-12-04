@@ -19,7 +19,7 @@ const act = (eventType: string, resourceType = "ops_api"): OpsAuditMapEntry => (
  * whoever makes it; reads are recorded when a token (an agent) makes them.
  * Not audited: `GET /ops/health` and `/ops/access` (polled), the signed
  * graph images (no caller to attribute), and the machine ingests: Alertmanager's
- * webhook and scan runners' reports.
+ * webhook, scan runners' reports and the log shipper's lines.
  */
 export const opsAuditMap: Record<string, OpsAuditMapEntry> = {
   // Tokens

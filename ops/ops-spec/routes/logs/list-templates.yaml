@@ -28,27 +28,12 @@ listOpsLogTemplates:
                 type: array
                 items:
                   $ref: "../../schemas/ops-log-template.yaml"
-    "401":
-      description: Missing, malformed, unknown, revoked or expired token.
-      content:
-        application/json:
-          schema:
-            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-    "403":
-      description: The token lacks the required scope.
-      content:
-        application/json:
-          schema:
-            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "401": { $ref: "../../responses/token-errors.yaml#/Unauthorized" }
+    "403": { $ref: "../../responses/token-errors.yaml#/Forbidden" }
     "404":
       description: Logs are not enabled for this product.
       content:
         application/json:
           schema:
             $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-    "429":
-      description: Rate limited.
-      content:
-        application/json:
-          schema:
-            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "429": { $ref: "../../responses/token-errors.yaml#/RateLimited" }

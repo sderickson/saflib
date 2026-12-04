@@ -19,3 +19,5 @@ This copies `base` into `{name}/` (skipping suite docs under `base/product/docs/
 To exercise bootstrap and init against a local saflib checkout (without GitHub), see [local init testing](./02-local-init-testing.md).
 
 After init, extend the product with platform workflows (OpenAPI, Drizzle, Express, SDK, Vue) — most of those target files under `base` as the reference shape. Use [`processes/spec-project`](../../processes/docs/01-overview.md) when you want a spec → plan → phased implementation flow for a larger feature.
+
+The package's exports are listed in the [reference docs](./ref/index.md).

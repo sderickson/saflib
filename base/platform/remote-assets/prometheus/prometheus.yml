@@ -1,0 +1,69 @@
+# Per-host Prometheus (platform deploy). Never exposed publicly: apps query it
+# through prom-label-proxy, which confines each app to its own series
+# (saf_app="<app>") plus host metrics (saf_app="host"). See saflib's ops docs.
+global:
+  # 60s: fine histogram buckets matter more than fine time resolution. Use
+  # rate()/increase() windows of at least [4m] (standard queries use [5m]).
+  scrape_interval: 60s
+  scrape_timeout: 10s
+  evaluation_interval: 60s
+
+# Alert rules: SAF's defaults (rules/saf-default.rules.yml, a link to saflib's
+# that the upload carries as a real file) plus any of your own files.
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+# One file per product, labelling its targets saf_app="<product>".
+scrape_config_files:
+  - /etc/prometheus/scrape.d/*.yml
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ["node_exporter:9100"]
+        labels:
+          saf_app: host
+  # The edge's own series, plus per-host HTTP series for the platform's hosts
+  # (Kratos) and "_other" (requests no site matched). Each product's hosts
+  # are scraped again under its own saf_app in scrape.d/<product>.yml, so a
+  # product's token never sees another product's traffic.
+  - job_name: caddy
+    static_configs:
+      - targets: ["caddy:2020"]
+        labels:
+          saf_app: host
+    metric_relabel_configs:
+      - source_labels: [host]
+        regex: '|_other|kratos\..+'
+        action: keep
+  # Kratos's admin API (never public). Shared by every product, like the edge.
+  - job_name: kratos
+    metrics_path: /admin/metrics/prometheus
+    static_configs:
+      - targets: ["kratos:4434"]
+        labels:
+          saf_app: host
+    metric_relabel_configs:
+      # Its HTTP series have generic names (http_requests_total); prefix them
+      # so they can't be mistaken for an app's.
+      - source_labels: [__name__]
+        regex: "(http_.+)"
+        target_label: __name__
+        replacement: kratos_$1
+      - regex: buildTime|hash
+        action: labeldrop
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          saf_app: host
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
+        labels:
+          saf_app: host

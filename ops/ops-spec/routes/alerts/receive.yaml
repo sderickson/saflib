@@ -1,29 +1,13 @@
-x-common-errors: &common-errors
-  "401":
-    description: Missing, malformed, unknown, revoked or expired token.
-    content:
-      application/json:
-        schema:
-          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-  "403":
-    description: The token lacks the required scope.
-    content:
-      application/json:
-        schema:
-          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-  "429":
-    description: Rate limited.
-    content:
-      application/json:
-        schema:
-          $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-
 receiveOpsAlerts:
   summary: Alertmanager webhook
   description: >
     Alertmanager's webhook receiver (payload version 4) posts here with a
     token holding `ops:alerts-ingest`. Each alert is recorded by fingerprint.
   operationId: receiveOpsAlerts
+  # The Watchdog posts every 5 minutes as a heartbeat. Alerts are recorded in
+  # ops-db (and the Watchdog as the pipeline's last-seen time), so a request
+  # line per post would only be noise.
+  x-skip-request-log: true
   # Annotations are stored and returned under `untrusted`, never rendered;
   # rejecting a batch for a stray `<` would lose real alerts.
   tags: [ block-html-exempt ]
@@ -74,4 +58,6 @@ receiveOpsAlerts:
             properties:
               received:
                 type: integer
-    <<: *common-errors
+    "401": { $ref: "../../responses/token-errors.yaml#/Unauthorized" }
+    "403": { $ref: "../../responses/token-errors.yaml#/Forbidden" }
+    "429": { $ref: "../../responses/token-errors.yaml#/RateLimited" }

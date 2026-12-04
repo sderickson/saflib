@@ -83,10 +83,6 @@ Every token, newest first, including revoked and expired ones.
 
 > **401**: `object`
 
-###### Description
-
-Not signed in.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -128,10 +124,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-Not a site admin.
 
 ##### get.responses.403.content
 
@@ -261,7 +253,7 @@ Optional expiry; omit or null for no expiry.
 
 ##### post.requestBody.content.application/json.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### post.responses
 
@@ -341,7 +333,7 @@ Format: date-time
 
 ##### post.responses.201.content.application/json.ops\_token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### post.responses.201.content.application/json.ops\_token.token\_prefix
 
@@ -417,10 +409,6 @@ The requested resource could not be found.
 
 > **401**: `object`
 
-###### Description
-
-Not signed in.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -462,10 +450,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-Not a site admin.
 
 ##### post.responses.403.content
 
@@ -679,7 +663,7 @@ Format: date-time
 
 ##### post.responses.200.content.application/json.ops\_token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### post.responses.200.content.application/json.ops\_token.token\_prefix
 
@@ -700,10 +684,6 @@ First characters after `safops_`, to recognize which token is which.
 ##### post.responses.401
 
 > **401**: `object`
-
-###### Description
-
-Not signed in.
 
 ##### post.responses.401.content
 
@@ -746,10 +726,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-Not a site admin.
 
 ##### post.responses.403.content
 
@@ -1125,10 +1101,6 @@ Alerts.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -1171,10 +1143,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### get.responses.403.content
 
 > **content**: `object`
@@ -1216,10 +1184,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -1507,10 +1471,6 @@ Format: date-time
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -1552,10 +1512,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### post.responses.403.content
 
@@ -1644,10 +1600,6 @@ The requested resource could not be found.
 ##### post.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### post.responses.429.content
 
@@ -1899,10 +1851,6 @@ Format: date-time
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -1944,10 +1892,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### post.responses.403.content
 
@@ -2036,10 +1980,6 @@ The requested resource could not be found.
 ##### post.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### post.responses.429.content
 
@@ -2215,10 +2155,6 @@ Alerts recorded.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -2261,10 +2197,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### post.responses.403.content
 
 > **content**: `object`
@@ -2306,10 +2238,6 @@ The requested resource could not be found.
 ##### post.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### post.responses.429.content
 
@@ -2523,10 +2451,6 @@ The requested resource could not be found.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -2568,10 +2492,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -2660,10 +2580,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -2843,10 +2759,6 @@ Backups.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -2889,10 +2801,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### get.responses.403.content
 
 > **content**: `object`
@@ -2934,10 +2842,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -3617,10 +3521,6 @@ Backups read back.
 
 > **401**: `object`
 
-###### Description
-
-Not signed in.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -3662,10 +3562,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-Not a site admin.
 
 ##### post.responses.403.content
 
@@ -3829,10 +3725,6 @@ Started.
 
 > **401**: `object`
 
-###### Description
-
-Not signed in.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -3874,10 +3766,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-Not a site admin.
 
 ##### post.responses.403.content
 
@@ -4123,10 +4011,6 @@ No successful check in the last 72 hours.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -4169,10 +4053,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### get.responses.403.content
 
 > **content**: `object`
@@ -4214,10 +4094,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -4505,10 +4381,6 @@ Null only if this process's boot could not be recorded.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -4551,10 +4423,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### get.responses.403.content
 
 > **content**: `object`
@@ -4596,10 +4464,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -4763,10 +4627,6 @@ The probes.
 
 > **401**: `object`
 
-###### Description
-
-Not signed in.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -4808,10 +4668,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-Site admin required.
 
 ##### get.responses.403.content
 
@@ -5019,10 +4875,6 @@ What was cleared.
 
 > **401**: `object`
 
-###### Description
-
-Not signed in.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -5064,10 +4916,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-Site admin required.
 
 ##### post.responses.403.content
 
@@ -5209,10 +5057,6 @@ Format: date-time
 
 > **401**: `object`
 
-###### Description
-
-Not signed in.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -5254,10 +5098,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-Site admin required.
 
 ##### get.responses.403.content
 
@@ -5433,10 +5273,6 @@ Results so far.
 
 > **401**: `object`
 
-###### Description
-
-Not signed in.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -5478,10 +5314,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-Site admin required.
 
 ##### get.responses.403.content
 
@@ -6497,10 +6329,6 @@ Status tiles for the admin Overview: the ops API's own (health, alerts, issues, 
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -6543,10 +6371,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### get.responses.403.content
 
 > **content**: `object`
@@ -6588,10 +6412,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -6769,10 +6589,6 @@ Format: date-time
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -6815,10 +6631,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### get.responses.403.content
 
 > **content**: `object`
@@ -6860,10 +6672,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -7075,10 +6883,6 @@ Issues.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -7120,10 +6924,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -7212,10 +7012,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -7479,10 +7275,6 @@ Occurrences in the requested window (hour resolution); 0 when not computed.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -7524,10 +7316,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -7616,10 +7404,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -7945,10 +7729,6 @@ Occurrences in the requested window (hour resolution); 0 when not computed.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -7990,10 +7770,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### post.responses.403.content
 
@@ -8082,10 +7858,6 @@ The requested resource could not be found.
 ##### post.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### post.responses.429.content
 
@@ -8221,10 +7993,6 @@ Occurrences.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -8266,10 +8034,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -8358,10 +8122,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -8681,10 +8441,6 @@ Occurrences in the requested window (hour resolution); 0 when not computed.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -8726,10 +8482,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### post.responses.403.content
 
@@ -8818,10 +8570,6 @@ The requested resource could not be found.
 ##### post.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### post.responses.429.content
 
@@ -9113,10 +8861,6 @@ Occurrences in the requested window (hour resolution); 0 when not computed.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -9158,10 +8902,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### post.responses.403.content
 
@@ -9250,10 +8990,6 @@ The requested resource could not be found.
 ##### post.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### post.responses.429.content
 
@@ -9445,10 +9181,6 @@ Matching lines.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -9490,10 +9222,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -9582,10 +9310,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -9789,10 +9513,6 @@ One page of groups.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -9834,10 +9554,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -9927,10 +9643,6 @@ The requested resource could not be found.
 
 > **429**: `object`
 
-###### Description
-
-Rate limited.
-
 ##### get.responses.429.content
 
 > **content**: `object`
@@ -10004,6 +9716,268 @@ The requested resource could not be found.
 #### post?
 
 > `optional` **post?**: `undefined`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
+### /ops/logs/ingest
+
+> **/ops/logs/ingest**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get?
+
+> `optional` **get?**: `undefined`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post
+
+> **post**: `object`
+
+Platform log shipper
+
+##### Description
+
+The platform's log shipper (Vector) posts batches of raw lines from platform services (`caddy`, `kratos`) here with a token holding `ops:logs-ingest`. Known formats are parsed into log lines with `service_name` set to the source; edge access lines are kept only for 4xx, 5xx and slow requests, and carry the edge's request id so they join the app's request group. Lines are redacted like the app's own and only ever returned under `untrusted`.
+
+##### post.parameters
+
+> **parameters**: `object`
+
+##### post.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### post.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### post.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### post.parameters.query?
+
+> `optional` **query?**: `undefined`
+
+##### post.requestBody
+
+> **requestBody**: `object`
+
+##### post.requestBody.content
+
+> **content**: `object`
+
+##### post.requestBody.content.application/json
+
+> **application/json**: `object`
+
+##### post.requestBody.content.application/json.lines
+
+> **lines**: `object`[]
+
+##### post.responses
+
+> **responses**: `object`
+
+##### post.responses.200
+
+> **200**: `object`
+
+###### Description
+
+Lines received; `kept` were stored (the rest were filtered out).
+
+##### post.responses.200.content
+
+> **content**: `object`
+
+##### post.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.200.content.application/json.kept
+
+> **kept**: `number`
+
+##### post.responses.200.content.application/json.received
+
+> **received**: `number`
+
+##### post.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.401
+
+> **401**: `object`
+
+##### post.responses.401.content
+
+> **content**: `object`
+
+##### post.responses.401.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.401.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.401.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.401.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.403
+
+> **403**: `object`
+
+##### post.responses.403.content
+
+> **content**: `object`
+
+##### post.responses.403.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.403.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.403.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.403.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.429
+
+> **429**: `object`
+
+##### post.responses.429.content
+
+> **content**: `object`
+
+##### post.responses.429.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.429.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.429.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.429.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
 
 #### put?
 
@@ -10207,10 +10181,6 @@ The requested resource could not be found.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -10391,10 +10361,6 @@ The requested resource could not be found.
 
 > **429**: `object`
 
-###### Description
-
-Rate limited.
-
 ##### post.responses.429.content
 
 > **content**: `object`
@@ -10543,10 +10509,6 @@ Format: date-time
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -10588,10 +10550,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -10680,10 +10638,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -11023,10 +10977,6 @@ The requested resource could not be found.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -11068,10 +11018,6 @@ The requested resource could not be found.
 ##### post.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### post.responses.403.content
 
@@ -11160,10 +11106,6 @@ The requested resource could not be found.
 ##### post.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### post.responses.429.content
 
@@ -11506,10 +11448,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -11889,10 +11827,6 @@ The requested resource could not be found.
 
 > **429**: `object`
 
-###### Description
-
-Rate limited.
-
 ##### get.responses.429.content
 
 > **content**: `object`
@@ -12171,10 +12105,6 @@ The requested resource could not be found.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -12216,10 +12146,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -12308,10 +12234,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -12599,10 +12521,6 @@ The requested resource could not be found.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -12644,10 +12562,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -12736,10 +12650,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -13023,10 +12933,6 @@ The requested resource could not be found.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -13068,10 +12974,6 @@ The requested resource could not be found.
 ##### get.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### get.responses.403.content
 
@@ -13160,10 +13062,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -13381,10 +13279,6 @@ How many reports were deleted.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### delete.responses.401.content
 
 > **content**: `object`
@@ -13426,10 +13320,6 @@ The requested resource could not be found.
 ##### delete.responses.403
 
 > **403**: `object`
-
-###### Description
-
-The token lacks the required scope.
 
 ##### delete.responses.403.content
 
@@ -13518,10 +13408,6 @@ The requested resource could not be found.
 ##### delete.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### delete.responses.429.content
 
@@ -13639,10 +13525,6 @@ Acknowledgements in force (lapsed ones are left out).
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -13685,10 +13567,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### get.responses.403.content
 
 > **content**: `object`
@@ -13730,10 +13608,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -14125,10 +13999,6 @@ The stored findings (capped by the reporter; `summary` counts them all).
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### post.responses.401.content
 
 > **content**: `object`
@@ -14171,10 +14041,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### post.responses.403.content
 
 > **content**: `object`
@@ -14216,10 +14082,6 @@ The requested resource could not be found.
 ##### post.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### post.responses.429.content
 
@@ -14997,10 +14859,6 @@ Reports, newest first.
 
 > **401**: `object`
 
-###### Description
-
-Missing, malformed, unknown, revoked or expired token.
-
 ##### get.responses.401.content
 
 > **content**: `object`
@@ -15043,10 +14901,6 @@ The requested resource could not be found.
 
 > **403**: `object`
 
-###### Description
-
-The token lacks the required scope.
-
 ##### get.responses.403.content
 
 > **content**: `object`
@@ -15088,10 +14942,6 @@ The requested resource could not be found.
 ##### get.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### get.responses.429.content
 
@@ -15273,7 +15123,7 @@ Lifetime, up to 8 hours. Defaults to 3600 (1 hour).
 
 ##### post.requestBody.content.application/json.scopes?
 
-> `optional` **scopes?**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"`)[]
+> `optional` **scopes?**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"`)[]
 
 ###### Description
 
@@ -15357,7 +15207,7 @@ Format: date-time
 
 ##### post.responses.201.content.application/json.ops\_token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### post.responses.201.content.application/json.ops\_token.token\_prefix
 
@@ -15524,10 +15374,6 @@ The requested resource could not be found.
 ##### post.responses.429
 
 > **429**: `object`
-
-###### Description
-
-Rate limited.
 
 ##### post.responses.429.content
 

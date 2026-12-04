@@ -1,0 +1,41 @@
+# __product-name__'s monolith (deployed separately, blue-green, on the edge
+# network). The compose service name resolves to every running color, so DNS
+# discovery scrapes exactly the live containers.
+scrape_configs:
+  - job_name: __product-name__
+    metrics_path: /metrics
+    dns_sd_configs:
+      - names: ["__product-name__-monolith"]
+        type: A
+        port: 3001
+        refresh_interval: 30s
+    relabel_configs:
+      - target_label: saf_app
+        replacement: __product-name__
+    # A stable instance per color (<product>-blue, <product>-green) rather
+    # than the container's IP, so a deploy continues the same series.
+    metric_relabel_configs:
+      - source_labels: [saf_color]
+        regex: (.+)
+        target_label: instance
+        replacement: __product-name__-$1
+      - regex: saf_color
+        action: labeldrop
+  # The edge's HTTP series for __product-name__'s hosts (Caddy labels them by
+  # host; the platform's caddy job drops them).
+  - job_name: caddy-__product-name__
+    static_configs:
+      - targets: ["caddy:2020"]
+    relabel_configs:
+      - target_label: saf_app
+        replacement: __product-name__
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: caddy_http_.+
+        action: keep
+      - source_labels: [host]
+        regex: '([a-z0-9-]+\.)?__escaped-domain-name__'
+        action: keep
+      - source_labels: [host]
+        regex: 'kratos\..+'
+        action: drop

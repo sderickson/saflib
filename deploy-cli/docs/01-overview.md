@@ -8,6 +8,7 @@ A repo has one **platform deploy** (`deploy/`, from `base/platform`) and one **d
 
 - The platform runs the **edge** Caddy (fixed `container_name`, e.g. `acme-edge`) and Kratos, on a named `edge` network. The edge holds no product files: it imports `/etc/caddy/sites/*.Caddyfile` from a volume.
 - A product runs its monolith and a web container (its clients) on that network, and keeps its edge routes in `remote-assets/caddy/<product>.Caddyfile`. `saf-deploy up` registers them with the edge (see `register-sites`). Deploy the platform first.
+- A product's monolith also joins the platform's `ops` network, where the platform's Alertmanager and log shipper reach it. After the new color is healthy, `up` hands the platform the ops tokens they post with, one per consumer: a container labelled `saf.ops-ingest-tokens` (the folder of tokens its app keeps, `<consumer>-token`) has each copied into the volume labelled `saf.ops-ingest-tokens.consumer=<consumer>` as `<deploy>-<consumer>-token`, and containers labelled `saf.ops-ingest-tokens.reload=<consumer>` get SIGHUP when theirs changed. See the ops docs' *Ingest tokens*.
 - A route's `{$KEY}` placeholders are filled from `caddy/<product>.env` (or `<product>.prod-local.env` with `--local`), so the route carries the product's own domain and CSP. Keys it doesn't set are left for the edge's env. Values are literal.
 
 ## Conventions
@@ -115,6 +116,8 @@ copied: Caddy requests new certificates once the address moves.
 Before building, `build`, `push` and `release` warn when a submodule (e.g. saflib) is checked out at a different commit than the repo records, or isn't checked out: images are built from what's checked out, which after a branch switch without `git submodule update` isn't what's committed.
 
 ## Commands
+
+Every command's options are in the [CLI reference](./cli/saf-deploy.md).
 
 | Command                    | npm script (convention)       | What it does                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

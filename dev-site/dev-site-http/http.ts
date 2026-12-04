@@ -104,6 +104,31 @@ function allowNonceInResponseCsp(res: express.Response, nonce: string): void {
 }
 
 /**
+ * Drops helmet's HTTPS-only headers: the dev site is only ever served over
+ * plain HTTP, so they only bite when it's opened from another machine
+ * (`http://<lan-ip>:3098`; browsers exempt localhost). There,
+ * `upgrade-insecure-requests` sends every asset request to `https://` (which
+ * fails), and COOP, HSTS and Origin-Agent-Cluster are ignored with console
+ * errors.
+ */
+const servedOverPlainHttp: express.Handler = (_req, res, next) => {
+  for (const header of ["Strict-Transport-Security", "Cross-Origin-Opener-Policy", "Origin-Agent-Cluster"]) {
+    res.removeHeader(header);
+  }
+  const csp = res.getHeader("Content-Security-Policy");
+  if (typeof csp === "string") {
+    res.setHeader(
+      "Content-Security-Policy",
+      csp
+        .split(";")
+        .filter((d) => d.trim() !== "upgrade-insecure-requests")
+        .join(";"),
+    );
+  }
+  next();
+};
+
+/**
  * Creates the HTTP server for the dev-site service.
  *
  * Route handler tests should mount a **group router** via {@link acquireRouterSlimRouteTest}
@@ -131,6 +156,7 @@ export function createDevSiteHttpApp(
       disableCors: true,
     }),
   );
+  app.use(servedOverPlainHttp);
   app.set("trust proxy", 1);
 
   app.use((_req, _res, next) => {

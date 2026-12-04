@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Command } from "commander";
 import { formatQuestions, type QuestionReport } from "../../src/review-questions.ts";
+import { publishReview, type PublishNarrative, type ReviewSite } from "../../src/review-publish.ts";
+import { rewriteNarrativeCommits, squashByBundles, type SquashBundle, type SubmoduleMap } from "../../src/review-squash.ts";
 
 /** The dev site to talk to: `--url`, else `DEV_SITE_URL`, else the default local port. */
 function siteUrl(options: { url?: string }): string {
@@ -22,6 +24,17 @@ async function call(url: string, init?: RequestInit): Promise<Record<string, unk
     throw new Error(`${res.status} from ${url}${reason ? `: ${reason}` : ""}`);
   }
   return body;
+}
+
+/** A dev site as `review publish` uses it. */
+function reviewSite(url: string): ReviewSite {
+  return {
+    getNarrative: async () => (await call(`${url}/api/review/narrative`)).narrative as PublishNarrative | null,
+    putNarrative: async (markdown, head) => {
+      await call(`${url}/api/review/narrative`, { method: "PUT", body: JSON.stringify({ markdown, head }) });
+    },
+    getExport: async (head) => (await call(`${url}/api/review/export?${new URLSearchParams({ head })}`)).markdown as string,
+  };
 }
 
 export const addReviewCommand = (program: Command) => {
@@ -106,4 +119,99 @@ export const addReviewCommand = (program: Command) => {
     }
     process.stdout.write(formatQuestions(n.bundles, { open: options.open }));
   });
+
+  common(
+    review
+      .command("squash")
+      .description(
+        "Rebuild the branch as one commit per narrative bundle, on a new branch (the branch itself is untouched). Bundles that can't be separated (each needs the other's changes, in either order) become one commit. The result's tree must equal the branch's. Squash a submodule first and pass its --write-map here with --submodule.",
+      )
+      .option("--branch <name>", "Branch to write (default <branch>-squashed)")
+      .option("--narrative-out <file>", "Write the narrative with the squashed commits, to put for the new branch")
+      .option("--write-map <file>", "Write the old-to-new commit map, for a superproject's --submodule")
+      .option(
+        "--submodule <path=map>",
+        "Rewrite this submodule's pointers with the map its squash wrote (repeatable)",
+        (v: string, acc: string[]) => [...acc, v],
+        [] as string[],
+      ),
+  ).action(
+    async (options: {
+      url?: string;
+      base?: string;
+      head?: string;
+      branch?: string;
+      narrativeOut?: string;
+      writeMap?: string;
+      submodule: string[];
+    }) => {
+      const qs = new URLSearchParams();
+      if (options.base) qs.set("base", options.base);
+      if (options.head) qs.set("head", options.head);
+      const body = await call(`${siteUrl(options)}/api/review/narrative?${qs}`);
+      const n = body.narrative as { branch: string; base: string; markdown: string; bundles: SquashBundle[] } | null;
+      if (!n) throw new Error("No narrative for this branch yet: write one and `saf-dev-site review narrative put <file>`.");
+      const submodules: Record<string, SubmoduleMap> = {};
+      for (const spec of options.submodule) {
+        const [p, file] = spec.split("=");
+        if (!p || !file) throw new Error(`--submodule takes <path>=<map file>, not ${spec}`);
+        submodules[p] = (JSON.parse(readFileSync(file, "utf8")) as { submoduleMap: SubmoduleMap }).submoduleMap;
+      }
+      const result = squashByBundles({
+        repo: process.cwd(),
+        base: options.base ?? n.base,
+        head: options.head ?? "HEAD",
+        bundles: n.bundles,
+        branch: options.branch ?? `${n.branch}-squashed`,
+        submodules,
+        log: (line) => console.log(line),
+      });
+      console.log(`\nWrote ${result.branch} (${result.tip.slice(0, 8)}): ${result.groups.filter((g) => g.commit).length} commits for ${n.bundles.length} bundles.`);
+      for (const g of result.groups) {
+        console.log(`  ${g.commit ? g.commit.slice(0, 8) : "(none)  "} ${g.slugs.join(" + ")} (${g.commits.length} commits)`);
+        for (const why of g.mergedBecause) console.log(`           merged: ${why}`);
+      }
+      for (const note of result.notes) console.log(`  Note: ${note}`);
+      if (options.writeMap) writeFileSync(options.writeMap, JSON.stringify(result, null, 2));
+      if (options.narrativeOut) {
+        writeFileSync(options.narrativeOut, rewriteNarrativeCommits(n.markdown, result.groups));
+        console.log(`Narrative for ${result.branch}: ${options.narrativeOut} (narrative put it with --head ${result.branch})`);
+      }
+    },
+  );
+
+  review
+    .command("publish")
+    .description(
+      "Squash the branch by bundle (as `review squash`), push <branch>-squashed, open its PR if there's none, and keep the review in one comment on it. Rerun after changing the branch or the narrative: an unchanged squash pushes nothing, a changed one force-pushes over this clone's last push (refused if someone else pushed). With --submodule, that repo goes first and the PR links its PR.",
+    )
+    .option("--url <url>", "This repo's dev site (default $DEV_SITE_URL or http://localhost:3099)")
+    .option(
+      "--submodule <path=url>",
+      "Publish this submodule first, from its dev site (repeatable), e.g. saflib=http://localhost:3098",
+      (v: string, acc: string[]) => [...acc, v],
+      [] as string[],
+    )
+    .option("--remote <name>", "Remote to push to", "origin")
+    .option("--dry-run", "Squash and say what would be pushed, opened and commented; change nothing remote")
+    .action(async (options: { url?: string; submodule: string[]; remote: string; dryRun?: boolean }) => {
+      const submodules: Record<string, ReviewSite> = {};
+      for (const spec of options.submodule) {
+        const at = spec.indexOf("=");
+        if (at < 1) throw new Error(`--submodule takes <path>=<dev site url>, not ${spec}`);
+        submodules[spec.slice(0, at)] = reviewSite(spec.slice(at + 1).replace(/\/+$/, ""));
+      }
+      const results = await publishReview({
+        repo: process.cwd(),
+        site: reviewSite(siteUrl(options)),
+        submodules,
+        remote: options.remote,
+        dryRun: options.dryRun,
+        log: (line) => console.log(line),
+      });
+      console.log("");
+      for (const r of results) {
+        console.log(`${r.branch} ${r.tip.slice(0, 8)}: push ${r.pushed}, review comment ${r.comment}${r.pr ? `, ${r.pr.url}` : ""}`);
+      }
+    });
 };

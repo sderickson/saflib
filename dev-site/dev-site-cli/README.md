@@ -2,7 +2,8 @@
 
 CLI for product `dev/` folders: writes gitignored compose env files (including
 agent credentials) and runs the right `docker compose` invocation for the full
-stack or standalone dev-site.
+stack or standalone dev-site. It also works with the dev site's branch
+review; see the [overview](./docs/01-overview.md).
 
 Run commands from your product’s `dev/` directory (e.g. `my-product/dev`), or
 pass `--cwd`. The reference layout is [`saflib/base/product/dev`](../../base/product/dev/docker-compose.yaml) when

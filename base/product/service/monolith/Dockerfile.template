@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:labs
-FROM node:26-slim
+FROM node:26-trixie-slim
 
 # A new week rebuilds this layer and the image, to pick up OS security fixes
 # published since (saf-docker passes the week).

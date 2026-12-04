@@ -89,6 +89,11 @@ quickest way to spot a new kind of warning ("this template appeared today").
 Messages and stacks are redacted when they're written (tokens, emails, long
 secrets), so a `[redacted:…]` marker is expected, not a bug.
 
+The edge (`service=caddy`) and Kratos (`service=kratos`) log here too. Edge
+lines are only the requests that went wrong or were slow (4xx, 5xx, 2s or
+more), including ones the app never saw (a 502 when no color answered).
+They share the app's request id, so a request's group shows both sides.
+
 ## Metrics
 
 When the product runs Prometheus, `GET /ops/metrics/query?query=…` (instant)
@@ -105,6 +110,17 @@ sum(rate(http_request_duration_seconds_count{status_code="5xx"}[5m]))
 histogram_quantile(0.95, sum by (le, path) (rate(http_request_duration_seconds_bucket{path!="unspecified"}[5m])))
 # Ten slowest routes over the last hour
 topk(10, histogram_quantile(0.95, sum by (le, method, path) (rate(http_request_duration_seconds_bucket{path!="unspecified"}[1h]))))
+```
+
+The edge (Caddy) and Kratos have their own series. Edge requests include
+the ones the app never saw (502s when no color answers, auth rejections,
+static sites); Kratos's are shared by every product on the host.
+
+```promql
+# Edge 5xx per minute by host
+sum by (host) (rate(caddy_http_request_duration_seconds_count{code=~"5.."}[5m])) * 60
+# Kratos 5xx per minute by endpoint
+sum by (endpoint) (rate(kratos_http_requests_total{code=~"5.."}[5m])) * 60
 ```
 
 To put a graph in a report, `POST /ops/metrics/graph-links` returns signed

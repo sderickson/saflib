@@ -12,6 +12,9 @@ services:
     volumes: !override []
     env_file: !override
       - ./env.monolith.prod-local
+    # No platform monitoring locally, so no ops network.
+    networks: !override
+      - edge
 
   __product-name__-web:
     extends:

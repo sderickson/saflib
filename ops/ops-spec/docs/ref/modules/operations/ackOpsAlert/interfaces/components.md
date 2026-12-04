@@ -32,7 +32,237 @@
 
 ### responses
 
-> **responses**: `never`
+> **responses**: `object`
+
+#### Forbidden
+
+> **Forbidden**: `object`
+
+##### Description
+
+The token lacks the required scope.
+
+##### Forbidden.content
+
+> **content**: `object`
+
+##### Forbidden.content.application/json
+
+> **application/json**: `object`
+
+##### Forbidden.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### Forbidden.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### Forbidden.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### NotSignedIn
+
+> **NotSignedIn**: `object`
+
+##### Description
+
+Not signed in.
+
+##### NotSignedIn.content
+
+> **content**: `object`
+
+##### NotSignedIn.content.application/json
+
+> **application/json**: `object`
+
+##### NotSignedIn.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### NotSignedIn.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### NotSignedIn.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### NotSiteAdmin
+
+> **NotSiteAdmin**: `object`
+
+##### Description
+
+Not a site admin.
+
+##### NotSiteAdmin.content
+
+> **content**: `object`
+
+##### NotSiteAdmin.content.application/json
+
+> **application/json**: `object`
+
+##### NotSiteAdmin.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### NotSiteAdmin.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### NotSiteAdmin.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### RateLimited
+
+> **RateLimited**: `object`
+
+##### Description
+
+Rate limited.
+
+##### RateLimited.content
+
+> **content**: `object`
+
+##### RateLimited.content.application/json
+
+> **application/json**: `object`
+
+##### RateLimited.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### RateLimited.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### RateLimited.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### Unauthorized
+
+> **Unauthorized**: `object`
+
+##### Description
+
+Missing, malformed, unknown, revoked or expired token.
+
+##### Unauthorized.content
+
+> **content**: `object`
+
+##### Unauthorized.content.application/json
+
+> **application/json**: `object`
+
+##### Unauthorized.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### Unauthorized.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### Unauthorized.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
 
 ---
 
@@ -2138,7 +2368,7 @@ Format: date-time
 
 ##### ops-token.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### ops-token.token\_prefix
 
@@ -4020,7 +4250,7 @@ Format: date-time
 
 ##### OpsToken.scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:exchange"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:exchange"`)[]
 
 ##### OpsToken.token\_prefix
 

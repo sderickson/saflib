@@ -56,12 +56,7 @@ queryOpsLogs:
         application/json:
           schema:
             $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-    "401":
-      description: Missing, malformed, unknown, revoked or expired token.
-      content:
-        application/json:
-          schema:
-            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "401": { $ref: "../../responses/token-errors.yaml#/Unauthorized" }
     "403":
       description: The token lacks `ops:query`.
       content:
@@ -80,9 +75,4 @@ queryOpsLogs:
         application/json:
           schema:
             $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-    "429":
-      description: Rate limited.
-      content:
-        application/json:
-          schema:
-            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "429": { $ref: "../../responses/token-errors.yaml#/RateLimited" }

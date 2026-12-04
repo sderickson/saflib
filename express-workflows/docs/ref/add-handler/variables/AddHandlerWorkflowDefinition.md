@@ -13,4 +13,4 @@ instead of XState.
 The old `makeWorkflowMachine(ServiceAddStoreWorkflowDefinition)` nested
 call becomes a `call-workflow` step; its `skipIf: !context.upload`
 (and this workflow has no other conditional steps) becomes `stepSkipIf`
-— see `new-workflows/lib/conditional-step.ts`.
+— see `workflows/lib/conditional-step.ts`.

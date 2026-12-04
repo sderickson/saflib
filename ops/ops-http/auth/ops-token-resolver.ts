@@ -152,10 +152,17 @@ export function createOpsTokenSecurityResolver(
           void touchLastUsed(getDbKey(), opsToken.id).catch((e: unknown) => {
             getSafReporters().log.warn("ops token last-used update failed", { error: String(e) });
           });
-          getSafReporters().log.info("ops api call", {
-            opsTokenId: opsToken.id,
-            operationId: getSafContext().operationName,
-          });
+          // Machine posts (the log shipper's, every few seconds) opt out of
+          // request logging in their spec; this line would be the same flood.
+          const quiet =
+            (req as { openapi?: { schema?: Record<string, unknown> } }).openapi?.schema?.["x-skip-request-log"] ===
+            true;
+          if (!quiet) {
+            getSafReporters().log.info("ops api call", {
+              opsTokenId: opsToken.id,
+              operationId: getSafContext().operationName,
+            });
+          }
           next();
         } catch (e) {
           next(e);

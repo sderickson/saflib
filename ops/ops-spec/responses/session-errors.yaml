@@ -1,0 +1,15 @@
+# Errors every site-admin (session-only) operation can return. Routes
+# reference each one:
+#   "401": { $ref: "../../responses/session-errors.yaml#/NotSignedIn" }
+NotSignedIn:
+  description: Not signed in.
+  content:
+    application/json:
+      schema:
+        $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+NotSiteAdmin:
+  description: Not a site admin.
+  content:
+    application/json:
+      schema:
+        $ref: "pkg:@saflib/openapi/schemas/error.yaml"

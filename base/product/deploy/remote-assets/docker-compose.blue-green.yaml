@@ -56,8 +56,15 @@ services:
       timeout: 3s
       retries: 3
       start_period: 30s
+    # The ops tokens its app keeps for the platform's Alertmanager and log
+    # shipper (one each); saf-deploy up copies them to the platform.
+    labels:
+      saf.ops-ingest-tokens: /app/__product-name__/service/ops/data/ingest-tokens
+    # edge: the edge routes here, and it reaches Kratos. ops: the platform's
+    # Alertmanager and log shipper post here (the edge never routes them).
     networks:
       - edge
+      - ops
 
   __product-name__-web:
     logging: *default-logging
@@ -78,4 +85,7 @@ services:
 networks:
   edge:
     name: __organization-name__-edge
+    external: true
+  ops:
+    name: __organization-name__-ops
     external: true

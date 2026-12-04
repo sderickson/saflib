@@ -10,6 +10,8 @@ import { operationJsonSpec as listOpsLogTemplatesSpec } from "@saflib/ops-spec/o
 import { listOpsLogTemplatesHandler } from "./list-templates.ts";
 import { operationJsonSpec as queryOpsLogsSpec } from "@saflib/ops-spec/operations/queryOpsLogs";
 import { queryOpsLogsHandler } from "./query.ts";
+import { operationJsonSpec as ingestOpsLogsSpec } from "@saflib/ops-spec/operations/ingestOpsLogs";
+import { ingestOpsLogsHandler } from "./ingest.ts";
 // END WORKFLOW AREA
 
 /** Ops routes for persisted logs. Each operation is mounted from its own spec. */
@@ -21,6 +23,7 @@ export function createLogsRouter(): IRouter {
   registerRoute(router, listOpsLogGroupsSpec, listOpsLogGroupsHandler);
   registerRoute(router, listOpsLogTemplatesSpec, listOpsLogTemplatesHandler);
   registerRoute(router, queryOpsLogsSpec, queryOpsLogsHandler);
+  registerRoute(router, ingestOpsLogsSpec, ingestOpsLogsHandler);
   // END WORKFLOW AREA
 
   return router;

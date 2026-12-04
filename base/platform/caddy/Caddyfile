@@ -1,3 +1,13 @@
+{
+	# HTTP metrics (requests, durations, sizes) labelled by host, served at
+	# :2020/metrics. Only hosts with a site become label values, so stray Host
+	# headers can't add series. Prometheus gives each product its own hosts'
+	# series (saf_app="<app>"); see saflib's ops docs.
+	metrics {
+		per_host
+	}
+}
+
 import common.Caddyfile
 # Product routes, registered by each product's own deploy (`saf-deploy up`).
 import sites/*.Caddyfile

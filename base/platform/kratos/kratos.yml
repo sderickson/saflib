@@ -154,6 +154,8 @@ clients:
       - X-Real-Ip
       - X-Request-ID
 
+# JSON, so the platform's log shipper can parse lines into each product's
+# ops logs (level, message, and the edge's x-request-id on request lines).
 log:
   level: warning
-  format: text
+  format: json

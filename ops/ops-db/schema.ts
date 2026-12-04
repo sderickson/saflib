@@ -11,6 +11,7 @@ import type { BackupStats } from "@saflib/ops-objects/schemas/BackupStats";
  * `ops:query`: read-only SQL over the logs DB (broader than the curated
  * endpoints, so not part of `ops:read`).
  * `ops:report`: only posting security scan reports (a scan runner's token).
+ * `ops:logs-ingest`: only posting platform log lines (the log shipper's token).
  */
 export const opsTokenScopes = [
   "ops:read",
@@ -19,6 +20,7 @@ export const opsTokenScopes = [
   "ops:exchange",
   "ops:query",
   "ops:report",
+  "ops:logs-ingest",
 ] as const;
 
 export type OpsTokenScope = (typeof opsTokenScopes)[number];

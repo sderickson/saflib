@@ -1,20 +1,13 @@
 import TransportStream from "winston-transport";
 import type { TransformableInfo } from "logform";
 import type { DbKey } from "@saflib/drizzle";
-import {
-  redactLogEntry,
-  type RedactOptions,
-  type RedactionDetection,
-} from "@saflib/utils/redact";
-import { logsDbManager } from "./instances.ts";
-import { logLevels } from "./schema.ts";
-import { normalizeTemplate, templateHash } from "./templates.ts";
-import { logRedactions, logsDropped, logsWritten } from "./metrics.ts";
+import type { RedactOptions, RedactionDetection } from "@saflib/utils/redact";
+import { logLevels, type LogLevel } from "./schema.ts";
+import { logsDropped } from "./metrics.ts";
 import { pruneLogs, type RetentionOptions } from "./retention.ts";
+import { prepareLogLine, writeLogLines, type PreparedLogLine } from "./ingest.ts";
 
 const SPLAT = Symbol.for("splat");
-const MAX_MESSAGE_CHARS = 4000;
-const MAX_FIELDS_CHARS = 8000;
 
 /** Keys the SAF logger sets itself; everything else on `info` is a field. */
 const CONTEXT_KEYS = new Set([
@@ -60,24 +53,6 @@ export interface PersistentLogTransportOptions {
   retentionIntervalMs?: number;
 }
 
-interface PendingEntry {
-  ts: number;
-  level: string;
-  level_num: number;
-  service_name: string | null;
-  subsystem_name: string | null;
-  operation_name: string | null;
-  request_id: string | null;
-  user_id: string | null;
-  context_kind: string | null;
-  context_id: string | null;
-  template_hash: string;
-  template: string;
-  message: string;
-  fields: string | null;
-  redactions: number;
-  event: string | null;
-}
 
 function str(v: unknown): string | null {
   return typeof v === "string" && v !== "" && v !== "-" ? v : null;
@@ -102,12 +77,6 @@ function extractFields(info: TransformableInfo): Record<string, unknown> | undef
   return found ? rest : undefined;
 }
 
-function serializeFields(fields: Record<string, unknown> | undefined): string | null {
-  if (!fields || Object.keys(fields).length === 0) return null;
-  const json = JSON.stringify(fields, (_k, v) => (typeof v === "bigint" ? v.toString() : v));
-  if (json.length <= MAX_FIELDS_CHARS) return json;
-  return JSON.stringify({ _truncated: true, preview: json.slice(0, MAX_FIELDS_CHARS - 100) });
-}
 
 /**
  * Winston transport that persists redacted log lines to `node-log-db`.
@@ -117,7 +86,7 @@ function serializeFields(fields: Record<string, unknown> | undefined): string | 
 export class PersistentLogTransport extends TransportStream {
   private readonly options: PersistentLogTransportOptions;
   private readonly maxLevelNum: number;
-  private queue: PendingEntry[] = [];
+  private queue: PreparedLogLine[] = [];
   private flushing = false;
   private readonly flushTimer: NodeJS.Timeout;
   private readonly retentionTimer: NodeJS.Timeout;
@@ -169,47 +138,39 @@ export class PersistentLogTransport extends TransportStream {
       const { product_event: _e, ...rest } = allFields;
       fields = rest;
     }
-    const redacted = redactLogEntry(
-      { message: rawMessage.slice(0, MAX_MESSAGE_CHARS), fields },
+    const { line, detections } = prepareLogLine(
+      {
+        ts: new Date(),
+        level: info.level as LogLevel,
+        service_name: str(info.service_name),
+        subsystem_name: str(info.subsystem_name),
+        operation_name: str(info.operation_name),
+        request_id: str(info.request_id),
+        user_id: str(info.user_id),
+        context_kind: str(info.context_kind),
+        context_id: str(info.context_id),
+        message: rawMessage,
+        fields,
+        event,
+      },
       this.options.redact,
     );
-    const serviceName = str(info.service_name);
-    const template = normalizeTemplate(redacted.value.message);
-    const hash = templateHash(serviceName, template);
 
-    if (redacted.detections.length > 0) {
-      for (const d of redacted.detections) logRedactions.inc({ kind: d.kind });
+    if (detections.length > 0) {
       try {
         this.options.onRedaction?.({
-          detections: redacted.detections,
-          templateHash: hash,
-          template,
-          serviceName,
-          operationName: str(info.operation_name),
+          detections,
+          templateHash: line.template_hash,
+          template: line.template,
+          serviceName: line.service_name,
+          operationName: line.operation_name,
         });
       } catch {
         // The hook is best-effort.
       }
     }
 
-    this.queue.push({
-      ts: Date.now(),
-      level: info.level,
-      level_num: levelNum,
-      service_name: serviceName,
-      subsystem_name: str(info.subsystem_name),
-      operation_name: str(info.operation_name),
-      request_id: str(info.request_id),
-      user_id: str(info.user_id),
-      context_kind: str(info.context_kind),
-      context_id: str(info.context_id),
-      template_hash: hash,
-      template,
-      message: redacted.value.message,
-      fields: serializeFields(redacted.value.fields),
-      redactions: redacted.detections.length,
-      event,
-    });
+    this.queue.push(line);
   }
 
   /** Write queued lines and update templates in one transaction. Synchronous. */
@@ -219,42 +180,7 @@ export class PersistentLogTransport extends TransportStream {
     this.queue = [];
     this.flushing = true;
     try {
-      const client = logsDbManager.get(this.options.getDbKey())!.$client;
-      const insertEntry = client.prepare(
-        `INSERT INTO log_entries (ts, level, level_num, service_name, subsystem_name, operation_name, request_id, user_id, context_kind, context_id, template_hash, message, fields, redactions, event)
-         VALUES (@ts, @level, @level_num, @service_name, @subsystem_name, @operation_name, @request_id, @user_id, @context_kind, @context_id, @template_hash, @message, @fields, @redactions, @event)`,
-      );
-      const upsertTemplate = client.prepare(
-        `INSERT INTO log_templates (hash, template, level, service_name, first_seen, last_seen, count)
-         VALUES (@hash, @template, @level, @service_name, @ts, @ts, @n)
-         ON CONFLICT(hash) DO UPDATE SET last_seen = MAX(last_seen, excluded.last_seen), count = count + excluded.count`,
-      );
-      const write = client.transaction((entries: PendingEntry[]) => {
-        const perTemplate = new Map<string, { e: PendingEntry; n: number; last: number }>();
-        for (const e of entries) {
-          const { template: _t, ...row } = e;
-          insertEntry.run(row);
-          const agg = perTemplate.get(e.template_hash);
-          if (agg) {
-            agg.n += 1;
-            agg.last = Math.max(agg.last, e.ts);
-          } else {
-            perTemplate.set(e.template_hash, { e, n: 1, last: e.ts });
-          }
-        }
-        for (const { e, n, last } of perTemplate.values()) {
-          upsertTemplate.run({
-            hash: e.template_hash,
-            template: e.template,
-            level: e.level,
-            service_name: e.service_name,
-            ts: last,
-            n,
-          });
-        }
-      });
-      write(batch);
-      for (const e of batch) logsWritten.inc({ level: e.level });
+      writeLogLines(this.options.getDbKey(), batch);
     } catch (e) {
       logsDropped.inc({ reason: "write_failed" }, batch.length);
       console.error("node-log-db: failed to write log batch", e);
