@@ -157,11 +157,24 @@ histogram_quantile(0.95, sum by (le, path) (rate(http_request_duration_seconds_b
 sum(rate(http_request_duration_seconds_count{status_code="5xx"}[5m])) / sum(rate(http_request_duration_seconds_count[5m]))
 ```
 
+### Edge and Kratos
+
+The platform's Caddy turns on HTTP metrics labelled by host (`metrics { per_host }`): `caddy_http_request_duration_seconds` (by `host`, `code`, `method`, `handler`), `caddy_http_requests_total`, request and response sizes, and `caddy_reverse_proxy_upstreams_healthy`. They count what the app never sees: 502s when no color answers, `forward_auth` rejections, and static sites. Hosts without a site are labelled `_other`, so stray `Host` headers can't add series. Caddy's `requests_total` has no status code; count statuses with the histogram's `_count`.
+
+The platform's `caddy` job keeps the edge's own series and the platform's hosts (Kratos, `_other`) as `saf_app="host"`, and drops the rest. Each product scrapes the edge again in its `scrape.d/<app>.yml` as a `caddy-<app>` job keeping only `caddy_http_*` series for its own hosts, labelled `saf_app: <app>`, so a token sees its product's traffic and no other's.
+
+Kratos's admin API serves its metrics at `/admin/metrics/prometheus`; the platform scrapes them as `saf_app="host"` and renames them `kratos_http_*` (Kratos calls them `http_requests_total` and so on), dropping the build-hash labels so an upgrade continues the same series. `endpoint` is the route template (`/admin/identities/{param}`).
+
+```promql
+sum by (host) (rate(caddy_http_request_duration_seconds_count{code=~"5.."}[5m])) * 60
+sum by (endpoint) (rate(kratos_http_requests_total{code=~"5.."}[5m])) * 60
+```
+
 ### Graph links
 
 `POST /ops/metrics/graph-links {query, start?, end?, step?, width?, height?, title?}` (`ops:read`) returns `svg_url` and `png_url` for a line graph. They work without a token, so they can go in `<img>` tags in GitHub, Slack or email. Relative times are resolved when minted, and the HMAC signature covers every parameter, so a link shows exactly one graph; changing anything returns 403. Images render through the same proxy and limits, are `immutable`-cacheable, and are rate limited (60/minute per IP). Signing keys are in ops-db, created on first use; `revokeGraphKey` breaks every link a key signed. Rendering is a small built-in SVG line renderer (UTC axis, up to 10 lines), and PNGs use resvg with a bundled DejaVu font, since images have no system fonts.
 
-To add a product on a host, put its scrape config in the platform's `prometheus/scrape.d/<app>.yml` (DNS discovery on `<app>-monolith`, relabelled `saf_app: <app>`, and `metric_relabel_configs` turning the app's `saf_color` label into `instance: <app>-<color>`), as hub's is. Without that, `instance` is the container's address and every deploy starts new series, which every long-window query then reads.
+To add a product on a host, put its scrape config in the platform's `prometheus/scrape.d/<app>.yml` (DNS discovery on `<app>-monolith`, relabelled `saf_app: <app>`, and `metric_relabel_configs` turning the app's `saf_color` label into `instance: <app>-<color>`), as hub's is. Without that, `instance` is the container's address and every deploy starts new series, which every long-window query then reads. Add its `caddy-<app>` job there too (static target `caddy:2020`; `metric_relabel_configs` keeping `__name__` `caddy_http_.+` and its hosts, and dropping the platform's).
 
 ## Alerts
 
