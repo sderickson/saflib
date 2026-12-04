@@ -49,15 +49,5 @@ createOpsToken:
         application/json:
           schema:
             $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-    "401":
-      description: Not signed in.
-      content:
-        application/json:
-          schema:
-            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-    "403":
-      description: Not a site admin.
-      content:
-        application/json:
-          schema:
-            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "401": { $ref: "../../responses/session-errors.yaml#/NotSignedIn" }
+    "403": { $ref: "../../responses/session-errors.yaml#/NotSiteAdmin" }

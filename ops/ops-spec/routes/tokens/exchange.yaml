@@ -66,9 +66,4 @@ exchangeOpsToken:
         application/json:
           schema:
             $ref: "pkg:@saflib/openapi/schemas/error.yaml"
-    "429":
-      description: Rate limited.
-      content:
-        application/json:
-          schema:
-            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "429": { $ref: "../../responses/token-errors.yaml#/RateLimited" }

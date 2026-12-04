@@ -2579,6 +2579,58 @@
           }
         }
       }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing, malformed, unknown, revoked or expired token.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The token lacks the required scope.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/error"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Rate limited.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/error"
+            }
+          }
+        }
+      },
+      "NotSignedIn": {
+        "description": "Not signed in.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/error"
+            }
+          }
+        }
+      },
+      "NotSiteAdmin": {
+        "description": "Not a site admin.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/error"
+            }
+          }
+        }
+      }
     }
   },
   "paths": {
@@ -2619,34 +2671,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -2746,34 +2777,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -2848,34 +2858,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -2928,34 +2917,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       },
@@ -3067,34 +3035,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       },
@@ -3163,24 +3110,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No reports for that kind and target.",
@@ -3193,14 +3126,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -3283,34 +3209,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -3386,34 +3291,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -3450,24 +3334,10 @@
             }
           },
           "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "Not a site admin.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSiteAdmin"
           },
           "404": {
             "description": "Backups aren't configured.",
@@ -3549,24 +3419,10 @@
             }
           },
           "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "Not a site admin.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSiteAdmin"
           }
         }
       }
@@ -3679,24 +3535,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "The product has no audit log.",
@@ -3709,14 +3551,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -3765,34 +3600,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -3962,24 +3776,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Logs are not enabled for this product.",
@@ -3992,14 +3792,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -4039,24 +3832,10 @@
             }
           },
           "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "Site admin required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSiteAdmin"
           }
         }
       }
@@ -4165,24 +3944,10 @@
             }
           },
           "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "Site admin required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSiteAdmin"
           }
         }
       }
@@ -4432,24 +4197,10 @@
             }
           },
           "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "Site admin required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSiteAdmin"
           }
         }
       }
@@ -4498,24 +4249,10 @@
             }
           },
           "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "Site admin required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSiteAdmin"
           }
         }
       }
@@ -4655,24 +4392,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Logs are not enabled for this product.",
@@ -4685,14 +4408,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -4786,14 +4502,7 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
             "description": "The token lacks `ops:query`.",
@@ -4826,14 +4535,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -4924,24 +4626,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Logs are not enabled for this product.",
@@ -4954,14 +4642,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -5123,24 +4804,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Unknown issue, or issues are not enabled for this product.",
@@ -5153,14 +4820,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -5212,24 +4872,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Unknown issue, or issues are not enabled for this product.",
@@ -5242,14 +4888,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -5316,24 +4955,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Unknown issue, or issues are not enabled for this product.",
@@ -5346,14 +4971,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -5429,24 +5047,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Unknown issue, or issues are not enabled for this product.",
@@ -5459,14 +5063,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -5544,24 +5141,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Unknown issue, or issues are not enabled for this product.",
@@ -5574,14 +5157,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -5652,24 +5228,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Unknown issue, or issues are not enabled for this product.",
@@ -5682,14 +5244,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -5765,24 +5320,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Metrics are not enabled for this product.",
@@ -5795,14 +5336,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           },
           "502": {
             "description": "Prometheus is unreachable or timed out.",
@@ -5908,24 +5442,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Metrics are not enabled for this product.",
@@ -5938,14 +5458,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           },
           "502": {
             "description": "Prometheus is unreachable or timed out.",
@@ -6056,24 +5569,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Metrics are not enabled for this product.",
@@ -6086,14 +5585,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           },
           "502": {
             "description": "Prometheus is unreachable or timed out.",
@@ -6234,24 +5726,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Metrics are not enabled for this product.",
@@ -6264,14 +5742,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           },
           "502": {
             "description": "Prometheus is unreachable or timed out.",
@@ -6420,14 +5891,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           },
           "502": {
             "description": "Prometheus is unreachable or timed out.",
@@ -6577,14 +6041,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           },
           "502": {
             "description": "Prometheus is unreachable or timed out.",
@@ -6684,34 +6141,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -6812,34 +6248,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -6901,24 +6316,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No alert with that id.",
@@ -6931,14 +6332,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -7000,24 +6394,10 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No alert with that id.",
@@ -7030,14 +6410,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -7144,14 +6517,7 @@
             }
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -7190,24 +6556,10 @@
             }
           },
           "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "Not a site admin.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSiteAdmin"
           }
         }
       },
@@ -7303,24 +6655,10 @@
             }
           },
           "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "Not a site admin.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSiteAdmin"
           }
         }
       }
@@ -7379,24 +6717,10 @@
             }
           },
           "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "Not a site admin.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotSiteAdmin"
           },
           "404": {
             "description": "No token with that id.",
@@ -7821,34 +7145,13 @@
             }
           },
           "401": {
-            "description": "Missing, malformed, unknown, revoked or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The token lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
-            "description": "Rate limited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
