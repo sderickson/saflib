@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   defineWorkflow,
@@ -28,6 +29,32 @@ const httpRoot = path.join(templatesProductRoot, "service", "http");
 const handlerDir = path.join(httpRoot, "handlers", "__group-name__");
 const refDoc = path.join(templatesSaflibRoot, "express", "docs", "03-routes.md");
 const testingGuide = path.join(templatesSaflibRoot, "express", "docs", "04-testing.md");
+
+/**
+ * The operation id the route's spec file declares (its first top-level key
+ * that isn't an `x-` extension), found through the spec package installed
+ * above `cwd`: `node_modules/<specPackage>/routes/<group>/<target>.yaml`.
+ * Undefined when there's no such file, so the caller falls back to a guess.
+ */
+function findOperationId(
+  cwd: string,
+  specPackage: string,
+  groupName: string,
+  targetName: string,
+): string | undefined {
+  const rel = path.join("node_modules", specPackage, "routes", groupName, `${targetName}.yaml`);
+  for (let dir = cwd; ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, rel);
+    if (existsSync(candidate)) {
+      for (const line of readFileSync(candidate, "utf-8").split("\n")) {
+        const m = /^([A-Za-z][\w]*):/.exec(line);
+        if (m && !m[1]!.startsWith("x-")) return m[1];
+      }
+      return undefined;
+    }
+    if (path.dirname(dir) === dir) return undefined;
+  }
+}
 
 interface AddHandlerInput {
   path: string;
@@ -98,14 +125,18 @@ export const AddHandlerWorkflowDefinition = defineWorkflow<
       requiredPrefix: "./handlers/",
     });
     const storeName = `${pathResult.groupName}-file-container`;
+    const packageName = parsePackageName(getPackageName(cwd), {
+      silentError: true, // so checklists/dry-runs don't error
+      requiredSuffix: "-http",
+    });
+    const targetBase = pathResult.targetName.split(".")[0]!;
+    // The spec's own operation id when openapi/route wrote one (route ids
+    // don't always follow <target><Group>, e.g. ingestOpsLogs).
     const operationId =
-      kebabCaseToCamelCase(pathResult.targetName.split(".")[0]) +
-      kebabCaseToPascalCase(pathResult.groupName);
+      findOperationId(cwd, `${packageName.sharedPackagePrefix}-spec`, pathResult.groupName, targetBase) ??
+      kebabCaseToCamelCase(targetBase) + kebabCaseToPascalCase(pathResult.groupName);
     return {
-      ...parsePackageName(getPackageName(cwd), {
-        silentError: true, // so checklists/dry-runs don't error
-        requiredSuffix: "-http",
-      }),
+      ...packageName,
       ...pathResult,
       cwd,
       storeName,
@@ -239,6 +270,7 @@ export const AddHandlerWorkflowDefinition = defineWorkflow<
         * Run tests with "npm run test" in ${context.cwd}.
         * **Default tier:** mount \`create${kebabCaseToPascalCase(context.groupName)}Router\` (the group \`index.ts\` factory) via \`acquireRouterSlimRouteTest\` from \`test/slim-route-test.ts\`, with \`beforeAll\`/\`afterAll\` and \`releaseSlimRouteTest\` in \`afterAll\`.
         * Do **not** import \`create…HttpApp\` from \`http.ts\` in handler tests — that mounts every product router (slow, heavy imports).
+        * **Exception:** if the group's sibling tests build the whole app instead (e.g. routes behind a package's own credential, such as ops tokens, which only the full app authenticates), follow them.
         * Multi-route chains: \`acquireRouterSlimRouteTestMulti([createA, createB])\` or a dedicated \`*.integration.test.ts\` with explicit scope.
         * **Imports:** use package subpath exports (e.g. \`@scope/my-db/queries/<group>/<name>\`, \`@scope/my-service-common/context\`) — never import from a package root or group query barrels. \`./queries/*\` / \`./handlers/*\` cover new files; do not edit \`package.json\` exports when adding handlers.
         * **Shared model fixtures:** Prefer factories from product \`*-test\` packages (\`@scope/<product>-test/factories/*\` for core service models; \`@scope/<product>-<offshoot>-test/factories/*\` and \`provenance/*\` for offshoot models). Do not hand-build large empty objects when a factory exists. Add new factories there when the same shape is needed in more than one test. Prod empties stay on \`*-spec\` (\`empties\`); keep DB/HTTP mount helpers in the package's local \`testing/\` only.

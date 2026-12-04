@@ -54,4 +54,31 @@ describe("express/add-handler (ported to the new engine)", () => {
     const handlerPath = path.join(httpDir, "handlers", "widgets", "create.ts");
     expect(readFileSync(handlerPath, "utf-8")).toContain("createWidgets");
   });
+
+  it("takes the operation id from the route's spec file when there is one", async () => {
+    const cwd = mkdtempSync(path.join(tmpdir(), "express-add-handler-"));
+    const httpDir = path.join(cwd, "http");
+    mkdirSync(path.join(cwd, "common"), { recursive: true });
+    mkdirSync(httpDir, { recursive: true });
+    writeFileSync(path.join(httpDir, "package.json"), JSON.stringify({ name: "@example/widgets-http" }, null, 2));
+    const routeDir = path.join(cwd, "node_modules", "@example", "widgets-spec", "routes", "widgets");
+    mkdirSync(routeDir, { recursive: true });
+    writeFileSync(
+      path.join(routeDir, "ingest.yaml"),
+      'x-common: &common\n  "401": {}\n\ningestAllWidgets:\n  operationId: ingestAllWidgets\n',
+    );
+
+    const runId = await createRun(dbKey, AddHandlerWorkflowDefinition, {
+      input: { path: "./handlers/widgets/ingest.ts" },
+      cwd: httpDir,
+      mode: "script",
+    });
+    for (let i = 0; i < 4; i++) {
+      const { output, result } = advanceRun(dbKey, AddHandlerWorkflowDefinition, runId);
+      await collectOutput(output);
+      expect((await result).status).toBe("success");
+    }
+    const index = readFileSync(path.join(httpDir, "handlers", "widgets", "index.ts"), "utf-8");
+    expect(index).toContain("operations/ingestAllWidgets");
+  });
 });
