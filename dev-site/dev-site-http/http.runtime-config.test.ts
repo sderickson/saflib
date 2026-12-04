@@ -74,3 +74,28 @@ describe("runtime config script vs. CSP (regression: helmet's default script-src
     }
   });
 });
+
+describe("opened from another machine over plain HTTP", () => {
+  const staticDir = mkdtempSync(join(tmpdir(), "dev-site-static-"));
+  writeFileSync(join(staticDir, "index.html"), "<!doctype html><html><head></head><body></body></html>");
+
+  afterAll(() => {
+    rmSync(staticDir, { recursive: true, force: true });
+  });
+
+  it("sends no HTTPS-only headers, so assets load from http://<lan-ip>", async () => {
+    const lease = createDevSiteHttpApp({ staticDir, mounts: [] });
+    try {
+      const response = await request(lease.app).get("/").set("Host", "10.0.0.20:3098");
+      expect(response.status).toBe(200);
+      const csp = response.headers["content-security-policy"];
+      expect(csp).not.toContain("upgrade-insecure-requests");
+      expect(csp).toContain("object-src 'none'");
+      expect(response.headers["strict-transport-security"]).toBeUndefined();
+      expect(response.headers["cross-origin-opener-policy"]).toBeUndefined();
+      expect(response.headers["origin-agent-cluster"]).toBeUndefined();
+    } finally {
+      releaseSlimRouteTest(lease);
+    }
+  });
+});

@@ -19,5 +19,19 @@ Commands:
                        answers, answered ones first. Act on each answered one,
                        then make the chosen option current (or add a Current:
                        line) and put the narrative again.
+  squash [options]     Rebuild the branch as one commit per narrative bundle, on
+                       a new branch (the branch itself is untouched). Bundles
+                       that can't be separated (each needs the other's changes,
+                       in either order) become one commit. The result's tree
+                       must equal the branch's. Squash a submodule first and
+                       pass its --write-map here with --submodule.
+  publish [options]    Squash the branch by bundle (as `review squash`), push
+                       <branch>-squashed, open its PR if there's none, and keep
+                       the review in one comment on it. Rerun after changing the
+                       branch or the narrative: an unchanged squash pushes
+                       nothing, a changed one force-pushes over this clone's
+                       last push (refused if someone else pushed). With
+                       --submodule, that repo goes first and the PR links its
+                       PR.
   help [command]       display help for command
 ```

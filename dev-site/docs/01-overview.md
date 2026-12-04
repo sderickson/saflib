@@ -59,3 +59,55 @@ collapsible lists), ready to paste into a pull request; the Review page's
 "Copy for PR" button copies the same thing (both come from
 `GET /api/review/export`). Add `--url` when the dev site isn't on its default
 port.
+
+### Squashing a branch by bundle
+
+`review squash` rebuilds the branch as one commit per bundle on a new branch
+(`<branch>-squashed` unless `--branch`), leaving the branch itself alone:
+
+```bash
+npm exec -- saf-dev-site review squash --narrative-out squashed.md --write-map map.json
+npm exec -- saf-dev-site review narrative put squashed.md --head node-26-squashed
+```
+
+Bundles start in the order of their first commit, and each one's commits
+are cherry-picked in order and committed together. When a bundle needs a
+change from a bundle that comes later (its pick conflicts), the other order
+is tried; when both conflict, the two become one commit, and the message
+says which files tied them. The result's tree must equal the branch's, or
+nothing is written, so the squashed tip is the code CI already checked.
+Each commit's message is its bundle's whole review text: the title, the
+summary and its decisions (merged bundles get a section each), then the
+original commits and their trailers. The same branch squashes to the same
+hashes (authors and dates come from the original commits), so rerunning
+with nothing changed changes nothing.
+
+For a product with saflib as a submodule, squash saflib first, then pass
+its map: `--submodule saflib=<the map saflib's squash wrote>`.
+Each saflib pointer moves to the first squashed saflib commit containing
+everything the old one had, never backwards. Push the squashed saflib
+branch before the product's, so its pointers resolve.
+
+### Publishing the squashed branch as a PR
+
+`review publish` does the squash, then the GitHub side, with `gh`:
+
+```bash
+npm exec -- saf-dev-site review publish --url http://localhost:3199 \
+  --submodule saflib=http://localhost:3098 --dry-run   # say what it would do
+npm exec -- saf-dev-site review publish --url http://localhost:3199 \
+  --submodule saflib=http://localhost:3098
+```
+
+For each repo, submodules first: squash into `<branch>-squashed`, put that
+branch's narrative on its dev site, push it, open a PR to the narrative's
+base if there's none (the overview as its description; the product's links
+saflib's), and keep the review export in one comment on it, found again by
+a hidden marker.
+
+After review, make changes on the original branch as usual, update and put
+its narrative, and publish again. Only what changed moves: an unchanged
+squash isn't pushed and an unchanged review isn't re-posted. A changed one
+is force-pushed with a lease on this clone's last push, so a push someone
+else made to the squashed branch is refused rather than lost: fold their
+change into the original branch instead.
