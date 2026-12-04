@@ -6,7 +6,7 @@ For the normal **new product** path (empty repo → `saf-create`), see [Getting 
 
 ## Requirements
 
-- **Node.js 22+** (product monorepo `engines`; Node 26+ if you use `saf-create` / `run.ts` directly)
+- **Node.js 26+** (product monorepo `engines`)
 - **git** and **npm**
 - A local **saflib checkout** (this repo)
 
