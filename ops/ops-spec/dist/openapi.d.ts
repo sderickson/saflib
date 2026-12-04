@@ -1599,7 +1599,7 @@ export interface components {
             name: string;
             /** @description First characters after `safops_`, to recognize which token is which. */
             token_prefix: string;
-            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
+            scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report" | "ops:logs-ingest")[];
             /** @description Kratos identity id of the admin who created it. */
             created_by: string | null;
             /** Format: date-time */
@@ -4049,7 +4049,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description Scopes for the new token; each must be one the caller holds. Defaults to all of the caller's scopes except `ops:exchange`. */
-                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query" | "ops:report")[];
+                    scopes?: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:query" | "ops:report" | "ops:logs-ingest")[];
                     /** @description Lifetime, up to 8 hours. Defaults to 3600 (1 hour). */
                     expires_in_seconds?: number;
                 };
@@ -4158,7 +4158,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report")[];
+                    scopes: ("ops:read" | "ops:triage" | "ops:alerts-ingest" | "ops:exchange" | "ops:query" | "ops:report" | "ops:logs-ingest")[];
                     /**
                      * Format: date-time
                      * @description Optional expiry; omit or null for no expiry.

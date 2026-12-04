@@ -7,6 +7,13 @@ export {
   type PersistentLogTransportOptions,
   type RedactionEvent,
 } from "./transport.ts";
+export {
+  ingestLogLines,
+  prepareLogLine,
+  writeLogLines,
+  type LogLineInput,
+  type PreparedLogLine,
+} from "./ingest.ts";
 export { pruneLogs, usedBytes, type PruneResult, type RetentionOptions } from "./retention.ts";
 export { listLogs, toFtsQuery, type ListLogsParams, type ListLogsResult } from "./queries/list-logs.ts";
 export {
