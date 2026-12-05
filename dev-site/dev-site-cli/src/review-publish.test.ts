@@ -123,6 +123,28 @@ describe("publishReview", () => {
     expect(github.prs).toHaveLength(1);
   });
 
+  it("leaves a merged branch alone: no push, no new PR", async () => {
+    const { dir, git, a1, b1 } = setup();
+    const { site } = fakeSite(() => [
+      { slug: "a", commits: [a1] },
+      { slug: "b", commits: [b1] },
+    ]);
+    const github = fakeGh();
+    const [first] = await publishReview({ repo: dir, site, gh: github.gh });
+
+    // The PR lands with a merge commit, and closes.
+    git("checkout", "--quiet", "main");
+    git("merge", "--quiet", "--no-ff", "--no-edit", "topic-squashed");
+    const merge = git("rev-parse", "HEAD");
+    git("push", "--quiet", "origin", "main");
+    git("checkout", "--quiet", "topic");
+    github.prs.length = 0;
+
+    const [again] = await publishReview({ repo: dir, site, gh: github.gh });
+    expect(again).toMatchObject({ tip: first!.tip, pushed: "merged", merged: merge, pr: null });
+    expect(github.prs).toHaveLength(0);
+  });
+
   it("refuses to push over someone else's push to the squashed branch", async () => {
     const { dir, remote, a1, b1 } = setup();
     const { site } = fakeSite(() => [

@@ -111,3 +111,26 @@ squash isn't pushed and an unchanged review isn't re-posted. A changed one
 is force-pushed with a lease on this clone's last push, so a push someone
 else made to the squashed branch is refused rather than lost: fold their
 change into the original branch instead.
+
+Once a submodule's PR is merged (with a merge commit), publishing the
+product again leaves the submodule alone and points the product's last
+commit at the merge commit on the submodule's base.
+
+### Landing
+
+`review land` merges what `publish` opened, on your machine with your own
+git and `gh` (the dev site never holds your credentials). A product's root
+`package.json` gives it a script:
+
+```json
+"land": "saf-dev-site review land --submodule saflib --check 'npm run typecheck' --check '.: npm test' --check 'saflib: npm run test:saflib'"
+```
+
+It publishes first (so each PR is the branch's current squash), runs the
+local checks (a `<repo>: ` prefix runs one only when that repo has
+changes), and waits for CI on every PR before merging any. Then it merges
+saflib's PR with a merge commit, publishes the product again so it points
+at that merge, waits for the product's CI, and merges it. Each merge is
+pinned to the commit that was checked (`--match-head-commit`), and the
+squashed branches are deleted. Finally both checkouts go back to `main`,
+fast-forwarded (a checkout with uncommitted changes is left alone).

@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import type { Command } from "commander";
 import { formatQuestions, type QuestionReport } from "../../src/review-questions.ts";
 import { publishReview, type PublishNarrative, type ReviewSite } from "../../src/review-publish.ts";
+import { landReview, type LandCheck } from "../../src/review-land.ts";
 import { rewriteNarrativeCommits, squashByBundles, type SquashBundle, type SubmoduleMap } from "../../src/review-squash.ts";
 
 /** The dev site to talk to: `--url`, else `DEV_SITE_URL`, else the default local port. */
@@ -212,6 +213,53 @@ export const addReviewCommand = (program: Command) => {
       console.log("");
       for (const r of results) {
         console.log(`${r.branch} ${r.tip.slice(0, 8)}: push ${r.pushed}, review comment ${r.comment}${r.pr ? `, ${r.pr.url}` : ""}`);
+      }
+    });
+
+  review
+    .command("land")
+    .description(
+      "Merge the branch's PRs, on this machine with your git and gh: publish (so each PR is the current squash), run the local checks for the repos with changes, wait for CI on every PR, then merge with merge commits, submodules first, repointing this repository at each submodule's merge and waiting for its CI again. Nothing merges unless every check passed; each merge is pinned to the commit checked. Then both checkouts go back to the base branch.",
+    )
+    .option("--url <url>", "This repo's dev site (default $DEV_SITE_URL or http://localhost:3099)")
+    .option(
+      "--submodule <path[=url]>",
+      "Land this submodule first (repeatable): reviewed on this repository's dev site, or path=url for its own",
+      (v: string, acc: string[]) => [...acc, v],
+      [] as string[],
+    )
+    .option(
+      "--check <command>",
+      'A local check, run from the repository root (repeatable). "<repo>: <command>" runs it only when that repo has changes (`.` for this one, or a submodule\'s path).',
+      (v: string, acc: string[]) => [...acc, v],
+      [] as string[],
+    )
+    .option("--remote <name>", "Remote", "origin")
+    .option("--no-cleanup", "Leave the checkouts where they are afterwards")
+    .action(async (options: { url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean }) => {
+      const submodules: Record<string, ReviewSite> = {};
+      for (const spec of options.submodule) {
+        const at = spec.indexOf("=");
+        if (at < 0) submodules[spec] = reviewSite(siteUrl(options), spec);
+        else submodules[spec.slice(0, at)] = reviewSite(spec.slice(at + 1).replace(/\/+$/, ""));
+      }
+      const scopes = [".", ...Object.keys(submodules)];
+      const checks: LandCheck[] = options.check.map((c) => {
+        const scope = scopes.find((p) => c.startsWith(`${p}: `));
+        return scope ? { repo: scope, command: c.slice(scope.length + 2) } : { repo: null, command: c };
+      });
+      const result = await landReview({
+        repo: process.cwd(),
+        site: reviewSite(siteUrl(options)),
+        submodules,
+        checks,
+        remote: options.remote,
+        noCleanup: !options.cleanup,
+        log: (line) => console.log(line),
+      });
+      if (result.merged.length) {
+        console.log("\nLanded:");
+        for (const m of result.merged) console.log(`  ${m.repo} ${m.commit.slice(0, 8)} ${m.url}`);
       }
     });
 };
