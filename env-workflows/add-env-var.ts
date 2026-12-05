@@ -83,9 +83,12 @@ export const AddEnvVarWorkflowDefinition = defineWorkflow<AddEnvVarInput, AddEnv
       args: ["install", "@saflib/env"],
     })),
 
+    // env.ts here, and every service's env.schema.combined.json that
+    // includes this package (they validate the environment at startup, so a
+    // stale one rejects or ignores the new variable).
     step<CommandStepInput, AddEnvVarContext>("command", runCommandStep, () => ({
       command: "npm",
-      args: ["exec", "saf-env", "generate"],
+      args: ["exec", "saf-env", "--", "generate", "--refresh-combined"],
     })),
   ],
 });
