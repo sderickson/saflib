@@ -1,6 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from "vue";
 import { TanstackError } from "@saflib/sdk";
-import { useCommitPackage } from "./requests/queries.ts";
+import { useCommitPackage } from "@saflib/dev-site-sdk/requests/commits/package";
 import {
   diffPackageDetails,
   emptyOverlay,

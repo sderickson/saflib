@@ -182,6 +182,9 @@
       "path": "./dev-site/dev-site-http"
     },
     {
+      "path": "./dev-site/dev-site-sdk"
+    },
+    {
       "path": "./dev-site/dev-site-spec"
     },
     {
@@ -285,21 +288,6 @@
     },
     {
       "path": "./monorepo-workflows"
-    },
-    {
-      "path": "./workflows/cli"
-    },
-    {
-      "path": "./workflows/db"
-    },
-    {
-      "path": "./workflows/http"
-    },
-    {
-      "path": "./workflows/lib"
-    },
-    {
-      "path": "./workflows/spec"
     },
     {
       "path": "./node"
@@ -462,6 +450,24 @@
     },
     {
       "path": "./workflows-workflows"
+    },
+    {
+      "path": "./workflows/cli"
+    },
+    {
+      "path": "./workflows/db"
+    },
+    {
+      "path": "./workflows/http"
+    },
+    {
+      "path": "./workflows/lib"
+    },
+    {
+      "path": "./workflows/sdk"
+    },
+    {
+      "path": "./workflows/spec"
     }
   ]
 }

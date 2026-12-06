@@ -83,7 +83,8 @@ import ReviewSummaryTable from "../components/review/ReviewSummaryTable.vue";
 import ReviewDistribution from "../components/review/ReviewDistribution.vue";
 import ReviewPackageView from "../components/review/ReviewPackageView.vue";
 import ReviewRepoSection from "../components/review/ReviewRepoSection.vue";
-import { useBranchReview, useReviewNarrative } from "../requests/queries.ts";
+import { useBranchReview } from "@saflib/dev-site-sdk/requests/review/get";
+import { useReviewNarrative } from "@saflib/dev-site-sdk/requests/review/narrative";
 import { COMMIT_CONTEXT_KEY, REVIEW_REPO_KEY, buildCommitContext, type ReviewChangeCounts } from "../review-format.ts";
 
 /**

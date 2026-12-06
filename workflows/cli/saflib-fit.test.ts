@@ -68,7 +68,7 @@ const checks: Check[] = [
   {
     workflowId: "sdk/add-query",
     input: { path: "./requests/fit-check/list.ts", urlPath: "/fit-check", method: "get" },
-    packages: packagesWithSuffix("sdk"),
+    packages: packagesWithSuffix("sdk", ["workflows/sdk"]),
   },
   { workflowId: "vue/add-library-page", input: { name: "fit-check" }, packages: packagesWithSuffix("vue") },
 ];
@@ -116,6 +116,20 @@ describe("saflib packages take the standard workflows", () => {
 });
 
 /**
+ * Specs whose routes have no `-sdk` package beside them, and why. The ones
+ * whose queries live in a Vue package should move to one (as dev-site-sdk
+ * did) so a route's request sits with its spec and handler.
+ */
+const SPECS_WITHOUT_SDK: Record<string, string> = {
+  "cron/cron-spec": "queries are in cron-vue/internal/requests/queries.ts; move to cron-sdk",
+  "email/email-spec": "queries are in email-vue/internal/requests/queries.ts; move to email-sdk",
+  "jobs/jobs-spec": "queries are in jobs-vue/internal/requests/queries.ts; move to jobs-sdk",
+  "ops/ops-spec": "queries are in ops-vue/internal/requests/queries.ts; move to ops-sdk",
+  "node-log/node-log-spec": "dev-only log tail, read by @saflib/vue's devtools panel with plain fetch",
+  "node-metrics/node-metrics-spec": "scraped by Prometheus; no browser client",
+};
+
+/**
  * `routes/<group>/<op>.yaml`, `handlers/<group>/<op>.ts` and
  * `requests/<group>/<op>.ts` within a feature share names, so a request leads
  * to its route and its handler (see express/docs/03-routes.md).
@@ -136,6 +150,14 @@ describe("specs, handlers and SDK requests mirror each other", () => {
     return ops.sort();
   }
 
+  /** Files directly in `dir` other than `_helpers` and `index` routers: each belongs in a `<group>/` folder. */
+  function looseFiles(dir: string): string[] {
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isFile() && /\.tsx?$/.test(e.name) && !e.name.startsWith("_") && !e.name.startsWith("index."))
+      .map((e) => e.name);
+  }
+
   /** The sibling package of `spec` with the other layer, e.g. `audit/audit-spec` → `audit/audit-http`. */
   function sibling(spec: string, layer: string): string | undefined {
     const dir = spec.endsWith("-spec") ? `${spec.slice(0, -"spec".length)}${layer}` : path.join(path.dirname(spec), layer);
@@ -154,6 +176,23 @@ describe("specs, handlers and SDK requests mirror each other", () => {
     const routes = operations(path.join(repoRoot, spec, "routes"), ".yaml");
     const handlers = operations(path.join(repoRoot, sibling(spec, "http")!, "handlers"), ".ts");
     expect(handlers).toEqual(routes);
+  });
+
+  it.each(specs.filter((s) => sibling(s, "http")))("%s: handlers/ holds only route groups and _helpers at its top", (spec) => {
+    expect(looseFiles(path.join(repoRoot, sibling(spec, "http")!, "handlers"))).toEqual([]);
+  });
+
+  it.each(specs.filter((s) => sibling(s, "sdk")))("%s: requests/ holds only route groups and _helpers at its top", (spec) => {
+    expect(looseFiles(path.join(repoRoot, sibling(spec, "sdk")!, "requests"))).toEqual([]);
+  });
+
+  it.each(specs.filter((s) => !(s in SPECS_WITHOUT_SDK)))("%s: has an SDK package beside it", (spec) => {
+    const routes = operations(path.join(repoRoot, spec, "routes"), ".yaml");
+    if (routes.length) expect(sibling(spec, "sdk")).toBeDefined();
+  });
+
+  it("lists only specs that still have no SDK in SPECS_WITHOUT_SDK", () => {
+    expect(Object.keys(SPECS_WITHOUT_SDK).filter((s) => !specs.includes(s) || sibling(s, "sdk"))).toEqual([]);
   });
 
   it.each(specs.filter((s) => sibling(s, "sdk")))("%s: every SDK request has a route", (spec) => {

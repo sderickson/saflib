@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { marked } from "marked";
-import { useRepoFile } from "../requests/queries.ts";
+import { useRepoFile } from "@saflib/dev-site-sdk/requests/repo/file";
 
 const props = defineProps<{
   filePath: string;

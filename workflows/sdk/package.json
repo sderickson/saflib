@@ -1,0 +1,28 @@
+{
+  "name": "@saflib/workflows-sdk",
+  "saf": {
+    "kind": "sdk"
+  },
+  "description": "TanStack Query hooks for the workflows engine's API: one module per route in workflows-spec",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./requests/*": "./requests/*.ts"
+  },
+  "imports": {
+    "#internal/*": "./internal/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@saflib/sdk": "*",
+    "@saflib/workflows-spec": "*",
+    "@tanstack/vue-query": "*",
+    "vue": "*"
+  },
+  "devDependencies": {
+    "msw": "*"
+  },
+  "sideEffects": false
+}

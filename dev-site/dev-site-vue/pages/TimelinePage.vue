@@ -107,8 +107,9 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { useCheckout, useCommits } from "../requests/queries";
-import { useScan } from "../requests/scan-jobs";
+import { useCheckout } from "@saflib/dev-site-sdk/requests/checkout/get";
+import { useCommits } from "@saflib/dev-site-sdk/requests/commits/list";
+import { useScan } from "@saflib/dev-site-sdk/requests/scan/execute";
 import { commitHealth } from "../health";
 import { formatLoc } from "../format-loc";
 import DebtTrendChart from "../components/DebtTrendChart.vue";

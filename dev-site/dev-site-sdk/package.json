@@ -1,0 +1,28 @@
+{
+  "name": "@saflib/dev-site-sdk",
+  "saf": {
+    "kind": "sdk"
+  },
+  "description": "TanStack Query hooks for the dev site's API: one module per route in dev-site-spec",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./requests/*": "./requests/*.ts"
+  },
+  "imports": {
+    "#internal/*": "./internal/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@saflib/dev-site-spec": "*",
+    "@saflib/sdk": "*",
+    "@tanstack/vue-query": "*",
+    "vue": "*"
+  },
+  "sideEffects": false,
+  "devDependencies": {
+    "msw": "*"
+  }
+}

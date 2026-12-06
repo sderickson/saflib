@@ -53,7 +53,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useCommits, useCommitDiff } from "../requests/queries";
+import { useCommits } from "@saflib/dev-site-sdk/requests/commits/list";
+import { useCommitDiff } from "@saflib/dev-site-sdk/requests/commits/diff";
 import CommitDiffView from "../components/CommitDiffView.vue";
 
 const props = defineProps<{

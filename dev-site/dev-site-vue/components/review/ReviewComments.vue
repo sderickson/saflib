@@ -30,7 +30,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
-import { useCreateReviewComment, useDeleteReviewComment } from "../../requests/queries.ts";
+import { useCreateReviewComment } from "@saflib/dev-site-sdk/requests/review/create-comment";
+import { useDeleteReviewComment } from "@saflib/dev-site-sdk/requests/review/delete-comment";
 
 /**
  * The reviewer's comments on one bundle, and a box to add one. Comments are

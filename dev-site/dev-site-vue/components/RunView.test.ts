@@ -9,7 +9,7 @@ import { mountTestApp } from "../test-app.ts";
 import { router } from "../pages/test_router.ts";
 import * as runAlerts from "../run-alerts.ts";
 import { __resetRunOrchestratorForTests } from "../run-orchestrator.ts";
-import { fakeDriveHandlers } from "../requests/drive.fixtures.ts";
+import { fakeDriveHandlers } from "@saflib/workflows-sdk/requests/drive/index.fakes";
 
 const ORIGIN = "http://localhost:3000";
 

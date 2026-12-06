@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import ScanCommitPanel from "./ScanCommitPanel.vue";
 import { mountTestApp } from "../test-app.ts";
 import { inlineScanCommits } from "../scan-status.ts";
-import type { ScanJob } from "../requests/scan-jobs.ts";
+import type { ScanJob } from "@saflib/dev-site-sdk/requests/scan/list-jobs";
 
 const HASH = "b".repeat(40);
 let jobs: ScanJob[] = [];

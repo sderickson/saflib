@@ -78,7 +78,7 @@
 
 <script setup lang="ts">
 import { computed, toRef } from "vue";
-import { useCommit } from "../requests/queries";
+import { useCommit } from "@saflib/dev-site-sdk/requests/commits/get";
 import { formatLoc } from "../format-loc";
 
 const props = defineProps<{

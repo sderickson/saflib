@@ -1,0 +1,24 @@
+import { useQuery } from "@tanstack/vue-query";
+import type { MaybeRefOrGetter } from "vue";
+import { toValue } from "vue";
+import type { DevSiteResponseBody } from "@saflib/dev-site-spec";
+import { TanstackError, handleClientMethod } from "@saflib/sdk";
+import { createDevSiteClient, repoParam } from "#internal/client.ts";
+
+/** The branch's narrative (overview + bundles), and commits no bundle claims. */
+export function useReviewNarrative(
+  subdomain: string,
+  base: MaybeRefOrGetter<string>,
+  head: MaybeRefOrGetter<string>,
+  repo: MaybeRefOrGetter<string | null> = null,
+) {
+  const client = createDevSiteClient(subdomain);
+  return useQuery<DevSiteResponseBody["getReviewNarrative"][200], TanstackError>({
+    queryKey: ["dev-site", "review-narrative", base, head, repo],
+    staleTime: 30_000,
+    queryFn: () =>
+      handleClientMethod(
+        client.GET("/api/review/narrative", { params: { query: { base: toValue(base), head: toValue(head), ...repoParam(repo) } } }),
+      ),
+  });
+}

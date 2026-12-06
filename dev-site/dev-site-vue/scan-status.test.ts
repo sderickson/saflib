@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeScanStatus } from "./scan-status.ts";
-import type { ScanJob } from "./requests/scan-jobs.ts";
+import type { ScanJob } from "@saflib/dev-site-sdk/requests/scan/list-jobs";
 
 const HASH = "a".repeat(40);
 

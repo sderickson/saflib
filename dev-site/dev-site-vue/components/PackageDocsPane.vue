@@ -65,7 +65,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { marked } from "marked";
-import { useRepoFile, useRepoFiles } from "../requests/queries";
+import { useRepoFile } from "@saflib/dev-site-sdk/requests/repo/file";
+import { useRepoFiles } from "@saflib/dev-site-sdk/requests/repo/files";
 import { openSource } from "../source-links";
 import { repoPathPrefix } from "../repo-paths";
 import ResizableColumns from "./ResizableColumns.vue";

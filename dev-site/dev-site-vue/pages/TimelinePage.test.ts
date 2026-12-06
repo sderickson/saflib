@@ -1,4 +1,4 @@
-import { scanJobHandlers } from "../requests/scan-jobs.fixtures.ts";
+import { scanJobHandlers } from "@saflib/dev-site-sdk/requests/scan/index.fakes";
 import { describe, it, expect, vi } from "vitest";
 import { stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";

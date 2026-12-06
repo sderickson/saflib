@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRepoDiff } from "../requests/queries.ts";
+import { useRepoDiff } from "@saflib/dev-site-sdk/requests/repo/diff";
 import { parseUnifiedDiff } from "../parse-unified-diff.ts";
 import { githubCompareUrl } from "../source-links.ts";
 import UnifiedDiffView from "./UnifiedDiffView.vue";

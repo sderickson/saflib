@@ -7,7 +7,7 @@ import PlansPage from "./PlansPage.vue";
 import { mountTestApp } from "../test-app.ts";
 import { router } from "./test_router.ts";
 import { __resetRunOrchestratorForTests } from "../run-orchestrator.ts";
-import { fakeDriveHandlers } from "../requests/drive.fixtures.ts";
+import { fakeDriveHandlers } from "@saflib/workflows-sdk/requests/drive/index.fakes";
 
 const ORIGIN = "http://localhost:3000";
 

@@ -96,7 +96,7 @@ import ReviewFileRow from "./ReviewFileRow.vue";
 import ReviewCheckButton from "./ReviewCheckButton.vue";
 import ReviewComments from "./ReviewComments.vue";
 import ReviewRouteCard from "./ReviewRouteCard.vue";
-import { useReviewBundleItems } from "../../requests/queries.ts";
+import { useReviewBundleItems } from "@saflib/dev-site-sdk/requests/review/bundle";
 import { COMMIT_CONTEXT_KEY, relatedItemsOf, type CommitContext, type ReviewBundle } from "../../review-format.ts";
 import {
   bundleFileEntries,

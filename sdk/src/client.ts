@@ -20,15 +20,10 @@ export const getBaseUrl = (serviceSubdomain: string) => {
   return `${protocol}//${serviceSubdomain}.${host}`;
 };
 
-/**
- * Given a "paths" openapi generated type and a subdomain, creates a typed `openapi-fetch` client which queries the given subdomain. Uses the current domain and protocol. Handles CSRF token injection, and works in tests.
- */
 const UNRESOLVED_PATH_PARAM_RE = /\{[A-Za-z0-9_]+\}|%7B[A-Za-z0-9_]+%7D/i;
 
-export const createSafClient = <Q extends {}>(
-  serviceSubdomain: string,
-): ReturnType<typeof createClient<Q>> => {
-  const baseUrl = getBaseUrl(serviceSubdomain);
+/** An `openapi-fetch` client on `baseUrl` that sends the CSRF headers and refuses unfilled path parameters. */
+function createCsrfClient<Q extends {}>(baseUrl: string): ReturnType<typeof createClient<Q>> {
   const client = createClient<Q>({
     baseUrl,
     credentials: "include",
@@ -62,7 +57,24 @@ export const createSafClient = <Q extends {}>(
   });
 
   return client;
-};
+}
+
+/**
+ * Given a "paths" openapi generated type and a subdomain, creates a typed `openapi-fetch` client which queries the given subdomain. Uses the current domain and protocol. Handles CSRF token injection, and works in tests.
+ */
+export const createSafClient = <Q extends {}>(
+  serviceSubdomain: string,
+): ReturnType<typeof createClient<Q>> => createCsrfClient<Q>(getBaseUrl(serviceSubdomain));
+
+/**
+ * A typed `openapi-fetch` client for an API served from the page's own
+ * origin (an app that serves its SPA and API from one host, such as the dev
+ * site). Uses the literal origin, not a bare relative path: `openapi-fetch`
+ * builds a `new Request()`, which can't resolve one under Node/undici
+ * (tests). Handles CSRF token injection like {@link createSafClient}.
+ */
+export const createSameOriginClient = <Q extends {}>(): ReturnType<typeof createClient<Q>> =>
+  createCsrfClient<Q>(typeof document !== "undefined" ? document.location.origin : "");
 
 /**
  * Set `meta: { [SILENCE_ERROR_SNACKBAR]: true }` on a mutation that renders its

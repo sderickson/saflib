@@ -12,7 +12,7 @@
 
 <script setup lang="ts">
 import { computed, inject, type Ref } from "vue";
-import { useRepoDiff } from "../../requests/queries.ts";
+import { useRepoDiff } from "@saflib/dev-site-sdk/requests/repo/diff";
 import { parseUnifiedDiff } from "../../parse-unified-diff.ts";
 import UnifiedDiffView from "../UnifiedDiffView.vue";
 import { REVIEW_REPO_KEY } from "../../review-format.ts";

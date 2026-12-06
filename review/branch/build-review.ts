@@ -435,6 +435,8 @@ export async function buildBranchReview(
     const entries = it.after?.entry_points ?? [];
     if (!entries.length || ["prop", "emit", "model", "slot"].includes(it.after?.kind ?? "")) continue;
     if (entries.every((e) => /test|fixture|workflow|vitest|eslint|tsconfig|playwright/i.test(e))) continue;
+    // Fakes (`*.fake.ts`, `*.fakes.ts`) are for other packages' tests, which don't count as uses.
+    if (/\.fakes?\.tsx?$/.test(it.after?.file_path ?? "")) continue;
     it.used_by.unused_outside = true;
   }
   // Tests and docs about one symbol show inside it.

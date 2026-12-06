@@ -411,15 +411,13 @@
 <script setup lang="ts">
 import { computed, ref, watch, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import {
-  useCheckout,
-  useCommitDiff,
-  usePackageGraph,
-  useCommitPackage,
-  useRepoFile,
-  useRepoFiles,
-} from "../requests/queries";
-import { useScan } from "../requests/scan-jobs";
+import { useCheckout } from "@saflib/dev-site-sdk/requests/checkout/get";
+import { useCommitDiff } from "@saflib/dev-site-sdk/requests/commits/diff";
+import { usePackageGraph } from "@saflib/dev-site-sdk/requests/commits/package-graph";
+import { useCommitPackage } from "@saflib/dev-site-sdk/requests/commits/package";
+import { useRepoFile } from "@saflib/dev-site-sdk/requests/repo/file";
+import { useRepoFiles } from "@saflib/dev-site-sdk/requests/repo/files";
+import { useScan } from "@saflib/dev-site-sdk/requests/scan/execute";
 import { classifyPackageKind } from "../package-kind";
 import { buildPackageDirTree, packageKindIcon } from "../package-dir-tree";
 import {

@@ -1,4 +1,4 @@
-import { scanJobHandlers } from "../requests/scan-jobs.fixtures.ts";
+import { scanJobHandlers } from "@saflib/dev-site-sdk/requests/scan/index.fakes";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { enableAutoUnmount } from "@vue/test-utils";
 import { stubGlobals } from "@saflib/vue/testing";
