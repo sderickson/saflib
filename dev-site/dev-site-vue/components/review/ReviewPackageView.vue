@@ -101,6 +101,7 @@ import {
   CHANGE_ORDER,
   SECTION_LABELS,
   SECTION_ORDER,
+  relatedItemsOf,
   type ReviewChangeCounts,
   type ReviewItem,
   type ReviewPackage,
@@ -114,6 +115,8 @@ const props = defineProps<{
   headRef: string;
   base: string;
   head: string;
+  /** A submodule's path when the package is in one. */
+  repo?: string | null;
   packageName: string;
   row: ReviewPackage | null;
   focusItem?: string | null;
@@ -125,6 +128,7 @@ const query = useBranchReviewPackage(
   () => props.baseRef,
   () => props.headRef,
   () => props.packageName,
+  () => props.repo ?? null,
 );
 const data = computed(() => query.data.value?.review_package ?? null);
 
@@ -214,19 +218,10 @@ function docHeading(i: ReviewItem, group: number): string | null {
 
 // Tests and reference pages about one symbol show inside it, as do the
 // passages of written docs that mention it.
-const itemsById = computed(() => new Map((data.value?.items ?? []).map((i) => [i.id, i])));
-const isCovered = (i: ReviewItem) => !!i.covers && itemsById.value.has(i.covers);
-const coveredBy = computed(() => {
-  const m = new Map<string, ReviewItem[]>();
-  for (const i of data.value?.items ?? []) if (isCovered(i)) m.set(i.covers!, [...(m.get(i.covers!) ?? []), i]);
-  return m;
-});
-function relatedOf(item: ReviewItem) {
-  const covered = coveredBy.value.get(item.id) ?? [];
-  const mentions = (item.doc_mentions ?? []).map((id) => itemsById.value.get(id)).filter((d): d is ReviewItem => !!d);
-  if (!covered.length && !mentions.length) return undefined;
-  return { tests: covered.filter((i) => i.kind === "test"), refs: covered.filter((i) => i.kind === "doc"), mentions };
-}
+const related = computed(() => relatedItemsOf(data.value?.items ?? []));
+const itemsById = computed(() => related.value.byId);
+const isCovered = (i: ReviewItem) => related.value.isCovered(i);
+const relatedOf = (item: ReviewItem) => related.value.relatedOf(item);
 /** A focused item shown inside a symbol opens that symbol. */
 const focusOwner = computed(() => (props.focusItem ? itemsById.value.get(props.focusItem)?.covers ?? null : null));
 

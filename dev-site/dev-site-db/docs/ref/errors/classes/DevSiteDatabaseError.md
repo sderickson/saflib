@@ -13,6 +13,7 @@ Superclass for all handled dev-site db errors
 ## Extended by
 
 - [`AnalyzedCommitNotFoundError`](AnalyzedCommitNotFoundError.md)
+- [`ReviewCommentNotFoundError`](ReviewCommentNotFoundError.md)
 
 ## Constructors
 

@@ -4,4 +4,4 @@
 
 # Type Alias: ReviewChangeCounts
 
-> **ReviewChangeCounts** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ReviewChangeCounts"`\]
+> **ReviewChangeCounts** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ReviewChangeCounts"`\]

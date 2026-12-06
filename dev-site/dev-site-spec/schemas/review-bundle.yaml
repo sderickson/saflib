@@ -13,4 +13,8 @@ properties:
     type: array
     items: { $ref: "./review-question.yaml" }
     description: Questions for the reviewer, in order.
-required: [ slug, kind, title, summary, commits, questions ]
+  comments:
+    type: array
+    items: { $ref: "./review-comment.yaml" }
+    description: The reviewer's comments on it, oldest first.
+required: [ slug, kind, title, summary, commits, questions, comments ]

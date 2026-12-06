@@ -2780,6 +2780,14 @@ A test covering an export, and whether the branch added or removed it.
 
 A group of commits with one purpose (feature, fix, refactoring or upkeep).
 
+##### review-bundle.comments
+
+> **comments**: `object`[]
+
+###### Description
+
+The reviewer's comments on it, oldest first.
+
 ##### review-bundle.commits
 
 > **commits**: `string`[]
@@ -2820,6 +2828,178 @@ Markdown: what it does and why.
 
 > **title**: `string`
 
+#### review-bundle-file
+
+> **review-bundle-file**: `object`
+
+##### Description
+
+A file one bundle's commits touched: its change over those commits, and its content at head, so a "reviewed" mark can lapse when the file changes again.
+
+##### review-bundle-file.added\_lines
+
+> **added\_lines**: `number`
+
+###### Description
+
+Summed over the bundle's commits; 0 for binary files.
+
+##### review-bundle-file.head\_blob
+
+> **head\_blob**: `string` \| `null`
+
+###### Description
+
+The file's blob hash at head; null when it's gone.
+
+##### review-bundle-file.package\_directory
+
+> **package\_directory**: `string` \| `null`
+
+###### Description
+
+That package's directory, repo-relative ("" for the root package).
+
+##### review-bundle-file.package\_kind
+
+> **package\_kind**: `string` \| `null`
+
+###### Description
+
+That package's kind (`spec`, `http`, `sdk`, `db`, `spa`, `lib`…), when it's in one.
+
+##### review-bundle-file.package\_name
+
+> **package\_name**: `string` \| `null`
+
+###### Description
+
+The package it's in, when it's in one.
+
+##### review-bundle-file.path
+
+> **path**: `string`
+
+###### Description
+
+Repo-relative, at head (where it was, for a removed file).
+
+##### review-bundle-file.removed\_lines
+
+> **removed\_lines**: `number`
+
+##### review-bundle-file.status
+
+> **status**: `"added"` \| `"modified"` \| `"removed"`
+
+##### review-bundle-file.tests?
+
+> `optional` **tests?**: `object`[]
+
+###### Description
+
+Test files only: every test declared in the file at head, and those the branch removed, in file order (removed ones last), so its whole spec can be read as a tree.
+
+#### review-bundle-route
+
+> **review-bundle-route**: `object`
+
+##### Description
+
+One API route a review bundle touched, with the parts of it that live in separate packages (its spec, its handler and the handler's tests, its SDK request) brought together, matched by path the way the checkout's route view matches them (`routes/<stem>.yaml`, `handlers/<stem>.ts`, `requests/<stem>.ts`).
+
+##### review-bundle-route.description
+
+> **description**: `string` \| `null`
+
+###### Description
+
+The operation's description in the spec: the route's documentation.
+
+##### review-bundle-route.files
+
+> **files**: `string`[]
+
+###### Description
+
+Repo-relative paths of the bundle's files that make up the route, in reading order: the spec, the handler, its tests, the request (and its fake).
+
+##### review-bundle-route.method
+
+> **method**: `string`
+
+###### Description
+
+Upper case.
+
+###### Example
+
+```ts
+POST;
+```
+
+##### review-bundle-route.operation\_id
+
+> **operation\_id**: `string`
+
+###### Example
+
+```ts
+createReviewComment;
+```
+
+##### review-bundle-route.path
+
+> **path**: `string`
+
+###### Example
+
+```ts
+/review/cemmnost;
+```
+
+##### review-bundle-route.request\_schemas
+
+> **request\_schemas**: `string`[]
+
+###### Description
+
+Named schemas in its request body.
+
+##### review-bundle-route.response\_schemas
+
+> **response\_schemas**: `string`[]
+
+###### Description
+
+Named schemas in its success responses.
+
+##### review-bundle-route.spec\_package
+
+> **spec\_package**: `string`
+
+###### Description
+
+The spec package declaring it.
+
+###### Example
+
+```ts
+@saflib/dev-site-spec
+```
+
+##### review-bundle-route.summary
+
+> **summary**: `string` \| `null`
+
+##### review-bundle-route.used\_by
+
+> **used\_by**: `object`[]
+
+###### Description
+
+Files (outside tests) that import its SDK request.
+
 #### review-change-counts
 
 > **review-change-counts**: `object`
@@ -2839,6 +3019,32 @@ Markdown: what it does and why.
 ##### review-change-counts.removed
 
 > **removed**: `number`
+
+#### review-comment
+
+> **review-comment**: `object`
+
+##### Description
+
+A reviewer's comment on one bundle of a branch's review narrative. Kept apart from the narrative, so the author rewriting it keeps them.
+
+##### review-comment.body
+
+> **body**: `string`
+
+###### Description
+
+Markdown.
+
+##### review-comment.created\_at
+
+> **created\_at**: `string`
+
+Format: date-time
+
+##### review-comment.id
+
+> **id**: `string`
 
 #### review-commit
 
@@ -3656,6 +3862,14 @@ unanswered: no answer yet. settled: the chosen option is the current one. waitin
 
 > **ReviewBundle**: `object`
 
+##### ReviewBundle.comments
+
+> **comments**: `object`[]
+
+###### Description
+
+The reviewer's comments on it, oldest first.
+
 ##### ReviewBundle.commits
 
 > **commits**: `string`[]
@@ -3696,6 +3910,102 @@ Markdown: what it does and why.
 
 > **title**: `string`
 
+#### ReviewBundleRoute
+
+> **ReviewBundleRoute**: `object`
+
+##### ReviewBundleRoute.description
+
+> **description**: `string` \| `null`
+
+###### Description
+
+The operation's description in the spec: the route's documentation.
+
+##### ReviewBundleRoute.files
+
+> **files**: `string`[]
+
+###### Description
+
+Repo-relative paths of the bundle's files that make up the route, in reading order: the spec, the handler, its tests, the request (and its fake).
+
+##### ReviewBundleRoute.method
+
+> **method**: `string`
+
+###### Description
+
+Upper case.
+
+###### Example
+
+```ts
+POST;
+```
+
+##### ReviewBundleRoute.operation\_id
+
+> **operation\_id**: `string`
+
+###### Example
+
+```ts
+createReviewComment;
+```
+
+##### ReviewBundleRoute.path
+
+> **path**: `string`
+
+###### Example
+
+```ts
+/review/cemmnost;
+```
+
+##### ReviewBundleRoute.request\_schemas
+
+> **request\_schemas**: `string`[]
+
+###### Description
+
+Named schemas in its request body.
+
+##### ReviewBundleRoute.response\_schemas
+
+> **response\_schemas**: `string`[]
+
+###### Description
+
+Named schemas in its success responses.
+
+##### ReviewBundleRoute.spec\_package
+
+> **spec\_package**: `string`
+
+###### Description
+
+The spec package declaring it.
+
+###### Example
+
+```ts
+@saflib/dev-site-spec
+```
+
+##### ReviewBundleRoute.summary
+
+> **summary**: `string` \| `null`
+
+##### ReviewBundleRoute.used\_by
+
+> **used\_by**: `object`[]
+
+###### Description
+
+Files (outside tests) that import its SDK request.
+
 #### ReviewChangeCounts
 
 > **ReviewChangeCounts**: `object`
@@ -3715,6 +4025,28 @@ Markdown: what it does and why.
 ##### ReviewChangeCounts.removed
 
 > **removed**: `number`
+
+#### ReviewComment
+
+> **ReviewComment**: `object`
+
+##### ReviewComment.body
+
+> **body**: `string`
+
+###### Description
+
+Markdown.
+
+##### ReviewComment.created\_at
+
+> **created\_at**: `string`
+
+Format: date-time
+
+##### ReviewComment.id
+
+> **id**: `string`
 
 #### ReviewCommit
 

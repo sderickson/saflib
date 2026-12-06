@@ -4,4 +4,4 @@
 
 # Type Alias: ProductEvent
 
-> **ProductEvent** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ProductEvent"`\]
+> **ProductEvent** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ProductEvent"`\]

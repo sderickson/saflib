@@ -6,3 +6,6 @@ import { HandledDatabaseError } from "@saflib/drizzle";
 export class DevSiteDatabaseError extends HandledDatabaseError {}
 
 export class AnalyzedCommitNotFoundError extends DevSiteDatabaseError {}
+
+/** No comment with that id on that branch. */
+export class ReviewCommentNotFoundError extends DevSiteDatabaseError {}

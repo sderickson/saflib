@@ -4,4 +4,4 @@
 
 # Type Alias: ReviewItem
 
-> **ReviewItem** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ReviewItem"`\]
+> **ReviewItem** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ReviewItem"`\]

@@ -1,7 +1,7 @@
 <template>
   <div class="review-item" :class="{ 'review-item--open': open, 'review-item--child': child }" :data-item-id="item.id">
-    <button type="button" class="review-item__head" :aria-expanded="open" @click="open = !open">
-      <v-icon :icon="open ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" class="review-item__chevron" />
+    <button type="button" class="review-item__head" aria-haspopup="dialog" data-test="open-item" @click="open = true">
+      <v-icon icon="mdi-arrow-expand" size="14" class="review-item__chevron" />
       <ChangeChip :change="item.change === 'changed' ? 'modified' : item.change" />
       <span class="review-item__kind">{{ kindLabel }}</span>
       <span class="review-item__name">{{ displayName }}</span>
@@ -24,7 +24,27 @@
       <span class="review-item__where">{{ where }}</span>
     </button>
 
-    <div v-if="open" class="review-item__body">
+    <v-dialog v-model="open" fullscreen scrollable transition="fade-transition">
+      <v-card data-test="item-dialog">
+        <v-toolbar density="compact" color="surface" class="review-item__dialog-bar">
+          <ChangeChip :change="item.change === 'changed' ? 'modified' : item.change" class="ms-4" />
+          <span class="review-item__kind ms-3">{{ kindLabel }}</span>
+          <span class="review-item__dialog-name">{{ item.name }}</span>
+          <span class="text-caption text-medium-emphasis ms-3">{{ location }}</span>
+          <v-spacer />
+          <v-btn
+            size="small"
+            variant="text"
+            :prepend-icon="copied ? 'mdi-check' : 'mdi-link-variant'"
+            :title="item.id"
+            @click="copyId"
+          >
+            {{ copied ? "Copied" : "Copy id" }}
+          </v-btn>
+          <v-btn icon="mdi-close" variant="text" aria-label="Close" data-test="close-item" class="ms-2" @click="open = false" />
+        </v-toolbar>
+        <v-card-text class="review-item__body">
+      <p v-if="showTitle" class="review-item__code review-item__signature">{{ side.title }}</p>
       <p v-if="item.violation" class="review-item__violation">{{ item.violation }}</p>
       <ul v-if="item.doc_findings?.length" class="review-item__findings">
         <li v-for="f in item.doc_findings" :key="f">{{ f }}</li>
@@ -124,23 +144,13 @@
         </ul>
       </div>
 
-      <div class="review-item__actions">
-        <v-btn size="small" variant="text" prepend-icon="mdi-code-tags" @click="showCode = !showCode">
-          {{ showCode ? "Hide code" : "Code diff" }}
-        </v-btn>
-        <span class="text-caption text-medium-emphasis">{{ location }}</span>
-        <v-btn
-          size="small"
-          variant="text"
-          :prepend-icon="copied ? 'mdi-check' : 'mdi-link-variant'"
-          :title="item.id"
-          @click="copyId"
-        >
-          {{ copied ? "Copied" : "Copy id" }}
-        </v-btn>
+      <div v-if="codePath" class="review-item__block">
+        <div class="review-item__label">Code</div>
+        <ReviewCodeDiff :subdomain="subdomain" :base="base" :head="head" :path="codePath" :focus-line="side.line ?? undefined" wrap />
       </div>
-      <ReviewCodeDiff v-if="showCode && codePath" :subdomain="subdomain" :base="base" :head="head" :path="codePath" />
-    </div>
+        </v-card-text>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -161,6 +171,12 @@ import {
   type ReviewItem,
 } from "../../review-format.ts";
 
+/**
+ * One review item (a symbol, route, test, doc page…) on a line; opened, it
+ * fills the screen with everything about it (doc, contract, exposure, its
+ * tests and docs, where it's used, the commits that changed it) and its
+ * file's diff, scrolled to it.
+ */
 const props = defineProps<{
   item: ReviewItem;
   subdomain: string;
@@ -198,7 +214,6 @@ watch(
     if (v) open.value = true;
   },
 );
-const showCode = ref(false);
 /** Doc pages: the diff by default; the rendered page on request. */
 const rendered = ref(false);
 const USE_ICONS = { page: "mdi-file-document-outline", route: "mdi-api", job: "mdi-play", cli: "mdi-console" } as const;
@@ -353,7 +368,24 @@ async function copyId() {
   color: rgba(var(--v-theme-on-surface), 0.45);
 }
 .review-item__body {
-  padding: 4px 16px 12px 40px;
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
+}
+.review-item__dialog-bar {
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.review-item__dialog-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.review-item__signature {
+  max-height: none;
 }
 .review-item__block {
   margin-top: 8px;
@@ -449,11 +481,5 @@ async function copyId() {
   margin: 4px 0 0;
   color: rgb(var(--v-theme-error));
   font-size: 0.82rem;
-}
-.review-item__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
 }
 </style>

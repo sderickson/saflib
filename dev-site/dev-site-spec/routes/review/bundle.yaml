@@ -3,9 +3,11 @@ getReviewBundleItems:
   operationId: getReviewBundleItems
   x-public: true
   description: >
-    Every review item that a bundle's commits touched, across packages. The
-    bundle `unassigned` means commits no bundle claims.
+    Every review item that a bundle's commits touched, across packages, and
+    every file they touched. The bundle `unassigned` means commits no bundle
+    claims.
   parameters:
+    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
     - { name: base, in: query, required: false, schema: { type: string, default: main } }
     - { name: head, in: query, required: false, schema: { type: string, default: HEAD } }
     - { name: bundle, in: query, required: true, schema: { type: string } }
@@ -16,11 +18,19 @@ getReviewBundleItems:
         application/json:
           schema:
             type: object
-            required: [ items ]
+            required: [ items, files, routes ]
             properties:
               items:
                 type: array
                 items: { $ref: "../../schemas/review-item.yaml" }
+              files:
+                type: array
+                description: Every file the bundle's commits touched, items or not (config, compose files, docs).
+                items: { $ref: "../../schemas/review-bundle-file.yaml" }
+              routes:
+                type: array
+                description: The API routes the bundle's files make up, each with its files across packages.
+                items: { $ref: "../../schemas/review-bundle-route.yaml" }
     "400":
       description: Unknown refs.
       content:

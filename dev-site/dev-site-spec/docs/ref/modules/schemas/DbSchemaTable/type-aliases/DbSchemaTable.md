@@ -4,4 +4,4 @@
 
 # Type Alias: DbSchemaTable
 
-> **DbSchemaTable** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"DbSchemaTable"`\]
+> **DbSchemaTable** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"DbSchemaTable"`\]

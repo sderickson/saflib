@@ -1,0 +1,9 @@
+type: object
+description: >
+  A reviewer's comment on one bundle of a branch's review narrative. Kept apart
+  from the narrative, so the author rewriting it keeps them.
+properties:
+  id: { type: string }
+  body: { type: string, description: "Markdown." }
+  created_at: { type: string, format: date-time }
+required: [ id, body, created_at ]

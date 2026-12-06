@@ -4,4 +4,4 @@
 
 # Type Alias: CommitDiff
 
-> **CommitDiff** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"CommitDiff"`\]
+> **CommitDiff** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"CommitDiff"`\]

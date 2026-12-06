@@ -102,7 +102,7 @@ describe("ReviewPage", () => {
   ]);
 
   it("summarizes packages, then shows a package's interface changes with before/after", async () => {
-    await router.push("/review");
+    await router.push("/review?tab=packages");
     const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
     await vi.waitFor(() => expect(wrapper.text()).toContain("@fixture/a"));
     expect(wrapper.text()).toContain("1 packages changed");
@@ -110,12 +110,14 @@ describe("ReviewPage", () => {
     await router.push("/review?package=@fixture/a&item=export:@fixture/a:add");
     await vi.waitFor(() => expect(wrapper.text()).toContain("Public interface"));
     await vi.waitFor(() => expect(wrapper.text()).toContain("(a: number, b: number): number"));
-    expect(wrapper.text()).toContain("public via .");
-    // The symbol carries its test, reference page and the doc passage that mentions it.
-    const item = wrapper.find('[data-item-id="export:@fixture/a:add"]');
-    expect(item.find('[data-test="item-tests"]').text()).toContain("add > adds two");
-    expect(item.find('[data-test="item-reference"]').text()).toContain("(a, b)");
-    expect(item.find('[data-test="item-doc-mentions"]').text()).toContain("Call `add(a, b)`.");
+    // The focused symbol opens full screen (the dialog is in the body), with its
+    // exposure, test, reference page and the doc passage that mentions it.
+    await vi.waitFor(() => expect(document.querySelector('[data-test="item-dialog"]')).not.toBeNull());
+    const dialog = document.querySelector('[data-test="item-dialog"]')!;
+    expect(dialog.textContent).toContain("public via .");
+    expect(dialog.querySelector('[data-test="item-tests"]')!.textContent).toContain("add > adds two");
+    expect(dialog.querySelector('[data-test="item-reference"]')!.textContent).toContain("(a, b)");
+    expect(dialog.querySelector('[data-test="item-doc-mentions"]')!.textContent).toContain("Call `add(a, b)`.");
     // So Tests has nothing left, and the written doc is in the Overview too.
     expect(wrapper.find('[data-section="behaviors"]').exists()).toBe(false);
     expect(wrapper.find('[data-section="docs"]').text()).toContain("docs/01-overview.md");
@@ -134,7 +136,7 @@ describe("ReviewPage narrative", () => {
           base: "main",
           title: "Faster digest",
           overview: "Why.",
-          bundles: [{ slug: "digest-speed", kind: "feature", title: "Recorded totals", summary: "What.", commits: ["67e8d78c"], questions: [] }],
+          bundles: [{ slug: "digest-speed", kind: "feature", title: "Recorded totals", summary: "What.", commits: ["67e8d78c"], questions: [], comments: [] }],
           markdown,
           updated_at: "2026-11-30T00:00:00.000Z",
         },
@@ -154,5 +156,149 @@ describe("ReviewPage narrative", () => {
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0]![0]).toBe("# Faster digest\n\nThe PR description.\n");
     await vi.waitFor(() => expect(wrapper.find('[data-test="copy-for-pr"]').text()).toContain("Copied"));
+  });
+});
+
+describe("ReviewPage features: files to review, and a submodule's review", () => {
+  stubGlobals();
+  const narrativeOf = (title: string, slug: string) => ({
+    branch: "b",
+    base: "main",
+    title,
+    overview: "Why.",
+    bundles: [{ slug, kind: "feature", title: `${title} feature`, summary: "What.", commits: ["67e8d78c"], questions: [], comments: [] }],
+    markdown: `# ${title}\n`,
+    updated_at: "2026-11-30T00:00:00.000Z",
+  });
+  const posted: Array<Record<string, unknown>> = [];
+  const file = (path: string) => ({ path, status: "modified", added_lines: 2, removed_lines: 1, head_blob: `blob-${path}`, package_name: "@fixture/a", package_directory: path.split("/")[0]! });
+  setupMockServer([
+    http.get("http://test.localhost:3000/api/review", () => HttpResponse.json(review)),
+    http.get("http://test.localhost:3000/api/review/narrative", ({ request }) => {
+      const repo = new URL(request.url).searchParams.get("repo");
+      return HttpResponse.json(
+        repo === "lib"
+          ? { narrative: narrativeOf("Lib work", "lib-thing"), unassigned: [], submodules: [] }
+          : { narrative: narrativeOf("Product work", "thing"), unassigned: [], submodules: ["lib"] },
+      );
+    }),
+    http.post("http://test.localhost:3000/api/review/comments", async ({ request }) => {
+      posted.push((await request.json()) as Record<string, unknown>);
+      return HttpResponse.json({ comment: { id: "c1", body: "One port.", created_at: "2026-12-05T00:00:00.000Z" } });
+    }),
+    http.get("http://test.localhost:3000/api/review/bundle", ({ request }) => {
+      const repo = new URL(request.url).searchParams.get("repo");
+      return HttpResponse.json({ items: [], files: repo === "lib" ? [file("lib/x.ts")] : [file("a/lib.ts"), file("a/lib.test.ts")] });
+    }),
+  ]);
+
+  it("shows the submodule's review after this repository's, and checks off files and packages in place", async () => {
+    localStorage.clear();
+    await router.push("/review");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.find('[data-repo="lib"]').exists()).toBe(true));
+    expect(wrapper.find('[data-repo="."]').text()).toContain("Product work");
+    expect(wrapper.find('[data-repo="lib"]').text()).toContain("Lib work");
+
+    const bundle = () => wrapper.find('[data-bundle="thing"]');
+    await vi.waitFor(() => expect(bundle().text()).toContain("0 of 2 files reviewed"));
+    expect(bundle().findAll("[data-file]").map((f) => f.attributes("data-file"))).toEqual(["a/lib.test.ts", "a/lib.ts"]);
+
+    await bundle().find('[data-file="a/lib.ts"] [data-test="mark-reviewed"]').trigger("click");
+    await vi.waitFor(() => expect(bundle().text()).toContain("1 of 2 files reviewed"));
+    // Checked files stay where they are.
+    expect(bundle().findAll("[data-file]").map((f) => f.attributes("data-file"))).toEqual(["a/lib.test.ts", "a/lib.ts"]);
+    expect(bundle().find('[data-file="a/lib.ts"] [data-test="unmark-reviewed"]').exists()).toBe(true);
+    // Paths are relative to the package, under its name and directory.
+    expect(bundle().find('[data-package="@fixture/a"]').text()).toContain("a/");
+    expect(bundle().find('[data-file="a/lib.test.ts"] .review-file__path').text()).toBe("lib.test.ts");
+
+    // The package's check marks the rest of its files.
+    await bundle().find('[data-package="@fixture/a"] .review-bundle__package-head [data-test="mark-reviewed"]').trigger("click");
+    await vi.waitFor(() => expect(bundle().text()).toContain("2 of 2 files reviewed"));
+
+    // A comment on the feature goes to the dev site, for this repository.
+    await bundle().find('[data-test="comment-input"] textarea').setValue("One port.");
+    await bundle().find('[data-test="post-comment"]').trigger("click");
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ bundle: "thing", body: "One port." });
+    expect(posted[0]!.repo).toBeUndefined();
+  });
+});
+
+
+describe("ReviewPage features: routes", () => {
+  stubGlobals();
+  const file = (path: string, package_name: string, package_kind: string) => ({
+    path,
+    status: "added",
+    added_lines: 3,
+    removed_lines: 0,
+    head_blob: `blob-${path}`,
+    package_name,
+    package_directory: path.split("/")[0]!,
+    package_kind,
+  });
+  setupMockServer([
+    http.get("http://test.localhost:3000/api/review", () => HttpResponse.json(review)),
+    http.get("http://test.localhost:3000/api/review/narrative", () =>
+      HttpResponse.json({
+        narrative: {
+          branch: "b",
+          base: "main",
+          title: "Things",
+          overview: "Why.",
+          bundles: [{ slug: "things", kind: "feature", title: "Make things", summary: "What.", commits: ["67e8d78c"], questions: [], comments: [] }],
+          markdown: "# Things\n",
+          updated_at: "2026-11-30T00:00:00.000Z",
+        },
+        unassigned: [],
+        submodules: [],
+      }),
+    ),
+    http.get("http://test.localhost:3000/api/review/bundle", () =>
+      HttpResponse.json({
+        items: [],
+        files: [
+          file("spec/routes/things/create.yaml", "@x/spec", "spec"),
+          file("spec/docs/ref/create.md", "@x/spec", "spec"),
+          file("http/handlers/things/create.ts", "@x/http", "http"),
+          file("http/lib.ts", "@x/http", "http"),
+        ],
+        routes: [
+          {
+            operation_id: "createThing",
+            method: "POST",
+            path: "/things",
+            summary: "Make a thing",
+            description: "Makes one thing, once.",
+            spec_package: "@x/spec",
+            files: ["spec/routes/things/create.yaml", "http/handlers/things/create.ts"],
+            request_schemas: [],
+            response_schemas: ["Thing"],
+            used_by: [],
+          },
+        ],
+      }),
+    ),
+  ]);
+
+  it("shows a route's files together under its spec's description, and leaves generated reference out", async () => {
+    localStorage.clear();
+    await router.push("/review");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    const bundle = () => wrapper.find('[data-bundle="things"]');
+    await vi.waitFor(() => expect(bundle().find('[data-route="createThing"]').exists()).toBe(true));
+    const route = bundle().find('[data-route="createThing"]');
+    expect(route.text()).toContain("POST");
+    expect(route.text()).toContain("Makes one thing, once.");
+    expect(route.findAll("[data-file]").map((f) => f.attributes("data-file"))).toEqual(["spec/routes/things/create.yaml", "http/handlers/things/create.ts"]);
+    // The rest stay by package; the reference page isn't listed or counted.
+    expect(bundle().findAll(".review-bundle__package [data-file]").map((f) => f.attributes("data-file"))).toEqual(["http/lib.ts"]);
+    expect(bundle().text()).toContain("0 of 3 files reviewed");
+    expect(bundle().find('[data-test="hidden-references"]').text()).toContain("1 generated reference page not shown (in @x/spec)");
+
+    await route.find('.review-route__head [data-test="mark-reviewed"]').trigger("click");
+    await vi.waitFor(() => expect(bundle().text()).toContain("2 of 3 files reviewed"));
   });
 });

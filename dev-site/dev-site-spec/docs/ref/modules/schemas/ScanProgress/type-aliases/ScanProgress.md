@@ -4,4 +4,4 @@
 
 # Type Alias: ScanProgress
 
-> **ScanProgress** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ScanProgress"`\]
+> **ScanProgress** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ScanProgress"`\]

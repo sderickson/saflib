@@ -19,6 +19,10 @@ Commands:
                        answers, answered ones first. Act on each answered one,
                        then make the chosen option current (or add a Current:
                        line) and put the narrative again.
+  comments [options]   Print the reviewer's comments on the narrative's bundles,
+                       oldest first. Act on each, then delete it in the Review
+                       page (or with DELETE /api/review/comments/<id>) once it's
+                       handled.
   squash [options]     Rebuild the branch as one commit per narrative bundle, on
                        a new branch (the branch itself is untouched). Bundles
                        that can't be separated (each needs the other's changes,

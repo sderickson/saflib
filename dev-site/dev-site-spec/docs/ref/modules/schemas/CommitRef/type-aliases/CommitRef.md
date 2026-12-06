@@ -4,4 +4,4 @@
 
 # Type Alias: CommitRef
 
-> **CommitRef** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"CommitRef"`\]
+> **CommitRef** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"CommitRef"`\]

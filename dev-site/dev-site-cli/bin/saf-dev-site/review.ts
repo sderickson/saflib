@@ -28,13 +28,14 @@ async function call(url: string, init?: RequestInit): Promise<Record<string, unk
 }
 
 /** A dev site as `review publish` uses it. */
-function reviewSite(url: string): ReviewSite {
+function reviewSite(url: string, repo?: string): ReviewSite {
+  const r: Record<string, string> = repo ? { repo } : {};
   return {
-    getNarrative: async () => (await call(`${url}/api/review/narrative`)).narrative as PublishNarrative | null,
+    getNarrative: async () => (await call(`${url}/api/review/narrative?${new URLSearchParams(r)}`)).narrative as PublishNarrative | null,
     putNarrative: async (markdown, head) => {
-      await call(`${url}/api/review/narrative`, { method: "PUT", body: JSON.stringify({ markdown, head }) });
+      await call(`${url}/api/review/narrative`, { method: "PUT", body: JSON.stringify({ markdown, head, ...r }) });
     },
-    getExport: async (head) => (await call(`${url}/api/review/export?${new URLSearchParams({ head })}`)).markdown as string,
+    getExport: async (head) => (await call(`${url}/api/review/export?${new URLSearchParams({ head, ...r })}`)).markdown as string,
   };
 }
 
@@ -50,14 +51,15 @@ export const addReviewCommand = (program: Command) => {
     cmd
       .option("--url <url>", "Dev site URL (default $DEV_SITE_URL or http://localhost:3099)")
       .option("--base <ref>", "Base ref (default: the site's main ref)")
-      .option("--head <ref>", "Head ref (default: HEAD)");
+      .option("--head <ref>", "Head ref (default: HEAD)")
+      .option("--repo <path>", "A submodule's path (e.g. saflib): its review, from this repository's dev site");
 
   common(narrative.command("put <file>").description("Write the narrative from a markdown file. Prints commits no bundle claims."))
-    .action(async (file: string, options: { url?: string; base?: string; head?: string }) => {
+    .action(async (file: string, options: { url?: string; base?: string; head?: string; repo?: string }) => {
       const markdown = readFileSync(file, "utf8");
       const body = await call(`${siteUrl(options)}/api/review/narrative`, {
         method: "PUT",
-        body: JSON.stringify({ markdown, base: options.base, head: options.head }),
+        body: JSON.stringify({ markdown, base: options.base, head: options.head, repo: options.repo }),
       });
       const n = body.narrative as { branch: string; bundles: unknown[] };
       const unassigned = body.unassigned as string[];
@@ -71,10 +73,11 @@ export const addReviewCommand = (program: Command) => {
       .description(
         "Print the review as markdown for a PR comment: the overview, then each feature with its commits (pipe to pbcopy to copy it).",
       ),
-  ).action(async (options: { url?: string; base?: string; head?: string }) => {
+  ).action(async (options: { url?: string; base?: string; head?: string; repo?: string }) => {
     const qs = new URLSearchParams();
     if (options.base) qs.set("base", options.base);
     if (options.head) qs.set("head", options.head);
+    if (options.repo) qs.set("repo", options.repo);
     // The dev site renders it, so this matches the Review page's "Copy for PR".
     const res = await fetch(`${siteUrl(options)}/api/review/export?${qs}`);
     if (res.status === 404) {
@@ -87,10 +90,11 @@ export const addReviewCommand = (program: Command) => {
   });
 
   common(narrative.command("get [file]").description("Print the narrative's markdown, or write it to a file."))
-    .action(async (file: string | undefined, options: { url?: string; base?: string; head?: string }) => {
+    .action(async (file: string | undefined, options: { url?: string; base?: string; head?: string; repo?: string }) => {
       const qs = new URLSearchParams();
       if (options.base) qs.set("base", options.base);
       if (options.head) qs.set("head", options.head);
+    if (options.repo) qs.set("repo", options.repo);
       const body = await call(`${siteUrl(options)}/api/review/narrative?${qs}`);
       const n = body.narrative as { markdown: string } | null;
       if (!n) {
@@ -108,10 +112,11 @@ export const addReviewCommand = (program: Command) => {
         "Print the narrative's questions and the reviewer's answers, answered ones first. Act on each answered one, then make the chosen option current (or add a Current: line) and put the narrative again.",
       )
       .option("--open", "Leave out settled questions"),
-  ).action(async (options: { url?: string; base?: string; head?: string; open?: boolean }) => {
+  ).action(async (options: { url?: string; base?: string; head?: string; repo?: string; open?: boolean }) => {
     const qs = new URLSearchParams();
     if (options.base) qs.set("base", options.base);
     if (options.head) qs.set("head", options.head);
+    if (options.repo) qs.set("repo", options.repo);
     const body = await call(`${siteUrl(options)}/api/review/narrative?${qs}`);
     const n = body.narrative as { bundles: Array<{ slug: string; title: string; questions: QuestionReport[] }> } | null;
     if (!n) {
@@ -119,6 +124,33 @@ export const addReviewCommand = (program: Command) => {
       return;
     }
     process.stdout.write(formatQuestions(n.bundles, { open: options.open }));
+  });
+
+  common(
+    review
+      .command("comments")
+      .description(
+        "Print the reviewer's comments on the narrative's bundles, oldest first. Act on each, then delete it in the Review page (or with DELETE /api/review/comments/<id>) once it's handled.",
+      ),
+  ).action(async (options: { url?: string; base?: string; head?: string; repo?: string }) => {
+    const qs = new URLSearchParams();
+    if (options.base) qs.set("base", options.base);
+    if (options.head) qs.set("head", options.head);
+    if (options.repo) qs.set("repo", options.repo);
+    const body = await call(`${siteUrl(options)}/api/review/narrative?${qs}`);
+    const n = body.narrative as {
+      bundles: Array<{ slug: string; title: string; comments: Array<{ id: string; body: string; created_at: string }> }>;
+    } | null;
+    if (!n) {
+      console.log("No narrative for this branch yet.");
+      return;
+    }
+    const withComments = n.bundles.filter((b) => b.comments.length);
+    if (!withComments.length) console.log("No comments.");
+    for (const b of withComments) {
+      console.log(`## ${b.title} {#${b.slug}}\n`);
+      for (const c of b.comments) console.log(`[${c.id} · ${c.created_at}]\n${c.body}\n`);
+    }
   });
 
   common(
@@ -140,7 +172,7 @@ export const addReviewCommand = (program: Command) => {
     async (options: {
       url?: string;
       base?: string;
-      head?: string;
+      head?: string; repo?: string;
       branch?: string;
       narrativeOut?: string;
       writeMap?: string;
@@ -149,6 +181,7 @@ export const addReviewCommand = (program: Command) => {
       const qs = new URLSearchParams();
       if (options.base) qs.set("base", options.base);
       if (options.head) qs.set("head", options.head);
+    if (options.repo) qs.set("repo", options.repo);
       const body = await call(`${siteUrl(options)}/api/review/narrative?${qs}`);
       const n = body.narrative as { branch: string; base: string; markdown: string; bundles: SquashBundle[] } | null;
       if (!n) throw new Error("No narrative for this branch yet: write one and `saf-dev-site review narrative put <file>`.");
@@ -189,7 +222,7 @@ export const addReviewCommand = (program: Command) => {
     .option("--url <url>", "This repo's dev site (default $DEV_SITE_URL or http://localhost:3099)")
     .option(
       "--submodule <path=url>",
-      "Publish this submodule first, from its dev site (repeatable), e.g. saflib=http://localhost:3098",
+      "Publish this submodule first (repeatable): its path, reviewed on this repository's dev site (saflib), or path=url for its own dev site",
       (v: string, acc: string[]) => [...acc, v],
       [] as string[],
     )
@@ -199,8 +232,8 @@ export const addReviewCommand = (program: Command) => {
       const submodules: Record<string, ReviewSite> = {};
       for (const spec of options.submodule) {
         const at = spec.indexOf("=");
-        if (at < 1) throw new Error(`--submodule takes <path>=<dev site url>, not ${spec}`);
-        submodules[spec.slice(0, at)] = reviewSite(spec.slice(at + 1).replace(/\/+$/, ""));
+        if (at < 0) submodules[spec] = reviewSite(siteUrl(options), spec);
+        else submodules[spec.slice(0, at)] = reviewSite(spec.slice(at + 1).replace(/\/+$/, ""));
       }
       const results = await publishReview({
         repo: process.cwd(),

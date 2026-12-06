@@ -4,6 +4,7 @@ getBranchReviewPackage:
   x-public: true
   description: Every change item and changed file for one package in the review.
   parameters:
+    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
     - name: base
       in: query
       required: false

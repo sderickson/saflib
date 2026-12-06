@@ -4,6 +4,10 @@ export type DiffDisplayLine = {
   kind: DiffLineKind;
   /** Line body without leading diff marker (+/-/space). */
   text: string;
+  /** Line number in the old file (context and removed lines). */
+  oldLine?: number;
+  /** Line number in the new file (context and added lines). */
+  newLine?: number;
 };
 
 export type ParsedDiffFile = {
@@ -41,10 +45,29 @@ function parseDiffGitBlock(block: string): ParsedDiffFile | null {
         : "";
 
   const body: DiffDisplayLine[] = [];
+  let oldNo = 0;
+  let newNo = 0;
+  let inHunk = false;
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (line.startsWith("@@")) {
+      const m = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+      oldNo = m ? Number(m[1]) : 0;
+      newNo = m ? Number(m[2]) : 0;
+      inHunk = true;
       body.push({ kind: "hunk", text: line });
+      continue;
+    }
+    if (inHunk && line.startsWith("+")) {
+      body.push({ kind: "add", text: line.slice(1), newLine: newNo++ });
+      continue;
+    }
+    if (inHunk && line.startsWith("-")) {
+      body.push({ kind: "del", text: line.slice(1), oldLine: oldNo++ });
+      continue;
+    }
+    if (inHunk && line.startsWith(" ")) {
+      body.push({ kind: "ctx", text: line.slice(1), oldLine: oldNo++, newLine: newNo++ });
       continue;
     }
     if (line.startsWith("+++ ") || line.startsWith("--- ")) {

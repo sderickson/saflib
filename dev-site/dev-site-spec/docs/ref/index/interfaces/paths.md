@@ -1610,6 +1610,14 @@ Returns `git diff base...head` as UTF-8 text, optionally limited to a path prefi
 
 Repo-relative pathspec (package, directory, or file prefix).
 
+##### get.parameters.query.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to diff that repository instead; omitted, the dev site's own.
+
 ##### get.requestBody?
 
 > `optional` **requestBody?**: `undefined`
@@ -2268,6 +2276,14 @@ What `head` changed since its fork point with `base`, per package: public interf
 
 > `optional` **head?**: `string`
 
+##### get.parameters.query.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own.
+
 ##### get.requestBody?
 
 > `optional` **requestBody?**: `undefined`
@@ -2586,6 +2602,14 @@ An option id of the question.
 
 The question's id.
 
+##### put.requestBody.content.application/json.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own.
+
 ##### put.requestBody.content.application/json.text
 
 > **text**: `string` \| `null`
@@ -2836,7 +2860,7 @@ Changes made by one bundle
 
 ##### Description
 
-Every review item that a bundle's commits touched, across packages. The bundle `unassigned` means commits no bundle claims.
+Every review item that a bundle's commits touched, across packages, and every file they touched. The bundle `unassigned` means commits no bundle claims.
 
 ##### get.parameters
 
@@ -2870,6 +2894,14 @@ Every review item that a bundle's commits touched, across packages. The bundle `
 
 > `optional` **head?**: `string`
 
+##### get.parameters.query.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own.
+
 ##### get.requestBody?
 
 > `optional` **requestBody?**: `undefined`
@@ -2894,9 +2926,25 @@ The items.
 
 > **application/json**: `object`
 
+##### get.responses.200.content.application/json.files
+
+> **files**: `object`[]
+
+###### Description
+
+Every file the bundle's commits touched, items or not (config, compose files, docs).
+
 ##### get.responses.200.content.application/json.items
 
 > **items**: `object`[]
+
+##### get.responses.200.content.application/json.routes
+
+> **routes**: `object`[]
+
+###### Description
+
+The API routes the bundle's files make up, each with its files across packages.
 
 ##### get.responses.200.headers
 
@@ -3044,6 +3092,518 @@ The requested resource could not be found.
 
 ---
 
+### /api/review/comments
+
+> **/api/review/comments**: `object`
+
+#### delete?
+
+> `optional` **delete?**: `undefined`
+
+#### get?
+
+> `optional` **get?**: `undefined`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post
+
+> **post**: `object`
+
+Comment on a bundle of the branch's review narrative
+
+##### Description
+
+Add the reviewer's comment (markdown) on one bundle: a feature, fix, refactoring or chore. Comments are kept apart from the narrative, so the author rewriting it keeps them, and come back on each bundle of `GET /api/review/narrative`.
+
+##### post.parameters
+
+> **parameters**: `object`
+
+##### post.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### post.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### post.parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### post.parameters.query?
+
+> `optional` **query?**: `undefined`
+
+##### post.requestBody
+
+> **requestBody**: `object`
+
+##### post.requestBody.content
+
+> **content**: `object`
+
+##### post.requestBody.content.application/json
+
+> **application/json**: `object`
+
+##### post.requestBody.content.application/json.base?
+
+> `optional` **base?**: `string`
+
+##### post.requestBody.content.application/json.body
+
+> **body**: `string`
+
+##### post.requestBody.content.application/json.bundle
+
+> **bundle**: `string`
+
+###### Description
+
+The bundle's slug.
+
+##### post.requestBody.content.application/json.head?
+
+> `optional` **head?**: `string`
+
+##### post.requestBody.content.application/json.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own.
+
+##### post.responses
+
+> **responses**: `object`
+
+##### post.responses.200
+
+> **200**: `object`
+
+###### Description
+
+The saved comment.
+
+##### post.responses.200.content
+
+> **content**: `object`
+
+##### post.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.200.content.application/json.comment
+
+> **comment**: `object`
+
+##### post.responses.200.content.application/json.comment.body
+
+> **body**: `string`
+
+###### Description
+
+Markdown.
+
+##### post.responses.200.content.application/json.comment.created\_at
+
+> **created\_at**: `string`
+
+Format: date-time
+
+##### post.responses.200.content.application/json.comment.id
+
+> **id**: `string`
+
+##### post.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.400
+
+> **400**: `object`
+
+###### Description
+
+The refs or repo are unknown.
+
+##### post.responses.400.content
+
+> **content**: `object`
+
+##### post.responses.400.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.400.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.400.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.400.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### post.responses.404
+
+> **404**: `object`
+
+###### Description
+
+No narrative for the branch, or no such bundle in it.
+
+##### post.responses.404.content
+
+> **content**: `object`
+
+##### post.responses.404.content.application/json
+
+> **application/json**: `object`
+
+##### post.responses.404.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### post.responses.404.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### post.responses.404.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
+### /api/review/comments/\{id\}
+
+> **/api/review/comments/\{id\}**: `object`
+
+#### delete
+
+> **delete**: `object`
+
+Delete a comment on the branch's review narrative
+
+##### delete.parameters
+
+> **parameters**: `object`
+
+##### delete.parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### delete.parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### delete.parameters.path
+
+> **path**: `object`
+
+##### delete.parameters.path.id
+
+> **id**: `string`
+
+##### delete.parameters.query?
+
+> `optional` **query?**: `object`
+
+##### delete.parameters.query.head?
+
+> `optional` **head?**: `string`
+
+###### Description
+
+The branch's ref (default HEAD).
+
+##### delete.parameters.query.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own.
+
+##### delete.requestBody?
+
+> `optional` **requestBody?**: `undefined`
+
+##### delete.responses
+
+> **responses**: `object`
+
+##### delete.responses.200
+
+> **200**: `object`
+
+###### Description
+
+The deleted comment.
+
+##### delete.responses.200.content
+
+> **content**: `object`
+
+##### delete.responses.200.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.200.content.application/json.comment
+
+> **comment**: `object`
+
+##### delete.responses.200.content.application/json.comment.body
+
+> **body**: `string`
+
+###### Description
+
+Markdown.
+
+##### delete.responses.200.content.application/json.comment.created\_at
+
+> **created\_at**: `string`
+
+Format: date-time
+
+##### delete.responses.200.content.application/json.comment.id
+
+> **id**: `string`
+
+##### delete.responses.200.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### delete.responses.400
+
+> **400**: `object`
+
+###### Description
+
+The ref or repo is unknown.
+
+##### delete.responses.400.content
+
+> **content**: `object`
+
+##### delete.responses.400.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.400.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### delete.responses.400.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### delete.responses.400.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+##### delete.responses.404
+
+> **404**: `object`
+
+###### Description
+
+No such comment on the branch.
+
+##### delete.responses.404.content
+
+> **content**: `object`
+
+##### delete.responses.404.content.application/json
+
+> **application/json**: `object`
+
+##### delete.responses.404.content.application/json.code?
+
+> `optional` **code?**: `string`
+
+###### Description
+
+A short, machine-readable error code, for when HTTP status codes are not sufficient.
+
+##### delete.responses.404.content.application/json.message?
+
+> `optional` **message?**: `string`
+
+###### Description
+
+A human-readable description of the error.
+
+###### Example
+
+```ts
+The requested resource could not be found.
+```
+
+##### delete.responses.404.headers
+
+> **headers**: `object`
+
+###### Index Signature
+
+\[`name`: `string`\]: `unknown`
+
+#### get?
+
+> `optional` **get?**: `undefined`
+
+#### head?
+
+> `optional` **head?**: `undefined`
+
+#### options?
+
+> `optional` **options?**: `undefined`
+
+#### parameters
+
+> **parameters**: `object`
+
+##### parameters.cookie?
+
+> `optional` **cookie?**: `undefined`
+
+##### parameters.header?
+
+> `optional` **header?**: `undefined`
+
+##### parameters.path?
+
+> `optional` **path?**: `undefined`
+
+##### parameters.query?
+
+> `optional` **query?**: `undefined`
+
+#### patch?
+
+> `optional` **patch?**: `undefined`
+
+#### post?
+
+> `optional` **post?**: `undefined`
+
+#### put?
+
+> `optional` **put?**: `undefined`
+
+#### trace?
+
+> `optional` **trace?**: `undefined`
+
+---
+
 ### /api/review/export
 
 > **/api/review/export**: `object`
@@ -3089,6 +3649,14 @@ The narrative rendered for a pull request: the title and overview, then each bun
 ##### get.parameters.query.head?
 
 > `optional` **head?**: `string`
+
+##### get.parameters.query.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own.
 
 ##### get.requestBody?
 
@@ -3310,6 +3878,14 @@ The overview and bundles written for the branch, plus commits no bundle claims y
 
 > `optional` **head?**: `string`
 
+##### get.parameters.query.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own.
+
 ##### get.requestBody?
 
 > `optional` **requestBody?**: `undefined`
@@ -3385,6 +3961,14 @@ Format: date-time
 ---
 
 `null`
+
+##### get.responses.200.content.application/json.submodules
+
+> **submodules**: `string`[]
+
+###### Description
+
+The repository's submodule paths, each reviewable with `repo` (e.g. a product's saflib). Empty for a submodule's own narrative.
 
 ##### get.responses.200.content.application/json.unassigned
 
@@ -3537,6 +4121,14 @@ Replace the narrative with `markdown` in the authoring format (see `dev-site-htt
 ##### put.requestBody.content.application/json.markdown
 
 > **markdown**: `string`
+
+##### put.requestBody.content.application/json.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own.
 
 ##### put.responses
 
@@ -3713,6 +4305,14 @@ Every change item and changed file for one package in the review.
 ##### get.parameters.query.package
 
 > **package**: `string`
+
+##### get.parameters.query.repo?
+
+> `optional` **repo?**: `string`
+
+###### Description
+
+A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own.
 
 ##### get.requestBody?
 

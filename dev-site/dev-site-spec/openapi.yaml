@@ -68,6 +68,12 @@ paths:
   /api/review/answers:
     put:
       $ref: "./routes/review/answer.yaml#/putReviewAnswer"
+  /api/review/comments:
+    post:
+      $ref: "./routes/review/create-comment.yaml#/createReviewComment"
+  /api/review/comments/{id}:
+    delete:
+      $ref: "./routes/review/delete-comment.yaml#/deleteReviewComment"
   # END WORKFLOW AREA
 
 components:
@@ -143,4 +149,8 @@ components:
       $ref: "./schemas/scan-result.yaml"
     ReviewQuestion:
       $ref: "./schemas/review-question.yaml"
+    ReviewComment:
+      $ref: "./schemas/review-comment.yaml"
+    ReviewBundleRoute:
+      $ref: "./schemas/review-bundle-route.yaml"
     # END WORKFLOW AREA

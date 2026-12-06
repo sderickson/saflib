@@ -4,6 +4,8 @@
  */
 import {
   mdiConsole,
+  mdiSourceBranch,
+  mdiHelpCircleOutline,
   mdiAlert,
   mdiApi,
   mdiArrowDown,
@@ -56,6 +58,8 @@ import {
 
 export const mdiIconPaths: Record<string, string> = {
   "mdi-console": mdiConsole,
+  "mdi-source-branch": mdiSourceBranch,
+  "mdi-help-circle-outline": mdiHelpCircleOutline,
   "mdi-alert": mdiAlert,
   "mdi-api": mdiApi,
   "mdi-arrow-down": mdiArrowDown,

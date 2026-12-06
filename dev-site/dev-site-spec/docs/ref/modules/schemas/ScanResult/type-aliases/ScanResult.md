@@ -4,4 +4,4 @@
 
 # Type Alias: ScanResult
 
-> **ScanResult** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ScanResult"`\]
+> **ScanResult** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ScanResult"`\]

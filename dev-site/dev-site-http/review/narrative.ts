@@ -9,6 +9,11 @@ import { getReviewNarrative } from "@saflib/dev-site-db/queries/review-narrative
 import { putReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/put";
 import { listReviewAnswers } from "@saflib/dev-site-db/queries/review-answer/list";
 import { putReviewAnswer } from "@saflib/dev-site-db/queries/review-answer/put";
+import { listReviewComments } from "@saflib/dev-site-db/queries/review-comment/list";
+import { createReviewComment } from "@saflib/dev-site-db/queries/review-comment/create";
+import { deleteReviewComment } from "@saflib/dev-site-db/queries/review-comment/delete";
+import type { ReviewCommentEntity } from "@saflib/dev-site-db/schemas/review-comment";
+import { ReviewCommentNotFoundError } from "@saflib/dev-site-db/errors";
 import type {
   ReviewAnswerEntity,
   ReviewBundle,
@@ -19,6 +24,10 @@ import { createHash } from "node:crypto";
 import { getBranchReview, type BuildReviewOptions, type BuiltReview } from "@saflib/review/branch/build-review";
 import { dbFactStore } from "../analyze-commit.ts";
 import { parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
+import { narrativeKey } from "./review-target.ts";
+
+/** What to review: the repository, and the submodule path when it is one. */
+type Target = BuildReviewOptions & { repo?: string | null };
 
 export class NarrativeProblemsError extends Error {
   readonly problems: string[];
@@ -37,8 +46,16 @@ export interface QuestionView extends ReviewQuestionDefinition {
   status: QuestionStatus;
 }
 
+/** A reviewer's comment on a bundle. */
+export interface CommentView {
+  id: string;
+  body: string;
+  created_at: string;
+}
+
 export interface BundleView extends Omit<ReviewBundle, "questions"> {
   questions: QuestionView[];
+  comments: CommentView[];
 }
 
 export interface NarrativeView {
@@ -88,16 +105,19 @@ export function reviewBranchName(repoRoot: string, headRef: string, headHash: st
 
 const answerKey = (bundle: string, question: string) => `${bundle}\u0000${question}`;
 
-function toView(row: ReviewNarrativeEntity, answers: ReviewAnswerEntity[]): NarrativeView {
+const commentView = (c: ReviewCommentEntity): CommentView => ({ id: c.id, body: c.body, created_at: c.created_at.toISOString() });
+
+function toView(row: ReviewNarrativeEntity, answers: ReviewAnswerEntity[], comments: ReviewCommentEntity[], branch: string): NarrativeView {
   const byKey = new Map(answers.map((a) => [answerKey(a.bundle, a.question), a]));
   return {
-    branch: row.branch,
+    branch,
     base: row.base,
     title: row.document.title,
     overview: row.document.overview,
     bundles: row.document.bundles.map((b) => ({
       ...b,
       questions: (b.questions ?? []).map((q) => questionView(q, byKey.get(answerKey(b.slug, q.id)))),
+      comments: comments.filter((c) => c.bundle === b.slug).map(commentView),
     })),
     markdown: renderNarrative(row.document),
     updated_at: row.updated_at.toISOString(),
@@ -108,6 +128,10 @@ async function answersFor(dbKey: DbKey, branch: string): Promise<ReviewAnswerEnt
   return (await listReviewAnswers(dbKey, { branch })).result ?? [];
 }
 
+async function commentsFor(dbKey: DbKey, branch: string): Promise<ReviewCommentEntity[]> {
+  return (await listReviewComments(dbKey, { branch })).result ?? [];
+}
+
 function unassignedOf(row: ReviewNarrativeEntity | undefined, review: BuiltReview): string[] {
   const claimed = new Set(row?.document.bundles.flatMap((b) => b.commits) ?? []);
   return review.review.commits.map((c) => c.hash).filter((h) => !claimed.has(h));
@@ -115,21 +139,22 @@ function unassignedOf(row: ReviewNarrativeEntity | undefined, review: BuiltRevie
 
 export async function readNarrative(
   dbKey: DbKey,
-  options: BuildReviewOptions,
+  options: Target,
   baseRef: string,
   headRef: string,
 ): Promise<ReturnsError<{ narrative: NarrativeView | null; unassigned: string[]; review: BuiltReview }, GitCommandError>> {
   const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
   if (review.error) return { error: review.error };
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
-  const row = (await getReviewNarrative(dbKey, branch)).result;
-  const narrative = row ? toView(row, await answersFor(dbKey, branch)) : null;
+  const key = narrativeKey(options, branch);
+  const row = (await getReviewNarrative(dbKey, key)).result;
+  const narrative = row ? toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch) : null;
   return { result: { narrative, unassigned: unassignedOf(row, review.result), review: review.result } };
 }
 
 export async function writeNarrative(
   dbKey: DbKey,
-  options: BuildReviewOptions,
+  options: Target,
   baseRef: string,
   headRef: string,
   markdown: string,
@@ -141,8 +166,9 @@ export async function writeNarrative(
   const resolved = resolveBundleCommits(parsed.document, review.result.review.commits.map((c) => c.hash));
   if (resolved.problems.length) return { error: new NarrativeProblemsError(resolved.problems) };
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
-  const saved = (await putReviewNarrative(dbKey, { branch, base: baseRef, document: resolved.document })).result!;
-  return { result: { narrative: toView(saved, await answersFor(dbKey, branch)), unassigned: resolved.unassigned } };
+  const key = narrativeKey(options, branch);
+  const saved = (await putReviewNarrative(dbKey, { branch: key, base: baseRef, document: resolved.document })).result!;
+  return { result: { narrative: toView(saved, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch), unassigned: resolved.unassigned } };
 }
 
 /** No narrative on the branch, or no such bundle or question in it. */
@@ -161,7 +187,7 @@ export interface AnswerInput {
 /** Save (or, with neither choice nor text, clear) the reviewer's answer to one question. */
 export async function answerQuestion(
   dbKey: DbKey,
-  options: BuildReviewOptions,
+  options: Target,
   baseRef: string,
   headRef: string,
   input: AnswerInput,
@@ -169,7 +195,8 @@ export async function answerQuestion(
   const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
   if (review.error) return { error: review.error };
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
-  const row = (await getReviewNarrative(dbKey, branch)).result;
+  const key = narrativeKey(options, branch);
+  const row = (await getReviewNarrative(dbKey, key)).result;
   const question = row?.document.bundles.find((b) => b.slug === input.bundle)?.questions?.find((q) => q.id === input.question);
   if (!question) return { error: new QuestionNotFoundError(`No question "${input.question}" in bundle "${input.bundle}" on ${branch}`) };
   if (input.choice !== null && !question.options.some((o) => o.id === input.choice)) {
@@ -177,7 +204,7 @@ export async function answerQuestion(
   }
   const text = input.text?.trim() ? input.text : null;
   const saved = await putReviewAnswer(dbKey, {
-    branch,
+    branch: key,
     bundle: input.bundle,
     question: input.question,
     choice: input.choice,
@@ -185,4 +212,52 @@ export async function answerQuestion(
     question_hash: questionHash(question),
   });
   return { result: questionView(question, saved.result ?? undefined) };
+}
+
+/** No narrative on the branch, or no such bundle in it. */
+export class BundleNotFoundError extends Error {}
+
+/** No comment with that id on the branch. */
+export class CommentNotFoundError extends Error {}
+
+/** The narrative's key for the branch at `headRef`, and the narrative stored under it. */
+async function narrativeAt(dbKey: DbKey, options: Target, baseRef: string, headRef: string) {
+  const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
+  if (review.error) return { error: review.error };
+  const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
+  const key = narrativeKey(options, branch);
+  return { result: { branch, key, row: (await getReviewNarrative(dbKey, key)).result } };
+}
+
+/** Add the reviewer's comment on one bundle of the branch's narrative. */
+export async function addComment(
+  dbKey: DbKey,
+  options: Target,
+  baseRef: string,
+  headRef: string,
+  input: { bundle: string; body: string },
+): Promise<ReturnsError<CommentView, GitCommandError | BundleNotFoundError>> {
+  const at = await narrativeAt(dbKey, options, baseRef, headRef);
+  if (at.error) return { error: at.error };
+  const { branch, key, row } = at.result;
+  if (!row?.document.bundles.some((b) => b.slug === input.bundle)) {
+    return { error: new BundleNotFoundError(`No bundle "${input.bundle}" in the narrative on ${branch}`) };
+  }
+  const saved = await createReviewComment(dbKey, { branch: key, bundle: input.bundle, body: input.body });
+  return { result: commentView(saved.result!) };
+}
+
+/** Delete one of the reviewer's comments on the branch's narrative. */
+export async function removeComment(
+  dbKey: DbKey,
+  options: Target,
+  baseRef: string,
+  headRef: string,
+  id: string,
+): Promise<ReturnsError<CommentView, GitCommandError | CommentNotFoundError>> {
+  const at = await narrativeAt(dbKey, options, baseRef, headRef);
+  if (at.error) return { error: at.error };
+  const deleted = await deleteReviewComment(dbKey, { branch: at.result.key, id });
+  if (deleted.error instanceof ReviewCommentNotFoundError) return { error: new CommentNotFoundError(deleted.error.message) };
+  return { result: commentView(deleted.result!) };
 }

@@ -8,6 +8,8 @@
 
 | Module                                                                                          | Description |
 | ----------------------------------------------------------------------------------------------- | ----------- |
+| [modules/operations/createReviewComment](modules/operations/createReviewComment/index.md)       | -           |
+| [modules/operations/deleteReviewComment](modules/operations/deleteReviewComment/index.md)       | -           |
 | [modules/operations/diffCommits](modules/operations/diffCommits/index.md)                       | -           |
 | [modules/operations/executeScan](modules/operations/executeScan/index.md)                       | -           |
 | [modules/operations/getBranchReview](modules/operations/getBranchReview/index.md)               | -           |
@@ -49,9 +51,12 @@
 | [modules/schemas/PackageMetrics](modules/schemas/PackageMetrics/index.md)                       | -           |
 | [modules/schemas/PreviewStepEntry](modules/schemas/PreviewStepEntry/index.md)                   | -           |
 | [modules/schemas/ProductEvent](modules/schemas/ProductEvent/index.md)                           | -           |
+| [modules/schemas/review-bundle-file](modules/schemas/review-bundle-file/index.md)               | -           |
 | [modules/schemas/ReviewBehavior](modules/schemas/ReviewBehavior/index.md)                       | -           |
 | [modules/schemas/ReviewBundle](modules/schemas/ReviewBundle/index.md)                           | -           |
+| [modules/schemas/ReviewBundleRoute](modules/schemas/ReviewBundleRoute/index.md)                 | -           |
 | [modules/schemas/ReviewChangeCounts](modules/schemas/ReviewChangeCounts/index.md)               | -           |
+| [modules/schemas/ReviewComment](modules/schemas/ReviewComment/index.md)                         | -           |
 | [modules/schemas/ReviewCommit](modules/schemas/ReviewCommit/index.md)                           | -           |
 | [modules/schemas/ReviewFile](modules/schemas/ReviewFile/index.md)                               | -           |
 | [modules/schemas/ReviewItem](modules/schemas/ReviewItem/index.md)                               | -           |

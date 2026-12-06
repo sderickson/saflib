@@ -4,4 +4,4 @@
 
 # Type Alias: ExportEntry
 
-> **ExportEntry** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ExportEntry"`\]
+> **ExportEntry** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ExportEntry"`\]

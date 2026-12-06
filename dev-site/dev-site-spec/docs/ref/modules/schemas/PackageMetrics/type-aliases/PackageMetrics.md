@@ -4,4 +4,4 @@
 
 # Type Alias: PackageMetrics
 
-> **PackageMetrics** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"PackageMetrics"`\]
+> **PackageMetrics** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"PackageMetrics"`\]

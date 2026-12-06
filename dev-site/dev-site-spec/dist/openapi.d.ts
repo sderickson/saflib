@@ -379,7 +379,7 @@ export interface paths {
         };
         /**
          * Changes made by one bundle
-         * @description Every review item that a bundle's commits touched, across packages. The bundle `unassigned` means commits no bundle claims.
+         * @description Every review item that a bundle's commits touched, across packages, and every file they touched. The bundle `unassigned` means commits no bundle claims.
          */
         get: operations["getReviewBundleItems"];
         put?: never;
@@ -405,6 +405,43 @@ export interface paths {
         put: operations["putReviewAnswer"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comment on a bundle of the branch's review narrative
+         * @description Add the reviewer's comment (markdown) on one bundle: a feature, fix, refactoring or chore. Comments are kept apart from the narrative, so the author rewriting it keeps them, and come back on each bundle of `GET /api/review/narrative`.
+         */
+        post: operations["createReviewComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review/comments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a comment on the branch's review narrative */
+        delete: operations["deleteReviewComment"];
         options?: never;
         head?: never;
         patch?: never;
@@ -448,6 +485,8 @@ export interface components {
         ScanProgress: components["schemas"]["scan-progress"];
         ScanResult: components["schemas"]["scan-result"];
         ReviewQuestion: components["schemas"]["review-question"];
+        ReviewComment: components["schemas"]["review-comment"];
+        ReviewBundleRoute: components["schemas"]["review-bundle-route"];
         /** @description A branch or tag pointer observed at scan time for a commit. */
         "commit-ref": {
             /**
@@ -1219,6 +1258,14 @@ export interface components {
              */
             status: "unanswered" | "settled" | "waiting" | "changed";
         };
+        /** @description A reviewer's comment on one bundle of a branch's review narrative. Kept apart from the narrative, so the author rewriting it keeps them. */
+        "review-comment": {
+            id: string;
+            /** @description Markdown. */
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+        };
         /** @description A group of commits with one purpose (feature, fix, refactoring or upkeep). */
         "review-bundle": {
             /** @description Stable id within the branch. */
@@ -1232,6 +1279,8 @@ export interface components {
             commits: string[];
             /** @description Questions for the reviewer, in order. */
             questions: components["schemas"]["review-question"][];
+            /** @description The reviewer's comments on it, oldest first. */
+            comments: components["schemas"]["review-comment"][];
         };
         /** @description The author's account of a branch for review (the PR description), and its bundles. */
         "review-narrative": {
@@ -1245,6 +1294,64 @@ export interface components {
             markdown: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description A file one bundle's commits touched: its change over those commits, and its content at head, so a "reviewed" mark can lapse when the file changes again. */
+        "review-bundle-file": {
+            /** @description Repo-relative, at head (where it was, for a removed file). */
+            path: string;
+            /** @enum {string} */
+            status: "added" | "removed" | "modified";
+            /** @description Summed over the bundle's commits; 0 for binary files. */
+            added_lines: number;
+            removed_lines: number;
+            /** @description The file's blob hash at head; null when it's gone. */
+            head_blob: string | null;
+            /** @description The package it's in, when it's in one. */
+            package_name: string | null;
+            /** @description That package's directory, repo-relative ("" for the root package). */
+            package_directory: string | null;
+            /** @description That package's kind (`spec`, `http`, `sdk`, `db`, `spa`, `lib`…), when it's in one. */
+            package_kind: string | null;
+            /** @description Test files only: every test declared in the file at head, and those the branch removed, in file order (removed ones last), so its whole spec can be read as a tree. */
+            tests?: {
+                /** @description Nested describe/it titles joined with " > ". */
+                name: string;
+                /** @enum {string} */
+                change: "added" | "removed" | "unchanged";
+                /** @description Where it's declared (at base for a removed one). */
+                line: number | null;
+            }[];
+        };
+        /** @description One API route a review bundle touched, with the parts of it that live in separate packages (its spec, its handler and the handler's tests, its SDK request) brought together, matched by path the way the checkout's route view matches them (`routes/<stem>.yaml`, `handlers/<stem>.ts`, `requests/<stem>.ts`). */
+        "review-bundle-route": {
+            /** @example createReviewComment */
+            operation_id: string;
+            /**
+             * @description Upper case.
+             * @example POST
+             */
+            method: string;
+            /** @example /review/comments */
+            path: string;
+            summary: string | null;
+            /** @description The operation's description in the spec: the route's documentation. */
+            description: string | null;
+            /**
+             * @description The spec package declaring it.
+             * @example @saflib/dev-site-spec
+             */
+            spec_package: string;
+            /** @description Repo-relative paths of the bundle's files that make up the route, in reading order: the spec, the handler, its tests, the request (and its fake). */
+            files: string[];
+            /** @description Named schemas in its request body. */
+            request_schemas: string[];
+            /** @description Named schemas in its success responses. */
+            response_schemas: string[];
+            /** @description Files (outside tests) that import its SDK request. */
+            used_by: {
+                package_name: string;
+                repo_path: string;
+            }[];
         };
         login: {
             /** @enum {string} */
@@ -1706,6 +1813,8 @@ export interface operations {
                 head: string;
                 /** @description Repo-relative pathspec (package, directory, or file prefix). */
                 prefix?: string;
+                /** @description A submodule's path (e.g. saflib) to diff that repository instead; omitted, the dev site's own. */
+                repo?: string;
             };
             header?: never;
             path?: never;
@@ -1870,6 +1979,8 @@ export interface operations {
     getBranchReview: {
         parameters: {
             query?: {
+                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                repo?: string;
                 base?: string;
                 head?: string;
             };
@@ -1904,6 +2015,8 @@ export interface operations {
     getBranchReviewPackage: {
         parameters: {
             query: {
+                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                repo?: string;
                 base?: string;
                 head?: string;
                 package: string;
@@ -1948,6 +2061,8 @@ export interface operations {
     getReviewNarrative: {
         parameters: {
             query?: {
+                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                repo?: string;
                 base?: string;
                 head?: string;
             };
@@ -1967,6 +2082,8 @@ export interface operations {
                         narrative: components["schemas"]["review-narrative"] | null;
                         /** @description Hashes of branch commits in no bundle. */
                         unassigned: string[];
+                        /** @description The repository's submodule paths, each reviewable with `repo` (e.g. a product's saflib). Empty for a submodule's own narrative. */
+                        submodules: string[];
                     };
                 };
             };
@@ -1994,6 +2111,8 @@ export interface operations {
                     markdown: string;
                     base?: string;
                     head?: string;
+                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    repo?: string;
                 };
             };
         };
@@ -2024,6 +2143,8 @@ export interface operations {
     getReviewExport: {
         parameters: {
             query?: {
+                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                repo?: string;
                 base?: string;
                 head?: string;
             };
@@ -2067,6 +2188,8 @@ export interface operations {
     getReviewBundleItems: {
         parameters: {
             query: {
+                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                repo?: string;
                 base?: string;
                 head?: string;
                 bundle: string;
@@ -2085,6 +2208,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["review-item"][];
+                        /** @description Every file the bundle's commits touched, items or not (config, compose files, docs). */
+                        files: components["schemas"]["review-bundle-file"][];
+                        /** @description The API routes the bundle's files make up, each with its files across packages. */
+                        routes: components["schemas"]["review-bundle-route"][];
                     };
                 };
             };
@@ -2127,6 +2254,8 @@ export interface operations {
                     text: string | null;
                     base?: string;
                     head?: string;
+                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    repo?: string;
                 };
             };
         };
@@ -2152,6 +2281,105 @@ export interface operations {
                 };
             };
             /** @description No narrative for the branch, or no such bundle or question in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    createReviewComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The bundle's slug. */
+                    bundle: string;
+                    body: string;
+                    base?: string;
+                    head?: string;
+                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    repo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The saved comment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        comment: components["schemas"]["review-comment"];
+                    };
+                };
+            };
+            /** @description The refs or repo are unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No narrative for the branch, or no such bundle in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    deleteReviewComment: {
+        parameters: {
+            query?: {
+                /** @description The branch's ref (default HEAD). */
+                head?: string;
+                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                repo?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deleted comment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        comment: components["schemas"]["review-comment"];
+                    };
+                };
+            };
+            /** @description The ref or repo is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No such comment on the branch. */
             404: {
                 headers: {
                     [name: string]: unknown;

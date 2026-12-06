@@ -1,0 +1,140 @@
+<template>
+  <section v-if="narrative || !repo" class="review-repo" :data-repo="repo ?? '.'">
+    <div v-if="repo" class="review-repo__label">
+      <v-icon icon="mdi-source-branch" size="16" />
+      {{ repo }}
+      <span class="text-medium-emphasis">· submodule, its own branch and PR</span>
+    </div>
+    <v-progress-linear v-if="reviewQuery.isPending.value || narrativeQuery.isPending.value" indeterminate />
+    <v-alert v-else-if="reviewQuery.isError.value" type="error" variant="tonal">{{ reviewQuery.error.value?.message }}</v-alert>
+    <template v-else-if="review">
+      <div v-if="narrative" class="review-repo__overview">
+        <div class="review-repo__overview-head">
+          <h2>{{ narrative.title }}</h2>
+          <v-btn
+            size="small"
+            variant="tonal"
+            :prepend-icon="copied ? 'mdi-check' : 'mdi-content-copy'"
+            data-test="copy-for-pr"
+            @click="copyForPullRequest"
+          >
+            {{ copied ? "Copied" : "Copy for PR" }}
+          </v-btn>
+        </div>
+        <ReviewMarkdown :source="narrative.overview" />
+        <p v-if="questionCounts.total" class="review-repo__questions text-body-2" data-test="question-counts">
+          <v-icon icon="mdi-help-circle-outline" size="16" />
+          {{ questionCounts.total }} question{{ questionCounts.total === 1 ? "" : "s" }}:
+          {{ questionCounts.summary }}
+        </p>
+      </div>
+      <p v-else class="text-body-2 text-medium-emphasis">
+        No narrative yet. The branch's author writes one with <code>saf-dev-site review narrative</code> (or
+        <code>PUT /api/review/narrative</code>): an overview, then features, fixes and refactorings that claim commits.
+      </p>
+      <ReviewBundleCard
+        v-for="b in bundles"
+        :key="b.slug"
+        :bundle="b"
+        :branch="narrative?.branch ?? headRef"
+        :repo="repo"
+        :subdomain="subdomain"
+        :base-ref="baseRef"
+        :head-ref="headRef"
+        :base="review.base.hash"
+        :head="review.head.hash"
+      />
+    </template>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, provide, ref } from "vue";
+import ReviewBundleCard from "./ReviewBundleCard.vue";
+import ReviewMarkdown from "./ReviewMarkdown.vue";
+import { fetchReviewExport, useBranchReview, useReviewNarrative } from "../../requests/queries.ts";
+import { COMMIT_CONTEXT_KEY, REVIEW_REPO_KEY, buildCommitContext, type ReviewBundle } from "../../review-format.ts";
+
+/**
+ * One repository's review: its narrative's overview, then each bundle. The
+ * dev site's own repository always shows; a submodule (`repo`) shows only
+ * when its branch has a narrative.
+ */
+const props = defineProps<{ repo: string | null; subdomain: string; baseRef: string; headRef: string }>();
+
+const reviewQuery = useBranchReview(props.subdomain, () => props.baseRef, () => props.headRef, () => props.repo);
+const review = computed(() => reviewQuery.data.value?.review ?? null);
+const narrativeQuery = useReviewNarrative(props.subdomain, () => props.baseRef, () => props.headRef, () => props.repo);
+const narrative = computed(() => narrativeQuery.data.value?.narrative ?? null);
+
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+/** The review as a PR description (what `saf-dev-site review export` prints), on the clipboard. */
+async function copyForPullRequest() {
+  if (!narrative.value || typeof navigator.clipboard?.writeText !== "function") return;
+  await navigator.clipboard.writeText(await fetchReviewExport(props.subdomain, props.baseRef, props.headRef, props.repo));
+  copied.value = true;
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => (copied.value = false), 2000);
+}
+
+/** How the narrative's questions stand: "2 unanswered, 1 waiting on the author". */
+const questionCounts = computed(() => {
+  const questions = narrative.value?.bundles.flatMap((b) => b.questions) ?? [];
+  const labels = { unanswered: "unanswered", changed: "changed since you answered", waiting: "waiting on the author", settled: "settled" } as const;
+  const summary = (Object.keys(labels) as Array<keyof typeof labels>)
+    .map((s) => [labels[s], questions.filter((q) => q.status === s).length] as const)
+    .filter(([, n]) => n)
+    .map(([label, n]) => `${n} ${label}`)
+    .join(", ");
+  return { total: questions.length, summary };
+});
+
+/** The narrative's bundles, then commits no bundle claims yet. */
+const bundles = computed<ReviewBundle[]>(() => {
+  const list = [...(narrative.value?.bundles ?? [])];
+  const unassigned = narrativeQuery.data.value?.unassigned ?? [];
+  if (unassigned.length) list.push({ slug: "unassigned", kind: "chore", title: "Not in a bundle yet", summary: "", commits: unassigned, questions: [], comments: [] });
+  return list;
+});
+provide(
+  REVIEW_REPO_KEY,
+  computed(() => props.repo),
+);
+provide(
+  COMMIT_CONTEXT_KEY,
+  computed(() => buildCommitContext(review.value?.commits ?? [], narrative.value?.bundles ?? [])),
+);
+</script>
+
+<style scoped>
+.review-repo {
+  margin-bottom: 32px;
+}
+.review-repo__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 6px 0;
+  margin-bottom: 8px;
+  border-top: 2px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.review-repo__overview {
+  margin-bottom: 16px;
+  max-width: 900px;
+}
+.review-repo__overview-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.review-repo__overview h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0;
+}
+</style>

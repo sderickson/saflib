@@ -4,4 +4,4 @@
 
 # Type Alias: TestCase
 
-> **TestCase** = [`components`](../../dist/operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"TestCase"`\]
+> **TestCase** = [`components`](../../dist/operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"TestCase"`\]

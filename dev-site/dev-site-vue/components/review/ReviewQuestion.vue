@@ -65,7 +65,7 @@ import type { ReviewQuestion } from "../../review-format.ts";
  * option (the author marks which is current) and/or write a note, or answer a
  * free-form question in text.
  */
-const props = defineProps<{ question: ReviewQuestion; bundle: string; subdomain: string; baseRef: string; headRef: string }>();
+const props = defineProps<{ question: ReviewQuestion; bundle: string; subdomain: string; baseRef: string; headRef: string; repo?: string | null }>();
 
 const STATUS: Record<ReviewQuestion["status"], { label: string; color: string }> = {
   unanswered: { label: "Unanswered", color: "warning" },
@@ -89,7 +89,7 @@ const empty = computed(() => choice.value === null && !text.value.trim());
 const mutation = usePutReviewAnswer(props.subdomain);
 const saving = computed(() => mutation.isPending.value);
 const send = (body: { choice: string | null; text: string | null }) =>
-  mutation.mutate({ bundle: props.bundle, question: props.question.id, base: props.baseRef, head: props.headRef, ...body });
+  mutation.mutate({ bundle: props.bundle, question: props.question.id, base: props.baseRef, head: props.headRef, ...(props.repo ? { repo: props.repo } : {}), ...body });
 
 function save() {
   send({ choice: choice.value, text: text.value.trim() ? text.value : null });

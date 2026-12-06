@@ -9,6 +9,7 @@ getReviewExport:
     markdown renders single newlines. What `saf-dev-site review export`
     prints and the Review page's "Copy for PR" copies.
   parameters:
+    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
     - { name: base, in: query, required: false, schema: { type: string, default: main } }
     - { name: head, in: query, required: false, schema: { type: string, default: HEAD } }
   responses:
