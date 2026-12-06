@@ -8,7 +8,11 @@ services:
       context: ../../..
       dockerfile: dev-site/dev-site-docker/Dockerfile
     ports:
-      - "3099:3099"
+      # Everything, on this machine only: the dev site runs agents, builds and
+      # git in your checkout. The second port is a read-only view for your
+      # network, refusing everything until switched on in Settings.
+      - "127.0.0.1:3099:3099"
+      - "4099:3100"
     environment:
       NODE_ENV: production
       TZ: UTC
@@ -19,6 +23,8 @@ services:
       ADMIN_EMAILS: "admin@saflib.com"
       ALLOW_DB_CREATION: "true"
       DEV_SITE_SERVICE_HTTP_HOST: "0.0.0.0:3099"
+      DEV_SITE_SHARE_HTTP_PORT: "3100"
+      DEV_SITE_SHARE_HOST_PORT: "4099"
       DEV_SITE_REPO_ROOT: /repo
       SAFLIB_ROOT: ${DEV_SITE_SAFLIB_ROOT:-/repo/saflib}
       DEV_SITE_PRODUCT_ROOT: ${DEV_SITE_PRODUCT_ROOT:-base/product}

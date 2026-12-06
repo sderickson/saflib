@@ -35,12 +35,36 @@
           </template>
         </v-list-item>
       </v-list>
+      <template v-if="sharing && sharing.host_port && !sharing.read_only">
+        <v-divider />
+        <v-list density="compact">
+          <v-list-subheader>Sharing</v-list-subheader>
+          <v-list-item
+            title="Share a read-only view"
+            :subtitle="`Port ${sharing.host_port} on this machine's network address`"
+          >
+            <template #append>
+              <v-switch
+                :model-value="sharing.on"
+                color="primary"
+                density="compact"
+                hide-details
+                inset
+                aria-label="Share a read-only view on the network"
+                @update:model-value="(v) => setOn(!!v)"
+              />
+            </template>
+          </v-list-item>
+        </v-list>
+      </template>
     </v-card>
   </v-menu>
 </template>
 
 <script setup lang="ts">
 import { AGENT_CLI_OPTIONS, useAgentSettings } from "../agent-settings.ts";
+import { useSharing } from "../sharing.ts";
 
 const { agentCli, setAgentCli } = useAgentSettings();
+const { sharing, setOn } = useSharing();
 </script>

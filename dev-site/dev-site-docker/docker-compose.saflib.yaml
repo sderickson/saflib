@@ -7,7 +7,11 @@ services:
   site:
     image: saflib-dev-site:latest
     ports:
-      - "3098:3099"
+      # Everything, on this machine only: the dev site runs agents, builds and
+      # git in your checkout. The second port is a read-only view for your
+      # network, refusing everything until switched on in Settings.
+      - "127.0.0.1:3098:3099"
+      - "4098:3100"
     # Real agent keys, if any, go in the gitignored ./.env (see env.dev).
     env_file:
       - ./env.dev
@@ -23,6 +27,8 @@ services:
       ADMIN_EMAILS: "admin@saflib.com"
       ALLOW_DB_CREATION: "true"
       DEV_SITE_SERVICE_HTTP_HOST: "0.0.0.0:3099"
+      DEV_SITE_SHARE_HTTP_PORT: "3100"
+      DEV_SITE_SHARE_HOST_PORT: "4098"
       DEV_SITE_PUBLIC_HTTP_URL: "http://localhost:3098/"
       DEV_SITE_REPO_ROOT: /repo
       DEV_SITE_PRODUCT_ROOT: ""

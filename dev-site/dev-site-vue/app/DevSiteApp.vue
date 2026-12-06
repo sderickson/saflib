@@ -12,6 +12,15 @@
         {{ title }}
       </v-app-bar-title>
       <v-spacer />
+      <v-chip
+        v-if="sharing?.read_only"
+        size="small"
+        variant="tonal"
+        class="mr-2"
+        title="This is the dev site's shared view: changes are refused here"
+      >
+        Read-only
+      </v-chip>
       <ScanStatus />
       <v-btn
         :variant="navActive('review') ? 'tonal' : 'text'"
@@ -54,9 +63,11 @@ import { inject } from "vue";
 import { useRoute } from "vue-router";
 import AgentSettingsMenu from "../components/AgentSettingsMenu.vue";
 import ScanStatus from "../components/ScanStatus.vue";
+import { useSharing } from "../sharing.ts";
 
 const title = inject<string>("devSiteTitle", "Dev Site");
 const route = useRoute();
+const { sharing } = useSharing();
 
 function navActive(section: "review" | "history" | "checkout" | "build"): boolean {
   const p = route.path;

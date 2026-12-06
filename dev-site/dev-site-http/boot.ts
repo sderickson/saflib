@@ -5,6 +5,7 @@ import { makeSubsystemReporters } from "@saflib/node";
 import { devSiteDb } from "@saflib/dev-site-db/instances";
 import type { DevSiteHttpEnvSchema } from "./env.ts";
 import { scheduleWorkflowHistoryPruning } from "./handlers/workflows/index.ts";
+import { createSharing } from "./sharing.ts";
 
 export type StartDevSiteServiceOptions = {
   /** Default sqlite path when DEV_SITE_DB_PATH is unset. */
@@ -76,10 +77,19 @@ export async function startDevSiteService(
       workflow_workspace: typedEnv.DEV_SITE_WORKFLOW_WORKSPACE || undefined,
     });
 
-    startExpressServer(lease.app, { port });
+    // The main listener does everything; publish it on loopback only. The
+    // shared one (optional) is read-only and off until switched on.
+    const sharePort = typedEnv.DEV_SITE_SHARE_HTTP_PORT ? parseInt(typedEnv.DEV_SITE_SHARE_HTTP_PORT, 10) : null;
+    const shareHostPort = typedEnv.DEV_SITE_SHARE_HOST_PORT ? parseInt(typedEnv.DEV_SITE_SHARE_HOST_PORT, 10) : sharePort;
+    const sharing = createSharing(lease.app, { hostPort: sharePort ? shareHostPort : null });
+    startExpressServer(sharing.main, { port });
+    if (sharePort) startExpressServer(sharing.shared, { port: sharePort });
     scheduleWorkflowHistoryPruning();
     for (const url of devSitePublicHttpUrls(typedEnv, hostPort, port)) {
       log.info(`  ➜  Local:   ${url}`);
+    }
+    if (sharePort) {
+      log.info(`  ➜  Shared (read-only, off until switched on in Settings): port ${shareHostPort} on this machine's network address`);
     }
     if (!typedEnv.DEV_SITE_STATIC_DIR) {
       log.info(`${logLabel}: DEV_SITE_STATIC_DIR unset — API only`);

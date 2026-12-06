@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import express from "express";
+import request from "supertest";
+import { createSharing } from "./sharing.ts";
+
+function app() {
+  const inner = express();
+  inner.get("/api/thing", (_req, res) => res.json({ ok: true }));
+  inner.post("/api/thing", (_req, res) => res.json({ changed: true }));
+  return createSharing(inner, { hostPort: 4098 });
+}
+
+const flip = (main: express.Express, on: boolean) =>
+  request(main).put("/api/sharing").set("X-Requested-With", "XMLHttpRequest").send({ on });
+
+describe("createSharing", () => {
+  it("serves everything on the main listener", async () => {
+    const { main } = app();
+    expect((await request(main).get("/api/thing")).body).toEqual({ ok: true });
+    expect((await request(main).post("/api/thing")).body).toEqual({ changed: true });
+    expect((await request(main).get("/api/sharing")).body).toEqual({ on: false, read_only: false, host_port: 4098 });
+  });
+
+  it("refuses everything on the shared listener until sharing is on", async () => {
+    const { main, shared } = app();
+    expect((await request(shared).get("/api/thing")).status).toBe(403);
+    expect((await request(shared).get("/")).text).toContain("isn't shared");
+
+    expect((await flip(main, true)).body).toMatchObject({ on: true });
+    expect((await request(shared).get("/api/thing")).body).toEqual({ ok: true });
+    expect((await request(shared).get("/api/sharing")).body).toEqual({ on: true, read_only: true, host_port: 4098 });
+
+    await flip(main, false);
+    expect((await request(shared).get("/api/thing")).status).toBe(403);
+  });
+
+  it("never allows writes on the shared listener, nor flipping the switch there", async () => {
+    const { main, shared, isOn } = app();
+    await flip(main, true);
+    expect((await request(shared).post("/api/thing")).status).toBe(403);
+    expect((await flip(shared, false)).status).toBe(403);
+    expect(isOn()).toBe(true);
+  });
+
+  it("only flips from a script, so another site's form can't turn it on", async () => {
+    const { main, isOn } = app();
+    const form = await request(main).put("/api/sharing").type("form").send("on=true");
+    expect(form.status).toBe(400);
+    expect(isOn()).toBe(false);
+  });
+});

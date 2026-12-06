@@ -8,6 +8,20 @@ To review saflib's own branches, run `npm run dev-site` from saflib (`npm run de
 
 Commit analysis parses each source blob with [@saflib/imports](../../imports/docs/01-overview.md) `buildFileSpecialty()` (backed by [@saflib/parser](../../parser/docs/01-overview.md)) and stores the results in `blob_facts` for export/spec/DB inventories.
 
+## Who can reach it
+
+The dev site runs agents, builds and git in your checkout, so it answers in
+full only on this machine: Docker publishes its main port on `127.0.0.1`
+(`http://localhost:3098` for saflib's, 3099 for a product's standalone one).
+To show it to someone on your network, it has a second, read-only port
+(4098, 4099) on every interface. It refuses everything until you switch on
+**Sharing** in Settings (the cog), and then answers only reads: they get the
+pages, with a "Read-only" chip, and every change is refused. The switch
+isn't saved, so each start is unshared.
+
+The port, not the caller's address, decides: behind Docker Desktop every
+request reaches the container from the same gateway address.
+
 ## Branch review
 
 The Review page shows what a branch changed since it forked from main, per

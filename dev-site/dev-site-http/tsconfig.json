@@ -5,6 +5,9 @@
       "path": "../../drizzle"
     },
     {
+      "path": "../../env"
+    },
+    {
       "path": "../../express"
     },
     {
@@ -17,18 +20,6 @@
       "path": "../../monorepo"
     },
     {
-      "path": "../../workflows/cli"
-    },
-    {
-      "path": "../../workflows/db"
-    },
-    {
-      "path": "../../workflows/http"
-    },
-    {
-      "path": "../../workflows/lib"
-    },
-    {
       "path": "../../node"
     },
     {
@@ -39,6 +30,18 @@
     },
     {
       "path": "../../utils"
+    },
+    {
+      "path": "../../workflows/cli"
+    },
+    {
+      "path": "../../workflows/db"
+    },
+    {
+      "path": "../../workflows/http"
+    },
+    {
+      "path": "../../workflows/lib"
     },
     {
       "path": "../dev-site-db"

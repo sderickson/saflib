@@ -39,6 +39,7 @@ one.
 
 ```bash
 npm run typecheck                              # from the monorepo root
+npm exec saf-imports tsconfig check            # project references match package.json deps
 npm exec saf-imports boundaries
 npm exec -- saf-analyze-package --since main   # from saflib
 ```
