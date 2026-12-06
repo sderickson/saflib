@@ -38,16 +38,18 @@ Start with [workflows/add-workflow](../../../workflows-workflows/docs/workflows/
 
 A workflow is `defineWorkflow({ id, description, inputSchema, context, steps })`. `context` turns the input (and the cwd) into the values the steps need; each step is `step(kind, runner, ({ context }) => input)`. The step runners:
 
-| Runner                                | Does                                                                                                                                                                     |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `runCopyStep`                         | Copies templates (usually from `@saflib/templates`), replacing `__placeholders__` via `makeLineReplace(context)` and merging into existing files' `WORKFLOW AREA` blocks |
-| `runUpdateStep`                       | Has the agent fill in a copied file; waits while it still has `TODO`s                                                                                                    |
-| `runPromptStep`                       | Gives the agent (or you) an instruction                                                                                                                                  |
-| `runCommandStep` / `runNpmScriptStep` | Runs a command, such as `npm run typecheck`                                                                                                                              |
-| `runCdStep`                           | Changes the directory for later steps                                                                                                                                    |
-| `runTransformFileStep`                | Rewrites a file in code, such as adding a dependency to a `package.json`                                                                                                 |
-| `runCallWorkflowStep`                 | Runs another workflow as a step                                                                                                                                          |
+| Runner                                | Does                                                                                                                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runCopyStep`                         | Copies templates (usually from `@saflib/templates`), replacing `__placeholders__` via `makeLineReplace(context)` and merging into existing files' `WORKFLOW AREA` blocks    |
+| `runUpdateStep`                       | Has the agent fill in a copied file; waits while it still has `TODO`s                                                                                                       |
+| `runPromptStep`                       | Gives the agent (or you) an instruction                                                                                                                                     |
+| `runCommandStep` / `runNpmScriptStep` | Runs a command, such as `npm run typecheck`; an `npm install` runs from the outermost workspace root (the product's, when saflib is a submodule), scoped with `--workspace` |
+| `runCdStep`                           | Changes the directory for later steps                                                                                                                                       |
+| `runTransformFileStep`                | Rewrites a file in code, such as adding a dependency to a `package.json`                                                                                                    |
+| `runCallWorkflowStep`                 | Runs another workflow as a step                                                                                                                                             |
 
 Pass `{ expectedFiles }` to a step that changes files its copies didn't write; anything else a step changes is flagged on the run. `stepSkipIf` makes a step conditional. Test a workflow by creating a run in `script` mode against a temp directory and asserting on what the copy steps wrote (see any `*-workflows` package's tests).
 
 For one-off work, workflows can also be written as YAML config instead of code: see [phase workflows](../../../processes-workflows/docs/phase-workflows.md).
+
+Every export is described in the [reference](./ref/index.md).

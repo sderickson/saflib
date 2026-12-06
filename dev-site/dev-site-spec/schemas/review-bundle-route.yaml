@@ -1,0 +1,39 @@
+type: object
+description: >
+  One API route a review bundle touched, with the parts of it that live in
+  separate packages (its spec, its handler and the handler's tests, its SDK
+  request) brought together, matched by path the way the checkout's route
+  view matches them (`routes/<stem>.yaml`, `handlers/<stem>.ts`,
+  `requests/<stem>.ts`).
+properties:
+  operation_id: { type: string, example: "createReviewComment" }
+  method: { type: string, description: "Upper case.", example: "POST" }
+  path: { type: string, example: "/review/comments" }
+  summary: { type: [ string, "null" ] }
+  description: { type: [ string, "null" ], description: "The operation's description in the spec: the route's documentation." }
+  spec_package: { type: string, description: "The spec package declaring it.", example: "@saflib/dev-site-spec" }
+  files:
+    type: array
+    description: >
+      Repo-relative paths of the bundle's files that make up the route, in
+      reading order: the spec, the handler, its tests, the request (and its
+      fake).
+    items: { type: string }
+  request_schemas:
+    type: array
+    description: Named schemas in its request body.
+    items: { type: string }
+  response_schemas:
+    type: array
+    description: Named schemas in its success responses.
+    items: { type: string }
+  used_by:
+    type: array
+    description: Files (outside tests) that import its SDK request.
+    items:
+      type: object
+      properties:
+        package_name: { type: string }
+        repo_path: { type: string }
+      required: [ package_name, repo_path ]
+required: [ operation_id, method, path, summary, description, spec_package, files, request_schemas, response_schemas, used_by ]

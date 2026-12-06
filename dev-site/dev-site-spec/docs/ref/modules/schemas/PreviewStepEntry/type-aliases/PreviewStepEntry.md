@@ -4,4 +4,4 @@
 
 # Type Alias: PreviewStepEntry
 
-> **PreviewStepEntry** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"PreviewStepEntry"`\]
+> **PreviewStepEntry** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"PreviewStepEntry"`\]

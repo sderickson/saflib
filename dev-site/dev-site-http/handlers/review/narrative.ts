@@ -4,24 +4,27 @@ import type { RequestBody, ResponseBody as PutBody } from "@saflib/dev-site-spec
 import { GitCommandError } from "@saflib/git";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
+import { requestTarget } from "./_target.ts";
+import { submodulePaths } from "../../review/review-target.ts";
 import { NarrativeProblemsError, readNarrative, writeNarrative } from "../../review/narrative.ts";
 
 export const getReviewNarrativeHandler = createHandler(async (req, res) => {
-  const { dbKey, repo_root, product_root, mainRef } = getDevSiteHttpContext();
+  const { dbKey, mainRef } = getDevSiteHttpContext();
   const query = (req.query ?? {}) as NonNullable<QueryParams["getReviewNarrative"]>;
-  const { result, error } = await readNarrative(dbKey, { repo_root, product_root }, query.base || mainRef, query.head || "HEAD");
+  const { result, error } = await readNarrative(dbKey, requestTarget(query.repo), query.base || mainRef, query.head || "HEAD");
   if (error) {
     if (error instanceof GitCommandError) throw createError(400, error.message, { code: "GIT_COMMAND_FAILED" });
     throw error satisfies never;
   }
-  const response: GetBody["getReviewNarrative"][200] = { narrative: result.narrative, unassigned: result.unassigned };
+  const submodules = query.repo ? [] : submodulePaths(getDevSiteHttpContext().repo_root);
+  const response: GetBody["getReviewNarrative"][200] = { narrative: result.narrative, unassigned: result.unassigned, submodules };
   res.status(200).json(response);
 });
 
 export const putReviewNarrativeHandler = createHandler(async (req, res) => {
-  const { dbKey, repo_root, product_root, mainRef } = getDevSiteHttpContext();
+  const { dbKey, mainRef } = getDevSiteHttpContext();
   const body = req.body as RequestBody["putReviewNarrative"];
-  const { result, error } = await writeNarrative(dbKey, { repo_root, product_root }, body.base || mainRef, body.head || "HEAD", body.markdown);
+  const { result, error } = await writeNarrative(dbKey, requestTarget(body.repo), body.base || mainRef, body.head || "HEAD", body.markdown);
   if (error) {
     switch (true) {
       case error instanceof NarrativeProblemsError:

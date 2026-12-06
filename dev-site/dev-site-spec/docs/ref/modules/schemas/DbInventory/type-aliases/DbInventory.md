@@ -4,4 +4,4 @@
 
 # Type Alias: DbInventory
 
-> **DbInventory** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"DbInventory"`\]
+> **DbInventory** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"DbInventory"`\]

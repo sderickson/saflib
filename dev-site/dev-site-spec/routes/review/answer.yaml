@@ -23,6 +23,7 @@ putReviewAnswer:
             text: { type: [ string, "null" ], maxLength: 20000 }
             base: { type: string }
             head: { type: string }
+            repo: { type: string, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
   responses:
     "200":
       description: The question with its answer and status.

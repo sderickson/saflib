@@ -4,4 +4,4 @@
 
 # Type Alias: ScanJob
 
-> **ScanJob** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ScanJob"`\]
+> **ScanJob** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ScanJob"`\]

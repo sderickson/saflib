@@ -4,4 +4,4 @@
 
 # Type Alias: CommitDetail
 
-> **CommitDetail** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"CommitDetail"`\]
+> **CommitDetail** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"CommitDetail"`\]

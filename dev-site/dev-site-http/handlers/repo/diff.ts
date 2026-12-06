@@ -5,11 +5,11 @@ import type {
 } from "@saflib/dev-site-spec/operations/getRepoDiff";
 import { GitCommandError, diffRefs } from "@saflib/git";
 import createError from "http-errors";
-import { getDevSiteHttpContext } from "../../context.ts";
+import { requestTarget } from "../review/_target.ts";
 
 export const getRepoDiffHandler = createHandler(async (req, res) => {
-  const { repo_root } = getDevSiteHttpContext();
   const query = (req.query ?? {}) as NonNullable<QueryParams["getRepoDiff"]>;
+  const { repo_root } = requestTarget(query.repo);
   const base = query.base;
   const head = query.head;
   const prefix = typeof query.prefix === "string" ? query.prefix : undefined;

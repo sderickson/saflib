@@ -19,13 +19,15 @@ async function setup() {
   };
 }
 
+// Relative to now: a scan's age decides whether it's stale (see staleness.ts).
+const hoursAgo = (n: number) => new Date(Date.now() - n * 3_600_000).toISOString();
 const report = (overrides: Record<string, unknown> = {}) => ({
   kind: "trivy",
   target: "app",
   status: "fail",
   findings: [{ severity: "high", title: "openssl <script> overread", rule: "CVE-2026-1234", location: "libssl3", fixable: true }],
   summary: { critical: 0, high: 1, medium: 0, low: 4, info: 0 },
-  ran_at: "2026-11-27T03:00:00Z",
+  ran_at: hoursAgo(2),
   image_digest: "sha256:abc",
   ...overrides,
 });
@@ -40,7 +42,7 @@ describe("/ops/security-scans", () => {
     await request(app)
       .post("/ops/security-scans")
       .set(reporter)
-      .send(report({ status: "pass", findings: [], summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }, ran_at: "2026-11-28T03:00:00Z" }))
+      .send(report({ status: "pass", findings: [], summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }, ran_at: hoursAgo(1) }))
       .expect(200);
     await request(app).post("/ops/security-scans").set(reporter).send(report({ kind: "nmap", target: "vm-1" })).expect(200);
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="unified-diff">
+  <div ref="root" class="unified-diff" :class="{ 'unified-diff--wrap': wrap }">
     <section v-for="file in files" :key="file.path" class="unified-diff__file">
       <header class="unified-diff__file-head">
         <code class="unified-diff__path">{{ displayPath(file) }}</code>
@@ -21,8 +21,11 @@
           v-for="(line, index) in file.lines"
           :key="index"
           class="unified-diff__line"
-          :class="`unified-diff__line--${line.kind}`"
+          :class="[`unified-diff__line--${line.kind}`, { 'unified-diff__line--focus': focusLine !== undefined && line.newLine === focusLine }]"
+          :data-new-line="line.newLine"
         >
+          <span class="unified-diff__num" aria-hidden="true">{{ line.oldLine ?? "" }}</span>
+          <span class="unified-diff__num" aria-hidden="true">{{ line.newLine ?? "" }}</span>
           <span class="unified-diff__sign" aria-hidden="true">{{ lineSign(line) }}</span>
           <span class="unified-diff__text">{{ line.text }}</span>
         </div>
@@ -32,12 +35,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { nextTick, onMounted, ref, watch } from "vue";
 import type { DiffDisplayLine, ParsedDiffFile } from "../parse-unified-diff.ts";
 
-defineProps<{
+const props = defineProps<{
   files: ParsedDiffFile[];
+  /** Wrap long lines instead of scrolling sideways. */
+  wrap?: boolean;
+  /** A line (new side) to scroll to and highlight, such as where a symbol is declared. */
+  focusLine?: number;
 }>();
+
+const root = ref<HTMLElement | null>(null);
+async function scrollToFocus() {
+  if (props.focusLine === undefined) return;
+  await nextTick();
+  root.value?.querySelector(`[data-new-line="${props.focusLine}"]`)?.scrollIntoView?.({ block: "center" });
+}
+onMounted(scrollToFocus);
+watch(() => [props.files, props.focusLine], scrollToFocus);
 
 const copiedPath = ref<string | null>(null);
 let copyResetTimer: ReturnType<typeof setTimeout> | undefined;
@@ -111,6 +127,18 @@ function lineSign(line: DiffDisplayLine): string {
   white-space: pre;
   min-height: 1.4em;
 }
+.unified-diff__num {
+  flex: 0 0 3.2rem;
+  text-align: right;
+  padding-right: 0.5rem;
+  user-select: none;
+  opacity: 0.45;
+  border-right: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+}
+.unified-diff__line--hunk .unified-diff__num,
+.unified-diff__line--meta .unified-diff__num {
+  visibility: hidden;
+}
 .unified-diff__sign {
   flex: 0 0 1.25rem;
   text-align: center;
@@ -145,6 +173,19 @@ function lineSign(line: DiffDisplayLine): string {
 }
 .unified-diff__line--meta {
   opacity: 0.55;
+}
+.unified-diff--wrap .unified-diff__body {
+  overflow-x: visible;
+}
+.unified-diff--wrap .unified-diff__line {
+  white-space: pre-wrap;
+}
+.unified-diff--wrap .unified-diff__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.unified-diff__line--focus {
+  box-shadow: inset 3px 0 0 rgb(var(--v-theme-primary));
 }
 .unified-diff__line--ctx {
   background: transparent;

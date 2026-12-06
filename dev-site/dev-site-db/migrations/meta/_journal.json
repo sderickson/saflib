@@ -43,6 +43,13 @@
       "when": 1796147767036,
       "tag": "0005_broken_bullseye",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796492998602,
+      "tag": "0006_new_devos",
+      "breakpoints": true
     }
   ]
 }

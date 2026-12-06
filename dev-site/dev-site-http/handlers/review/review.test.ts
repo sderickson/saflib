@@ -104,7 +104,7 @@ describe("review routes", () => {
   it("stores a narrative, resolves commit prefixes, and serves a bundle's items", async () => {
     const featureCommit = git(repo, ["rev-parse", "feature"]);
     const empty = await request(lease.app).get("/api/review/narrative").query({ base: "main", head: "feature" });
-    expect(empty.body).toEqual({ narrative: null, unassigned: [featureCommit] });
+    expect(empty.body).toEqual({ narrative: null, unassigned: [featureCommit], submodules: [] });
 
     const bad = await request(lease.app)
       .put("/api/review/narrative")

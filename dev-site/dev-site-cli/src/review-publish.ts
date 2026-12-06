@@ -8,7 +8,8 @@
  *
  * A product with saflib as a submodule publishes saflib first (its own dev
  * site's narrative), so the product's squashed pointers resolve, and its PR
- * links saflib's.
+ * links saflib's. Once saflib's PR is merged, rerunning leaves saflib alone
+ * and points the product at the merge commit on saflib's base.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -58,9 +59,11 @@ export interface PublishedRepo {
   repo: string;
   branch: string;
   tip: string;
-  pushed: "created" | "updated" | "unchanged" | "dry-run";
+  pushed: "created" | "updated" | "unchanged" | "dry-run" | "merged";
+  /** When the squashed branch is already in the base: the merge commit that brought it in. */
+  merged: string | null;
   pr: { number: number; url: string; created: boolean } | null;
-  comment: "created" | "updated" | "unchanged" | "dry-run";
+  comment: "created" | "updated" | "unchanged" | "dry-run" | "merged";
   squash: SquashResult;
 }
 
@@ -123,6 +126,30 @@ function push(repo: string, remote: string, branch: string, tip: string, dryRun:
   return known ? "updated" : "created";
 }
 
+/**
+ * The commit on `base` that brought `tip` in (the oldest merge between
+ * them), `tip` itself when it was fast-forwarded, or null when it isn't in
+ * `base`.
+ */
+function mergedInto(repo: string, tip: string, base: string): string | null {
+  if (spawnSync("git", ["merge-base", "--is-ancestor", tip, base], { cwd: repo }).status !== 0) return null;
+  const merges = git(repo, ["rev-list", "--ancestry-path", "--merges", "--reverse", `${tip}..${base}`]).split("\n").filter(Boolean);
+  return merges[0] ?? tip;
+}
+
+/**
+ * A merged submodule's map with its squashed tip replaced by the merge
+ * commit, so the superproject points at the submodule's base, not at a
+ * commit only its merged branch reached.
+ */
+function pointAtMerge(map: SubmoduleMap, tip: string, merge: string): SubmoduleMap {
+  const swap = (c: string) => (c === tip ? merge : c);
+  return {
+    includes: Object.fromEntries(Object.entries(map.includes).map(([k, v]) => [k, swap(v)])),
+    order: map.order.map(swap),
+  };
+}
+
 /** Squashes, pushes, opens the PR and keeps its review comment, for one repo. */
 async function publishOne(
   target: PublishTarget,
@@ -144,6 +171,14 @@ async function publishOne(
     log: (l) => log(`  ${l}`),
   });
   for (const g of squash.groups) log(`  ${g.commit ? g.commit.slice(0, 8) : "(none)  "} ${g.slugs.join(" + ")}`);
+
+  // Already merged (its PR landed): nothing to push, open or comment.
+  spawnSync("git", ["fetch", "--quiet", remote, narrative.base], { cwd: repo });
+  const merged = mergedInto(repo, squash.tip, `refs/remotes/${remote}/${narrative.base}`);
+  if (merged) {
+    log(`  Already in ${remote}/${narrative.base} (${merged.slice(0, 8)}); nothing to push`);
+    return { repo, branch, tip: squash.tip, pushed: "merged", merged, pr: null, comment: "merged", squash };
+  }
 
   // The squashed branch's own review, so the comment lists its commits.
   await target.site.putNarrative(rewriteNarrativeCommits(narrative.markdown, squash.groups), branch);
@@ -201,10 +236,17 @@ async function publishOne(
       }
       log(`  Review comment: ${commentState}`);
     } else if (dryRun) log(`  Would ${pr ? "update" : "post"} the review comment (${comment.length} characters)`);
-    return { repo, branch, tip: squash.tip, pushed, pr, comment: commentState, squash };
+    return { repo, branch, tip: squash.tip, pushed, merged: null, pr, comment: commentState, squash };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+/** Whether HEAD has commits its remote's default branch doesn't. */
+function hasOwnCommits(repo: string, remote: string): boolean {
+  const base = revParse(repo, `refs/remotes/${remote}/HEAD`) ?? revParse(repo, `refs/remotes/${remote}/main`);
+  if (!base) return true;
+  return git(repo, ["rev-list", "--count", `${base}..HEAD`]) !== "0";
 }
 
 /**
@@ -219,8 +261,15 @@ export async function publishReview(options: PublishOptions): Promise<PublishedR
   const submoduleMaps: Record<string, SubmoduleMap> = {};
   const dependsOn: string[] = [];
   for (const [subPath, site] of Object.entries(options.submodules ?? {})) {
-    const sub = await publishOne({ repo: path.join(repo, subPath), site }, { ...common, submoduleMaps: {}, dependsOn: [] });
-    submoduleMaps[subPath] = sub.squash.submoduleMap;
+    const subRepo = path.join(repo, subPath);
+    // A submodule with nothing of its own on this branch (no narrative, no
+    // commits past its base) has nothing to publish.
+    if (!(await site.getNarrative()) && !hasOwnCommits(subRepo, common.remote)) {
+      log(`${subPath}: no changes of its own; skipped`);
+      continue;
+    }
+    const sub = await publishOne({ repo: subRepo, site }, { ...common, submoduleMaps: {}, dependsOn: [] });
+    submoduleMaps[subPath] = sub.merged ? pointAtMerge(sub.squash.submoduleMap, sub.tip, sub.merged) : sub.squash.submoduleMap;
     if (sub.pr) dependsOn.push(sub.pr.url);
     results.push(sub);
   }

@@ -774,6 +774,15 @@
               "type": "string"
             },
             "description": "Repo-relative pathspec (package, directory, or file prefix)."
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A submodule's path (e.g. saflib) to diff that repository instead; omitted, the dev site's own."
           }
         ],
         "responses": {
@@ -1036,6 +1045,15 @@
         "description": "What `head` changed since its fork point with `base`, per package: public interface, data model, internals, tests and dependencies. Computed from the code (no scan needed) and cached per commit pair.\n",
         "parameters": [
           {
+            "name": "repo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+          },
+          {
             "name": "base",
             "in": "query",
             "required": false,
@@ -1093,6 +1111,15 @@
         "x-public": true,
         "description": "Every change item and changed file for one package in the review.",
         "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+          },
           {
             "name": "base",
             "in": "query",
@@ -1170,6 +1197,15 @@
         "description": "The overview and bundles written for the branch, plus commits no bundle claims yet.",
         "parameters": [
           {
+            "name": "repo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+          },
+          {
             "name": "base",
             "in": "query",
             "required": false,
@@ -1197,7 +1233,8 @@
                   "type": "object",
                   "required": [
                     "narrative",
-                    "unassigned"
+                    "unassigned",
+                    "submodules"
                   ],
                   "properties": {
                     "narrative": {
@@ -1216,6 +1253,13 @@
                         "type": "string"
                       },
                       "description": "Hashes of branch commits in no bundle."
+                    },
+                    "submodules": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The repository's submodule paths, each reviewable with `repo` (e.g. a product's saflib). Empty for a submodule's own narrative."
                     }
                   }
                 }
@@ -1260,6 +1304,10 @@
                   },
                   "head": {
                     "type": "string"
+                  },
+                  "repo": {
+                    "type": "string",
+                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }
@@ -1312,6 +1360,15 @@
         "x-public": true,
         "description": "The narrative rendered for a pull request: the title and overview, then each bundle with its summary and claimed commits (in a collapsible list), and any commits no bundle claims. Hard-wrapped lines are joined, since PR markdown renders single newlines. What `saf-dev-site review export` prints and the Review page's \"Copy for PR\" copies.\n",
         "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+          },
           {
             "name": "base",
             "in": "query",
@@ -1378,8 +1435,17 @@
         "summary": "Changes made by one bundle",
         "operationId": "getReviewBundleItems",
         "x-public": true,
-        "description": "Every review item that a bundle's commits touched, across packages. The bundle `unassigned` means commits no bundle claims.\n",
+        "description": "Every review item that a bundle's commits touched, across packages, and every file they touched. The bundle `unassigned` means commits no bundle claims.\n",
         "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+          },
           {
             "name": "base",
             "in": "query",
@@ -1415,13 +1481,29 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "items"
+                    "items",
+                    "files",
+                    "routes"
                   ],
                   "properties": {
                     "items": {
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/review-item"
+                      }
+                    },
+                    "files": {
+                      "type": "array",
+                      "description": "Every file the bundle's commits touched, items or not (config, compose files, docs).",
+                      "items": {
+                        "$ref": "#/components/schemas/review-bundle-file"
+                      }
+                    },
+                    "routes": {
+                      "type": "array",
+                      "description": "The API routes the bundle's files make up, each with its files across packages.",
+                      "items": {
+                        "$ref": "#/components/schemas/review-bundle-route"
                       }
                     }
                   }
@@ -1501,6 +1583,10 @@
                   },
                   "head": {
                     "type": "string"
+                  },
+                  "repo": {
+                    "type": "string",
+                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }
@@ -1538,6 +1624,170 @@
           },
           "404": {
             "description": "No narrative for the branch, or no such bundle or question in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/review/comments": {
+      "post": {
+        "summary": "Comment on a bundle of the branch's review narrative",
+        "operationId": "createReviewComment",
+        "x-public": true,
+        "tags": [
+          "block-html-exempt"
+        ],
+        "description": "Add the reviewer's comment (markdown) on one bundle: a feature, fix, refactoring or chore. Comments are kept apart from the narrative, so the author rewriting it keeps them, and come back on each bundle of `GET /api/review/narrative`.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "bundle",
+                  "body"
+                ],
+                "properties": {
+                  "bundle": {
+                    "type": "string",
+                    "description": "The bundle's slug."
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000
+                  },
+                  "base": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "repo": {
+                    "type": "string",
+                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved comment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "comment"
+                  ],
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/review-comment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The refs or repo are unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No narrative for the branch, or no such bundle in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/review/comments/{id}": {
+      "delete": {
+        "summary": "Delete a comment on the branch's review narrative",
+        "operationId": "deleteReviewComment",
+        "x-public": true,
+        "tags": [
+          "block-html-exempt"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The branch's ref (default HEAD)."
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted comment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "comment"
+                  ],
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/review-comment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The ref or repo is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such comment on the branch.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1653,6 +1903,12 @@
       },
       "ReviewQuestion": {
         "$ref": "#/components/schemas/review-question"
+      },
+      "ReviewComment": {
+        "$ref": "#/components/schemas/review-comment"
+      },
+      "ReviewBundleRoute": {
+        "$ref": "#/components/schemas/review-bundle-route"
       },
       "commit-ref": {
         "type": "object",
@@ -4054,6 +4310,28 @@
           "status"
         ]
       },
+      "review-comment": {
+        "type": "object",
+        "description": "A reviewer's comment on one bundle of a branch's review narrative. Kept apart from the narrative, so the author rewriting it keeps them.\n",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Markdown."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "created_at"
+        ]
+      },
       "review-bundle": {
         "type": "object",
         "description": "A group of commits with one purpose (feature, fix, refactoring or upkeep).",
@@ -4091,6 +4369,13 @@
               "$ref": "#/components/schemas/review-question"
             },
             "description": "Questions for the reviewer, in order."
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/review-comment"
+            },
+            "description": "The reviewer's comments on it, oldest first."
           }
         },
         "required": [
@@ -4099,7 +4384,8 @@
           "title",
           "summary",
           "commits",
-          "questions"
+          "questions",
+          "comments"
         ]
       },
       "review-narrative": {
@@ -4142,6 +4428,191 @@
           "bundles",
           "markdown",
           "updated_at"
+        ]
+      },
+      "review-bundle-file": {
+        "type": "object",
+        "description": "A file one bundle's commits touched: its change over those commits, and its content at head, so a \"reviewed\" mark can lapse when the file changes again.\n",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Repo-relative, at head (where it was, for a removed file)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "modified"
+            ]
+          },
+          "added_lines": {
+            "type": "integer",
+            "description": "Summed over the bundle's commits; 0 for binary files."
+          },
+          "removed_lines": {
+            "type": "integer"
+          },
+          "head_blob": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The file's blob hash at head; null when it's gone."
+          },
+          "package_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The package it's in, when it's in one."
+          },
+          "package_directory": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "That package's directory, repo-relative (\"\" for the root package)."
+          },
+          "package_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "That package's kind (`spec`, `http`, `sdk`, `db`, `spa`, `lib`…), when it's in one."
+          },
+          "tests": {
+            "type": "array",
+            "description": "Test files only: every test declared in the file at head, and those the branch removed, in file order (removed ones last), so its whole spec can be read as a tree.\n",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Nested describe/it titles joined with \" > \"."
+                },
+                "change": {
+                  "type": "string",
+                  "enum": [
+                    "added",
+                    "removed",
+                    "unchanged"
+                  ]
+                },
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Where it's declared (at base for a removed one)."
+                }
+              },
+              "required": [
+                "name",
+                "change",
+                "line"
+              ]
+            }
+          }
+        },
+        "required": [
+          "path",
+          "status",
+          "added_lines",
+          "removed_lines",
+          "head_blob",
+          "package_name",
+          "package_directory",
+          "package_kind"
+        ]
+      },
+      "review-bundle-route": {
+        "type": "object",
+        "description": "One API route a review bundle touched, with the parts of it that live in separate packages (its spec, its handler and the handler's tests, its SDK request) brought together, matched by path the way the checkout's route view matches them (`routes/<stem>.yaml`, `handlers/<stem>.ts`, `requests/<stem>.ts`).\n",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "example": "createReviewComment"
+          },
+          "method": {
+            "type": "string",
+            "description": "Upper case.",
+            "example": "POST"
+          },
+          "path": {
+            "type": "string",
+            "example": "/review/comments"
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The operation's description in the spec: the route's documentation."
+          },
+          "spec_package": {
+            "type": "string",
+            "description": "The spec package declaring it.",
+            "example": "@saflib/dev-site-spec"
+          },
+          "files": {
+            "type": "array",
+            "description": "Repo-relative paths of the bundle's files that make up the route, in reading order: the spec, the handler, its tests, the request (and its fake).\n",
+            "items": {
+              "type": "string"
+            }
+          },
+          "request_schemas": {
+            "type": "array",
+            "description": "Named schemas in its request body.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "response_schemas": {
+            "type": "array",
+            "description": "Named schemas in its success responses.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "used_by": {
+            "type": "array",
+            "description": "Files (outside tests) that import its SDK request.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "package_name": {
+                  "type": "string"
+                },
+                "repo_path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "package_name",
+                "repo_path"
+              ]
+            }
+          }
+        },
+        "required": [
+          "operation_id",
+          "method",
+          "path",
+          "summary",
+          "description",
+          "spec_package",
+          "files",
+          "request_schemas",
+          "response_schemas",
+          "used_by"
         ]
       },
       "login": {

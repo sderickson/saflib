@@ -4,4 +4,4 @@
 
 # Type Alias: Error
 
-> **Error** = [`components`](../../dist/operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"Error"`\]
+> **Error** = [`components`](../../dist/operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"Error"`\]

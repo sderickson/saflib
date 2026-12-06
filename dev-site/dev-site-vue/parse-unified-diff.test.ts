@@ -30,3 +30,22 @@ describe("parseUnifiedDiff", () => {
     );
   });
 });
+
+describe("parseUnifiedDiff line numbers", () => {
+  it("numbers old and new lines from each hunk header", () => {
+    const [file] = parseUnifiedDiff(
+      ["diff --git a/x.ts b/x.ts", "--- a/x.ts", "+++ b/x.ts", "@@ -10,3 +10,3 @@ f", " keep", "-old", "+new", " end", "@@ -40 +40,2 @@", " a", "+b"].join("\n"),
+    );
+    expect(file!.lines.filter((l) => l.kind !== "meta").map((l) => [l.kind, l.oldLine ?? null, l.newLine ?? null])).toEqual([
+      ["hunk", null, null],
+      ["ctx", 10, 10],
+      ["del", 11, null],
+      ["add", null, 11],
+      ["ctx", 12, 12],
+      ["hunk", null, null],
+      ["ctx", 40, 40],
+      ["add", null, 41],
+    ]);
+  });
+});
+

@@ -8,12 +8,57 @@ To review saflib's own branches, run `npm run dev-site` from saflib (`npm run de
 
 Commit analysis parses each source blob with [@saflib/imports](../../imports/docs/01-overview.md) `buildFileSpecialty()` (backed by [@saflib/parser](../../parser/docs/01-overview.md)) and stores the results in `blob_facts` for export/spec/DB inventories.
 
+## Who can reach it
+
+The dev site runs agents, builds and git in your checkout, so it answers in
+full only on this machine: Docker publishes its main port on `127.0.0.1`
+(`http://localhost:3098` for saflib's, 3099 for a product's standalone one).
+To show it to someone on your network, it has a second, read-only port
+(4098, 4099) on every interface. It refuses everything until you switch on
+**Sharing** in Settings (the cog), and then answers only reads: they get the
+pages, with a "Read-only" chip, and every change is refused. The switch
+isn't saved, so each start is unshared.
+
+The port, not the caller's address, decides: behind Docker Desktop every
+request reaches the container from the same gateway address.
+
 ## Branch review
 
 The Review page shows what a branch changed since it forked from main, per
 feature and per package, down to each symbol's code, docs and tests (the
 engine is [@saflib/review](../../review/docs/01-overview.md); the same checks
 run on the command line with `saf-analyze-package --since main`).
+
+Each feature, fix or refactoring shows what it is on the left (its summary,
+questions, your comments and its commits, staying in view) and every file
+its commits touched on the right. Each API route it touched comes first,
+as one card: its method and path, its spec's summary and description (the
+route's documentation), and its files from each package (spec, handler,
+the handler's tests, SDK request, matched by path the way the checkout's
+route view matches them), with one check for them all. The rest are by
+package (paths relative to the package's directory). Generated reference
+docs (`docs/ref`) aren't listed: what they say is in the entries
+themselves. Written docs are. Each file says what changed in it (`exports +1 ~2`,
+`tests +3`) and lists the symbols and routes inside (a test file, its whole
+spec as a tree of titles, each test marked added, removed or unchanged); open it for its
+diff, full screen with line numbers and long lines wrapped. Open a symbol
+for everything about it, full screen: its doc and contract, its tests and
+docs, where it's used, the commits that changed it, and its file's diff
+scrolled to it. Check off each
+file as you review it, or a whole package at once from its header (which
+stays in view while its files scroll by); the mark (kept in your browser)
+lapses when the file changes again. Files are by path, so a test sits
+beside its source, with generated output last.
+
+Comments on a feature are kept by the dev site, apart from the narrative
+(so rewriting it keeps them); the author reads them with
+`saf-dev-site review comments`.
+
+A product's dev site reviews its submodules too: when saflib's branch has
+a narrative, it shows below the product's, each with its own overview,
+features and "Copy for PR". The review API takes `repo=saflib` (in the
+query, or the body for writes) to address it, and the CLI's `--repo saflib`
+does the same.
 
 A branch's narrative (what it's for, then features, fixes and refactorings,
 each claiming commits) is markdown kept by the dev site:
@@ -111,3 +156,26 @@ squash isn't pushed and an unchanged review isn't re-posted. A changed one
 is force-pushed with a lease on this clone's last push, so a push someone
 else made to the squashed branch is refused rather than lost: fold their
 change into the original branch instead.
+
+Once a submodule's PR is merged (with a merge commit), publishing the
+product again leaves the submodule alone and points the product's last
+commit at the merge commit on the submodule's base.
+
+### Landing
+
+`review land` merges what `publish` opened, on your machine with your own
+git and `gh` (the dev site never holds your credentials). A product's root
+`package.json` gives it a script:
+
+```json
+"land": "saf-dev-site review land --submodule saflib --check 'npm run typecheck' --check '.: npm test' --check 'saflib: npm run test:saflib'"
+```
+
+It publishes first (so each PR is the branch's current squash), runs the
+local checks (a `<repo>: ` prefix runs one only when that repo has
+changes), and waits for CI on every PR before merging any. Then it merges
+saflib's PR with a merge commit, publishes the product again so it points
+at that merge, waits for the product's CI, and merges it. Each merge is
+pinned to the commit that was checked (`--match-head-commit`), and the
+squashed branches are deleted. Finally both checkouts go back to `main`,
+fast-forwarded (a checkout with uncommitted changes is left alone).

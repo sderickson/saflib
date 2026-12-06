@@ -6,7 +6,7 @@ import { addPrepareCommand } from "./prepare.ts";
 import { addComposeCommand } from "./compose.ts";
 import { addSyncNodeModulesCommand } from "./sync-node-modules.ts";
 import { addVolumeCommand } from "./volume.ts";
-import { addReviewCommand } from "./review.ts";
+import { addReviewCommand } from "./review/index.ts";
 
 const program = new Command()
   .name("saf-dev-site")

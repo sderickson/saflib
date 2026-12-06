@@ -4,12 +4,6 @@
 
 # modules/operations/diffCommits
 
-## Interfaces
-
-| Interface                              | Description |
-| -------------------------------------- | ----------- |
-| [components](interfaces/components.md) | -           |
-
 ## Type Aliases
 
 | Type Alias                                   | Description |
@@ -28,6 +22,12 @@
 | [operationJsonSpec](variables/operationJsonSpec.md) | OpenAPI document for a single operation — use with createScopedMiddleware. |
 
 ## References
+
+### components
+
+Re-exports [components](../createReviewComment/interfaces/components.md)
+
+---
 
 ### paths
 

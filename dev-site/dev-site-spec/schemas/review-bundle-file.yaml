@@ -1,0 +1,35 @@
+type: object
+description: >
+  A file one bundle's commits touched: its change over those commits, and its
+  content at head, so a "reviewed" mark can lapse when the file changes again.
+properties:
+  path: { type: string, description: "Repo-relative, at head (where it was, for a removed file)." }
+  status: { type: string, enum: [ added, removed, modified ] }
+  added_lines: { type: integer, description: "Summed over the bundle's commits; 0 for binary files." }
+  removed_lines: { type: integer }
+  head_blob:
+    type: [ string, "null" ]
+    description: The file's blob hash at head; null when it's gone.
+  package_name:
+    type: [ string, "null" ]
+    description: The package it's in, when it's in one.
+  package_directory:
+    type: [ string, "null" ]
+    description: That package's directory, repo-relative ("" for the root package).
+  package_kind:
+    type: [ string, "null" ]
+    description: That package's kind (`spec`, `http`, `sdk`, `db`, `spa`, `lib`…), when it's in one.
+  tests:
+    type: array
+    description: >
+      Test files only: every test declared in the file at head, and those the
+      branch removed, in file order (removed ones last), so its whole spec can
+      be read as a tree.
+    items:
+      type: object
+      properties:
+        name: { type: string, description: 'Nested describe/it titles joined with " > ".' }
+        change: { type: string, enum: [ added, removed, unchanged ] }
+        line: { type: [ integer, "null" ], description: "Where it's declared (at base for a removed one)." }
+      required: [ name, change, line ]
+required: [ path, status, added_lines, removed_lines, head_blob, package_name, package_directory, package_kind ]

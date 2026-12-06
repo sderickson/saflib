@@ -4,4 +4,4 @@
 
 # Type Alias: DbSchemaColumn
 
-> **DbSchemaColumn** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"DbSchemaColumn"`\]
+> **DbSchemaColumn** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"DbSchemaColumn"`\]

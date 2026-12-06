@@ -4,4 +4,4 @@
 
 # Type Alias: PackageGraph
 
-> **PackageGraph** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"PackageGraph"`\]
+> **PackageGraph** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"PackageGraph"`\]

@@ -4,4 +4,4 @@
 
 # Type Alias: IssueCountsByKind
 
-> **IssueCountsByKind** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"IssueCountsByKind"`\]
+> **IssueCountsByKind** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"IssueCountsByKind"`\]

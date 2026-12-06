@@ -191,6 +191,9 @@ export interface CommitContext {
 /** Provided by the review page as a ComputedRef<CommitContext>. */
 export const COMMIT_CONTEXT_KEY = Symbol("reviewCommitContext");
 
+/** Provided by a review section: the submodule (`repo`) it reviews, as a ref of its path or null for the dev site's own repository. */
+export const REVIEW_REPO_KEY = Symbol("reviewRepo");
+
 export function buildCommitContext(commits: ReviewCommit[], bundles: ReviewBundle[]): CommitContext {
   const bundlesByCommit = new Map<string, ReviewBundle[]>();
   for (const b of bundles) for (const h of b.commits) bundlesByCommit.set(h, [...(bundlesByCommit.get(h) ?? []), b]);
@@ -202,4 +205,34 @@ export function groupByPackage(items: ReviewItem[]): Array<{ package_name: strin
   const m = new Map<string, ReviewItem[]>();
   for (const i of items) m.set(i.package_name, [...(m.get(i.package_name) ?? []), i]);
   return [...m].sort(([a], [b]) => a.localeCompare(b)).map(([package_name, items]) => ({ package_name, items }));
+}
+
+/** What's about one symbol: its changed tests, its reference page, and written docs whose changes mention it. */
+export interface RelatedItems {
+  tests: ReviewItem[];
+  refs: ReviewItem[];
+  mentions: ReviewItem[];
+}
+
+/**
+ * Looks up, among `items`, what's about each symbol (tests and reference
+ * pages that cover it, docs it's mentioned in), and which items are shown
+ * inside a symbol rather than on their own.
+ */
+export function relatedItemsOf(items: ReviewItem[]): {
+  relatedOf: (item: ReviewItem) => RelatedItems | undefined;
+  isCovered: (item: ReviewItem) => boolean;
+  byId: Map<string, ReviewItem>;
+} {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const isCovered = (i: ReviewItem) => !!i.covers && byId.has(i.covers);
+  const coveredBy = new Map<string, ReviewItem[]>();
+  for (const i of items) if (isCovered(i)) coveredBy.set(i.covers!, [...(coveredBy.get(i.covers!) ?? []), i]);
+  const relatedOf = (item: ReviewItem) => {
+    const covered = coveredBy.get(item.id) ?? [];
+    const mentions = (item.doc_mentions ?? []).map((id) => byId.get(id)).filter((d): d is ReviewItem => !!d);
+    if (!covered.length && !mentions.length) return undefined;
+    return { tests: covered.filter((i) => i.kind === "test"), refs: covered.filter((i) => i.kind === "doc"), mentions };
+  };
+  return { relatedOf, isCovered, byId };
 }

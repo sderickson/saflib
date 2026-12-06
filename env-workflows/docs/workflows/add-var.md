@@ -20,4 +20,4 @@ Run it from the package it changes, then `npm exec saf-workflow next` after each
 1. copy
 2. update: schema
 3. npm install @saflib/env
-4. npm exec saf-env generate
+4. npm exec saf-env -- generate --refresh-combined

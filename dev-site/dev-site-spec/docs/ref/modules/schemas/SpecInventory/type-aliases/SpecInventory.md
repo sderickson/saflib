@@ -4,4 +4,4 @@
 
 # Type Alias: SpecInventory
 
-> **SpecInventory** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"SpecInventory"`\]
+> **SpecInventory** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"SpecInventory"`\]

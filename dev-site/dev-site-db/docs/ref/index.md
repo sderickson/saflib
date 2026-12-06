@@ -23,6 +23,9 @@
 | [queries/package-metrics/list-by-commit](queries/package-metrics/list-by-commit/index.md)             | -           |
 | [queries/review-answer/list](queries/review-answer/list/index.md)                                     | -           |
 | [queries/review-answer/put](queries/review-answer/put/index.md)                                       | -           |
+| [queries/review-comment/create](queries/review-comment/create/index.md)                               | -           |
+| [queries/review-comment/delete](queries/review-comment/delete/index.md)                               | -           |
+| [queries/review-comment/list](queries/review-comment/list/index.md)                                   | -           |
 | [queries/review-narratives/get](queries/review-narratives/get/index.md)                               | -           |
 | [queries/review-narratives/put](queries/review-narratives/put/index.md)                               | -           |
 | [queries/test-helpers](queries/test-helpers/index.md)                                                 | -           |
@@ -31,5 +34,6 @@
 | [schemas/package-issue-stats](schemas/package-issue-stats/index.md)                                   | -           |
 | [schemas/package-metrics](schemas/package-metrics/index.md)                                           | -           |
 | [schemas/review-answer](schemas/review-answer/index.md)                                               | -           |
+| [schemas/review-comment](schemas/review-comment/index.md)                                             | -           |
 | [schemas/review-narratives](schemas/review-narratives/index.md)                                       | -           |
 | [types](types/index.md)                                                                               | -           |

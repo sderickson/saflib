@@ -1,0 +1,29 @@
+deleteReviewComment:
+  summary: Delete a comment on the branch's review narrative
+  operationId: deleteReviewComment
+  x-public: true
+  tags: [ block-html-exempt ]
+  parameters:
+    - { name: id, in: path, required: true, schema: { type: string } }
+    - { name: head, in: query, required: false, schema: { type: string }, description: "The branch's ref (default HEAD)." }
+    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
+  responses:
+    "200":
+      description: The deleted comment.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ comment ]
+            properties:
+              comment: { $ref: "../../schemas/review-comment.yaml" }
+    "400":
+      description: The ref or repo is unknown.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "404":
+      description: No such comment on the branch.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

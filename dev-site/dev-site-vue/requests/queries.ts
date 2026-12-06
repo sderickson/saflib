@@ -290,10 +290,11 @@ export function useRepoDiff(
   base: MaybeRefOrGetter<string>,
   head: MaybeRefOrGetter<string>,
   prefix: MaybeRefOrGetter<string | undefined>,
+  repo: MaybeRefOrGetter<string | null | undefined> = null,
 ) {
   const client = createDevSiteClient(subdomain);
   return useQuery<DevSiteResponseBody["getRepoDiff"][200], TanstackError>({
-    queryKey: ["dev-site", "repo-diff", base, head, prefix],
+    queryKey: ["dev-site", "repo-diff", base, head, prefix, repo],
     enabled: () => Boolean(toValue(base) && toValue(head)),
     queryFn: () => {
       const p = toValue(prefix)?.replace(/^\/+/, "").replace(/\/+$/, "");
@@ -304,6 +305,7 @@ export function useRepoDiff(
               base: toValue(base),
               head: toValue(head),
               prefix: p || undefined,
+              ...repoParam(repo),
             },
           },
         }),
@@ -312,19 +314,26 @@ export function useRepoDiff(
   });
 }
 
+/** A review query's `repo` (a submodule's path), only when there is one. */
+function repoParam(repo: MaybeRefOrGetter<string | null | undefined>): { repo?: string } {
+  const r = toValue(repo);
+  return r ? { repo: r } : {};
+}
+
 /** The branch review of `head` against its fork point with `base` (built on the server, cached per commit pair). */
 export function useBranchReview(
   subdomain: string,
   base: MaybeRefOrGetter<string>,
   head: MaybeRefOrGetter<string>,
+  repo: MaybeRefOrGetter<string | null> = null,
 ) {
   const client = createDevSiteClient(subdomain);
   return useQuery<DevSiteResponseBody["getBranchReview"][200], TanstackError>({
-    queryKey: ["dev-site", "review", base, head],
+    queryKey: ["dev-site", "review", base, head, repo],
     staleTime: 30_000,
     queryFn: () =>
       handleClientMethod(
-        client.GET("/api/review", { params: { query: { base: toValue(base), head: toValue(head) } } }),
+        client.GET("/api/review", { params: { query: { base: toValue(base), head: toValue(head), ...repoParam(repo) } } }),
       ),
   });
 }
@@ -335,29 +344,37 @@ export function useBranchReviewPackage(
   base: MaybeRefOrGetter<string>,
   head: MaybeRefOrGetter<string>,
   packageName: MaybeRefOrGetter<string | null>,
+  repo: MaybeRefOrGetter<string | null> = null,
 ) {
   const client = createDevSiteClient(subdomain);
   return useQuery<DevSiteResponseBody["getBranchReviewPackage"][200], TanstackError>({
-    queryKey: ["dev-site", "review-package", base, head, packageName],
+    queryKey: ["dev-site", "review-package", base, head, packageName, repo],
     enabled: () => Boolean(toValue(packageName)),
     staleTime: 30_000,
     queryFn: () =>
       handleClientMethod(
         client.GET("/api/review/package", {
-          params: { query: { base: toValue(base), head: toValue(head), package: toValue(packageName)! } },
+          params: { query: { base: toValue(base), head: toValue(head), package: toValue(packageName)!, ...repoParam(repo) } },
         }),
       ),
   });
 }
 
 /** The branch's narrative (overview + bundles), and commits no bundle claims. */
-export function useReviewNarrative(subdomain: string, base: MaybeRefOrGetter<string>, head: MaybeRefOrGetter<string>) {
+export function useReviewNarrative(
+  subdomain: string,
+  base: MaybeRefOrGetter<string>,
+  head: MaybeRefOrGetter<string>,
+  repo: MaybeRefOrGetter<string | null> = null,
+) {
   const client = createDevSiteClient(subdomain);
   return useQuery<DevSiteResponseBody["getReviewNarrative"][200], TanstackError>({
-    queryKey: ["dev-site", "review-narrative", base, head],
+    queryKey: ["dev-site", "review-narrative", base, head, repo],
     staleTime: 30_000,
     queryFn: () =>
-      handleClientMethod(client.GET("/api/review/narrative", { params: { query: { base: toValue(base), head: toValue(head) } } })),
+      handleClientMethod(
+        client.GET("/api/review/narrative", { params: { query: { base: toValue(base), head: toValue(head), ...repoParam(repo) } } }),
+      ),
   });
 }
 
@@ -374,30 +391,62 @@ export function usePutReviewAnswer(subdomain: string) {
   });
 }
 
+/** Comment on a bundle of the narrative, then refresh the narrative. */
+export function useCreateReviewComment(subdomain: string) {
+  const client = createDevSiteClient(subdomain);
+  const queryClient = useQueryClient();
+  return useMutation<DevSiteResponseBody["createReviewComment"][200], TanstackError, DevSiteRequestBody["createReviewComment"]>({
+    mutationFn: (body) => handleClientMethod(client.POST("/api/review/comments", { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["dev-site", "review-narrative"] }),
+  });
+}
+
+/** Delete one of the reviewer's comments, then refresh the narrative. */
+export function useDeleteReviewComment(subdomain: string) {
+  const client = createDevSiteClient(subdomain);
+  const queryClient = useQueryClient();
+  return useMutation<
+    DevSiteResponseBody["deleteReviewComment"][200],
+    TanstackError,
+    { id: string; head?: string; repo?: string | null }
+  >({
+    mutationFn: ({ id, head, repo }) =>
+      handleClientMethod(
+        client.DELETE("/api/review/comments/{id}", { params: { path: { id }, query: { ...(head ? { head } : {}), ...repoParam(repo) } } }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["dev-site", "review-narrative"] }),
+  });
+}
+
 /**
  * The branch review rendered as a PR description (what
  * `saf-dev-site review export` prints), fetched once when asked for.
  */
-export function fetchReviewExport(subdomain: string, base: string, head: string): Promise<string> {
+export function fetchReviewExport(subdomain: string, base: string, head: string, repo: string | null = null): Promise<string> {
   const client = createDevSiteClient(subdomain);
-  return handleClientMethod(client.GET("/api/review/export", { params: { query: { base, head } } })).then((b) => b.markdown);
+  return handleClientMethod(client.GET("/api/review/export", { params: { query: { base, head, ...repoParam(repo) } } })).then(
+    (b) => b.markdown,
+  );
 }
 
-/** Every change a bundle's commits made (`unassigned` for commits in no bundle). */
+/** Every change a bundle's commits made, and every file they touched (`unassigned` for commits in no bundle). */
 export function useReviewBundleItems(
   subdomain: string,
   base: MaybeRefOrGetter<string>,
   head: MaybeRefOrGetter<string>,
   bundle: MaybeRefOrGetter<string | null>,
+  repo: MaybeRefOrGetter<string | null> = null,
 ) {
   const client = createDevSiteClient(subdomain);
   return useQuery<DevSiteResponseBody["getReviewBundleItems"][200], TanstackError>({
-    queryKey: ["dev-site", "review-bundle", base, head, bundle],
+    queryKey: ["dev-site", "review-bundle", base, head, bundle, repo],
     enabled: () => Boolean(toValue(bundle)),
     staleTime: 30_000,
     queryFn: () =>
       handleClientMethod(
-        client.GET("/api/review/bundle", { params: { query: { base: toValue(base), head: toValue(head), bundle: toValue(bundle)! } } }),
+        client.GET("/api/review/bundle", {
+          params: { query: { base: toValue(base), head: toValue(head), bundle: toValue(bundle)!, ...repoParam(repo) } },
+        }),
       ),
   });
 }

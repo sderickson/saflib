@@ -27,57 +27,39 @@
     <v-alert v-else-if="query.isError.value" type="error" variant="tonal">{{ query.error.value?.message }}</v-alert>
 
     <template v-else-if="review">
-      <section v-if="narrative && !packageName" class="review-page__overview">
-        <div class="review-page__overview-head">
-          <h2>{{ narrative.title }}</h2>
-          <v-btn
-            size="small"
-            variant="tonal"
-            :prepend-icon="copied ? 'mdi-check' : 'mdi-content-copy'"
-            data-test="copy-for-pr"
-            @click="copyForPullRequest"
-          >
-            {{ copied ? "Copied" : "Copy for PR" }}
-          </v-btn>
-        </div>
-        <ReviewMarkdown :source="narrative.overview" />
-        <p v-if="questionCounts.total" class="review-page__questions text-body-2" data-test="question-counts">
-          <v-icon icon="mdi-help-circle-outline" size="16" />
-          {{ questionCounts.total }} question{{ questionCounts.total === 1 ? "" : "s" }}:
-          {{ questionCounts.summary }}
-        </p>
-      </section>
       <v-tabs v-if="!packageName" v-model="tab" density="compact" class="mb-3">
-        <v-tab value="features">Features <span class="text-caption ms-1">{{ narrative?.bundles.length ?? 0 }}</span></v-tab>
+        <v-tab value="features">Features</v-tab>
         <v-tab value="packages">Packages <span class="text-caption ms-1">{{ review.packages.length }}</span></v-tab>
       </v-tabs>
+      <div v-if="submodules.length && (tab === 'packages' || packageName)" class="review-page__repos">
+        <v-btn-toggle :model-value="repo ?? '.'" density="compact" variant="outlined" divided mandatory @update:model-value="setRepo">
+          <v-btn value="." size="small">This repository</v-btn>
+          <v-btn v-for="s in submodules" :key="s" :value="s" size="small">{{ s }}</v-btn>
+        </v-btn-toggle>
+      </div>
       <ReviewPackageView
         v-if="packageName"
-        :key="packageName"
+        :key="`${repo ?? '.'}:${packageName}`"
         :subdomain="subdomain"
         :base-ref="baseRef"
         :head-ref="headRef"
         :base="review.base.hash"
         :head="review.head.hash"
         :package-name="packageName"
+        :repo="repo"
         :row="review.packages.find((p) => p.package_name === packageName) ?? null"
         :focus-item="focusItem"
         @back="selectPackage(null)"
       />
       <template v-else-if="tab === 'features'">
-        <p v-if="!narrative" class="text-body-2 text-medium-emphasis">
-          No narrative yet. The branch's author writes one with <code>saf-dev-site review narrative</code> (or
-          <code>PUT /api/review/narrative</code>): an overview, then features, fixes and refactorings that claim commits.
-        </p>
-        <ReviewBundleCard
-          v-for="b in bundles"
-          :key="b.slug"
-          :bundle="b"
+        <ReviewRepoSection :repo="null" :subdomain="subdomain" :base-ref="baseRef" :head-ref="headRef" />
+        <ReviewRepoSection
+          v-for="s in submodules"
+          :key="s"
+          :repo="s"
           :subdomain="subdomain"
           :base-ref="baseRef"
           :head-ref="headRef"
-          :base="review.base.hash"
-          :head="review.head.hash"
         />
       </template>
       <template v-else>
@@ -100,20 +82,16 @@ import ReviewCounts from "../components/review/ReviewCounts.vue";
 import ReviewSummaryTable from "../components/review/ReviewSummaryTable.vue";
 import ReviewDistribution from "../components/review/ReviewDistribution.vue";
 import ReviewPackageView from "../components/review/ReviewPackageView.vue";
-import ReviewBundleCard from "../components/review/ReviewBundleCard.vue";
-import ReviewMarkdown from "../components/review/ReviewMarkdown.vue";
-import { fetchReviewExport, useBranchReview, useReviewNarrative } from "../requests/queries.ts";
-import {
-  COMMIT_CONTEXT_KEY,
-  buildCommitContext,
-  type ReviewBundle,
-  type ReviewChangeCounts,
-} from "../review-format.ts";
+import ReviewRepoSection from "../components/review/ReviewRepoSection.vue";
+import { useBranchReview, useReviewNarrative } from "../requests/queries.ts";
+import { COMMIT_CONTEXT_KEY, REVIEW_REPO_KEY, buildCommitContext, type ReviewChangeCounts } from "../review-format.ts";
 
 /**
  * Branch review: what a branch changed since its fork point, from packages
- * down to public interfaces, data models, internals and raw code. State
- * lives in the URL (`base`, `head`, `package`, `item`) so any level links.
+ * down to public interfaces, data models, internals and raw code, for this
+ * repository and any submodule whose branch has a narrative (a product and
+ * its saflib, side by side). State lives in the URL (`base`, `head`,
+ * `repo`, `package`, `item`) so any level links.
  */
 const props = withDefaults(defineProps<{ subdomain?: string; defaultBase?: string }>(), { subdomain: "", defaultBase: "main" });
 
@@ -122,6 +100,8 @@ const router = useRouter();
 const q = (k: string) => (typeof route.query[k] === "string" ? (route.query[k] as string) : null);
 const baseRef = computed(() => q("base") ?? props.defaultBase);
 const headRef = computed(() => q("head") ?? "HEAD");
+/** The submodule the Packages tab and package view are about (null: this repository). */
+const repo = computed(() => q("repo"));
 const packageName = computed(() => q("package"));
 const focusItem = computed(() => q("item"));
 
@@ -130,47 +110,24 @@ const headInput = ref(headRef.value);
 watch(baseRef, (v) => (baseInput.value = v));
 watch(headRef, (v) => (headInput.value = v));
 
-const query = useBranchReview(props.subdomain, baseRef, headRef);
+const query = useBranchReview(props.subdomain, baseRef, headRef, repo);
 const review = computed(() => query.data.value?.review ?? null);
-const narrativeQuery = useReviewNarrative(props.subdomain, baseRef, headRef);
-const narrative = computed(() => narrativeQuery.data.value?.narrative ?? null);
-// The review as a PR description (what `saf-dev-site review export` prints), on the clipboard.
-const copied = ref(false);
-let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-async function copyForPullRequest() {
-  if (!narrative.value || typeof navigator.clipboard?.writeText !== "function") return;
-  await navigator.clipboard.writeText(await fetchReviewExport(props.subdomain, baseRef.value, headRef.value));
-  copied.value = true;
-  clearTimeout(copiedTimer);
-  copiedTimer = setTimeout(() => (copied.value = false), 2000);
-}
-/** How the narrative's questions stand, for the overview: "2 unanswered, 1 waiting on the author". */
-const questionCounts = computed(() => {
-  const questions = narrative.value?.bundles.flatMap((b) => b.questions) ?? [];
-  const labels = { unanswered: "unanswered", changed: "changed since you answered", waiting: "waiting on the author", settled: "settled" } as const;
-  const summary = (Object.keys(labels) as Array<keyof typeof labels>)
-    .map((s) => [labels[s], questions.filter((q) => q.status === s).length] as const)
-    .filter(([, n]) => n)
-    .map(([label, n]) => `${n} ${label}`)
-    .join(", ");
-  return { total: questions.length, summary };
-});
-
-/** The narrative's bundles, then commits no bundle claims yet. */
-const bundles = computed<ReviewBundle[]>(() => {
-  const list = [...(narrative.value?.bundles ?? [])];
-  const unassigned = narrativeQuery.data.value?.unassigned ?? [];
-  if (unassigned.length) list.push({ slug: "unassigned", kind: "chore", title: "Not in a bundle yet", summary: "", commits: unassigned, questions: [] });
-  return list;
-});
+// This repository's narrative says which submodules there are; the package view needs its commit subjects.
+const ownNarrative = useReviewNarrative(props.subdomain, baseRef, headRef);
+const submodules = computed(() => ownNarrative.data.value?.submodules ?? []);
+const repoNarrative = useReviewNarrative(props.subdomain, baseRef, headRef, repo);
+provide(REVIEW_REPO_KEY, repo);
 provide(
   COMMIT_CONTEXT_KEY,
-  computed(() => buildCommitContext(review.value?.commits ?? [], narrative.value?.bundles ?? [])),
+  computed(() => buildCommitContext(review.value?.commits ?? [], repoNarrative.data.value?.narrative?.bundles ?? [])),
 );
 const tab = computed({
-  get: () => q("tab") ?? (narrative.value ? "features" : "packages"),
+  get: () => q("tab") ?? "features",
   set: (v: string) => void setQuery({ tab: v }),
 });
+function setRepo(v: string) {
+  void setQuery({ repo: v === "." ? null : v, package: null, item: null });
+}
 
 const totals = computed(() => {
   const sum = (key: "interface" | "data_model"): ReviewChangeCounts => {
@@ -209,7 +166,7 @@ function applyRefs() {
      margins would otherwise size the page to its content, so opening an item
      with a long line widened everything. Wide content scrolls in its own box. */
   width: 100%;
-  max-width: 1280px;
+  max-width: 1680px;
   box-sizing: border-box;
   min-width: 0;
   margin: 0 auto;
@@ -256,6 +213,9 @@ function applyRefs() {
   font-size: 1.15rem;
   font-weight: 600;
   margin: 0;
+}
+.review-page__repos {
+  margin-bottom: 12px;
 }
 .review-page__loading p {
   margin-top: 8px;

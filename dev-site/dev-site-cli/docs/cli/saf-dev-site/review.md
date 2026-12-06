@@ -19,6 +19,10 @@ Commands:
                        answers, answered ones first. Act on each answered one,
                        then make the chosen option current (or add a Current:
                        line) and put the narrative again.
+  comments [options]   Print the reviewer's comments on the narrative's bundles,
+                       oldest first. Act on each, then delete it in the Review
+                       page (or with DELETE /api/review/comments/<id>) once it's
+                       handled.
   squash [options]     Rebuild the branch as one commit per narrative bundle, on
                        a new branch (the branch itself is untouched). Bundles
                        that can't be separated (each needs the other's changes,
@@ -33,5 +37,13 @@ Commands:
                        last push (refused if someone else pushed). With
                        --submodule, that repo goes first and the PR links its
                        PR.
+  land [options]       Merge the branch's PRs, on this machine with your git and
+                       gh: publish (so each PR is the current squash), run the
+                       local checks for the repos with changes, wait for CI on
+                       every PR, then merge with merge commits, submodules
+                       first, repointing this repository at each submodule's
+                       merge and waiting for its CI again. Nothing merges unless
+                       every check passed; each merge is pinned to the commit
+                       checked. Then both checkouts go back to the base branch.
   help [command]       display help for command
 ```

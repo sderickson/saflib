@@ -4,4 +4,4 @@
 
 # Type Alias: ReviewBundle
 
-> **ReviewBundle** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ReviewBundle"`\]
+> **ReviewBundle** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ReviewBundle"`\]

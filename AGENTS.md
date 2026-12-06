@@ -39,6 +39,7 @@ one.
 
 ```bash
 npm run typecheck                              # from the monorepo root
+npm exec saf-imports tsconfig check            # project references match package.json deps
 npm exec saf-imports boundaries
 npm exec -- saf-analyze-package --since main   # from saflib
 ```
@@ -74,4 +75,6 @@ npm exec -- saf-dev-site review questions --open --url http://localhost:3098
 
 For each answered one, make the change, check the chosen option (or add a
 `Current:` line for a free-form one), update the summary, and put the
-narrative again. See [dev-site/docs/01-overview.md](./dev-site/docs/01-overview.md).
+narrative again. The reviewer may also comment on a bundle:
+`saf-dev-site review comments` prints them; act on each and say what you
+did. See [dev-site/docs/01-overview.md](./dev-site/docs/01-overview.md).

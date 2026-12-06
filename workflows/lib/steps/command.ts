@@ -3,6 +3,7 @@ import path from "node:path";
 import type { StepFn, WorkflowContext } from "../types.ts";
 import { runAgentTurn } from "../agents/dispatch.ts";
 import { isScriptModeValidationCommand, runCommandAsync } from "./command-runner.ts";
+import { npmInstallInvocation } from "./npm-install-root.ts";
 
 export interface CommandStepInput {
   command: string;
@@ -88,11 +89,16 @@ export const runCommandStep: StepFn<CommandStepInput> = async (rawInput, ctx) =>
   }
 
   ctx.log({ channel: "tool", level: "info", content: `Running command: ${input.command} ${args.join(" ")}` });
+  // npm installs go to the outermost workspace root (see npmInstallInvocation).
+  const run = npmInstallInvocation(input.command, args, ctx.cwd);
+  if (run.cwd !== ctx.cwd) {
+    ctx.log({ channel: "tool", level: "info", content: `From ${run.cwd}: ${input.command} ${run.args.join(" ")}` });
+  }
 
   let tries = 0;
   while (true) {
     try {
-      await runCommandAsync(input.command, args, { cwd: ctx.cwd }, ctx);
+      await runCommandAsync(input.command, run.args, { cwd: run.cwd }, ctx);
       ctx.log({ channel: "tool", level: "info", content: `Successfully ran \`${input.command} ${args.join(" ")}\`` });
       return { status: "success" };
     } catch (error) {

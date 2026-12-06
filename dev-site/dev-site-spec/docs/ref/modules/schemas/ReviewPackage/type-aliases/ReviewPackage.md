@@ -4,4 +4,4 @@
 
 # Type Alias: ReviewPackage
 
-> **ReviewPackage** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ReviewPackage"`\]
+> **ReviewPackage** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ReviewPackage"`\]

@@ -4,4 +4,4 @@
 
 # Type Alias: BranchReviewPackage
 
-> **BranchReviewPackage** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"BranchReviewPackage"`\]
+> **BranchReviewPackage** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"BranchReviewPackage"`\]

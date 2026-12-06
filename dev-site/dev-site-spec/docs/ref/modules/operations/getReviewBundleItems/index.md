@@ -25,7 +25,7 @@
 
 ### components
 
-Re-exports [components](../diffCommits/interfaces/components.md)
+Re-exports [components](../createReviewComment/interfaces/components.md)
 
 ---
 

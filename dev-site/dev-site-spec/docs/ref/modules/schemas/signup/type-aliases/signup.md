@@ -4,4 +4,4 @@
 
 # Type Alias: signup
 
-> **signup** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"signup"`\]
+> **signup** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"signup"`\]

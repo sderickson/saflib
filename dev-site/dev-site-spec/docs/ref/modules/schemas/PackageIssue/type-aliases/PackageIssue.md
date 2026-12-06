@@ -4,4 +4,4 @@
 
 # Type Alias: PackageIssue
 
-> **PackageIssue** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"PackageIssue"`\]
+> **PackageIssue** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"PackageIssue"`\]

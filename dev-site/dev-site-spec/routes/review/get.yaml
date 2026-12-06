@@ -7,6 +7,7 @@ getBranchReview:
     interface, data model, internals, tests and dependencies. Computed from
     the code (no scan needed) and cached per commit pair.
   parameters:
+    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
     - name: base
       in: query
       required: false

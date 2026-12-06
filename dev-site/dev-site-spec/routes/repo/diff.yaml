@@ -21,6 +21,12 @@ getRepoDiff:
       schema:
         type: string
       description: Repo-relative pathspec (package, directory, or file prefix).
+    - name: repo
+      in: query
+      required: false
+      schema:
+        type: string
+      description: "A submodule's path (e.g. saflib) to diff that repository instead; omitted, the dev site's own."
   responses:
     "200":
       description: Diff text

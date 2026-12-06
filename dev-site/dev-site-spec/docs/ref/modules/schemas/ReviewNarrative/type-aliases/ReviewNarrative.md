@@ -4,4 +4,4 @@
 
 # Type Alias: ReviewNarrative
 
-> **ReviewNarrative** = [`components`](../../../operations/diffCommits/interfaces/components.md)\[`"schemas"`\]\[`"ReviewNarrative"`\]
+> **ReviewNarrative** = [`components`](../../../operations/createReviewComment/interfaces/components.md)\[`"schemas"`\]\[`"ReviewNarrative"`\]
