@@ -1,13 +1,12 @@
 import { publicSourceFiles } from "./public-entries.ts";
 import { execSync } from "node:child_process";
 import { type MonorepoContext } from "@saflib/monorepo/workspace";
+import { classifySafPackage, type SafPackageJson } from "@saflib/monorepo/package-kind";
 import {
   existsSync,
   readFileSync,
   unlinkSync,
   writeFileSync,
-  readdirSync,
-  renameSync,
   rmSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -19,36 +18,15 @@ import {
   writeVueTypedocTsconfig,
 } from "./generate-typedoc-vue.ts";
 
+/** Whether a package is an OpenAPI spec or objects package, which carries no TypeDoc reference. */
+export function isSpecPackage(packageJson: SafPackageJson): boolean {
+  const { kind } = classifySafPackage(packageJson);
+  return kind === "spec" || kind === "objects";
+}
+
 export interface GenerateTypeDocOptions {
   monorepoContext: MonorepoContext;
   packageName: string;
-}
-
-// VitePress skips markdown under docs/ref/dist; relocate spec ref output to modules/.
-function relocateDistRefDocs(packageDir: string) {
-  const refDist = join(packageDir, "docs/ref/dist");
-  const refModules = join(packageDir, "docs/ref/modules");
-  if (!existsSync(refDist)) return;
-
-  rmSync(refModules, { recursive: true, force: true });
-  renameSync(refDist, refModules);
-
-  const rewriteLinks = (filePath: string) => {
-    let content = readFileSync(filePath, "utf-8");
-    const updated = content.replaceAll("dist/", "modules/");
-    if (updated !== content) writeFileSync(filePath, updated);
-  };
-
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith(".md")) rewriteLinks(full);
-    }
-  };
-
-  rewriteLinks(join(packageDir, "docs/ref/index.md"));
-  walk(refModules);
 }
 
 /**
@@ -73,14 +51,10 @@ export function matchesGlob(file: string, target: string): boolean {
 
 /**
  * The typedoc entry points for one export target. A source glob (`./lib/*`)
- * means the files it reaches, not its tests. A glob into generated output
- * (a spec's per-operation modules under `./dist/operations/`) goes to typedoc
- * as is: the source file list skips `dist/`, and those modules are
- * the spec's reference (see {@link relocateDistRefDocs}).
+ * means the files it reaches, not its tests.
  */
 export function expandEntrypoint(entrypoint: string, sourceFiles: string[]): string[] {
   if (!entrypoint.includes("*")) return [entrypoint];
-  if (entrypoint.startsWith("./dist/")) return [entrypoint];
   return sourceFiles.filter((f) => matchesGlob(`./${f}`, entrypoint)).map((f) => `./${f}`);
 }
 
@@ -89,6 +63,13 @@ export function generateTypeDoc(options: GenerateTypeDocOptions) {
   const currentPackageJson = monorepoContext.monorepoPackageJsons[packageName];
   const currentPackageDir =
     monorepoContext.monorepoPackageDirectories[packageName];
+
+  // A spec's OpenAPI files are its documentation; a TypeDoc reference of the
+  // types generated from them would only repeat it.
+  if (isSpecPackage(currentPackageJson)) {
+    rmSync(join(currentPackageDir, "docs/ref"), { recursive: true, force: true });
+    return;
+  }
 
   const entrypoints = currentPackageJson.exports;
   if (!entrypoints) {
@@ -247,7 +228,6 @@ export function generateTypeDoc(options: GenerateTypeDocOptions) {
       stdio: "inherit",
       cwd: packageDir,
     });
-    relocateDistRefDocs(packageDir);
     rewriteMediaLinksToOriginalDocs(packageDir);
   } catch (e) {
     console.error("Failed to generate docs. Fix warnings above.");

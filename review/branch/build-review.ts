@@ -267,6 +267,7 @@ export async function buildBranchReview(
           const d = (afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.directory;
           return d === "base" || d.startsWith("base/");
         })(),
+        isSpec: ["spec", "objects"].includes((afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.kind),
       }),
     );
   }

@@ -101,7 +101,7 @@ See the [cron suite](../../cron/docs/01-overview.md#relationship-with-jobs).
 
 | Package                                                      | Role                                                                   | Docs                                                                                                 |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| [@saflib/jobs-spec](../jobs-spec/docs/ref/index.md)          | OpenAPI contract (`Job` wire schema, enqueue + admin surfaces)         | [Overview](../jobs-spec/docs/01-overview.md) · [Code reference](../jobs-spec/docs/ref/index.md)         |
+| [@saflib/jobs-spec](../jobs-spec/openapi.yaml)          | OpenAPI contract (`Job` wire schema, enqueue + admin surfaces)         | [Overview](../jobs-spec/docs/01-overview.md) · [Spec](../jobs-spec/openapi.yaml)         |
 | [@saflib/jobs-db](../jobs-db/docs/ref/index.md)              | SQLite schema and queue queries                                        | [Code reference](../jobs-db/docs/ref/index.md)                                                       |
 | [@saflib/jobs-http](../jobs-http/docs/ref/index.md)          | Runtime, internal enqueue app, admin router, enqueue client, workflows | [Code reference](../jobs-http/docs/ref/index.md) · [Workflows](../jobs-http/docs/workflows/index.md) |
 | [@saflib/jobs-vue](../jobs-vue/docs/ref/components/index.md) | Admin SPA page (list, cancel, retry)                                   | [Components](../jobs-vue/docs/ref/components/index.md)                                               |
