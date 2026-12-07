@@ -1,5 +1,5 @@
 import { inject, type InjectionKey } from "vue";
-import { useOpsDeploys } from "#internal/requests/queries.ts";
+import { useOpsDeploys } from "@saflib/ops-sdk/requests/deploys/list";
 
 /** Data the Build page needs before it renders (AsyncPage waits on it). */
 export function useBuildLoader() {

@@ -1,5 +1,5 @@
 import { computed } from "vue";
-import { useOpsDigest } from "#internal/requests/queries.ts";
+import { useOpsDigest } from "@saflib/ops-sdk/requests/digest/get";
 
 /**
  * Sidebar badge counts from the Overview's digest (the same cached query, so

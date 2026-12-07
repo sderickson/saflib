@@ -69,7 +69,7 @@
 import { useReverseT } from "#i18n.ts";
 import { computed, ref } from "vue";
 import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
-import { useOpsDiagnosticMetrics } from "#internal/requests/queries.ts";
+import { useOpsDiagnosticMetrics } from "@saflib/ops-sdk/requests/diagnostics/get-metrics";
 import { formatMetricValue } from "./metric-format.ts";
 import { ops_diagnostics as strings } from "./Diagnostics.strings.ts";
 

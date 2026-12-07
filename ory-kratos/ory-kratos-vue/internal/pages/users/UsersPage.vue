@@ -97,7 +97,7 @@ import { useDisplay } from "vuetify";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import UserRef from "#components/UserRef.vue";
 import UserDetailPanel from "./UserDetailPanel.vue";
-import { useListIdentities } from "#internal/requests/identities.ts";
+import { useListIdentities } from "@saflib/ory-kratos-sdk/requests/admin-identities/list";
 import { formatRelative } from "#internal/lib/users-page.ts";
 import { users_page as strings } from "./Users.strings.ts";
 

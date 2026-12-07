@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
+    "@saflib/cron-sdk": "*",
     "@saflib/cron-spec": "*",
     "@saflib/ory-kratos-vue": "*",
     "@saflib/sdk": "*",

@@ -24,6 +24,9 @@
       "path": "../../vue"
     },
     {
+      "path": "../ory-kratos-sdk"
+    },
+    {
       "path": "../ory-kratos-spec"
     }
   ],

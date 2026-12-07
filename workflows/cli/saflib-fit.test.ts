@@ -121,10 +121,6 @@ describe("saflib packages take the standard workflows", () => {
  * did) so a route's request sits with its spec and handler.
  */
 const SPECS_WITHOUT_SDK: Record<string, string> = {
-  "cron/cron-spec": "queries are in cron-vue/internal/requests/queries.ts; move to cron-sdk",
-  "email/email-spec": "queries are in email-vue/internal/requests/queries.ts; move to email-sdk",
-  "jobs/jobs-spec": "queries are in jobs-vue/internal/requests/queries.ts; move to jobs-sdk",
-  "ops/ops-spec": "queries are in ops-vue/internal/requests/queries.ts; move to ops-sdk",
   "node-log/node-log-spec": "dev-only log tail, read by @saflib/vue's devtools panel with plain fetch",
   "node-metrics/node-metrics-spec": "scraped by Prometheus; no browser client",
 };

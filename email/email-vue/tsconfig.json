@@ -30,6 +30,9 @@
       "path": "../../vue"
     },
     {
+      "path": "../email-sdk"
+    },
+    {
       "path": "../email-spec"
     }
   ],

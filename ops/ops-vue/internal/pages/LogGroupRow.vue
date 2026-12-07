@@ -75,7 +75,7 @@ import ShortId from "@saflib/vue/components/ShortId.vue";
 import { idColor } from "@saflib/vue/lib/id-color";
 import ActorChip from "@saflib/ory-kratos-vue/components/ActorChip.vue";
 import UserRef from "@saflib/ory-kratos-vue/components/UserRef.vue";
-import { useLogGroupLines } from "#internal/requests/queries.ts";
+import { useLogGroupLines } from "@saflib/ops-sdk/requests/logs/list";
 import LogLineFields from "./LogLineFields.vue";
 import {
   contextPrefix,

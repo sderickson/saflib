@@ -23,7 +23,7 @@
 import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
-import { useOpsDigest } from "#internal/requests/queries.ts";
+import { useOpsDigest } from "@saflib/ops-sdk/requests/digest/get";
 import { health_pill as strings } from "#internal/components/HealthPill.strings.ts";
 
 const { t } = useReverseT();

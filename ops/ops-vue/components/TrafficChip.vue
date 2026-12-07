@@ -15,7 +15,7 @@
  */
 import { useReverseT } from "#i18n.ts";
 import { computed } from "vue";
-import { useOpsDigest } from "#internal/requests/queries.ts";
+import { useOpsDigest } from "@saflib/ops-sdk/requests/digest/get";
 import { compactNumber } from "#internal/components/compact-number.ts";
 import { traffic_chip as strings } from "#internal/components/TrafficChip.strings.ts";
 

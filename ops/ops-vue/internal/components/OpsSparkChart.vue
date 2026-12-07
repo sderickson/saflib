@@ -51,7 +51,7 @@
  */
 import { computed, onBeforeUnmount, ref, toRef, watch } from "vue";
 import { useTheme } from "vuetify";
-import { useOpsMetricsRange } from "#internal/requests/queries.ts";
+import { useOpsMetricsRange } from "@saflib/ops-sdk/requests/metrics/query-range";
 import OpsGraph from "./OpsGraph.vue";
 
 export type SparkUnit = "count" | "percent" | "seconds" | "bytes" | "ratio";

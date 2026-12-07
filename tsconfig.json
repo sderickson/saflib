@@ -158,6 +158,9 @@
       "path": "./cron/cron-http"
     },
     {
+      "path": "./cron/cron-sdk"
+    },
+    {
       "path": "./cron/cron-spec"
     },
     {
@@ -207,6 +210,9 @@
     },
     {
       "path": "./email-service-workflows"
+    },
+    {
+      "path": "./email/email-sdk"
     },
     {
       "path": "./email/email-service"
@@ -275,6 +281,9 @@
       "path": "./jobs/jobs-http"
     },
     {
+      "path": "./jobs/jobs-sdk"
+    },
+    {
       "path": "./jobs/jobs-spec"
     },
     {
@@ -333,6 +342,9 @@
     },
     {
       "path": "./ops/ops-reporter"
+    },
+    {
+      "path": "./ops/ops-sdk"
     },
     {
       "path": "./ops/ops-spec"

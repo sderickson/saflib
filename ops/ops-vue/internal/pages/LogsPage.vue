@@ -147,7 +147,7 @@ import { ops_logs as strings } from "./Logs.strings.ts";
 import LogGroupRow from "./LogGroupRow.vue";
 import LogLineFields from "./LogLineFields.vue";
 import { contextPrefix, formatTime, levelColor, formatClock } from "./log-format.ts";
-import type { AdminLogFilters } from "#internal/requests/queries.ts";
+import type { AdminLogFilters } from "@saflib/ops-sdk/requests/logs/list";
 
 const { t } = useReverseT();
 

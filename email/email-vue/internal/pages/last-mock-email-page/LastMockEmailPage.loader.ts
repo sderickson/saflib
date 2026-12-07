@@ -5,7 +5,7 @@ import {
   kratosEmailFromSession,
   useKratosSession,
 } from "@saflib/ory-kratos-sdk";
-import { sentEmailsQueryOptions } from "#internal/requests/queries.ts";
+import { sentEmailsQueryOptions } from "@saflib/email-sdk/requests/email/list-sent";
 
 export function useLastMockEmailPageLoader() {
   const route = useRoute();

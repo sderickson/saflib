@@ -1,6 +1,7 @@
 import { computed, reactive, ref } from "vue";
 import type { OpsDiagnosticProbe } from "@saflib/ops-spec";
-import { getOpsDiagnosticRun, runOpsDiagnosticProbe } from "#internal/requests/queries.ts";
+import { getOpsDiagnosticRun } from "@saflib/ops-sdk/requests/diagnostics/get-run";
+import { runOpsDiagnosticProbe } from "@saflib/ops-sdk/requests/diagnostics/run-probe";
 
 export type ProbeStatus = "idle" | "sending" | "waiting" | "landed" | "missing" | "skipped" | "error";
 export interface ProbeState {

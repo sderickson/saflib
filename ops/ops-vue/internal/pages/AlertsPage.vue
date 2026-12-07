@@ -77,7 +77,8 @@ import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import AdminSubTabs from "@saflib/vue/components/admin/AdminSubTabs.vue";
 import { useAlertsPageLoader } from "./Alerts.loader.ts";
 import { ops_alerts as strings } from "./Alerts.strings.ts";
-import { useAckOpsAlert, useResolveOpsAlert } from "#internal/requests/queries.ts";
+import { useAckOpsAlert } from "@saflib/ops-sdk/requests/alerts/ack";
+import { useResolveOpsAlert } from "@saflib/ops-sdk/requests/alerts/resolve";
 
 const { t } = useReverseT();
 

@@ -89,7 +89,7 @@ import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
 import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { showInfo } from "@saflib/vue/lib/snackbar";
-import { useClearOpsDiagnostics } from "#internal/requests/queries.ts";
+import { useClearOpsDiagnostics } from "@saflib/ops-sdk/requests/diagnostics/clear";
 import { useDiagnosticRun } from "./diagnostic-run.ts";
 
 const { t } = useReverseT();

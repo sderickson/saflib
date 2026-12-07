@@ -1,7 +1,7 @@
 import { computed, inject, ref, type InjectionKey } from "vue";
 import { useRoute } from "vue-router";
 import type { Job } from "@saflib/jobs-spec";
-import { useListJobs, type ListJobsQuery } from "#internal/requests/queries.ts";
+import { useListJobs, type ListJobsQuery } from "@saflib/jobs-sdk/requests/jobs/list";
 
 const STATUSES: Job["status"][] = ["pending", "running", "retrying", "succeeded", "dead", "cancelled"];
 

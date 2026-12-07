@@ -9,6 +9,7 @@ Custom auth UI lives in [`@saflib/ory-kratos-spa`](../../ory-kratos-spa/docs/01-
 - **Session** — `useKratosSession`, identity helpers (`identityNeedsEmailVerification`, MFA probes)
 - **Flow queries** — `useCreateLoginFlowQuery`, `useGetSettingsFlowQuery`, … for each Kratos browser flow
 - **Flow mutations** — `useUpdateLoginFlowMutation`, … with cache updates and typed outcomes (updated flow, session available, redirect required, CSRF, gone)
+- **Admin identities** — `requests/admin-identities/{lookup,list,get}.ts`: hooks for saflib's own identities API ([`@saflib/ory-kratos-spec`](../../ory-kratos-spec/openapi.yaml), served by ory-kratos-http), one module per route. `useIdentity` batches lookups and caches each id; `@saflib/ory-kratos-vue`'s user pages and `UserRef` use them.
 - **`@saflib/ory-kratos-sdk/links`** — typed route objects for the auth SPA
 - **`@saflib/ory-kratos-sdk/fakes`** — MSW handlers and test doubles
 

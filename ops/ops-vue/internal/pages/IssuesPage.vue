@@ -147,7 +147,10 @@ import ShortId from "@saflib/vue/components/ShortId.vue";
 import AdminSubTabs from "@saflib/vue/components/admin/AdminSubTabs.vue";
 import { useIssuesPageLoader, type IssueTab } from "./Issues.loader.ts";
 import { ops_issues as strings } from "./Issues.strings.ts";
-import { useListOpsIssueOccurrences, useTriageOpsIssue } from "#internal/requests/queries.ts";
+import { useListOpsIssueOccurrences } from "@saflib/ops-sdk/requests/issues/list-occurrences";
+import { useResolveOpsIssue } from "@saflib/ops-sdk/requests/issues/resolve";
+import { useIgnoreOpsIssue } from "@saflib/ops-sdk/requests/issues/ignore";
+import { useReopenOpsIssue } from "@saflib/ops-sdk/requests/issues/reopen";
 
 const { t } = useReverseT();
 
@@ -167,7 +170,16 @@ watch(tab, () => {
 
 const openId = ref<string | null>(null);
 const note = ref("");
-const triage = useTriageOpsIssue();
+const resolveIssue = useResolveOpsIssue();
+const ignoreIssue = useIgnoreOpsIssue();
+const reopenIssue = useReopenOpsIssue();
+const triage = { isPending: computed(() => resolveIssue.isPending.value || ignoreIssue.isPending.value || reopenIssue.isPending.value) };
+/** Resolve, ignore (until `until`, or for good) or reopen one issue. */
+function triageIssue(action: "resolve" | "ignore" | "reopen", id: string, note?: string, until?: string) {
+  if (action === "resolve") return resolveIssue.mutateAsync({ id, note });
+  if (action === "ignore") return ignoreIssue.mutateAsync({ id, note, until });
+  return reopenIssue.mutateAsync({ id, note });
+}
 const occurrencesQuery = useListOpsIssueOccurrences(openId);
 const occurrences = computed(() => occurrencesQuery.data.value?.occurrences ?? []);
 // Newest first; the arrows step through them.
@@ -192,7 +204,7 @@ async function bulk(action: "resolve" | "ignore" | "reopen", days?: number) {
   try {
     const until = action === "ignore" && days ? new Date(Date.now() + days * 86_400_000).toISOString() : undefined;
     for (const id of selected.value) {
-      await triage.mutateAsync(action === "ignore" ? { action, id, until } : { action, id });
+      await triageIssue(action, id, undefined, until);
     }
     selected.value = [];
     openId.value = null;
@@ -204,12 +216,8 @@ async function bulk(action: "resolve" | "ignore" | "reopen", days?: number) {
 
 async function act(action: "resolve" | "ignore" | "reopen", id: string, days?: number) {
   const n = note.value.trim() || undefined;
-  if (action === "ignore") {
-    const until = days ? new Date(Date.now() + days * 86_400_000).toISOString() : undefined;
-    await triage.mutateAsync({ action, id, note: n, until });
-  } else {
-    await triage.mutateAsync({ action, id, note: n });
-  }
+  const until = action === "ignore" && days ? new Date(Date.now() + days * 86_400_000).toISOString() : undefined;
+  await triageIssue(action, id, n, until);
   note.value = "";
   openId.value = null;
 }

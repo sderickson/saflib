@@ -1,6 +1,6 @@
 import { computed, inject, type InjectionKey } from "vue";
 import { useRoute } from "vue-router";
-import { useListOpsIssues, type IssueStatusFilter } from "#internal/requests/queries.ts";
+import { useListOpsIssues, type IssueStatusFilter } from "@saflib/ops-sdk/requests/issues/list";
 
 export const ISSUE_TABS = {
   active: ["open", "regressed"],

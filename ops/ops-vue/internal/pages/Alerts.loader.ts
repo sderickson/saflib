@@ -1,6 +1,6 @@
 import { computed, inject, type InjectionKey } from "vue";
 import { useRoute } from "vue-router";
-import { useListOpsAlerts } from "#internal/requests/queries.ts";
+import { useListOpsAlerts } from "@saflib/ops-sdk/requests/alerts/list";
 
 export type AlertsTab = "firing" | "recent";
 

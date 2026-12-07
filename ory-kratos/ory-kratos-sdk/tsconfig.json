@@ -8,6 +8,9 @@
     },
     {
       "path": "../../sdk"
+    },
+    {
+      "path": "../ory-kratos-spec"
     }
   ],
   "compilerOptions": {

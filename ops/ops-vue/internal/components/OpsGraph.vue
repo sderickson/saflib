@@ -14,7 +14,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
-import { useOpsGraphLink } from "#internal/requests/queries.ts";
+import { useOpsGraphLink } from "@saflib/ops-sdk/requests/graphs/create-link";
 
 const props = withDefaults(
   defineProps<{ query: string; title: string; hours?: number; width?: number; height?: number }>(),
