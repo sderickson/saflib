@@ -27,6 +27,9 @@
       "path": "../../vue"
     },
     {
+      "path": "../jobs-sdk"
+    },
+    {
       "path": "../jobs-spec"
     }
   ],

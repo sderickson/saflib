@@ -140,13 +140,16 @@ export interface TestTreeNode {
 }
 
 /**
- * A test file's spec as a tree: tests nested under their `describe`
- * titles, in the order they first appear (so tests the branch removed join
- * the suite they were in).
+ * The tests a branch added or removed in a file, as a tree: nested under
+ * their `describe` titles, in the order they first appear (so tests the
+ * branch removed join the suite they were in). Unchanged tests are left
+ * out, so a file whose test titles didn't change has no tree, and a new
+ * file shows its whole spec.
  */
 export function testTree(tests: BundleFileTest[]): TestTreeNode[] {
   const root: TestTreeNode = { label: "", children: [] };
   for (const t of tests) {
+    if (t.change === "unchanged") continue;
     const parts = t.name.split(" > ");
     let node = root;
     for (const suite of parts.slice(0, -1)) {
@@ -168,40 +171,33 @@ export function testTree(tests: BundleFileTest[]): TestTreeNode[] {
  * entries (each symbol's doc and contract, each route's spec). Written docs
  * still show.
  */
-export function isHiddenReference(file: BundleFile): boolean {
+export function isHiddenReference(file: Pick<BundleFile, "path">): boolean {
   return /(^|\/)docs\/ref\//.test(file.path);
 }
 
-/** A route's files, in its order (spec, handler, tests, request), with any other routes declared in the same files. */
+/** A route's files, in its order (spec, handler, tests, request). */
 export interface RouteGroup {
-  routes: BundleRoute[];
+  route: BundleRoute;
   entries: FileEntry[];
 }
 
 /**
- * Splits a bundle's entries into its routes (each with the entries that make
- * it up, in the route's order) and the rest, which keep their order. Routes
- * that share a file (`GET` and `PUT` in one spec file and handler) share a
- * card.
+ * Splits a bundle's entries into its routes, one per method and path, each
+ * with the entries that make it up in the route's order, and the rest,
+ * which keep their order. A file several routes share (one spec file for
+ * `GET` and `PUT`, one handler module) shows on each of their cards.
  */
 export function routeGroups(entries: FileEntry[], routes: BundleRoute[]): { routes: RouteGroup[]; rest: FileEntry[] } {
   const byPath = new Map(entries.map((e) => [e.file.path, e]));
-  const groupOf = new Map<string, RouteGroup>();
+  const inRoute = new Set<string>();
   const groups: RouteGroup[] = [];
   for (const route of routes) {
     const paths = route.files.filter((p) => byPath.has(p));
     if (!paths.length) continue;
-    const shared = paths.map((p) => groupOf.get(p)).find((g) => !!g);
-    const group = shared ?? { routes: [], entries: [] };
-    if (!shared) groups.push(group);
-    group.routes.push(route);
-    for (const p of paths) {
-      if (groupOf.has(p)) continue;
-      groupOf.set(p, group);
-      group.entries.push(byPath.get(p)!);
-    }
+    groups.push({ route, entries: paths.map((p) => byPath.get(p)!) });
+    for (const p of paths) inRoute.add(p);
   }
-  return { routes: groups, rest: entries.filter((e) => !groupOf.has(e.file.path)) };
+  return { routes: groups, rest: entries.filter((e) => !inRoute.has(e.file.path)) };
 }
 
 /** What a file is to its route: `spec`, `handler`, `tests`, `request` or `fake`. */

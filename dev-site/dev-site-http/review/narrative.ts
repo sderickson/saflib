@@ -3,7 +3,8 @@
  * commits (so prefixes resolve and unassigned commits show).
  */
 import type { DbKey } from "@saflib/drizzle";
-import { currentBranch, GitCommandError } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
+import { currentBranch } from "@saflib/git/refs/current-branch";
 import type { ReturnsError } from "@saflib/utils";
 import { getReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/get";
 import { putReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/put";
@@ -23,7 +24,9 @@ import type {
 import { createHash } from "node:crypto";
 import { getBranchReview, type BuildReviewOptions, type BuiltReview } from "@saflib/review/branch/build-review";
 import { dbFactStore } from "../analyze-commit.ts";
-import { parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
+import { claimByTrailers, parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
+import { bundleTrailers } from "./bundle-trailers.ts";
+import { verifyNote, type VerifyResult } from "./verify-notes.ts";
 import { narrativeKey } from "./review-target.ts";
 
 /** What to review: the repository, and the submodule path when it is one. */
@@ -56,6 +59,8 @@ export interface CommentView {
 export interface BundleView extends Omit<ReviewBundle, "questions"> {
   questions: QuestionView[];
   comments: CommentView[];
+  /** What saf-verify recorded on the bundle's last commit. */
+  verify: VerifyResult | null;
 }
 
 export interface NarrativeView {
@@ -107,8 +112,9 @@ const answerKey = (bundle: string, question: string) => `${bundle}\u0000${questi
 
 const commentView = (c: ReviewCommentEntity): CommentView => ({ id: c.id, body: c.body, created_at: c.created_at.toISOString() });
 
-function toView(row: ReviewNarrativeEntity, answers: ReviewAnswerEntity[], comments: ReviewCommentEntity[], branch: string): NarrativeView {
+function toView(row: ReviewNarrativeEntity, answers: ReviewAnswerEntity[], comments: ReviewCommentEntity[], branch: string, repoRoot: string): NarrativeView {
   const byKey = new Map(answers.map((a) => [answerKey(a.bundle, a.question), a]));
+  const lastCommitVerify = (commits: string[]) => (commits.length ? verifyNote(repoRoot, commits.at(-1)!) : null);
   return {
     branch,
     base: row.base,
@@ -118,6 +124,7 @@ function toView(row: ReviewNarrativeEntity, answers: ReviewAnswerEntity[], comme
       ...b,
       questions: (b.questions ?? []).map((q) => questionView(q, byKey.get(answerKey(b.slug, q.id)))),
       comments: comments.filter((c) => c.bundle === b.slug).map(commentView),
+      verify: lastCommitVerify(b.commits),
     })),
     markdown: renderNarrative(row.document),
     updated_at: row.updated_at.toISOString(),
@@ -137,6 +144,13 @@ function unassignedOf(row: ReviewNarrativeEntity | undefined, review: BuiltRevie
   return review.review.commits.map((c) => c.hash).filter((h) => !claimed.has(h));
 }
 
+/** The stored narrative with the commits that claim bundles by `Bundle:` trailer added (see {@link claimByTrailers}). */
+function withTrailerClaims(row: ReviewNarrativeEntity, options: Target, review: BuiltReview): { row: ReviewNarrativeEntity; stubs: string[] } {
+  const { base, head, commits } = review.review;
+  const claimed = claimByTrailers(row.document, commits.map((c) => c.hash), bundleTrailers(options.repo_root, base.hash, head.hash));
+  return { row: { ...row, document: claimed.document }, stubs: claimed.stubs };
+}
+
 export async function readNarrative(
   dbKey: DbKey,
   options: Target,
@@ -147,8 +161,9 @@ export async function readNarrative(
   if (review.error) return { error: review.error };
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
   const key = narrativeKey(options, branch);
-  const row = (await getReviewNarrative(dbKey, key)).result;
-  const narrative = row ? toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch) : null;
+  const stored = (await getReviewNarrative(dbKey, key)).result;
+  const row = stored ? withTrailerClaims(stored, options, review.result).row : undefined;
+  const narrative = row ? toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root) : null;
   return { result: { narrative, unassigned: unassignedOf(row, review.result), review: review.result } };
 }
 
@@ -158,7 +173,7 @@ export async function writeNarrative(
   baseRef: string,
   headRef: string,
   markdown: string,
-): Promise<ReturnsError<{ narrative: NarrativeView; unassigned: string[] }, GitCommandError | NarrativeProblemsError>> {
+): Promise<ReturnsError<{ narrative: NarrativeView; unassigned: string[]; stubs: string[] }, GitCommandError | NarrativeProblemsError>> {
   const parsed = parseNarrative(markdown);
   if (parsed.problems.length) return { error: new NarrativeProblemsError(parsed.problems) };
   const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
@@ -168,7 +183,14 @@ export async function writeNarrative(
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
   const key = narrativeKey(options, branch);
   const saved = (await putReviewNarrative(dbKey, { branch: key, base: baseRef, document: resolved.document })).result!;
-  return { result: { narrative: toView(saved, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch), unassigned: resolved.unassigned } };
+  const { row, stubs } = withTrailerClaims(saved, options, review.result);
+  return {
+    result: {
+      narrative: toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root),
+      unassigned: unassignedOf(row, review.result),
+      stubs,
+    },
+  };
 }
 
 /** No narrative on the branch, or no such bundle or question in it. */

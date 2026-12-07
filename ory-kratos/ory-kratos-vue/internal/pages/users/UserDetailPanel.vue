@@ -76,7 +76,7 @@ import { useReverseT } from "#i18n.ts";
 import { computed, ref } from "vue";
 import ShortId from "@saflib/vue/components/ShortId.vue";
 import { idTint } from "@saflib/vue/lib/id-color";
-import { useGetIdentityAdmin } from "#internal/requests/identities.ts";
+import { useGetIdentityAdmin } from "@saflib/ory-kratos-sdk/requests/admin-identities/get";
 import { getUserLinks } from "#lib/user-links.ts";
 import { formatRelative, getUsersPageConfig, type UserPageLink } from "#internal/lib/users-page.ts";
 import { initialsFor } from "#internal/lib/initials.ts";

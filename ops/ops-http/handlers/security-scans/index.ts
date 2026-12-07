@@ -1,5 +1,5 @@
 import express, { type IRouter } from "express";
-import { registerRoute } from "#handlers/register-route.ts";
+import { registerRoute } from "#handlers/_register-route.ts";
 
 // BEGIN WORKFLOW AREA handler-imports FOR express/add-handler
 import { operationJsonSpec as listOpsSecurityScansSpec } from "@saflib/ops-spec/operations/listOpsSecurityScans";

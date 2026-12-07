@@ -18,7 +18,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { useScanJobs } from "../requests/scan-jobs";
+import { useScanJobs } from "@saflib/dev-site-sdk/requests/scan/list-jobs";
 import { describeScanStatus, inlineScanCommits } from "../scan-status";
 
 const props = withDefaults(defineProps<{ subdomain?: string }>(), {

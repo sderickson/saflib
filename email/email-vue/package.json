@@ -10,11 +10,12 @@
     "typecheck": "vue-tsc -b"
   },
   "dependencies": {
+    "@saflib/cron-spec": "*",
+    "@saflib/email-sdk": "*",
     "@saflib/email-spec": "*",
     "@saflib/ory-kratos-sdk": "*",
     "@saflib/sdk": "*",
     "@saflib/vue": "*",
-    "@saflib/cron-spec": "*",
     "@tanstack/vue-query": "*"
   },
   "sideEffects": false,

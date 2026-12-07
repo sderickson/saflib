@@ -71,7 +71,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
-import { useOpsLogsQuery } from "#internal/requests/queries.ts";
+import { useOpsLogsQuery } from "@saflib/ops-sdk/requests/logs/query";
 import { savedAnalyticsQueries } from "./analytics-queries.ts";
 import { ops_analytics as strings } from "./Analytics.strings.ts";
 

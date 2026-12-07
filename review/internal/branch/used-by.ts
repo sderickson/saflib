@@ -51,11 +51,27 @@ function entryKind(file: string, cliFiles: Set<string>): UsageEntry["kind"] | nu
   return null;
 }
 
-function labelFor(file: string, kind: UsageEntry["kind"], pkg: string | undefined): string {
+/** Each CLI file's command name, from its package's `bin` (a string `bin` is named for the package). */
+function binNames(packages: UsagePackage[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const p of packages) {
+    const bin = p.json.bin;
+    const named: Array<[string, unknown]> =
+      typeof bin === "string" ? [[p.package_name.replace(/^@[^/]+\//, ""), bin]] : bin && typeof bin === "object" ? Object.entries(bin) : [];
+    for (const [name, target] of named) {
+      if (typeof target !== "string") continue;
+      const rel = target.replace(/^\.\//, "");
+      out.set(p.directory ? `${p.directory}/${rel}` : rel, name);
+    }
+  }
+  return out;
+}
+
+function labelFor(file: string, kind: UsageEntry["kind"], pkg: string | undefined, command?: string): string {
   const name = baseName(file).replace(/\.(vue|ts)$/, "");
   const where = pkg ? pkg.replace(/^@[^/]+\//, "") : "";
   if (kind === "page") return `${where}: ${name.replace(/(Page|Async)$/, "")} page`;
-  if (kind === "cli") return `${where}: ${name} command`;
+  if (kind === "cli") return `${where}: ${command ?? name} command`;
   const tail = file.split("/").slice(-2).join("/").replace(/\.ts$/, "");
   return `${where}: ${tail}`;
 }
@@ -70,6 +86,7 @@ export function buildUsageIndex(packages: UsagePackage[], facts: Map<string, Fil
   const sorted = [...packages].sort((a, b) => b.directory.length - a.directory.length);
   const owner = (file: string) => sorted.find((p) => p.directory === "" || file.startsWith(`${p.directory}/`));
   const cliFiles = new Set(packages.flatMap((p) => p.bins));
+  const commands = binNames(packages);
 
   // Public surface per package: (entry key, public name) → declaring file and name.
   interface Exposed {
@@ -178,7 +195,7 @@ export function buildUsageIndex(packages: UsagePackage[], facts: Map<string, Fil
       }
       // Pages and handlers in the same file as the symbol count too.
       const selfKind = entryKind(file, cliFiles);
-      const entries: UsageEntry[] = selfKind ? [{ kind: selfKind, label: labelFor(file, selfKind, owner(file)?.package_name), file_path: file }] : [];
+      const entries: UsageEntry[] = selfKind ? [{ kind: selfKind, label: labelFor(file, selfKind, owner(file)?.package_name, commands.get(file)), file_path: file }] : [];
       let inBase = file.startsWith("base/");
       while (queue.length) {
         const f = queue.shift()!;
@@ -186,7 +203,7 @@ export function buildUsageIndex(packages: UsagePackage[], facts: Map<string, Fil
         seen.add(f);
         if (f.startsWith("base/")) inBase = true;
         const kind = entryKind(f, cliFiles);
-        if (kind && entries.length < MAX_ENTRIES) entries.push({ kind, label: labelFor(f, kind, owner(f)?.package_name), file_path: f });
+        if (kind && entries.length < MAX_ENTRIES) entries.push({ kind, label: labelFor(f, kind, owner(f)?.package_name, commands.get(f)), file_path: f });
         for (const e of importers.get(f) ?? []) if (!seen.has(e.file)) queue.push(e.file);
       }
       const usage = { entries, in_base: inBase, files: seen.size, external };

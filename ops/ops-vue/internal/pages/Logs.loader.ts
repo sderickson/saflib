@@ -1,5 +1,6 @@
 import { inject, ref, type InjectionKey } from "vue";
-import { useListAdminLogs, useListLogGroups, type AdminLogFilters } from "#internal/requests/queries.ts";
+import { useListAdminLogs, type AdminLogFilters } from "@saflib/ops-sdk/requests/logs/list";
+import { useListLogGroups } from "@saflib/ops-sdk/requests/logs/list-groups";
 
 export function useLogsLoader() {
   const filters = ref<AdminLogFilters>({});

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -112,5 +112,40 @@ describe("advanceRun when the post-step commit fails", () => {
     expect(done?.status).toBe("done");
     expect(done?.completion_hash).toBe(execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8" }).trim());
     expect(execFileSync("git", ["log", "-1", "--format=%s"], { cwd, encoding: "utf8" }).trim()).toBe("test/commit-failure");
+  });
+
+  it("stops past the last step when saf-verify fails on the run's commit; next commits the fixes and verifies again", async () => {
+    const cwd = await initRepo();
+    // A repo whose verify fails until fixed.txt exists, with saf-verify "installed".
+    writeFileSync(
+      path.join(cwd, "package.json"),
+      JSON.stringify({ scripts: { verify: "test -f fixed.txt || { echo 'typecheck: 1 error'; exit 1; }" } }),
+    );
+    writeFileSync(path.join(cwd, ".gitignore"), "node_modules\n");
+    mkdirSync(path.join(cwd, "node_modules", ".bin"), { recursive: true });
+    writeFileSync(path.join(cwd, "node_modules", ".bin", "saf-verify"), "");
+    execFileSync("git", ["add", "-A"], { cwd });
+    execFileSync("git", ["commit", "-qm", "verify script"], { cwd });
+    const subject = () => execFileSync("git", ["log", "-1", "--format=%s"], { cwd, encoding: "utf8" }).trim();
+    const runId = await createRun(dbKey, definition, { input: {}, cwd, mode: "run" });
+    const advance = async () => {
+      const { output, result } = advanceRun(dbKey, definition, runId);
+      await collectOutput(output);
+      return result;
+    };
+
+    expect((await advance()).status).toBe("success");
+    const outcome = await advance();
+    expect(outcome).toMatchObject({ status: "error", message: expect.stringContaining("typecheck: 1 error") });
+    if (outcome.status === "error") expect(outcome.message).toContain("saf-workflow next");
+    expect(subject()).toBe("test/commit-failure");
+    const { result: failed } = await getByIdWorkflowRun(dbKey, { id: runId });
+    expect(failed).toMatchObject({ status: "failed", current_step_index: 2, completion_hash: null });
+
+    writeFileSync(path.join(cwd, "fixed.txt"), "fixed\n");
+    expect((await advance()).status).toBe("done");
+    expect(subject()).toBe("test/commit-failure: fixes for saf-verify");
+    const { result: done } = await getByIdWorkflowRun(dbKey, { id: runId });
+    expect(done?.completion_hash).toBe(execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8" }).trim());
   });
 });

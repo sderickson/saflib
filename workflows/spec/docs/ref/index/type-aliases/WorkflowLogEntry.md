@@ -1,7 +1,0 @@
-[**@saflib/workflows-spec**](../../index.md)
-
----
-
-# Type Alias: WorkflowLogEntry
-
-> **WorkflowLogEntry** = [`components`](../../dist/operations/advanceWorkflowRun/interfaces/components.md)\[`"schemas"`\]\[`"WorkflowLogEntry"`\]

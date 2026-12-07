@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
+import { claimByTrailers, parseNarrative, renderNarrative, resolveBundleCommits, TRAILER_STUB_SUMMARY } from "./narrative-format.ts";
 
 const md = `# Make products easy to maintain
 
@@ -111,5 +111,29 @@ Current: Nothing yet.
         'Two questions in x share the id "q"',
       ]);
     });
+  });
+});
+
+describe("claimByTrailers", () => {
+  const doc = {
+    title: "T",
+    overview: "",
+    bundles: [
+      { slug: "a", kind: "feature" as const, title: "A", summary: "", commits: ["c2"] },
+      { slug: "b", kind: "fix" as const, title: "B", summary: "", commits: [] },
+    ],
+  };
+
+  it("adds trailer-claimed commits in branch order; a listed commit stays where it's listed", () => {
+    const trailers = new Map([["c1", "a"], ["c2", "b"], ["c3", "b"]]);
+    const { document, stubs } = claimByTrailers(doc, ["c1", "c2", "c3"], trailers);
+    expect(document.bundles.map((b) => [b.slug, b.commits])).toEqual([["a", ["c1", "c2"]], ["b", ["c3"]]]);
+    expect(stubs).toEqual([]);
+  });
+
+  it("makes a stub bundle for a slug the narrative doesn't have", () => {
+    const { document, stubs } = claimByTrailers(doc, ["c1", "c4"], new Map([["c4", "new-thing"]]));
+    expect(stubs).toEqual(["new-thing"]);
+    expect(document.bundles.at(-1)).toEqual({ slug: "new-thing", kind: "chore", title: "new-thing", summary: TRAILER_STUB_SUMMARY, commits: ["c4"] });
   });
 });

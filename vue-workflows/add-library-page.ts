@@ -117,7 +117,7 @@ export const VueAddLibraryPageWorkflowDefinition = defineWorkflow<
         fileId: "loader",
         prompt: `${context.prompt ? `Task: ${context.prompt}\n\n` : ""}Fill in **internal/pages/${pascal}.loader.ts**: return the TanStack queries ${pascal}Page needs before it renders. \`${pascal}Async.vue\` passes the loader to \`AsyncPage\`, which shows loading and errors and renders the page once they've loaded.
 
-* Library requests live under \`internal/requests/\` (see the library's existing ones, e.g. \`#internal/requests/queries.ts\`), built on the library's own client; add the queries you need there.
+* Queries come from the feature's \`-sdk\` package: one \`requests/<group>/<op>.ts\` per route, named like the spec's route file, so a route's request sits with its spec and handler. Add a missing one there with the \`sdk/add-query\` or \`sdk/add-mutation\` workflow (run from the sdk package). A library that still keeps its queries under \`internal/requests/\` has no \`-sdk\` package yet: add to those there.
 * Filters or paging the page changes belong in the loader as refs, passed into the queries (see jobs-vue's \`Jobs.loader.ts\`).`,
       };
     }),

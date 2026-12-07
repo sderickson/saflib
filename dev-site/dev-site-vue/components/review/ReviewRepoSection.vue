@@ -52,7 +52,9 @@
 import { computed, provide, ref } from "vue";
 import ReviewBundleCard from "./ReviewBundleCard.vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
-import { fetchReviewExport, useBranchReview, useReviewNarrative } from "../../requests/queries.ts";
+import { fetchReviewExport } from "@saflib/dev-site-sdk/requests/review/export";
+import { useBranchReview } from "@saflib/dev-site-sdk/requests/review/get";
+import { useReviewNarrative } from "@saflib/dev-site-sdk/requests/review/narrative";
 import { COMMIT_CONTEXT_KEY, REVIEW_REPO_KEY, buildCommitContext, type ReviewBundle } from "../../review-format.ts";
 
 /**
@@ -94,7 +96,7 @@ const questionCounts = computed(() => {
 const bundles = computed<ReviewBundle[]>(() => {
   const list = [...(narrative.value?.bundles ?? [])];
   const unassigned = narrativeQuery.data.value?.unassigned ?? [];
-  if (unassigned.length) list.push({ slug: "unassigned", kind: "chore", title: "Not in a bundle yet", summary: "", commits: unassigned, questions: [], comments: [] });
+  if (unassigned.length) list.push({ slug: "unassigned", kind: "chore", title: "Not in a bundle yet", summary: "", commits: unassigned, questions: [], comments: [], verify: null });
   return list;
 });
 provide(

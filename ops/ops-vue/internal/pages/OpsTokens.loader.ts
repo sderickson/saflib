@@ -1,9 +1,7 @@
 import { inject, type InjectionKey } from "vue";
-import {
-  useCreateOpsToken,
-  useListOpsTokens,
-  useRevokeOpsToken,
-} from "#internal/requests/queries.ts";
+import { useCreateOpsToken } from "@saflib/ops-sdk/requests/tokens/create";
+import { useListOpsTokens } from "@saflib/ops-sdk/requests/tokens/list";
+import { useRevokeOpsToken } from "@saflib/ops-sdk/requests/tokens/revoke";
 
 export function useOpsTokensLoader() {
   return {

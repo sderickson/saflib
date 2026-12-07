@@ -67,7 +67,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useCommitPackage } from "../requests/queries";
+import { useCommitPackage } from "@saflib/dev-site-sdk/requests/commits/package";
 import { collectPackageIssues } from "../package-issues";
 import { toPackageDetailForIssues } from "../wire-maps";
 import { openSource } from "../source-links";

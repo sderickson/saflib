@@ -39,7 +39,7 @@ function setup() {
     putNarrative: async () => {},
     getExport: async (head) => `# Review of ${head}\n`,
   };
-  return { dir, git, site };
+  return { dir, git, site, commit };
 }
 
 /** GitHub stand-in: PRs, comments, CI results to hand out in turn, and merges. */
@@ -62,16 +62,25 @@ function fakeGh(ci: Array<Array<Record<string, string>>>) {
       comments.push({ id: comments.length + 100, body: readFileSync(valueAfter(args, "--body-file"), "utf8") });
       return "";
     }
+    if (args[0] === "api" && /\/commits\/[0-9a-f]+\/check-runs$/.test(args[2]!)) {
+      const runs = ci.length > 1 ? ci.shift()! : ci[0]!;
+      return runs.map((r) => JSON.stringify(r)).join("\n");
+    }
+    if (args[0] === "api" && /\/commits\/[0-9a-f]+\/statuses$/.test(args[2]!)) return "";
     if (args[0] === "api" && args.includes("--paginate")) {
       return comments.filter((c) => c.body.startsWith(REVIEW_COMMENT_MARKER)).map((c) => JSON.stringify(c)).join("\n");
     }
     if (args[0] === "pr" && args[1] === "view") {
       const pr = prs.find((p) => String(p.number) === args[2])!;
       const sha = execFileSync("git", ["rev-parse", `refs/remotes/origin/${pr.head}`], { cwd: dir, encoding: "utf8" }).trim();
-      return JSON.stringify({ headRefOid: sha, statusCheckRollup: ci.length > 1 ? ci.shift() : ci[0] });
+      // GitHub's rollup can come from a commit other than the head (the PR's last by date): land mustn't read it.
+      return JSON.stringify({ headRefOid: sha, statusCheckRollup: [] });
     }
     if (args[0] === "pr" && args[1] === "merge") {
       merges.push(args);
+      // Merge for real: the base moves to the PR's head (a fast-forward here).
+      const pr = prs.find((p) => String(p.number) === args[2])!;
+      execFileSync("git", ["push", "--quiet", "origin", `refs/remotes/origin/${pr.head}:refs/heads/main`], { cwd: dir });
       return "";
     }
     throw new Error(`unexpected gh ${args.join(" ")}`);
@@ -79,9 +88,10 @@ function fakeGh(ci: Array<Array<Record<string, string>>>) {
   return { gh, prs, merges };
 }
 
-const passed = [{ name: "unit-tests", status: "COMPLETED", conclusion: "SUCCESS" }];
-const running = [{ name: "unit-tests", status: "IN_PROGRESS" }];
-const failed = [{ name: "unit-tests", status: "COMPLETED", conclusion: "FAILURE" }];
+// Check runs on the head commit, as the REST API reports them.
+const passed = [{ name: "unit-tests", status: "completed", conclusion: "success" }];
+const running = [{ name: "unit-tests", status: "in_progress", conclusion: "" }];
+const failed = [{ name: "unit-tests", status: "completed", conclusion: "failure" }];
 const noSleep = async () => {};
 
 describe("landReview", () => {
@@ -106,6 +116,28 @@ describe("landReview", () => {
     expect(github.merges).toEqual([["pr", "merge", "1", "--merge", "--match-head-commit", tip, "--delete-branch"]]);
     expect(result.merged).toEqual([{ repo: ".", url: "https://github.com/acme/widget/pull/1", commit: tip }]);
     expect(git("branch", "--show-current")).toBe("main");
+    expect(git("rev-parse", "main")).toBe(tip);
+    expect(git("branch", "--list", "topic", "topic-squashed")).toBe("");
+  });
+
+  it("brings uncommitted changes along to main, and keeps a branch with commits made after the land", async () => {
+    const { dir, git, site, commit } = setup();
+    let landedOnce = false;
+    const github = fakeGh([passed]);
+    const gh: GhRunner = (args, cwd) => {
+      const out = github.gh(args, cwd);
+      // A commit made on the branch while land waits on CI, after it published.
+      if (args[1] === "merge" && !landedOnce) {
+        landedOnce = true;
+        commit("b.txt", "b\n");
+      }
+      return out;
+    };
+    writeFileSync(path.join(dir, "a.txt"), "work in progress\n");
+    await landReview({ repo: dir, site, gh, sleep: noSleep });
+    expect(git("branch", "--show-current")).toBe("main");
+    expect(readFileSync(path.join(dir, "a.txt"), "utf8")).toBe("work in progress\n");
+    expect(git("branch", "--list", "topic")).toContain("topic");
   });
 
   it("merges nothing when a local check fails", async () => {

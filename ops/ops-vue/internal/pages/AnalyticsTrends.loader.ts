@@ -1,5 +1,5 @@
 import { inject, type InjectionKey } from "vue";
-import { useOpsDigest } from "#internal/requests/queries.ts";
+import { useOpsDigest } from "@saflib/ops-sdk/requests/digest/get";
 
 /** Data the AnalyticsTrends page needs before it renders (AsyncPage waits on it). */
 export function useAnalyticsTrendsLoader() {

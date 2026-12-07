@@ -3,6 +3,9 @@
     <header class="review-page__head">
       <div class="review-page__title">
         <h1>Review</h1>
+        <button v-if="keysActive" type="button" class="review-page__keys-hint" data-test="keys-hint" @click="cursor.helpOpen.value = true">
+          <kbd>?</kbd> keyboard shortcuts
+        </button>
         <form class="review-page__refs" @submit.prevent="applyRefs">
           <v-text-field v-model="headInput" density="compact" variant="outlined" hide-details label="Branch" class="review-page__ref" />
           <span class="text-medium-emphasis">since its fork from</span>
@@ -72,26 +75,43 @@
         </section>
       </template>
     </template>
+    <v-dialog v-model="cursor.helpOpen.value" max-width="560">
+      <v-card data-test="keys-help">
+        <v-card-title>Keyboard shortcuts</v-card-title>
+        <v-card-text>
+          <table class="review-page__keys">
+            <tr v-for="[keys, what] in REVIEW_KEYS" :key="keys">
+              <td><kbd>{{ keys }}</kbd></td>
+              <td>{{ what }}</td>
+            </tr>
+          </table>
+        </v-card-text>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, provide, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ReviewCounts from "../components/review/ReviewCounts.vue";
 import ReviewSummaryTable from "../components/review/ReviewSummaryTable.vue";
 import ReviewDistribution from "../components/review/ReviewDistribution.vue";
 import ReviewPackageView from "../components/review/ReviewPackageView.vue";
 import ReviewRepoSection from "../components/review/ReviewRepoSection.vue";
-import { useBranchReview, useReviewNarrative } from "../requests/queries.ts";
+import { useBranchReview } from "@saflib/dev-site-sdk/requests/review/get";
+import { useReviewNarrative } from "@saflib/dev-site-sdk/requests/review/narrative";
 import { COMMIT_CONTEXT_KEY, REVIEW_REPO_KEY, buildCommitContext, type ReviewChangeCounts } from "../review-format.ts";
+import { createReviewCursor, REVIEW_CURSOR_KEY, REVIEW_KEYS } from "../review-cursor.ts";
 
 /**
  * Branch review: what a branch changed since its fork point, from packages
  * down to public interfaces, data models, internals and raw code, for this
  * repository and any submodule whose branch has a narrative (a product and
  * its saflib, side by side). State lives in the URL (`base`, `head`,
- * `repo`, `package`, `item`) so any level links.
+ * `repo`, `package`, `item`) so any level links. On the Features tab the
+ * keyboard walks and marks the cards (see review-cursor.ts; `?` lists the
+ * keys), and the hash holds the card the cursor is on.
  */
 const props = withDefaults(defineProps<{ subdomain?: string; defaultBase?: string }>(), { subdomain: "", defaultBase: "main" });
 
@@ -125,6 +145,16 @@ const tab = computed({
   get: () => q("tab") ?? "features",
   set: (v: string) => void setQuery({ tab: v }),
 });
+
+const cursor = createReviewCursor();
+provide(REVIEW_CURSOR_KEY, cursor);
+/** The keys walk the Features tab's cards. */
+const keysActive = computed(() => tab.value === "features" && !packageName.value);
+function onKeydown(e: KeyboardEvent) {
+  if (keysActive.value && cursor.onKey(e)) e.preventDefault();
+}
+onMounted(() => window.addEventListener("keydown", onKeydown));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 function setRepo(v: string) {
   void setQuery({ repo: v === "." ? null : v, package: null, item: null });
 }
@@ -161,6 +191,31 @@ function applyRefs() {
 </script>
 
 <style scoped>
+.review-page__keys-hint {
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.review-page__keys {
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.review-page__keys td {
+  padding: 4px 12px 4px 0;
+  vertical-align: top;
+}
+kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8em;
+  padding: 1px 5px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
 .review-page {
   /* A fixed width from the viewport: in the main area's column flexbox, auto
      margins would otherwise size the page to its content, so opening an item

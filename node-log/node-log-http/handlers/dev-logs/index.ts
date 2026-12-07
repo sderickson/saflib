@@ -12,7 +12,7 @@ import { streamDevLogsHandler } from "./stream.ts";
  *
  * No `createOperationScopedMiddleware`: `@saflib/express` re-exports this
  * package's router, so routes here can't use `@saflib/express` (see
- * `handlers/handler.ts`). Both are public GETs.
+ * `handlers/_create-handler.ts`). Both are public GETs.
  */
 export function createDevLogsGroupRouter(): IRouter {
   const router = express.Router();

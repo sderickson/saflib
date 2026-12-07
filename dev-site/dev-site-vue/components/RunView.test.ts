@@ -1,15 +1,14 @@
-import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { nextTick } from "vue";
-import { enableAutoUnmount } from "@vue/test-utils";
 import { stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
 import { http, HttpResponse } from "msw";
 import RunView from "./RunView.vue";
-import { mountTestApp } from "../test-app.ts";
+import { mountTestApp, autoUnmountEachTest } from "../test-app.ts";
 import { router } from "../pages/test_router.ts";
 import * as runAlerts from "../run-alerts.ts";
 import { __resetRunOrchestratorForTests } from "../run-orchestrator.ts";
-import { fakeDriveHandlers } from "../requests/drive.fixtures.ts";
+import { fakeDriveHandlers } from "@saflib/workflows-sdk/requests/drive/index.fakes";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -186,7 +185,7 @@ describe("RunView", () => {
   // Vuetify's `v-dialog` teleports to the real `document.body`, which
   // otherwise survives across tests (and files, under this suite's
   // `isolate: false`) since nothing else unmounts a previous test's wrapper.
-  enableAutoUnmount(afterEach);
+  autoUnmountEachTest();
 
   beforeEach(() => {
     __resetRunOrchestratorForTests();
@@ -966,6 +965,8 @@ describe("RunView", () => {
 
   it("see changes navigates to the Checkout compare view for this run's base_commit_hash", async () => {
     runState = runFixture({ status: "running", base_commit_hash: "abc123base" });
+    // The test router is shared across files; another may leave it on /checkout.
+    await router.push("/");
 
     const wrapper = mountRunView();
     await vi.waitFor(() => {
@@ -978,8 +979,8 @@ describe("RunView", () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.path).toBe("/checkout");
+      expect(router.currentRoute.value.query.compare).toBe("abc123base");
     });
-    expect(router.currentRoute.value.query.compare).toBe("abc123base");
     expect(router.currentRoute.value.query.reflection).toBe("run-1");
   });
 

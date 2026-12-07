@@ -11,10 +11,12 @@
     "typecheck": "tsc"
   },
   "bin": {
-    "saf-analyze-package": "./bin/saf-analyze-package/index.ts"
+    "saf-analyze-package": "./bin/saf-analyze-package/index.ts",
+    "saf-verify": "./bin/saf-verify/index.ts"
   },
   "dependencies": {
     "@saflib/commander": "*",
+    "@saflib/git": "*",
     "@saflib/imports": "*",
     "@saflib/review": "*"
   },

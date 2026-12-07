@@ -155,12 +155,10 @@ import type { OpsSecurityScanResponse } from "@saflib/ops-spec";
 import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
 import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
-import {
-  useAckOpsSecurityScanFindings,
-  useOpsSecurityScanHistory,
-  useRemoveOpsSecurityScan,
-  useRemoveOpsSecurityScanAck,
-} from "#internal/requests/queries.ts";
+import { useAckOpsSecurityScanFindings } from "@saflib/ops-sdk/requests/security-scans/ack";
+import { useOpsSecurityScanHistory } from "@saflib/ops-sdk/requests/security-scans/list-history";
+import { useRemoveOpsSecurityScan } from "@saflib/ops-sdk/requests/security-scans/remove";
+import { useRemoveOpsSecurityScanAck } from "@saflib/ops-sdk/requests/security-scans/remove-ack";
 import { useSecurityScansPageLoader } from "./SecurityScans.loader.ts";
 import { ops_security_scans as strings } from "./SecurityScans.strings.ts";
 

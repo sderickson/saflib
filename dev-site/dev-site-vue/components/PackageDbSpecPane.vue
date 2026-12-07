@@ -191,7 +191,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { useScopeSummary } from "../requests/queries.ts";
+import { useScopeSummary } from "../scope-summary.ts";
 import { useComparedPackageDetail } from "../package-compare.ts";
 import {
   buildDbPackageFileNav,

@@ -1,13 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from "vitest";
-import { DOMWrapper, enableAutoUnmount } from "@vue/test-utils";
+import { describe, it, expect, beforeEach, vi, onTestFinished } from "vitest";
+import { DOMWrapper } from "@vue/test-utils";
 import { stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
 import { http, HttpResponse } from "msw";
 import PlansPage from "./PlansPage.vue";
-import { mountTestApp } from "../test-app.ts";
+import { mountTestApp, autoUnmountEachTest } from "../test-app.ts";
 import { router } from "./test_router.ts";
 import { __resetRunOrchestratorForTests } from "../run-orchestrator.ts";
-import { fakeDriveHandlers } from "../requests/drive.fixtures.ts";
+import { fakeDriveHandlers } from "@saflib/workflows-sdk/requests/drive/index.fakes";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -125,7 +125,7 @@ describe("PlansPage", () => {
   // Vuetify's `v-dialog` teleports to the real `document.body`, which
   // otherwise survives across tests since nothing else unmounts a
   // previous test's wrapper (see RunView.test.ts's identical note).
-  enableAutoUnmount(afterEach);
+  autoUnmountEachTest();
 
   beforeEach(() => {
     __resetRunOrchestratorForTests();

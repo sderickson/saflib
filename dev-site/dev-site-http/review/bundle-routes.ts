@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { parse as parseYaml } from "yaml";
 import type { DbKey } from "@saflib/drizzle";
 import type { ReturnsError } from "@saflib/utils";
-import type { GitCommandError } from "@saflib/git";
+import type { GitCommandError } from "@saflib/git/errors/git-command-error";
 import {
   loadPackageManifests,
   manifestByPackageName,

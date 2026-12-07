@@ -39,6 +39,11 @@ export interface DocFindingOptions {
    * doesn't carry a generated reference, so only doc comments are checked.
    */
   isTemplate?: boolean;
+  /**
+   * A spec or objects package: its OpenAPI files are its documentation, so it
+   * has no generated reference and needs no written overview.
+   */
+  isSpec?: boolean;
 }
 
 const lastIndex = (commits: string[] | undefined, order: Map<string, number>) =>
@@ -68,7 +73,7 @@ export function applyDocFindings(items: ReviewItem[], headDocs: Candidate[], opt
   const pkg: string[] = [];
   if (options.isRemoved) return pkg;
   const changes = publicChanges.filter((i) => i.change !== "moved");
-  if (changes.length && !options.isTemplate) {
+  if (changes.length && !options.isTemplate && !options.isSpec) {
     if (!hasReference) {
       pkg.push("No reference docs: run `npm exec saf-docs generate` in the package");
     } else {
@@ -92,7 +97,7 @@ export function applyDocFindings(items: ReviewItem[], headDocs: Candidate[], opt
       }
     }
   }
-  if (options.isNewPackage && !written.length) pkg.push("New package with no written overview (docs/01-overview.md, linking to the reference)");
+  if (options.isNewPackage && !options.isSpec && !written.length) pkg.push("New package with no written overview (docs/01-overview.md, linking to the reference)");
   // Link to docs/ref when there is one; a package with only generated CLI,
   // env or workflow docs (a bin-only package) links to those instead.
   const hasRefDir = headDocs.some((d) => d.side.kind === "generated" && /\/docs\/ref\//.test(d.side.file_path ?? ""));

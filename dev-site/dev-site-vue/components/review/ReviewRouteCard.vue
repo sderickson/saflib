@@ -1,8 +1,8 @@
 <template>
-  <div class="review-route" :data-route="group.routes.map((r) => r.operation_id).join(' ')">
+  <div ref="root" class="review-route" :class="{ 'review-cursor--current': cursor.isCurrent() }" :data-route="r.operation_id">
     <div class="review-route__head">
       <span class="review-route__ops">
-        <span v-for="r in group.routes" :key="r.operation_id" class="review-route__op-line">
+        <span class="review-route__op-line">
           <span class="review-route__method" :class="`review-route__method--${r.method.toLowerCase()}`">{{ r.method }}</span>
           <span class="review-route__path">{{ r.path }}</span>
           <span class="review-route__op">{{ r.operation_id }}</span>
@@ -15,8 +15,7 @@
         @click="emit('toggle-all', !allReviewed)"
       />
     </div>
-    <div v-for="r in group.routes" :key="r.operation_id" class="review-route__doc">
-      <div v-if="group.routes.length > 1" class="review-route__op">{{ r.method }} {{ r.path }}</div>
+    <div class="review-route__doc">
       <div v-if="r.summary" class="review-route__summary">{{ r.summary }}</div>
       <ReviewMarkdown v-if="r.description" :source="r.description" />
       <p v-else class="review-route__missing" data-test="no-description">No description in the spec: it's the route's documentation.</p>
@@ -26,8 +25,9 @@
       </div>
     </div>
     <ReviewFileRow
-      v-for="e in group.entries"
+      v-for="(e, i) in group.entries"
       :key="e.file.path"
+      :ref="(row) => (rows[i] = row as FileRowHandle | null)"
       :entry="e"
       :role="routeRole(e.file)"
       :reviewed="isReviewed(e)"
@@ -45,19 +45,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import ReviewCheckButton from "./ReviewCheckButton.vue";
 import ReviewFileRow from "./ReviewFileRow.vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
 import { routeRole, type FileEntry, type RouteGroup } from "../../review-files.ts";
 import type { RelatedItems, ReviewItem } from "../../review-format.ts";
+import { useCursorTarget, type FileRowHandle, fileRowsTarget } from "../../review-cursor.ts";
 
 /**
  * One API route a bundle touched, as one thing: its method and path, its
  * spec's summary and description (the route's documentation), and its files
  * from each package (spec, handler, the handler's tests, request), each
- * marked by its role, with one check for them all. Routes declared in the
- * same files share the card.
+ * marked by its role, with one check for them all. One card per method
+ * and path; files several routes share show on each of their cards.
  */
 const props = defineProps<{
   group: RouteGroup;
@@ -66,14 +67,30 @@ const props = defineProps<{
   base: string;
   head: string;
   relatedOf?: (item: ReviewItem) => RelatedItems | undefined;
+  /** Its place for the page's keyboard cursor. */
+  cursorId: string;
+  setReviewed: (e: FileEntry, on: boolean) => void;
 }>();
 const emit = defineEmits<{ toggle: [entry: FileEntry]; "toggle-all": [on: boolean] }>();
 const reviewedCount = computed(() => props.group.entries.filter((e) => props.isReviewed(e)).length);
-const usedBy = computed(() => [...new Map(props.group.routes.flatMap((r) => r.used_by).map((u) => [u.repo_path, u])).values()]);
+const r = computed(() => props.group.route);
+const usedBy = computed(() => [...new Map(r.value.used_by.map((u) => [u.repo_path, u])).values()]);
 const allReviewed = computed(() => reviewedCount.value === props.group.entries.length);
+const root = ref<HTMLElement | null>(null);
+const rows = ref<Array<FileRowHandle | null>>([]);
+const cursor = useCursorTarget(
+  () => props.cursorId,
+  fileRowsTarget(root, rows, () => props.group.entries, props.isReviewed, (e, on) => props.setReviewed(e, on)),
+);
 </script>
 
 <style scoped>
+/* The page's keyboard cursor is on this card (review-cursor.ts). */
+.review-cursor--current {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 3px;
+  border-radius: 4px;
+}
 .review-route {
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: 6px;

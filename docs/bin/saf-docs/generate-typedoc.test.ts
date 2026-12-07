@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expandEntrypoint, matchesGlob } from "./generate-typedoc.ts";
+import { expandEntrypoint, isSpecPackage, matchesGlob } from "./generate-typedoc.ts";
 
 describe("matchesGlob", () => {
   it("matches files a one-star export target reaches", () => {
@@ -18,7 +18,12 @@ describe("expandEntrypoint", () => {
     expect(expandEntrypoint("./index.ts", sources)).toEqual(["./index.ts"]);
   });
 
-  it("passes a glob into generated output to typedoc as is", () => {
-    expect(expandEntrypoint("./dist/operations/*/index.ts", sources)).toEqual(["./dist/operations/*/index.ts"]);
+});
+
+describe("isSpecPackage", () => {
+  it("is true for spec and objects packages, declared or inferred from @saflib/openapi", () => {
+    expect(isSpecPackage({ saf: { kind: "objects" } })).toBe(true);
+    expect(isSpecPackage({ name: "x-spec", dependencies: { "@saflib/openapi": "*" } })).toBe(true);
+    expect(isSpecPackage({ name: "x-http", dependencies: { "@saflib/express": "*" } })).toBe(false);
   });
 });

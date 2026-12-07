@@ -96,7 +96,7 @@ import ChangeChip from "../ChangeChip.vue";
 import ReviewCounts from "./ReviewCounts.vue";
 import ReviewItemRow from "./ReviewItemRow.vue";
 import ReviewCodeDiff from "./ReviewCodeDiff.vue";
-import { useBranchReviewPackage } from "../../requests/queries.ts";
+import { useBranchReviewPackage } from "@saflib/dev-site-sdk/requests/review/package";
 import {
   CHANGE_ORDER,
   SECTION_LABELS,

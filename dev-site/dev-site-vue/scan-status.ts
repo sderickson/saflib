@@ -1,5 +1,5 @@
 import { reactive } from "vue";
-import type { ScanJob } from "./requests/scan-jobs.ts";
+import type { ScanJob } from "@saflib/dev-site-sdk/requests/scan/list-jobs";
 
 /**
  * Commits whose scan progress is shown inline on the page (the Checkout

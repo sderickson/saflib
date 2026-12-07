@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { resolveRef } from "@saflib/git";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import {
   previewRun,
   loadWorkflowDefinition,

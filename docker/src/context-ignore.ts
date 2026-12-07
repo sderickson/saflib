@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { listIgnored, repoRootFor } from "@saflib/git";
+import { listIgnored } from "@saflib/git/working-tree/list-ignored";
+import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import { parseContextSources } from "./inputs.ts";
 
 /**

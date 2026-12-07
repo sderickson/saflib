@@ -58,7 +58,7 @@ import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import { getDeploymentName } from "@saflib/vue/lib/wip-env";
-import { useOpsDigest } from "#internal/requests/queries.ts";
+import { useOpsDigest } from "@saflib/ops-sdk/requests/digest/get";
 import { commitHref, compareHref, DEFAULT_SAFLIB_REPO_URL, getBuildCommits } from "#internal/components/build-info.ts";
 import type { BuildRepoUrls } from "#types/build-repos.ts";
 import { ops_diagnostics as strings } from "./Diagnostics.strings.ts";

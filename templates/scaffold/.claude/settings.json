@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && npm run --silent verify -- --hook",
+            "timeout": 900,
+            "statusMessage": "saf-verify: checking the change"
+          }
+        ]
+      }
+    ]
+  }
+}

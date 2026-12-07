@@ -1,5 +1,5 @@
 import { inject, type InjectionKey } from "vue";
-import { useOpsHealth } from "#internal/requests/queries.ts";
+import { useOpsHealth } from "@saflib/ops-sdk/requests/health/get";
 
 /** Data the Health page needs before it renders (AsyncPage waits on it). */
 export function useHealthLoader() {

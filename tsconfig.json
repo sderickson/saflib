@@ -158,6 +158,9 @@
       "path": "./cron/cron-http"
     },
     {
+      "path": "./cron/cron-sdk"
+    },
+    {
       "path": "./cron/cron-spec"
     },
     {
@@ -182,6 +185,9 @@
       "path": "./dev-site/dev-site-http"
     },
     {
+      "path": "./dev-site/dev-site-sdk"
+    },
+    {
       "path": "./dev-site/dev-site-spec"
     },
     {
@@ -204,6 +210,9 @@
     },
     {
       "path": "./email-service-workflows"
+    },
+    {
+      "path": "./email/email-sdk"
     },
     {
       "path": "./email/email-service"
@@ -272,6 +281,9 @@
       "path": "./jobs/jobs-http"
     },
     {
+      "path": "./jobs/jobs-sdk"
+    },
+    {
       "path": "./jobs/jobs-spec"
     },
     {
@@ -285,21 +297,6 @@
     },
     {
       "path": "./monorepo-workflows"
-    },
-    {
-      "path": "./workflows/cli"
-    },
-    {
-      "path": "./workflows/db"
-    },
-    {
-      "path": "./workflows/http"
-    },
-    {
-      "path": "./workflows/lib"
-    },
-    {
-      "path": "./workflows/spec"
     },
     {
       "path": "./node"
@@ -345,6 +342,9 @@
     },
     {
       "path": "./ops/ops-reporter"
+    },
+    {
+      "path": "./ops/ops-sdk"
     },
     {
       "path": "./ops/ops-spec"
@@ -462,6 +462,24 @@
     },
     {
       "path": "./workflows-workflows"
+    },
+    {
+      "path": "./workflows/cli"
+    },
+    {
+      "path": "./workflows/db"
+    },
+    {
+      "path": "./workflows/http"
+    },
+    {
+      "path": "./workflows/lib"
+    },
+    {
+      "path": "./workflows/sdk"
+    },
+    {
+      "path": "./workflows/spec"
     }
   ]
 }

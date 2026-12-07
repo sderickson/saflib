@@ -16,7 +16,7 @@ See [base](https://github.com/sderickson/saflib/tree/main/base/product/service/e
 
 | Package                 | Role                                                 | Docs                                              |
 | ----------------------- | ---------------------------------------------------- | ------------------------------------------------- |
-| `@saflib/email-spec`    | OpenAPI spec for the mock email inspection API       | [Code reference](../email-spec/docs/ref/index.md) |
+| `@saflib/email-spec`    | OpenAPI spec for the mock email inspection API       | [Spec](../email-spec/openapi.yaml) |
 | `@saflib/email-service` | `EmailService` types, mock store, and Express routes |                                                   |
 | `@saflib/email-vue`     | Admin SPA pages (`SentEmails`, `LastMockEmailPage`)  | [Overview](../email-vue/docs/01-overview.md)         |
 

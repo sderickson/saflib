@@ -27,7 +27,8 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { useCheckout, useCommit } from "../requests/queries";
+import { useCheckout } from "@saflib/dev-site-sdk/requests/checkout/get";
+import { useCommit } from "@saflib/dev-site-sdk/requests/commits/get";
 import {
   classifyPackageKind,
   PACKAGE_KIND_SURFACES,

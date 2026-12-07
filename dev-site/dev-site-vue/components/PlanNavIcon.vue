@@ -12,10 +12,8 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import {
-  useSendFreeformAgentMessageMutation,
-  useWorkflowRunsQuery,
-} from "../requests/workflows-queries.ts";
+import { useSendFreeformAgentMessageMutation } from "@saflib/workflows-sdk/requests/runs/agent-message";
+import { useWorkflowRunsQuery } from "@saflib/workflows-sdk/requests/runs/list-by-workflow";
 import { runStatusVisual, NOT_RUN_YET_ICON, type RunStatusVisual } from "../run-status-visual.ts";
 import { useRunOrchestrator } from "../run-orchestrator.ts";
 import { isRunAdvancingForDisplay } from "../run-client-advancing.ts";

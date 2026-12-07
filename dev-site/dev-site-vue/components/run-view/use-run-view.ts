@@ -1,18 +1,16 @@
 import { computed, onMounted, onUnmounted, reactive, ref, type ComponentPublicInstance } from "vue";
 import { useRouter } from "vue-router";
-import {
-  useWorkflowRunQuery,
-  useWorkflowRunStepsQuery,
-  useWorkflowRunMessagesQuery,
-  useWorkflowRunStepTreeQuery,
-  useWorkflowStepsQuery,
-  useCreateWorkflowRunMutation,
-  useSendFreeformAgentMessageMutation,
-  useGotoWorkflowRunMutation,
-  usePreviewWorkflowDiffMutation,
-  usePreviewWorkflowRunDiffMutation,
-} from "../../requests/workflows-queries.ts";
-import { useRunEvents } from "../../requests/use-run-events.ts";
+import { useWorkflowRunQuery } from "@saflib/workflows-sdk/requests/runs/get";
+import { useWorkflowRunStepsQuery } from "@saflib/workflows-sdk/requests/runs/steps";
+import { useWorkflowRunMessagesQuery } from "@saflib/workflows-sdk/requests/runs/messages";
+import { useWorkflowRunStepTreeQuery } from "@saflib/workflows-sdk/requests/runs/step-tree";
+import { useWorkflowStepsQuery } from "@saflib/workflows-sdk/requests/workflows/steps";
+import { useCreateWorkflowRunMutation } from "@saflib/workflows-sdk/requests/runs/create";
+import { useSendFreeformAgentMessageMutation } from "@saflib/workflows-sdk/requests/runs/agent-message";
+import { useGotoWorkflowRunMutation } from "@saflib/workflows-sdk/requests/runs/goto";
+import { usePreviewWorkflowDiffMutation } from "@saflib/dev-site-sdk/requests/workflow-runs/preview-workflow-diff";
+import { usePreviewWorkflowRunDiffMutation } from "@saflib/dev-site-sdk/requests/workflow-runs/preview-diff";
+import { useRunEvents } from "@saflib/workflows-sdk/requests/runs/events";
 import { useRunOrchestrator } from "../../run-orchestrator.ts";
 import { isRunAdvancingForDisplay } from "../../run-client-advancing.ts";
 import { runStatusVisual } from "../../run-status-visual.ts";

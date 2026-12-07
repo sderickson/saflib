@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { useRepoFile } from "../requests/queries";
+import { useRepoFile } from "@saflib/dev-site-sdk/requests/repo/file";
 import { repoPathPrefix } from "../repo-paths";
 
 const props = defineProps<{

@@ -159,11 +159,9 @@ import JobDetailDialog from "./JobDetailDialog.vue";
 import { canCancel, canRetry, statusColor } from "./job-format.ts";
 import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import type { Job } from "@saflib/jobs-spec";
-import {
-  useRetryJob,
-  useCancelJob,
-  useCancelJobsByOriginalRequest,
-} from "#internal/requests/queries.ts";
+import { useRetryJob } from "@saflib/jobs-sdk/requests/jobs/retry";
+import { useCancelJob } from "@saflib/jobs-sdk/requests/jobs/cancel";
+import { useCancelJobsByOriginalRequest } from "@saflib/jobs-sdk/requests/jobs/cancel-by-original-request";
 import { useJobsPageLoader } from "./Jobs.loader.ts";
 import { job_statuses as statusLabels, jobs as strings } from "./Jobs.strings.ts";
 import { useReverseT } from "#i18n.ts";

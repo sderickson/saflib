@@ -105,7 +105,8 @@ import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
 import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import OpsSparkChart from "#internal/components/OpsSparkChart.vue";
-import { useOpsDigest, useOpsMetricsInstant } from "#internal/requests/queries.ts";
+import { useOpsDigest } from "@saflib/ops-sdk/requests/digest/get";
+import { useOpsMetricsInstant } from "@saflib/ops-sdk/requests/metrics/query";
 import { METRIC_PRESETS, METRIC_RANGES, type MetricPreset } from "./OpsMetrics.presets.ts";
 import { ops_metrics as strings } from "./OpsMetrics.strings.ts";
 

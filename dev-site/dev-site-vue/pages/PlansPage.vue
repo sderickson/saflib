@@ -186,16 +186,13 @@ import { computed, onMounted, onUnmounted, reactive, ref, watchEffect } from "vu
 import { useRoute, useRouter } from "vue-router";
 import { useQueryClient } from "@tanstack/vue-query";
 import type { WorkflowInputSchema } from "@saflib/workflows/input-schema";
-import {
-  useWorkflowsQuery,
-  useCreatePlanMutation,
-  useCreateWorkflowRunMutation,
-  useWorkflowRunsQuery,
-  useSiblingMostRecentRunIds,
-  useLatestWorkflowRuns,
-  usePlanUnexpectedChangesQuery,
-} from "../requests/workflows-queries.ts";
-import { useCheckout, useRepoFiles } from "../requests/queries.ts";
+import { useWorkflowsQuery } from "@saflib/workflows-sdk/requests/workflows/list";
+import { useCreatePlanMutation } from "@saflib/workflows-sdk/requests/plans/create";
+import { useCreateWorkflowRunMutation } from "@saflib/workflows-sdk/requests/runs/create";
+import { useWorkflowRunsQuery, useSiblingMostRecentRunIds, useLatestWorkflowRuns } from "@saflib/workflows-sdk/requests/runs/list-by-workflow";
+import { usePlanUnexpectedChangesQuery } from "@saflib/workflows-sdk/requests/plans/unexpected-changes";
+import { useCheckout } from "@saflib/dev-site-sdk/requests/checkout/get";
+import { useRepoFiles } from "@saflib/dev-site-sdk/requests/repo/files";
 import {
   plansPrefix,
   fileKindOf,

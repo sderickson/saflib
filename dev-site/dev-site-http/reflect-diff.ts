@@ -1,5 +1,5 @@
 import type { DbKey } from "@saflib/drizzle";
-import { resolveRef } from "@saflib/git";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import {
   getByIdWorkflowRun,
   getChildByParentStepWorkflowRun,
@@ -7,7 +7,7 @@ import {
   WorkflowRunNotFoundError,
 } from "@saflib/workflows-db";
 import type { ReturnsError } from "@saflib/utils";
-import type { GitCommandError } from "@saflib/git";
+import type { GitCommandError } from "@saflib/git/errors/git-command-error";
 import type { AnalyzeCommitOptions } from "./analyze-commit.ts";
 import { diffHashesEphemeral } from "./ephemeral-diff.ts";
 import type { CommitDiff } from "./diff-commits.ts";

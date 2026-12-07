@@ -225,7 +225,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { useScopeSummary } from "../requests/queries";
+import { useScopeSummary } from "../scope-summary.ts";
 import { useComparedPackageDetail } from "../package-compare";
 import {
   buildModuleFileNav,

@@ -7,12 +7,9 @@
  * same bytes, so those reads are cached; symbolic refs (`main`, short hashes)
  * pass straight through to git.
  */
-import {
-  listTree,
-  readBlobs,
-  type GitCommandError,
-  type GitTreeEntry,
-} from "@saflib/git";
+import { type GitCommandError } from "@saflib/git/errors/git-command-error";
+import { listTree, type GitTreeEntry } from "@saflib/git/objects/list-tree";
+import { readBlobs } from "@saflib/git/objects/read-blob";
 import type { ReturnsError } from "@saflib/utils";
 
 const FULL_HASH = /^[0-9a-f]{40}$/;

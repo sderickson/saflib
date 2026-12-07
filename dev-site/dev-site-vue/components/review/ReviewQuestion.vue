@@ -57,7 +57,7 @@
 import { computed, ref, watch } from "vue";
 import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
-import { usePutReviewAnswer } from "../../requests/queries.ts";
+import { usePutReviewAnswer } from "@saflib/dev-site-sdk/requests/review/answer";
 import type { ReviewQuestion } from "../../review-format.ts";
 
 /**

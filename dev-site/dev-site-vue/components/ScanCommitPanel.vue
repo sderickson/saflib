@@ -28,7 +28,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from "vue";
-import { isActiveScanJob, useScanJobs } from "../requests/scan-jobs";
+import { isActiveScanJob, useScanJobs } from "@saflib/dev-site-sdk/requests/scan/list-jobs";
 import {
   describeScanStatus,
   inlineScanCommits,

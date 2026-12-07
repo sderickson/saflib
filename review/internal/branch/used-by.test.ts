@@ -21,7 +21,7 @@ describe("buildUsageIndex", () => {
   ]);
   const index = buildUsageIndex(
     [
-      { package_name: "@x/db", directory: "lib/db", json: { exports: { ".": "./index.ts" } }, bins: ["lib/db/bin/backups.ts"] },
+      { package_name: "@x/db", directory: "lib/db", json: { exports: { ".": "./index.ts" }, bin: { "saf-backups": "./bin/backups.ts" } }, bins: ["lib/db/bin/backups.ts"] },
       { package_name: "@x/vue", directory: "lib/vue", json: { exports: { "./*": "./*" } }, bins: [] },
       { package_name: "@x/admin", directory: "base/product/clients/admin", json: {}, bins: [] },
     ],
@@ -33,7 +33,7 @@ describe("buildUsageIndex", () => {
     expect(u.entries.map((e) => [e.kind, e.label])).toEqual(
       expect.arrayContaining([
         ["page", "vue: Backups page"],
-        ["cli", "db: backups command"],
+        ["cli", "db: saf-backups command"],
       ]),
     );
     expect(u.in_base).toBe(true);

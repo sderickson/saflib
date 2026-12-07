@@ -72,6 +72,11 @@ describe("doc findings", () => {
     expect(applyDocFindings(items, [], { commitOrder: order, isTemplate: true })).toEqual([]);
   });
 
+  it("asks spec packages for neither a reference nor an overview: the spec is the docs", () => {
+    const items = [exp("runBackup", "added", ["c1"])];
+    expect(applyDocFindings(items, [], { commitOrder: order, isSpec: true, isNewPackage: true })).toEqual([]);
+  });
+
   it("matches code mentions, not prose", () => {
     expect(mentions("call `getBackup(id)` first", "getBackup")).toBe(true);
     expect(mentions("get a backup", "getBackup")).toBe(false);

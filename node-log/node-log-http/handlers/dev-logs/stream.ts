@@ -1,4 +1,4 @@
-import { createHandler } from "../handler.ts";
+import { createHandler } from "../_create-handler.ts";
 import {
   SSE_HEARTBEAT_INTERVAL_MS,
   SSE_MAX_CONNECTION_MS,

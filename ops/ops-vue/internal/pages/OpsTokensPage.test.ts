@@ -6,6 +6,7 @@ import type { OpsRequestBody, OpsResponseBody, OpsTokenResponse } from "@saflib/
 import OpsTokensAsync from "#pages/OpsTokensAsync.vue";
 import { router } from "./test_router.ts";
 import { mountTestApp } from "#test-app.ts";
+import { configureOpsSdk } from "@saflib/ops-sdk/config/api-host";
 
 const API = "http://api.localhost:3000";
 
@@ -151,7 +152,7 @@ describe("OpsTokensAsync", () => {
   });
 });
 
-describe("configureOpsVue", () => {
+describe("configureOpsSdk", () => {
   stubGlobals();
   const seen: string[] = [];
   setupMockServer([
@@ -161,14 +162,15 @@ describe("configureOpsVue", () => {
     }),
   ]);
 
-  it("sends requests to the configured API subdomain", async () => {
-    const { configureOpsVue, getClient } = await import("#internal/client.ts");
-    configureOpsVue({ apiSubdomain: "hub" });
+  it("sends the pages' requests to the configured API subdomain", async () => {
+    configureOpsSdk({ apiSubdomain: "hub" });
     try {
-      await getClient().GET("/admin/ops-tokens", {});
-      expect(seen).toEqual(["http://hub.localhost:3000/admin/ops-tokens"]);
+      await router.push("/ops/tokens");
+      const wrapper = mountTestApp(OpsTokensAsync, { attachTo: document.body });
+      await vi.waitFor(() => expect(seen).toEqual(["http://hub.localhost:3000/admin/ops-tokens"]));
+      wrapper.unmount();
     } finally {
-      configureOpsVue({ apiSubdomain: "api" });
+      configureOpsSdk({ apiSubdomain: "api" });
     }
   });
 });

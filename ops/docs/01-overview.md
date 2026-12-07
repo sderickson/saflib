@@ -12,8 +12,9 @@ It is being built in phases; see [`plans/agent-maintainable-ops.md`](../../plans
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `@saflib/ops-db`       | Hashed machine tokens: mint, look up, list, revoke, throttled last-used                                                                                            |
 | `@saflib/ops-spec`     | OpenAPI contract: `/ops/*` (ops token) and `/admin/ops-tokens` (site admin)                                                                                        |
+| `@saflib/ops-sdk`      | TanStack Query hooks for the routes people use, one module per route (`requests/<group>/<op>`); `config/api-host` sets the API host                                |
 | `@saflib/ops-http`     | `ops-token` security resolver, rate limits, health check runner and built-in checks, router                                                                        |
-| `@saflib/ops-vue`      | Admin page for listing, creating (secret shown once) and revoking tokens. Calls `api.<domain>` by default; `configureOpsVue({ apiSubdomain })` points it elsewhere |
+| `@saflib/ops-vue`      | Admin page for listing, creating (secret shown once) and revoking tokens. Calls `api.<domain>` by default (see `@saflib/ops-sdk`) |
 | `@saflib/ops-reporter` | The `saf-ops` CLI scan runners use to parse a tool's output and report it to `POST /ops/security-scans`; no server dependencies                                    |
 
 The base product wires these through `@saflib/base-ops` (`base/product/service/ops`), which owns the on-disk ops database and the default health checks.

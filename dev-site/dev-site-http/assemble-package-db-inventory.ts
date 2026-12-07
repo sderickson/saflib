@@ -1,6 +1,6 @@
 import type { DbKey } from "@saflib/drizzle";
 import type { ReturnsError } from "@saflib/utils";
-import type { GitCommandError } from "@saflib/git";
+import type { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { listTreeCached, readBlobsCached } from "@saflib/review/git/git-cache";
 import {
   blobFactExports,

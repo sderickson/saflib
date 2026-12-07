@@ -1,5 +1,5 @@
 import { createHandler } from "@saflib/express";
-import { GitCommandError } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import type {
   ResponseBody,
   PathParams,

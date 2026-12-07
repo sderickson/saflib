@@ -1,5 +1,5 @@
 import { inject, type InjectionKey } from "vue";
-import { useOpsSecurityScans } from "#internal/requests/queries.ts";
+import { useOpsSecurityScans } from "@saflib/ops-sdk/requests/security-scans/list";
 
 export function useSecurityScansLoader() {
   return { scansQuery: useOpsSecurityScans() };

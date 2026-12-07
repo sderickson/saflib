@@ -3,11 +3,18 @@
   "saf": {
     "kind": "lib"
   },
-  "description": "Thin git plumbing wrappers (log / ls-tree / cat-file) — no checkout required",
+  "description": "Typed git wrappers: history plumbing, and a checkout's changes, submodules and notes",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts"
+    "./commits/*": "./commits/*.ts",
+    "./errors/*": "./errors/*.ts",
+    "./objects/*": "./objects/*.ts",
+    "./refs/*": "./refs/*.ts",
+    "./working-tree/*": "./working-tree/*.ts"
+  },
+  "imports": {
+    "#internal/*": "./internal/*"
   },
   "scripts": {
     "test": "vitest run",

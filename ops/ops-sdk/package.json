@@ -1,0 +1,26 @@
+{
+  "name": "@saflib/ops-sdk",
+  "saf": {
+    "kind": "sdk"
+  },
+  "description": "TanStack Query hooks for the ops API: one module per route in ops-spec",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./config/*": "./config/*.ts",
+    "./requests/*": "./requests/*.ts"
+  },
+  "scripts": {
+    "typecheck": "vue-tsc -b"
+  },
+  "dependencies": {
+    "@saflib/ops-spec": "*",
+    "@saflib/sdk": "*",
+    "@tanstack/vue-query": "*",
+    "vue": "*"
+  },
+  "sideEffects": false,
+  "imports": {
+    "#internal/*": "./internal/*"
+  }
+}

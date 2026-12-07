@@ -1,12 +1,9 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
-import {
-  log,
-  objectHashesAt,
-  readBlobs,
-  repoRootFor,
-  type GitCommit,
-} from "@saflib/git";
+import { log, type GitCommit } from "@saflib/git/commits/log";
+import { readBlobs } from "@saflib/git/objects/read-blob";
+import { objectHashesAt } from "@saflib/git/objects/tree-hash";
+import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import {
   stageInstallManifests,
   stripDevDependencies,

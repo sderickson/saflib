@@ -5,7 +5,7 @@
 import type { DbKey } from "@saflib/drizzle";
 import type { ReturnsError } from "@saflib/utils";
 import { classifySafPackage, parseSafPackageJson } from "@saflib/monorepo";
-import type { GitCommandError } from "@saflib/git";
+import type { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { listTreeCached, readBlobsCached } from "@saflib/review/git/git-cache";
 import { blobFactImports, blobFactTestCases } from "@saflib/dev-site-db/types";
 import { ensureBlobFacts, type AnalyzeCommitOptions } from "./analyze-commit.ts";

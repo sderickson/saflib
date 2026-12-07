@@ -107,7 +107,7 @@ import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import StatusIcon from "#internal/components/StatusIcon.vue";
 import { LEAST_RELIABLE_ENDPOINTS_QUERY, SLOWEST_ENDPOINTS_QUERY } from "#internal/pages/OpsMetrics.presets.ts";
-import { useOpsDigest } from "#internal/requests/queries.ts";
+import { useOpsDigest } from "@saflib/ops-sdk/requests/digest/get";
 import OpsSparkChart from "#internal/components/OpsSparkChart.vue";
 import { getBuildCommits } from "#internal/components/build-info.ts";
 import type { BuildRepoUrls } from "#types/build-repos.ts";

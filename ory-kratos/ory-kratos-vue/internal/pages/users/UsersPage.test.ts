@@ -6,7 +6,7 @@ import { flushPromises } from "@vue/test-utils";
 import { mountWithPlugins, stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
 import UsersPage from "./UsersPage.vue";
-import { resetIdentityLoaderForTests } from "#internal/requests/identities.ts";
+import { resetIdentityLoaderForTests } from "@saflib/ory-kratos-sdk/requests/admin-identities/lookup";
 
 const API = "http://api.localhost:3000";
 const ADA = "00000000-0000-4000-8000-000000000001";

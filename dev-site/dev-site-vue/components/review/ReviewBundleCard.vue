@@ -4,6 +4,15 @@
       <div class="review-bundle__head">
         <span class="review-bundle__kind" :class="`review-bundle__kind--${bundle.kind}`">{{ bundle.kind }}</span>
         <h3>{{ bundle.title }}</h3>
+        <span
+          v-if="bundle.verify"
+          class="review-bundle__verify"
+          :class="`review-bundle__verify--${bundle.verify.result}`"
+          :title="verifyTitle"
+          data-test="review-verify"
+        >
+          {{ bundle.verify.result === "pass" ? "verify passed" : "verify failed" }}
+        </span>
       </div>
       <div v-if="entries.length" class="review-bundle__progress" data-test="review-progress">
         <span>{{ reviewed.length }} of {{ entries.length }} files reviewed</span>
@@ -45,39 +54,30 @@
       <template v-else>
         <ReviewRouteCard
           v-for="r in split.routes"
-          :key="r.routes[0]!.operation_id"
+          :key="r.route.operation_id"
           :group="r"
           :is-reviewed="isReviewed"
           :subdomain="subdomain"
           :base="base"
           :head="head"
           :related-of="related.relatedOf"
+          :cursor-id="`${cursorPrefix}/route/${r.route.operation_id}`"
+          :set-reviewed="mark"
           @toggle="(e) => mark(e, !isReviewed(e))"
           @toggle-all="(on) => markAll(r.entries, on)"
         />
-        <div v-for="g in groups" :key="g.name ?? ''" class="review-bundle__package" :data-package="g.name ?? ''">
-          <div class="review-bundle__package-head">
-            <span class="review-bundle__package-name">{{ g.name ?? "Not in a package" }}</span>
-            <span v-if="g.directory" class="review-bundle__package-dir">{{ g.directory }}/</span>
-            <span class="review-bundle__package-count">{{ g.entries.filter(isReviewed).length }} of {{ g.entries.length }} reviewed</span>
-            <ReviewCheckButton
-              :reviewed="allReviewed(g.entries)"
-              :label="allReviewed(g.entries) ? 'Mark the package files not reviewed' : 'Mark the package files reviewed'"
-              @click="markAll(g.entries, !allReviewed(g.entries))"
-            />
-          </div>
-          <ReviewFileRow
-            v-for="e in g.entries"
-            :key="e.file.path"
-            :entry="e"
-            :reviewed="isReviewed(e)"
-            :subdomain="subdomain"
-            :base="base"
-            :head="head"
-            :related-of="related.relatedOf"
-            @toggle-reviewed="mark(e, !isReviewed(e))"
-          />
-        </div>
+        <ReviewPackageGroup
+          v-for="g in groups"
+          :key="g.name ?? ''"
+          :group="g"
+          :is-reviewed="isReviewed"
+          :set-reviewed="mark"
+          :subdomain="subdomain"
+          :base="base"
+          :head="head"
+          :related-of="related.relatedOf"
+          :cursor-id="`${cursorPrefix}/package/${g.name ?? '-'}`"
+        />
         <p v-if="hiddenReferences.length" class="review-bundle__hidden" data-test="hidden-references">
           {{ hiddenReferences.length }} generated reference page{{ hiddenReferences.length === 1 ? "" : "s" }} not shown
           (in {{ [...new Set(hiddenReferences.map((f) => f.package_name ?? "no package"))].join(", ") }}): what they say is in
@@ -92,11 +92,10 @@
 import { computed, inject, type ComputedRef } from "vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
 import ReviewQuestion from "./ReviewQuestion.vue";
-import ReviewFileRow from "./ReviewFileRow.vue";
-import ReviewCheckButton from "./ReviewCheckButton.vue";
+import ReviewPackageGroup from "./ReviewPackageGroup.vue";
 import ReviewComments from "./ReviewComments.vue";
 import ReviewRouteCard from "./ReviewRouteCard.vue";
-import { useReviewBundleItems } from "../../requests/queries.ts";
+import { useReviewBundleItems } from "@saflib/dev-site-sdk/requests/review/bundle";
 import { COMMIT_CONTEXT_KEY, relatedItemsOf, type CommitContext, type ReviewBundle } from "../../review-format.ts";
 import {
   bundleFileEntries,
@@ -138,26 +137,39 @@ const items = useReviewBundleItems(
   () => props.bundle.slug,
   () => props.repo ?? null,
 );
-/** Generated reference docs aren't shown (see isHiddenReference), nor their items; a spec package's symbols skip doc findings (its OpenAPI is its documentation). */
+/**
+ * Generated reference docs aren't shown (see isHiddenReference), nor their
+ * items, including items whose page isn't in the bundle's files (the commit
+ * wrote it at another path); a spec package's symbols skip doc findings (its
+ * OpenAPI is its documentation).
+ */
 const allFiles = computed(() => items.data.value?.files ?? []);
 const hiddenReferences = computed(() => allFiles.value.filter(isHiddenReference));
 const visibleItems = computed(() => {
-  const hidden = new Set(hiddenReferences.value.map((f) => f.path));
   const specPackages = new Set(allFiles.value.filter((f) => f.package_kind === "spec").map((f) => f.package_name));
   return (items.data.value?.items ?? [])
-    .filter((i) => !hidden.has(i.after?.file_path ?? i.before?.file_path ?? ""))
+    .filter((i) => !isHiddenReference({ path: i.after?.file_path ?? i.before?.file_path ?? "" }))
     .map((i) => (specPackages.has(i.package_name) && i.doc_findings?.length ? { ...i, doc_findings: [] } : i));
 });
 const entries = computed(() => bundleFileEntries(allFiles.value.filter((f) => !isHiddenReference(f)), visibleItems.value));
 /** Each route's files, together; the rest by package. */
 const split = computed(() => routeGroups(entries.value, items.data.value?.routes ?? []));
 const related = computed(() => relatedItemsOf(visibleItems.value));
+/** What saf-verify found on the bundle's last commit: when, how much, and what failed. */
+const verifyTitle = computed(() => {
+  const v = props.bundle.verify;
+  if (!v) return "";
+  const scope = v.tier === "full" ? "every test suite" : "tests affected by the change";
+  const when = new Date(v.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return [`saf-verify (${scope}) on the last commit, ${when}`, ...v.failed.map((f) => `failed: ${f}`)].join("\n");
+});
 const marks = useReviewMarks();
 const keyOf = (e: FileEntry) => reviewMarkKey(props.repo ?? null, props.branch, props.bundle.slug, e.file.path);
 const isReviewed = (e: FileEntry) => marks.isReviewed(keyOf(e), reviewMarkValue(e.file));
 const reviewed = computed(() => entries.value.filter((e) => isReviewed(e)));
 const groups = computed(() => packageGroups(split.value.rest));
-const allReviewed = (list: FileEntry[]) => list.every(isReviewed);
+/** Where its cards sit for the page's keyboard cursor (and the URL's hash). */
+const cursorPrefix = computed(() => `${props.repo ?? "."}/${props.bundle.slug}`);
 function mark(e: FileEntry, on: boolean) {
   marks.setReviewed(keyOf(e), on ? reviewMarkValue(e.file) : null);
 }
@@ -218,6 +230,19 @@ function markAll(list: FileEntry[], on: boolean) {
 .review-bundle__kind--refactor {
   background: rgba(var(--v-theme-info), 0.12);
 }
+.review-bundle__verify {
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.review-bundle__verify--pass {
+  background: rgba(var(--v-theme-success), 0.12);
+}
+.review-bundle__verify--fail {
+  background: rgba(var(--v-theme-warning), 0.18);
+}
 .review-bundle__progress {
   font-size: 0.78rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
@@ -244,37 +269,5 @@ function markAll(list: FileEntry[], on: boolean) {
   font-size: 0.75rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   margin: 4px 0 0;
-}
-.review-bundle__package {
-  margin-bottom: 10px;
-}
-/* Stays at the top while its files scroll by, so a long package keeps its name and its check in view. */
-.review-bundle__package-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: rgb(var(--v-theme-surface));
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 4px 4px 0;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-}
-.review-bundle__package-head .review-check {
-  margin-left: auto;
-  align-self: center;
-}
-.review-bundle__package-name {
-  font-weight: 600;
-  font-size: 0.85rem;
-}
-.review-bundle__package-dir {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.75rem;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-.review-bundle__package-count {
-  font-size: 0.72rem;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

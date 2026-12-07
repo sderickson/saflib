@@ -1,5 +1,5 @@
 import { inject, type InjectionKey } from "vue";
-import { useOpsBackups } from "#internal/requests/queries.ts";
+import { useOpsBackups } from "@saflib/ops-sdk/requests/backups/list";
 
 /** Data the Backups page needs before it renders (AsyncPage waits on it). */
 export function useBackupsLoader() {

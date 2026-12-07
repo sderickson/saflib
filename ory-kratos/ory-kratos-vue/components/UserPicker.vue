@@ -35,7 +35,8 @@ import { computed, ref, watch } from "vue";
 import { useReverseT } from "#i18n.ts";
 import UserRef from "./UserRef.vue";
 import { user_picker as strings } from "#internal/components/UserPicker.strings.ts";
-import { useIdentity, useListIdentities } from "#internal/requests/identities.ts";
+import { useIdentity } from "@saflib/ory-kratos-sdk/requests/admin-identities/lookup";
+import { useListIdentities } from "@saflib/ory-kratos-sdk/requests/admin-identities/list";
 
 const { t } = useReverseT();
 

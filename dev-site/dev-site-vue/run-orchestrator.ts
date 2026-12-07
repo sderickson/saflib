@@ -1,17 +1,12 @@
 import { computed, effectScope, ref, watch, type EffectScope, type Ref } from "vue";
 import { useRouter } from "vue-router";
 import { useQueryClient } from "@tanstack/vue-query";
-import {
-  flattenRunLogPages,
-  useCancelWorkflowRunMutation,
-  useDriveWorkflowRunMutation,
-  useStopWorkflowDriveMutation,
-  useWorkflowDriveQuery,
-  useWorkflowRunLogsQuery,
-  type DriveMode,
-  type WorkflowDrive,
-} from "./requests/workflows-queries.ts";
-import { useCheckout } from "./requests/queries.ts";
+import { flattenRunLogPages, useWorkflowRunLogsQuery } from "@saflib/workflows-sdk/requests/runs/logs";
+import { useCancelWorkflowRunMutation } from "@saflib/workflows-sdk/requests/runs/cancel";
+import { useDriveWorkflowRunMutation, type DriveMode } from "@saflib/workflows-sdk/requests/runs/drive";
+import { useStopWorkflowDriveMutation } from "@saflib/workflows-sdk/requests/drive/stop";
+import { useWorkflowDriveQuery, type WorkflowDrive } from "@saflib/workflows-sdk/requests/drive/get";
+import { useCheckout } from "@saflib/dev-site-sdk/requests/checkout/get";
 import { plansPrefix, parsePlanFilePath, planFileHref } from "./plan-files.ts";
 import {
   unlockAudio,

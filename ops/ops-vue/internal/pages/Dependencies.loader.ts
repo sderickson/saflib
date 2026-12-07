@@ -1,5 +1,5 @@
 import { inject, type InjectionKey } from "vue";
-import { useOpsDependencies } from "#internal/requests/queries.ts";
+import { useOpsDependencies } from "@saflib/ops-sdk/requests/dependencies/get";
 
 export function useDependenciesLoader() {
   return { dependenciesQuery: useOpsDependencies() };

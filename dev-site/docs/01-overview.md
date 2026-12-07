@@ -69,6 +69,31 @@ npm exec -- saf-dev-site review narrative get                # print it
 npm exec -- saf-dev-site review export | pbcopy              # the review as a PR comment
 ```
 
+A bundle claims commits in its `Commits:` line, or a commit claims its
+bundle itself with a trailer naming the bundle's slug (`{#slug}`), so commits
+made after the narrative was put land in the right bundle without editing it:
+
+```text
+Fix the route card when two routes share files
+
+Bundle: review-page
+```
+
+A commit the narrative lists stays where it's listed. A trailer naming a
+bundle the narrative doesn't have shows as a bundle waiting for a summary,
+and `narrative put` lists those slugs.
+
+The keyboard walks the review: `j`/`k` move between the cards (each
+route, each package's files) with anything unreviewed, `n`/`p` between
+every card, and `J`/`K` between features; `r` marks a card
+reviewed and jumps to the next one with anything unreviewed; `u` undoes;
+`o` opens the card's first unreviewed file, where `]`/`[` move between its
+files and `r` marks each. `?` lists the keys.
+
+Each bundle shows whether `saf-verify` passed on its last commit, when it
+was run there on a clean tree (it records results as git notes,
+`refs/notes/saf-verify`); hover for what failed.
+
 ### Questions for the reviewer
 
 A bundle can end with questions for the reviewer, answered inline on the
@@ -168,14 +193,19 @@ git and `gh` (the dev site never holds your credentials). A product's root
 `package.json` gives it a script:
 
 ```json
-"land": "saf-dev-site review land --submodule saflib --check 'npm run typecheck' --check '.: npm test' --check 'saflib: npm run test:saflib'"
+"land": "saf-dev-site review land --submodule saflib --check 'npm run verify -- --full'"
 ```
 
 It publishes first (so each PR is the branch's current squash), runs the
-local checks (a `<repo>: ` prefix runs one only when that repo has
-changes), and waits for CI on every PR before merging any. Then it merges
+local checks (`saf-verify --full` checks the product and each submodule
+with changes; a `<repo>: ` prefix on a check runs it only when that repo
+has changes), and waits for CI on every PR before merging any. Then it merges
 saflib's PR with a merge commit, publishes the product again so it points
 at that merge, waits for the product's CI, and merges it. Each merge is
 pinned to the commit that was checked (`--match-head-commit`), and the
-squashed branches are deleted. Finally both checkouts go back to `main`,
-fast-forwarded (a checkout with uncommitted changes is left alone).
+squashed branches are deleted. Finally each checkout is readied for the next branch: `main`
+fast-forwarded and checked out, and the landed branch deleted (with its
+local `-squashed` copy). Uncommitted changes come along, since right after
+a land the landed branch's files match `main`'s; git refuses the switch if
+it would overwrite anything, and the checkout then stays put. A branch with
+commits made after the land is kept, to be moved onto `main`.

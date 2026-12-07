@@ -1,5 +1,5 @@
 import { inject, type InjectionKey } from "vue";
-import { useOpsDiagnostics } from "#internal/requests/queries.ts";
+import { useOpsDiagnostics } from "@saflib/ops-sdk/requests/diagnostics/list";
 
 /** Data the Diagnostics page needs before it renders (AsyncPage waits on it). */
 export function useDiagnosticsLoader() {

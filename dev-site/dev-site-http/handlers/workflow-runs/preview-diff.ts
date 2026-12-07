@@ -5,7 +5,7 @@ import type {
   QueryParams,
 } from "@saflib/dev-site-spec/operations/previewWorkflowRunDiff";
 import { WorkflowRunNotFoundError } from "@saflib/workflows-db";
-import { GitCommandError } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { previewRunDiff } from "../../preview-diff.ts";

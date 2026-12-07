@@ -6,7 +6,7 @@
  * violations, exports only their own package uses, and public code the
  * template never reaches.
  */
-import { execFileSync } from "node:child_process";
+import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import { join } from "node:path";
 import { getBranchReview, type BuiltReview } from "@saflib/review/branch/build-review";
 import { createDirectoryFactStore } from "@saflib/review/facts/directory-store";
@@ -84,7 +84,8 @@ export interface RunSinceOptions {
 
 /** Run the branch checks for the git repository at the working directory. */
 export async function runSince(options: RunSinceOptions): Promise<void> {
-  const repo_root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf-8" }).trim();
+  const { result: repo_root, error } = repoRootFor(process.cwd());
+  if (error) throw error;
   const head = options.head ?? "HEAD";
   // Parsed file facts are cached per blob, so later runs only parse what changed.
   const store = createDirectoryFactStore(join(repo_root, "node_modules", ".cache", "saf-review"));

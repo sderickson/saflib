@@ -4,7 +4,11 @@
  * skipped before any parsing; the rest are assembled from cached blob facts.
  * Results are cached per (base, head, analyzer version).
  */
-import { diffNumstat, mergeBase, resolveRef, type GitCommandError, type GitTreeEntry } from "@saflib/git";
+import { diffNumstat } from "@saflib/git/commits/diff-numstat";
+import { mergeBase } from "@saflib/git/commits/merge-base";
+import { type GitCommandError } from "@saflib/git/errors/git-command-error";
+import { type GitTreeEntry } from "@saflib/git/objects/list-tree";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import type { FileSpecialty } from "@saflib/imports";
 import type { ReturnsError } from "@saflib/utils";
 import { ANALYZER_VERSION, ensureBlobFacts, type BlobFactStore } from "#facts/blob-facts.ts";
@@ -267,6 +271,7 @@ export async function buildBranchReview(
           const d = (afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.directory;
           return d === "base" || d.startsWith("base/");
         })(),
+        isSpec: ["spec", "objects"].includes((afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.kind),
       }),
     );
   }
@@ -434,6 +439,8 @@ export async function buildBranchReview(
     const entries = it.after?.entry_points ?? [];
     if (!entries.length || ["prop", "emit", "model", "slot"].includes(it.after?.kind ?? "")) continue;
     if (entries.every((e) => /test|fixture|workflow|vitest|eslint|tsconfig|playwright/i.test(e))) continue;
+    // Fakes (`*.fake.ts`, `*.fakes.ts`) are for other packages' tests, which don't count as uses.
+    if (/\.fakes?\.tsx?$/.test(it.after?.file_path ?? "")) continue;
     it.used_by.unused_outside = true;
   }
   // Tests and docs about one symbol show inside it.

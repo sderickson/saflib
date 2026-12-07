@@ -1,9 +1,5 @@
 import { computed, nextTick, onScopeDispose, ref, watch, type Ref } from "vue";
-import {
-  flattenRunLogPages,
-  useWorkflowRunLogsQuery,
-  type LogAnchor,
-} from "../../requests/workflows-queries.ts";
+import { flattenRunLogPages, useWorkflowRunLogsQuery, type LogAnchor } from "@saflib/workflows-sdk/requests/runs/logs";
 import { groupLogs } from "../../group-logs.ts";
 import {
   isLastAgentInputItem,

@@ -1,4 +1,4 @@
-import { createHandler } from "../handler.ts";
+import { createHandler } from "../_create-handler.ts";
 import createError from "http-errors";
 import type { DevLogResponseBody } from "@saflib/node-log-spec";
 import { getDevLogs } from "@saflib/node-log-service/lib/devLogBuffer";

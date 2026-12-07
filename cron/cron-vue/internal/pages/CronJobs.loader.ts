@@ -1,8 +1,6 @@
 import { inject, type InjectionKey } from "vue";
-import {
-  useListCronJobs,
-  useUpdateCronJobSettings,
-} from "#internal/requests/queries.ts";
+import { useListCronJobs } from "@saflib/cron-sdk/requests/cron/list";
+import { useUpdateCronJobSettings } from "@saflib/cron-sdk/requests/cron/update-settings";
 
 export function useCronJobsLoader() {
   return {

@@ -17,7 +17,9 @@
  *
  * Bundle headings are `## <Feature|Fix|Refactor|Chore>: <title> {#slug}`
  * (slug optional; derived from the title). The `Commits:` paragraph lists
- * hash prefixes, separated by spaces or commas, until a blank line.
+ * hash prefixes, separated by spaces or commas, until a blank line. A commit
+ * can also claim its bundle itself, with a `Bundle: <slug>` trailer in its
+ * message (see {@link claimByTrailers}); then the narrative needn't list it.
  *
  * Questions for the reviewer come after a bundle's summary, each a
  * `### Question: <prompt> {#id}` heading (id optional) followed by optional
@@ -243,4 +245,38 @@ export function resolveBundleCommits(
     return { ...b, commits };
   });
   return { document: { ...doc, bundles }, problems, unassigned: branchCommits.filter((h) => !claimed.has(h)) };
+}
+
+/** Summary of a bundle only commit trailers name, until the narrative gets it. */
+export const TRAILER_STUB_SUMMARY =
+  "_No summary yet: commits claim this bundle with a `Bundle:` trailer, but the narrative doesn't have it. Add it to the narrative._";
+
+/**
+ * Add the commits that claim a bundle with a `Bundle: <slug>` trailer.
+ * A commit the narrative lists stays where it's listed. A trailer naming a
+ * bundle the narrative doesn't have makes a stub bundle (a chore titled by
+ * its slug) holding those commits, so they show up waiting for a summary.
+ */
+export function claimByTrailers(
+  doc: ReviewNarrativeDocument,
+  branchCommits: string[],
+  trailers: Map<string, string>,
+): { document: ReviewNarrativeDocument; stubs: string[] } {
+  const claimed = new Set(doc.bundles.flatMap((b) => b.commits));
+  const bundles = doc.bundles.map((b) => ({ ...b, commits: [...b.commits] }));
+  const stubs: string[] = [];
+  for (const hash of branchCommits) {
+    const slug = trailers.get(hash);
+    if (!slug || claimed.has(hash)) continue;
+    let bundle = bundles.find((b) => b.slug === slug);
+    if (!bundle) {
+      bundle = { slug, kind: "chore", title: slug, summary: TRAILER_STUB_SUMMARY, commits: [] };
+      bundles.push(bundle);
+      stubs.push(slug);
+    }
+    bundle.commits.push(hash);
+    claimed.add(hash);
+  }
+  for (const b of bundles) b.commits.sort((x, y) => branchCommits.indexOf(x) - branchCommits.indexOf(y));
+  return { document: { ...doc, bundles }, stubs };
 }

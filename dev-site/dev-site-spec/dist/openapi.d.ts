@@ -340,7 +340,7 @@ export interface paths {
         get: operations["getReviewNarrative"];
         /**
          * Write the branch's review narrative
-         * @description Replace the narrative with `markdown` in the authoring format (see `dev-site-http/review/narrative-format.ts`). Commit prefixes must name commits on the branch.
+         * @description Replace the narrative with `markdown` in the authoring format (see `dev-site-http/review/narrative-format.ts`). Commit prefixes must name commits on the branch. Commits may also claim a bundle themselves with a `Bundle: <slug>` trailer.
          */
         put: operations["putReviewNarrative"];
         post?: never;
@@ -1281,6 +1281,20 @@ export interface components {
             questions: components["schemas"]["review-question"][];
             /** @description The reviewer's comments on it, oldest first. */
             comments: components["schemas"]["review-comment"][];
+            /** @description The result `saf-verify` recorded on the bundle's last commit (a git note, written when the tree was clean), or null when it hasn't been run there. */
+            verify: null | {
+                /** @enum {string} */
+                result: "pass" | "fail";
+                /**
+                 * @description fast: tests affected by the change; full: every suite.
+                 * @enum {string}
+                 */
+                tier: "fast" | "full";
+                /** Format: date-time */
+                at: string;
+                /** @description The checks that failed. */
+                failed: string[];
+            };
         };
         /** @description The author's account of a branch for review (the PR description), and its bundles. */
         "review-narrative": {
@@ -2125,6 +2139,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         narrative: components["schemas"]["review-narrative"];
+                        /** @description Slugs that commits name in a `Bundle:` trailer but the narrative doesn't have; each shows as a bundle waiting for a summary. */
+                        stubs: string[];
                         unassigned: string[];
                     };
                 };
