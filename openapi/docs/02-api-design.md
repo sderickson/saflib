@@ -174,21 +174,23 @@ A few specific patterns worth calling out:
 - **Per-route request body** with one or two fields: inline.
 - **Arrays/maps keyed by parent id** (batch-endpoint responses): inline the envelope, `$ref` the child business object.
 
-### Tolerate extra fields in requests to keep clients simple
+### Request bodies are closed; name the fields you ignore
 
-When a request body's shape overlaps with a business object (e.g. `PUT /packet-form-data/{id}` updates a few fields of `PacketFormData`), allow clients to send the **full business object** even when the endpoint only reads a subset. Fields the endpoint doesn't act on should be **silently ignored**, not rejected.
+A request body object that names its `properties` must not set `additionalProperties: true`. An open object turns off both checks against a misspelled key: the generated type gains `[key: string]: unknown`, so `{ interpreterLanguage }` type-checks where `interpreter_language` was meant, and request validation accepts the key, which the handler never reads. The request returns 200 and changes nothing. `saf-specs generate` and the Express validator reject open request bodies (see `assertClosedRequestBodies` in `@saflib/openapi/request-bodies`).
 
-This lets clients write straightforward code like:
+Clients can still send a full business object to an endpoint that writes only part of it (e.g. `PUT /packet-form-data/{id}` with the cached `PacketFormData`):
 
 ```ts
 await putPacketFormData(id, packetFormDataFromCache);
 ```
 
-without having to manually project the object down to "only the fields the server actually writes." The server is still the authority on what gets persisted — it just doesn't make the client do bookkeeping to express that.
+To allow that, **name** the fields the endpoint accepts but ignores, rather than opening the object: list them in `properties`, or compose the business object with `allOf`. Say which fields are written and which are ignored in the route's description. The same goes for agent-owned columns that share a shape with human-owned ones (`summary` vs `agentSummary`): declare the agent field, and ignore it.
 
-Apply the same reasoning to agent-owned columns that share a shape with human-owned ones (e.g. `summary` vs `agentSummary`): if a PUT endpoint only writes the human field, it should accept — and ignore — the agent field when sent.
+Where it fits:
 
-Document the write-vs-ignore split in the route YAML's description so the intent is discoverable, but **don't** reject the request on the ignored fields.
+- **Free-form maps** (`additionalProperties: true` or a schema, with no `properties`) are fine: the keys are data, not field names.
+- **Schemas meant to be composed with `allOf`**: leave `additionalProperties` unset rather than `false`, because `false` on one branch rejects the keys another branch adds. The generated type is still closed.
+- **Payloads someone else defines** (a provider's webhook event): set `x-open-request-body: true` on the operation, with a comment saying why.
 
 ## HTTP Status Codes
 

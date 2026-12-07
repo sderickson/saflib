@@ -8,6 +8,7 @@ import {
   assertOpenApiOperationTags,
   type OpenApiDocument,
 } from "@saflib/openapi";
+import { assertClosedRequestBodies } from "@saflib/openapi/request-bodies";
 import { typedEnv } from "@saflib/env";
 import { safReportersStorage } from "@saflib/node";
 import type { Request } from "express";
@@ -203,6 +204,7 @@ function lazyOpenApiValidatorMiddleware(
   if (typeof spec === "object" && spec !== null) {
     // Cheap, and catches untagged operations at boot rather than first use.
     assertOpenApiOperationTags(spec);
+    assertClosedRequestBodies(spec);
   }
   const names = VALIDATOR_STEP_NAMES;
   let chain: OpenApiRequestHandler[] | undefined;
