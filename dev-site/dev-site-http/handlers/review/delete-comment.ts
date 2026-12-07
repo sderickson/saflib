@@ -1,6 +1,6 @@
 import { createHandler } from "@saflib/express";
 import type { QueryParams, ResponseBody } from "@saflib/dev-site-spec/operations/deleteReviewComment";
-import { GitCommandError } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestTarget } from "./_target.ts";

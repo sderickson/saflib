@@ -3,7 +3,10 @@ import type { ResponseBody, QueryParams } from "@saflib/dev-site-spec/operations
 import createError from "http-errors";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { GitCommandError, listTree, readBlob, resolveRef } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
+import { listTree } from "@saflib/git/objects/list-tree";
+import { readBlob } from "@saflib/git/objects/read-blob";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import { getDevSiteHttpContext } from "../../context.ts";
 
 /** Read a repo-relative path from the working tree; null if missing or escapes root. */

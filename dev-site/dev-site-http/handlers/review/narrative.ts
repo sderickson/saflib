@@ -1,7 +1,7 @@
 import { createHandler } from "@saflib/express";
 import type { QueryParams, ResponseBody as GetBody } from "@saflib/dev-site-spec/operations/getReviewNarrative";
 import type { RequestBody, ResponseBody as PutBody } from "@saflib/dev-site-spec/operations/putReviewNarrative";
-import { GitCommandError } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestTarget } from "./_target.ts";

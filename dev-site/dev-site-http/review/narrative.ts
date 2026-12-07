@@ -3,7 +3,8 @@
  * commits (so prefixes resolve and unassigned commits show).
  */
 import type { DbKey } from "@saflib/drizzle";
-import { currentBranch, GitCommandError } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
+import { currentBranch } from "@saflib/git/refs/current-branch";
 import type { ReturnsError } from "@saflib/utils";
 import { getReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/get";
 import { putReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/put";

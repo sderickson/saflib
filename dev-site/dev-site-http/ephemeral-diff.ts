@@ -1,5 +1,5 @@
 import type { DbKey } from "@saflib/drizzle";
-import type { GitCommit } from "@saflib/git";
+import type { GitCommit } from "@saflib/git/commits/log";
 import { analyzeCommit, type AnalyzeCommitOptions, type AnalyzedSnapshot } from "./analyze-commit.ts";
 import {
   packageKey,

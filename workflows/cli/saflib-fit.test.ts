@@ -4,7 +4,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import type { DbKey } from "@saflib/drizzle";
 import { workflowsDbManager } from "@saflib/workflows-db/instances";
-import { resolveRef } from "@saflib/git";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import { previewRun, isMechanicalPreviewFailure } from "@saflib/workflows";
 import { registry } from "./registry.ts";
 

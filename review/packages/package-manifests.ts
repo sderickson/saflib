@@ -8,7 +8,7 @@ import {
   type SafPackageJson,
 } from "@saflib/monorepo";
 import type { ReturnsError } from "@saflib/utils";
-import type { GitCommandError } from "@saflib/git";
+import type { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { listTreeCached, readBlobsCached } from "#git/git-cache.ts";
 import { EXCLUDE_DIRS, packageRootsFromPackageJsonPaths } from "./classify.ts";
 

@@ -4,7 +4,7 @@
  */
 import { workerData, parentPort } from "node:worker_threads";
 import { setServiceName } from "@saflib/node";
-import { GitCommandError } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { devSiteDb } from "@saflib/dev-site-db/instances";
 import { scanCommits, type ScanOptions, type ScanResult } from "./scan.ts";
 import type { ScanProgress } from "./scan-progress.ts";

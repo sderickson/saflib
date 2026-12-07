@@ -8,7 +8,8 @@ import {
   getChildByParentStepWorkflowRun,
 } from "@saflib/workflows-db";
 import type { DbKey, WorkflowRunEntity, WorkflowRunStatus } from "@saflib/workflows-db";
-import { log, resolveRef } from "@saflib/git";
+import { log } from "@saflib/git/commits/log";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import { createOutputStream } from "./output.ts";
 import { commitIfDirty, revertUncommittedChanges, stageCheckpoint } from "./git.ts";
 import { verifyAfterRun } from "./verify-after-run.ts";

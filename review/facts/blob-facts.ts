@@ -3,7 +3,8 @@
  * cache for them. A blob hash always names the same bytes, so facts never go
  * stale; they're only reused for the current analyzer version.
  */
-import { readBlobs, type GitCommandError } from "@saflib/git";
+import { type GitCommandError } from "@saflib/git/errors/git-command-error";
+import { readBlobs } from "@saflib/git/objects/read-blob";
 import { ANALYZER_VERSION, buildFileSpecialty, countSourceLines, type FileSpecialty } from "@saflib/imports";
 import type { ReturnsError } from "@saflib/utils";
 

@@ -1,7 +1,7 @@
 import { createHandler } from "@saflib/express";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/getCheckout";
 import createError from "http-errors";
-import { GitCommandError } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { getCheckoutStatus } from "../../checkout.ts";
 

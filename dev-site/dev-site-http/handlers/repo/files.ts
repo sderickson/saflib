@@ -3,13 +3,11 @@ import type { ResponseBody, QueryParams } from "@saflib/dev-site-spec/operations
 import createError from "http-errors";
 import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  GitCommandError,
-  listTree,
-  listWorkingTreeFiles,
-  readBlobs,
-  resolveRef,
-} from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
+import { listTree } from "@saflib/git/objects/list-tree";
+import { readBlobs } from "@saflib/git/objects/read-blob";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
+import { listWorkingTreeFiles } from "@saflib/git/working-tree/list-working-tree-files";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { readWorkingTreeFile } from "./file.ts";
 import { matchesPathPrefix } from "../../repo-path-prefix.ts";

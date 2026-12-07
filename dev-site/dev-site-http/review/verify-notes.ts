@@ -3,7 +3,7 @@
  * (`refs/notes/saf-verify`, JSON). The review shows a bundle's: whether its
  * last commit passed.
  */
-import { readNote } from "@saflib/git";
+import { readNote } from "@saflib/git/commits/notes";
 
 /** One recorded result (see saf-verify's `VerifyNote`). */
 export interface VerifyResult {

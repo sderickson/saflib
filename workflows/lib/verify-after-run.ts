@@ -8,7 +8,7 @@
  * dependencies), and runs with `SAF_WORKFLOW_VERIFY=0`, skip it.
  */
 import { spawnSync } from "node:child_process";
-import { repoRootFor } from "@saflib/git";
+import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 

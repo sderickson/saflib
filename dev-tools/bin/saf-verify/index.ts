@@ -19,16 +19,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { Command } from "commander";
-import {
-  addedLines,
-  changedFiles,
-  isClean,
-  listSubmodules,
-  mergeBase,
-  repoRootFor,
-  superprojectRoot,
-  workingTreeFingerprint,
-} from "@saflib/git";
+import { mergeBase } from "@saflib/git/commits/merge-base";
+import { addedLines, changedFiles, isClean, workingTreeFingerprint } from "@saflib/git/working-tree/changes";
+import { repoRootFor } from "@saflib/git/working-tree/repo-root";
+import { listSubmodules, superprojectRoot } from "@saflib/git/working-tree/submodules";
 import { must } from "./must.ts";
 import { planChecks, type Check } from "./plan.ts";
 import { readLastPass, testsSince, writeLastPass, writeNote } from "./state.ts";

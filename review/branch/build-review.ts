@@ -4,7 +4,11 @@
  * skipped before any parsing; the rest are assembled from cached blob facts.
  * Results are cached per (base, head, analyzer version).
  */
-import { diffNumstat, mergeBase, resolveRef, type GitCommandError, type GitTreeEntry } from "@saflib/git";
+import { diffNumstat } from "@saflib/git/commits/diff-numstat";
+import { mergeBase } from "@saflib/git/commits/merge-base";
+import { type GitCommandError } from "@saflib/git/errors/git-command-error";
+import { type GitTreeEntry } from "@saflib/git/objects/list-tree";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import type { FileSpecialty } from "@saflib/imports";
 import type { ReturnsError } from "@saflib/utils";
 import { ANALYZER_VERSION, ensureBlobFacts, type BlobFactStore } from "#facts/blob-facts.ts";

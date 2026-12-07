@@ -6,7 +6,7 @@
  * violations, exports only their own package uses, and public code the
  * template never reaches.
  */
-import { repoRootFor } from "@saflib/git";
+import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import { join } from "node:path";
 import { getBranchReview, type BuiltReview } from "@saflib/review/branch/build-review";
 import { createDirectoryFactStore } from "@saflib/review/facts/directory-store";

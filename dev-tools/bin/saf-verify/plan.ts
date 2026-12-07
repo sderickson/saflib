@@ -2,7 +2,7 @@
  * Which checks `saf-verify` runs for one repo, from what changed. Pure, so
  * the scoping rules are testable without a repo.
  */
-import type { ChangedFile } from "@saflib/git";
+import type { ChangedFile } from "@saflib/git/working-tree/changes";
 import { isTestFile } from "./test-hygiene.ts";
 
 /** One command to run, and what to tell the agent when it fails. */

@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { listIgnored, repoRootFor, workingTreeHashes } from "@saflib/git";
+import { workingTreeHashes } from "@saflib/git/objects/tree-hash";
+import { listIgnored } from "@saflib/git/working-tree/list-ignored";
+import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import type { Build } from "./builds.ts";
 import { DockerIgnore } from "./dockerignore.ts";
 

@@ -7,7 +7,11 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { addNote, gitDir, isAncestor, resolveRef, snapshotWorkingTree } from "@saflib/git";
+import { isAncestor } from "@saflib/git/commits/is-ancestor";
+import { addNote } from "@saflib/git/commits/notes";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
+import { snapshotWorkingTree } from "@saflib/git/working-tree/changes";
+import { gitDir } from "@saflib/git/working-tree/submodules";
 import { must } from "./must.ts";
 
 /** The notes ref verify results are written to. */

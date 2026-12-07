@@ -10,17 +10,11 @@ import {
   type Stats,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import {
-  listTree,
-  readBlobs,
-  writeBlob,
-  commitTree,
-  openScratchIndex,
-  setIndexEntry,
-  writeScratchTree,
-  closeScratchIndex,
-  type ScratchIndex,
-} from "@saflib/git";
+import { commitTree } from "@saflib/git/objects/commit-tree";
+import { listTree } from "@saflib/git/objects/list-tree";
+import { readBlobs } from "@saflib/git/objects/read-blob";
+import { openScratchIndex, setIndexEntry, writeScratchTree, closeScratchIndex, type ScratchIndex } from "@saflib/git/objects/scratch-tree";
+import { writeBlob } from "@saflib/git/objects/write-blob";
 import { runCopyStep, resolveCopyTargetPaths, type CopyStepInput } from "../steps/copy/copy-step.ts";
 import { runTransformFileStep, type TransformFileStepInput } from "../steps/transform-file.ts";
 import type { CdStepInput } from "../steps/cd.ts";

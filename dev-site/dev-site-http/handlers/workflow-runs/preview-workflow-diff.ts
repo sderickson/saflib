@@ -4,7 +4,7 @@ import type {
   PathParams,
 } from "@saflib/dev-site-spec/operations/previewWorkflowDiff";
 import { WorkflowRunNotFoundError } from "@saflib/workflows-db";
-import { GitCommandError } from "@saflib/git";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { previewWorkflowDiff } from "../../preview-diff.ts";

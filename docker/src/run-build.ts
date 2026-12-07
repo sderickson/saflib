@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { repoRootFor, resolveRef } from "@saflib/git";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
+import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import {
   buildMonorepoContext,
   findMonorepoRoot,

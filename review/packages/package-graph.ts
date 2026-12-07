@@ -4,7 +4,7 @@
  * same rules `saf-imports boundaries` enforces.
  */
 import type { ReturnsError } from "@saflib/utils";
-import type { GitCommandError } from "@saflib/git";
+import type { GitCommandError } from "@saflib/git/errors/git-command-error";
 import {
   checkLayerEdge,
   featureInProduct,

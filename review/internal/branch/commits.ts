@@ -4,7 +4,8 @@
  * renames) and by the item's name appearing in the commit's changed lines
  * or in a hunk header's enclosing-declaration context.
  */
-import { logPatch, type GitCommandError } from "@saflib/git";
+import { logPatch } from "@saflib/git/commits/log-patch";
+import { type GitCommandError } from "@saflib/git/errors/git-command-error";
 import type { ReturnsError } from "@saflib/utils";
 import type { ReviewItem } from "#branch/types.ts";
 

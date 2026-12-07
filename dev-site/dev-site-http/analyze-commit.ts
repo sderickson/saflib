@@ -1,8 +1,6 @@
-import {
-  isAncestor,
-  listRefs,
-  type GitCommit,
-} from "@saflib/git";
+import { isAncestor } from "@saflib/git/commits/is-ancestor";
+import { type GitCommit } from "@saflib/git/commits/log";
+import { listRefs } from "@saflib/git/refs/list-refs";
 import { listTreeCached, readBlobsCached } from "@saflib/review/git/git-cache";
 import type { DbKey } from "@saflib/drizzle";
 import type { AnalyzedCommitRef, BlobFactEntity, InsertPackageMetricsParams } from "@saflib/dev-site-db/types";
@@ -18,7 +16,7 @@ import {
   type FileSpecialty,
 } from "@saflib/imports";
 import type { ReturnsError } from "@saflib/utils";
-import type { GitCommandError } from "@saflib/git";
+import type { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { makeSubsystemReporters } from "@saflib/node";
 import {
   isScaffoldTemplatePath,

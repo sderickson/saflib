@@ -3,7 +3,8 @@ import type {
   QueryParams,
   ResponseBody,
 } from "@saflib/dev-site-spec/operations/getRepoDiff";
-import { GitCommandError, diffRefs } from "@saflib/git";
+import { diffRefs } from "@saflib/git/commits/diff-refs";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { requestTarget } from "../review/_target.ts";
 

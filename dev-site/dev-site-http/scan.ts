@@ -1,10 +1,7 @@
-import {
-  isAncestor,
-  listRefs,
-  log,
-  type GitCommit,
-  GitCommandError,
-} from "@saflib/git";
+import { isAncestor } from "@saflib/git/commits/is-ancestor";
+import { log, type GitCommit } from "@saflib/git/commits/log";
+import { GitCommandError } from "@saflib/git/errors/git-command-error";
+import { listRefs } from "@saflib/git/refs/list-refs";
 import type { DbKey } from "@saflib/drizzle";
 import type { ReturnsError } from "@saflib/utils";
 import { makeSubsystemReporters } from "@saflib/node";
