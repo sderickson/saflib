@@ -71,16 +71,21 @@ describe("packageGroups", () => {
 });
 
 describe("testTree", () => {
-  it("nests tests under their describe titles, removed ones in the suite they were in", () => {
+  const shape = (nodes: ReturnType<typeof testTree>): unknown[] =>
+    nodes.map((n) => (n.test ? `${n.test.change} ${n.label}` : { [n.label]: shape(n.children) }));
+
+  it("nests added and removed tests under their describe titles, removed ones in the suite they were in", () => {
     const tree = testTree([
       { name: "a > keeps", change: "unchanged", line: 2 },
       { name: "a > b > comes", change: "added", line: 4 },
       { name: "top level", change: "added", line: 9 },
       { name: "a > goes", change: "removed", line: 3 },
     ]);
-    const shape = (nodes: ReturnType<typeof testTree>): unknown[] =>
-      nodes.map((n) => (n.test ? `${n.test.change} ${n.label}` : { [n.label]: shape(n.children) }));
-    expect(shape(tree)).toEqual([{ a: ["unchanged keeps", { b: ["added comes"] }, "removed goes"] }, "added top level"]);
+    expect(shape(tree)).toEqual([{ a: [{ b: ["added comes"] }, "removed goes"] }, "added top level"]);
+  });
+
+  it("leaves out unchanged tests, and suites with nothing else", () => {
+    expect(testTree([{ name: "a > keeps", change: "unchanged", line: 2 }, { name: "b > stays", change: "unchanged", line: 5 }])).toEqual([]);
   });
 });
 
@@ -107,16 +112,19 @@ describe("routes", () => {
       route("createThing", ["s/routes/t/create.yaml", "h/handlers/t/create.ts", "h/handlers/t/create.test.ts"]),
       route("other", ["s/routes/t/other.yaml"]),
     ]);
-    expect(routes.map((r) => [r.routes.map((x) => x.operation_id).join(), r.entries.map((e) => e.file.path)])).toEqual([
+    expect(routes.map((r) => [r.route.operation_id, r.entries.map((e) => e.file.path)])).toEqual([
       ["createThing", ["s/routes/t/create.yaml", "h/handlers/t/create.ts", "h/handlers/t/create.test.ts"]],
     ]);
     expect(rest.map((e) => e.file.path)).toEqual(["h/lib.ts"]);
   });
 
-  it("puts routes declared in the same files on one card", () => {
+  it("gives each method and path its own card, with the files they share on each", () => {
     const entries = bundleFileEntries([file("s/routes/t/n.yaml"), file("h/handlers/t/n.ts")], []);
     const { routes } = routeGroups(entries, [route("getN", ["s/routes/t/n.yaml", "h/handlers/t/n.ts"]), route("putN", ["s/routes/t/n.yaml", "h/handlers/t/n.ts"])]);
-    expect(routes.map((r) => [r.routes.map((x) => x.operation_id), r.entries.length])).toEqual([[["getN", "putN"], 2]]);
+    expect(routes.map((r) => [r.route.operation_id, r.entries.length])).toEqual([
+      ["getN", 2],
+      ["putN", 2],
+    ]);
   });
 
   it("names each file's role in its route", () => {

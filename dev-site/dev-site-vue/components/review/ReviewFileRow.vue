@@ -69,7 +69,7 @@ import type { RelatedItems, ReviewItem } from "../../review-format.ts";
 /**
  * One file a bundle touched: its change and what's in it on one line, path
  * relative to its package, with the review items (symbols, routes…) in it
- * always listed below (a test file's whole spec, as a tree), and its code
+ * always listed below (a test file's added and removed tests, as a tree), and its code
  * diff, full screen, when opened.
  */
 const props = defineProps<{
@@ -85,7 +85,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ "toggle-reviewed": [] }>();
 const open = ref(false);
-/** A test file shows its whole spec instead of a row per changed test. */
+/** The page's keyboard cursor opens and closes the diff (see review-cursor.ts). */
+defineExpose({ open });
+/** A test file shows the tests the branch added or removed instead of a row per test. */
 const tree = computed(() => testTree(props.entry.file.tests ?? []));
 const items = computed(() => (tree.value.length ? props.entry.items.filter((i) => i.kind !== "test") : props.entry.items));
 const relative = computed(() => packageRelativePath(props.entry.file));

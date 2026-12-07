@@ -136,7 +136,18 @@ describe("ReviewPage narrative", () => {
           base: "main",
           title: "Faster digest",
           overview: "Why.",
-          bundles: [{ slug: "digest-speed", kind: "feature", title: "Recorded totals", summary: "What.", commits: ["67e8d78c"], questions: [], comments: [] }],
+          bundles: [
+            {
+              slug: "digest-speed",
+              kind: "feature",
+              title: "Recorded totals",
+              summary: "What.",
+              commits: ["67e8d78c"],
+              questions: [],
+              comments: [],
+              verify: { result: "fail", tier: "fast", at: new Date().toISOString(), failed: ["typecheck"] },
+            },
+          ],
           markdown,
           updated_at: "2026-11-30T00:00:00.000Z",
         },
@@ -156,6 +167,15 @@ describe("ReviewPage narrative", () => {
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0]![0]).toBe("# Faster digest\n\nThe PR description.\n");
     await vi.waitFor(() => expect(wrapper.find('[data-test="copy-for-pr"]').text()).toContain("Copied"));
+  });
+
+  it("says when saf-verify failed on a bundle's last commit, and which checks", async () => {
+    await router.push("/review");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.find('[data-test="review-verify"]').exists()).toBe(true));
+    const chip = wrapper.find('[data-test="review-verify"]');
+    expect(chip.text()).toBe("verify failed");
+    expect(chip.attributes("title")).toContain("failed: typecheck");
   });
 });
 
@@ -192,6 +212,48 @@ describe("ReviewPage features: files to review, and a submodule's review", () =>
     }),
   ]);
 
+  it("walks and marks the cards from the keyboard", async () => {
+    localStorage.clear();
+    await router.push("/review");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    const product = () => wrapper.find('[data-repo="."] [data-bundle="thing"]');
+    const lib = () => wrapper.find('[data-repo="lib"] [data-bundle="lib-thing"]');
+    await vi.waitFor(() => expect(lib().text()).toContain("0 of 1 files reviewed"));
+    await vi.waitFor(() => expect(product().text()).toContain("0 of 2 files reviewed"));
+    const press = async (key: string, target: EventTarget = window) => {
+      target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      await wrapper.vm.$nextTick();
+    };
+    const current = () => wrapper.findAll(".review-cursor--current").map((c) => c.attributes("data-package") + " in " + c.element.closest("[data-bundle]")!.getAttribute("data-bundle"));
+
+    await press("j");
+    expect(current()).toEqual(["@fixture/a in thing"]);
+    // r marks the card and goes on to the next one with anything unreviewed.
+    await press("r");
+    await vi.waitFor(() => expect(product().text()).toContain("2 of 2 files reviewed"));
+    expect(current()).toEqual(["@fixture/a in lib-thing"]);
+    // k skips reviewed cards (there's none unreviewed before this one); p doesn't.
+    await press("k");
+    expect(current()).toEqual(["@fixture/a in lib-thing"]);
+    await press("p");
+    expect(current()).toEqual(["@fixture/a in thing"]);
+    await press("n");
+    expect(current()).toEqual(["@fixture/a in lib-thing"]);
+    // u puts the marks back, and the cursor.
+    await press("u");
+    await vi.waitFor(() => expect(product().text()).toContain("0 of 2 files reviewed"));
+    expect(current()).toEqual(["@fixture/a in thing"]);
+    await press("J");
+    expect(current()).toEqual(["@fixture/a in lib-thing"]);
+    await press("K");
+    expect(current()).toEqual(["@fixture/a in thing"]);
+    // Typing in a box isn't a shortcut.
+    await press("j", product().find('[data-test="comment-input"] textarea').element);
+    expect(current()).toEqual(["@fixture/a in thing"]);
+    await press("?");
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="keys-help"]')?.textContent).toContain("Next / previous card"));
+  });
+
   it("shows the submodule's review after this repository's, and checks off files and packages in place", async () => {
     localStorage.clear();
     await router.push("/review");
@@ -224,6 +286,7 @@ describe("ReviewPage features: files to review, and a submodule's review", () =>
     expect(posted[0]).toMatchObject({ bundle: "thing", body: "One port." });
     expect(posted[0]!.repo).toBeUndefined();
   });
+
 });
 
 
@@ -258,7 +321,20 @@ describe("ReviewPage features: routes", () => {
     ),
     http.get("http://test.localhost:3000/api/review/bundle", () =>
       HttpResponse.json({
-        items: [],
+        // A reference page the bundle's commits wrote at another path: its item has no file in the list.
+        items: [
+          {
+            id: "doc:@x/http:http/docs/ref/functions/moved.md",
+            kind: "doc",
+            section: "docs",
+            package_name: "@x/http",
+            name: "docs/ref/functions/moved.md",
+            change: "added",
+            changed: [],
+            before: null,
+            after: { ...side(""), file_path: "http/docs/ref/functions/moved.md", kind: "generated" },
+          },
+        ],
         files: [
           file("spec/routes/things/create.yaml", "@x/spec", "spec"),
           file("spec/docs/ref/create.md", "@x/spec", "spec"),

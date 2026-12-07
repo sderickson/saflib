@@ -16,9 +16,9 @@
 import type { TestTreeNode } from "../../review-files.ts";
 
 /**
- * A test file's spec as a tree of `describe` titles and tests, each test
- * marked added (+), removed (−) or unchanged, titles in full: the quick way
- * to read what the file says the code does.
+ * The tests a branch added (+) or removed (−) in a test file, as a tree of
+ * `describe` titles and tests, titles in full: the quick way to read what
+ * the change says the code now does (all of it, for a new file).
  */
 defineProps<{ nodes: TestTreeNode[]; nested?: boolean }>();
 const SIGNS = { added: "+", removed: "−", unchanged: "·" } as const;

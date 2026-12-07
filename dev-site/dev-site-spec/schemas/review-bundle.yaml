@@ -17,4 +17,17 @@ properties:
     type: array
     items: { $ref: "./review-comment.yaml" }
     description: The reviewer's comments on it, oldest first.
-required: [ slug, kind, title, summary, commits, questions, comments ]
+  verify:
+    description: >
+      The result `saf-verify` recorded on the bundle's last commit (a git note,
+      written when the tree was clean), or null when it hasn't been run there.
+    oneOf:
+      - type: "null"
+      - type: object
+        properties:
+          result: { type: string, enum: [ pass, fail ] }
+          tier: { type: string, enum: [ fast, full ], description: "fast: tests affected by the change; full: every suite." }
+          at: { type: string, format: date-time }
+          failed: { type: array, items: { type: string }, description: "The checks that failed." }
+        required: [ result, tier, at, failed ]
+required: [ slug, kind, title, summary, commits, questions, comments, verify ]

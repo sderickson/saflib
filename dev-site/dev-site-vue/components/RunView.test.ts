@@ -966,6 +966,8 @@ describe("RunView", () => {
 
   it("see changes navigates to the Checkout compare view for this run's base_commit_hash", async () => {
     runState = runFixture({ status: "running", base_commit_hash: "abc123base" });
+    // The test router is shared across files; another may leave it on /checkout.
+    await router.push("/");
 
     const wrapper = mountRunView();
     await vi.waitFor(() => {
@@ -978,8 +980,8 @@ describe("RunView", () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.path).toBe("/checkout");
+      expect(router.currentRoute.value.query.compare).toBe("abc123base");
     });
-    expect(router.currentRoute.value.query.compare).toBe("abc123base");
     expect(router.currentRoute.value.query.reflection).toBe("run-1");
   });
 

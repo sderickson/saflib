@@ -21,6 +21,8 @@ export const addReviewNarrativeCommand = (review: Command) => {
       const unassigned = body.unassigned as string[];
       console.log(`Saved the narrative for ${n.branch}: ${n.bundles.length} bundles.`);
       if (unassigned.length) console.log(`Commits in no bundle (${unassigned.length}):\n${unassigned.map((h) => `  ${h.slice(0, 8)}`).join("\n")}`);
+      const stubs = (body.stubs as string[] | undefined) ?? [];
+      if (stubs.length) console.log(`Bundles only Bundle: trailers name (add them to the narrative): ${stubs.join(", ")}`);
     });
 
   reviewOptions(narrative.command("get [file]").description("Print the narrative's markdown, or write it to a file."))

@@ -42,7 +42,8 @@ putReviewNarrative:
   description: >
     Replace the narrative with `markdown` in the authoring format (see
     `dev-site-http/review/narrative-format.ts`). Commit prefixes must name
-    commits on the branch.
+    commits on the branch. Commits may also claim a bundle themselves with a
+    `Bundle: <slug>` trailer.
   requestBody:
     required: true
     content:
@@ -62,9 +63,13 @@ putReviewNarrative:
         application/json:
           schema:
             type: object
-            required: [ narrative, unassigned ]
+            required: [ narrative, unassigned, stubs ]
             properties:
               narrative: { $ref: "../../schemas/review-narrative.yaml" }
+              stubs:
+                type: array
+                items: { type: string }
+                description: Slugs that commits name in a `Bundle:` trailer but the narrative doesn't have; each shows as a bundle waiting for a summary.
               unassigned:
                 type: array
                 items: { type: string }

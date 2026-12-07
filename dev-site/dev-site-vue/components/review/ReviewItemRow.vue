@@ -217,12 +217,17 @@ watch(
 /** Doc pages: the diff by default; the rendered page on request. */
 const rendered = ref(false);
 const USE_ICONS = { page: "mdi-file-document-outline", route: "mdi-api", job: "mdi-play", cli: "mdi-console" } as const;
-/** Public saflib code (outside base) that the template never reaches: missing from base, or speculative. */
+/**
+ * Public saflib code (outside base) that the template never reaches and no
+ * page, route, job or CLI uses: missing from base, or speculative. Code a
+ * dev tool's command uses is used, though base never runs it.
+ */
 const notInBase = computed(
   () =>
     props.item.used_by &&
     props.item.used_by.package_used_by_base &&
     !props.item.used_by.in_base &&
+    !props.item.used_by.entries.length &&
     props.item.section === "interface" &&
     props.item.change !== "removed" &&
     !(props.item.after?.file_path ?? "").startsWith("base/"),
