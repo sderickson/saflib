@@ -27,6 +27,18 @@ export {
   workingTreeHashes,
   repoRootFor,
 } from "./tree-hash.ts";
+export {
+  changedFiles,
+  parseNameStatus,
+  addedLines,
+  parseAddedLines,
+  workingTreeFingerprint,
+  isClean,
+  snapshotWorkingTree,
+} from "./working-tree-changes.ts";
+export { listSubmodules, superprojectRoot, gitDir } from "./submodules.ts";
+export { addNote, readNote } from "./notes.ts";
+export type { ChangedFile } from "./working-tree-changes.ts";
 export type { GitRef } from "./list-refs.ts";
 export type { GitNumstat } from "./diff-numstat.ts";
 export type { WorkingTreeHashes } from "./tree-hash.ts";

@@ -22,14 +22,19 @@ conventions right.
 ## Before calling work done
 
 ```bash
-npm run typecheck
-npm exec saf-imports boundaries
-npm exec -- saf-analyze-package --since main
+npm run verify
 ```
 
-Fix what the last one reports: reference docs behind the code (run
+It runs what CI and land check, scoped to what changed: tsconfig references,
+package boundaries, typecheck, the branch review's checks
+(`saf-analyze-package --since main`), layout tests when files were added or
+moved, the tests the change affects, and changed test files run together in
+one worker to catch order-dependent tests. It prints each failure's output
+and, where there's a usual one, the fix: reference docs behind the code (run
 `npm exec saf-docs generate` in the package), missing doc comments, layer
-violations, and exports nothing else uses.
+violations, exports nothing else uses. A Claude Code Stop hook runs it at the
+end of each turn, and it records each result on the commit for the review.
+`npm run verify -- --full` runs every test suite, as land does.
 
 ## Review
 

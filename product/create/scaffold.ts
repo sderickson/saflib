@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 /** Root monorepo files copied before npm install (.github comes from product/init). */
 export const ROOT_SCAFFOLD_FILES = [
@@ -13,6 +13,8 @@ export const ROOT_SCAFFOLD_FILES = [
   // Agent instructions: workflows for standard changes, checks before done.
   "AGENTS.md",
   "CLAUDE.md",
+  // A Stop hook that runs `npm run verify` at the end of each agent turn.
+  ".claude/settings.json",
 ] as const;
 
 export function resolveScaffoldRoot(saflibPath: string): string {
@@ -42,6 +44,7 @@ export function materializeMonorepoScaffold(options: {
 
     const destPath = join(options.cwd, file);
     options.log(`Writing ${file}`);
+    mkdirSync(dirname(destPath), { recursive: true });
     writeFileSync(destPath, readFileSync(sourcePath, "utf8"), "utf8");
   }
 }

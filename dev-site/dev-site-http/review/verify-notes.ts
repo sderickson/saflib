@@ -3,7 +3,7 @@
  * (`refs/notes/saf-verify`, JSON). The review shows a bundle's: whether its
  * last commit passed.
  */
-import { execFileSync } from "node:child_process";
+import { readNote } from "@saflib/git";
 
 /** One recorded result (see saf-verify's `VerifyNote`). */
 export interface VerifyResult {
@@ -15,12 +15,8 @@ export interface VerifyResult {
 
 /** The saf-verify result recorded on `commit`, or null. */
 export function verifyNote(repoRoot: string, commit: string): VerifyResult | null {
-  try {
-    const out = execFileSync("git", ["notes", "--ref=saf-verify", "show", commit], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    return parseVerifyNote(out);
-  } catch {
-    return null;
-  }
+  const { result } = readNote(repoRoot, "saf-verify", commit);
+  return result ? parseVerifyNote(result) : null;
 }
 
 /** Parses a note's JSON, or null when it isn't a verify result. */

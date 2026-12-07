@@ -1,11 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { nextTick } from "vue";
-import { enableAutoUnmount } from "@vue/test-utils";
 import { stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
 import { http, HttpResponse } from "msw";
 import RunView from "./RunView.vue";
-import { mountTestApp } from "../test-app.ts";
+import { mountTestApp, autoUnmountEachTest } from "../test-app.ts";
 import { router } from "../pages/test_router.ts";
 import * as runAlerts from "../run-alerts.ts";
 import { __resetRunOrchestratorForTests } from "../run-orchestrator.ts";
@@ -186,7 +185,7 @@ describe("RunView", () => {
   // Vuetify's `v-dialog` teleports to the real `document.body`, which
   // otherwise survives across tests (and files, under this suite's
   // `isolate: false`) since nothing else unmounts a previous test's wrapper.
-  enableAutoUnmount(afterEach);
+  autoUnmountEachTest();
 
   beforeEach(() => {
     __resetRunOrchestratorForTests();
