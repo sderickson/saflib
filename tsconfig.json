@@ -437,6 +437,9 @@
       "path": "./vendors/posthog-client"
     },
     {
+      "path": "./vendors/s3"
+    },
+    {
       "path": "./vendors/sentry-client"
     },
     {

@@ -26,6 +26,7 @@ import type { BackupDatabase, OpsAuditSource, OpsBackupsConfig } from "@saflib/o
 import { enablePreMigrationBackups } from "@saflib/ops-http";
 import { createObjectStore } from "@saflib/object-store";
 import { createGcsObjectStore } from "@saflib/vendors-gcs";
+import { createS3ObjectStore } from "@saflib/vendors-s3/lib/createS3ObjectStore";
 
 export { isOpsApiRequest };
 
@@ -41,10 +42,12 @@ const opsDbAccessor = createOnDiskDbKeyAccessor({
 export const getBaseOpsDbKey = opsDbAccessor.getDbKey;
 
 /**
- * Where backups go: the GCS bucket in `BACKUPS_GCS_BUCKET` (a bucket of its
- * own, not the product's blobs; set in deploy/remote-assets/env.monolith, so
- * only production has it); in development, a folder on this package's
- * data volume. Elsewhere without a bucket: none (Status says so).
+ * Where backups go: the GCS bucket in `BACKUPS_GCS_BUCKET`, or the S3 bucket
+ * (e.g. a DigitalOcean Space; see `@saflib/vendors-s3`) in
+ * `BACKUPS_S3_BUCKET`: a bucket of its own, not the product's blobs, set in
+ * deploy/remote-assets/env.monolith so only production has it; in
+ * development, a folder on this package's data volume. Elsewhere without a
+ * bucket: none (Status says so).
  */
 export function baseBackupsConfig(databases: BackupDatabase[]): OpsBackupsConfig | undefined {
   const bucketName = process.env.BACKUPS_GCS_BUCKET?.trim();
@@ -53,6 +56,8 @@ export function baseBackupsConfig(databases: BackupDatabase[]): OpsBackupsConfig
   const kratosPath = process.env.KRATOS_SQLITE_PATH?.trim();
   const all = [...databases, ops, ...(kratosPath ? [{ name: "kratos", path: kratosPath }] : [])];
   if (bucketName) return { databases: all, store: createGcsObjectStore({ bucketName }), retentionDays: 14, preMigrationDir };
+  const s3BucketName = process.env.BACKUPS_S3_BUCKET?.trim();
+  if (s3BucketName) return { databases: all, store: createS3ObjectStore({ bucketName: s3BucketName, ensureBucket: true }), retentionDays: 14, preMigrationDir };
   if (process.env.DEPLOYMENT_NAME === "development") {
     return { databases: all, store: createObjectStore({ type: "disk", rootPath: path.join(dataDir, "backups") }), retentionDays: 14, preMigrationDir };
   }

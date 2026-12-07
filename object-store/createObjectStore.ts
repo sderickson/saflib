@@ -25,6 +25,8 @@ function getTestStoreCacheKey(options: CreateObjectStoreOptions): string | null 
  * with the same config share the same in-memory store.
  *
  * For GCS use `@saflib/vendors-gcs`. For Azure use `@saflib/vendors-azure`.
+ * For S3 and S3-compatible services (e.g. DigitalOcean Spaces) use
+ * `@saflib/vendors-s3`.
  */
 export function createObjectStore(
   options: CreateObjectStoreOptions,

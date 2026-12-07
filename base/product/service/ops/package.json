@@ -30,6 +30,7 @@
     "@saflib/ops-db": "*",
     "@saflib/ops-http": "*",
     "@saflib/vendors-gcs": "*",
+    "@saflib/vendors-s3": "*",
     "commander": "^15.0.0"
   },
   "devDependencies": {

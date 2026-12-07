@@ -31,6 +31,8 @@
         "npm"
       ],
       "matchPackageNames": [
+        "@aws-sdk/client-s3",
+        "@aws-sdk/lib-storage",
         "@azure/identity",
         "@azure/storage-blob",
         "@google-cloud/storage",

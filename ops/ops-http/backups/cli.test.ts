@@ -28,4 +28,22 @@ describe("backups CLI", () => {
     expect(lines.pop()).toMatch(/^Restored main to .*main\.sqlite\. The previous file is at/);
     expect(await run("restore", "nope", "--yes")).toBe(1);
   });
+
+  it("prints usage, exiting 0 when asked for help and 1 for an unknown command", async () => {
+    const lines: string[] = [];
+    let connected = 0;
+    const dbKey = () => {
+      connected++;
+      return opsDb.connect();
+    };
+    const run = (...argv: string[]) => runBackupsCli(argv, { dbKey, store: undefined, out: (l) => lines.push(l) });
+
+    for (const help of [[], ["help"], ["--help"], ["-h"]]) {
+      expect(await run(...help)).toBe(0);
+      expect(lines.pop()).toMatch(/^Usage:/);
+    }
+    expect(await run("nope")).toBe(1);
+    expect(lines.pop()).toMatch(/^Usage:/);
+    expect(connected).toBe(0);
+  });
 });

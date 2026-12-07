@@ -30,6 +30,9 @@
     },
     {
       "path": "../../../../vendors/gcs"
+    },
+    {
+      "path": "../../../../vendors/s3"
     }
   ],
   "compilerOptions": {
