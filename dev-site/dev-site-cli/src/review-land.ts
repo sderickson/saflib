@@ -43,12 +43,48 @@ export interface LandResult {
   merged: Array<{ repo: string; url: string; commit: string }>;
 }
 
-interface Rollup {
-  headRefOid: string;
-  statusCheckRollup: Array<{ name?: string; context?: string; status?: string; conclusion?: string | null; state?: string }>;
+/** One check on a commit: a check run (Actions and other apps) or a commit status. */
+interface Check {
+  name: string;
+  outcome: "pending" | "passed" | "failed";
 }
 
-const PASSED = new Set(["SUCCESS", "NEUTRAL", "SKIPPED"]);
+const PASSED = new Set(["success", "neutral", "skipped"]);
+
+/** JSON lines (`gh api --paginate --jq '.[]'` output) as values. */
+const lines = <T>(out: string): T[] =>
+  out
+    .split("\n")
+    .filter((l) => l.trim())
+    .map((l) => JSON.parse(l) as T);
+
+/**
+ * The checks on commit `sha`: its check runs and its commit statuses, read
+ * from the commit itself. Not the PR's `statusCheckRollup`: GitHub takes that
+ * from the PR's last commit by date, and a squash branch's commits keep their
+ * bundles' dates, so the head isn't always last.
+ */
+function checksOn(gh: GhRunner, repo: string, sha: string): Check[] {
+  const runs = lines<{ name: string; status: string; conclusion: string | null }>(
+    gh(["api", "--paginate", `repos/{owner}/{repo}/commits/${sha}/check-runs`, "--jq", ".check_runs[] | {name, status, conclusion}"], repo),
+  );
+  const statuses = lines<{ context: string; state: string }>(
+    gh(["api", "--paginate", `repos/{owner}/{repo}/commits/${sha}/statuses`, "--jq", ".[] | {context, state}"], repo),
+  );
+  // Statuses come newest first; a context's latest is the one that counts.
+  const latest = new Map<string, string>();
+  for (const s of statuses) if (!latest.has(s.context)) latest.set(s.context, s.state);
+  return [
+    ...runs.map((r): Check => ({
+      name: r.name,
+      outcome: r.status !== "completed" ? "pending" : PASSED.has(r.conclusion ?? "") ? "passed" : "failed",
+    })),
+    ...[...latest].map(([name, state]): Check => ({
+      name,
+      outcome: state === "pending" ? "pending" : state === "success" ? "passed" : "failed",
+    })),
+  ];
+}
 
 const defaultGh: GhRunner = (args, cwd) =>
   execFileSync("gh", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -60,7 +96,7 @@ function git(cwd: string, args: string[]): string {
 }
 
 /**
- * Waits until the PR's head is `sha` and every check on it has finished;
+ * Waits until the PR's head is `sha` and every check on that commit has finished;
  * throws if any failed, none appear within a few minutes, or time runs out.
  */
 async function waitForChecks(
@@ -73,11 +109,11 @@ async function waitForChecks(
   const started = Date.now();
   let said = "";
   for (;;) {
-    const view = JSON.parse(gh(["pr", "view", String(pr.number), "--json", "headRefOid,statusCheckRollup"], repo)) as Rollup;
-    const checks = view.statusCheckRollup ?? [];
-    const name = (c: Rollup["statusCheckRollup"][number]) => c.name ?? c.context ?? "check";
-    const failed = checks.filter((c) => (c.status === "COMPLETED" && !PASSED.has(c.conclusion ?? "")) || ["FAILURE", "ERROR"].includes(c.state ?? ""));
-    const pending = checks.filter((c) => (c.status !== undefined && c.status !== "COMPLETED") || c.state === "PENDING" || c.state === "EXPECTED");
+    const view = JSON.parse(gh(["pr", "view", String(pr.number), "--json", "headRefOid"], repo)) as { headRefOid: string };
+    const checks = view.headRefOid === sha ? checksOn(gh, repo, sha) : [];
+    const name = (c: Check) => c.name;
+    const failed = checks.filter((c) => c.outcome === "failed");
+    const pending = checks.filter((c) => c.outcome === "pending");
     const elapsed = Date.now() - started;
     let state: string;
     if (view.headRefOid !== sha) state = `waiting for GitHub to see ${sha.slice(0, 8)}`;
@@ -163,25 +199,66 @@ export async function landReview(options: LandOptions): Promise<LandResult> {
     }
   }
 
-  if (!options.noCleanup) cleanUp(root, [...new Set(published.map((r) => r.repo))], options.remote ?? "origin", log);
+  if (!options.noCleanup) cleanUp(root, published, options.remote ?? "origin", log);
   return { merged };
 }
 
-/** Each checkout (this repository first) on its remote's default branch, fast-forwarded; dirty ones are left alone. */
-function cleanUp(root: string, repos: string[], remote: string, log: (l: string) => void) {
+/**
+ * Readies each checkout (this repository first) for the next branch: its
+ * base branch fast-forwarded to the remote's, checked out, and the landed
+ * branch deleted.
+ *
+ * Uncommitted changes come along to the base branch: right after a land
+ * the landed branch's files match the base's, so the switch usually
+ * changes nothing on disk, and git refuses it when it would overwrite
+ * something (the checkout then stays where it is). The local branch is
+ * deleted only when every commit on it was in the squash that landed;
+ * one with commits made since is kept, to be moved onto the base. The
+ * local `-squashed` branch publish made is deleted too.
+ */
+function cleanUp(root: string, published: PublishedRepo[], remote: string, log: (l: string) => void) {
   log("\nBack to the base branch");
-  for (const repo of [root, ...repos.filter((r) => r !== root)]) {
+  const byRepo = new Map(published.map((r) => [r.repo, r]));
+  for (const repo of [root, ...[...byRepo.keys()].filter((r) => r !== root)]) {
     const name = path.relative(root, repo) || path.basename(root);
-    const dirty = git(repo, ["status", "--porcelain", "--ignore-submodules"]);
-    if (dirty) {
-      log(`  ${name}: uncommitted changes; left as is`);
-      continue;
-    }
     git(repo, ["fetch", "--quiet", remote]);
     const head = spawnSync("git", ["symbolic-ref", "--short", `refs/remotes/${remote}/HEAD`], { cwd: repo, encoding: "utf8" });
     const base = head.status === 0 ? head.stdout.trim().replace(`${remote}/`, "") : "main";
-    git(repo, ["checkout", "--quiet", base]);
-    git(repo, ["merge", "--quiet", "--ff-only", `${remote}/${base}`]);
-    log(`  ${name}: on ${base} at ${git(repo, ["rev-parse", "--short", "HEAD"])}`);
+    const current = git(repo, ["branch", "--show-current"]);
+    const steps: string[] = [];
+
+    if (current !== base) {
+      if (!tryGit(repo, ["merge-base", "--is-ancestor", base, `${remote}/${base}`])) {
+        log(`  ${name}: ${base} has commits ${remote}/${base} doesn't; left as is`);
+        continue;
+      }
+      git(repo, ["branch", "--quiet", "--force", base, `${remote}/${base}`]);
+      if (!tryGit(repo, ["checkout", "--quiet", base])) {
+        log(`  ${name}: ${base} updated, but switching to it would overwrite uncommitted changes; still on ${current}`);
+        continue;
+      }
+    } else if (!tryGit(repo, ["merge", "--quiet", "--ff-only", `${remote}/${base}`])) {
+      log(`  ${name}: couldn't fast-forward ${base} (uncommitted changes in the way?); left as is`);
+      continue;
+    }
+    if (git(repo, ["status", "--porcelain", "--ignore-submodules"])) steps.push("uncommitted changes kept");
+
+    const landed = byRepo.get(repo)?.squash;
+    if (landed && tryGit(repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${landed.branch}`])) {
+      git(repo, ["branch", "--quiet", "-D", landed.branch]);
+    }
+    if (current && current !== base && landed && landed.branch === `${current}-squashed`) {
+      if (landed.mapping[git(repo, ["rev-parse", current])]) {
+        git(repo, ["branch", "--quiet", "-D", current]);
+        steps.push(`deleted ${current}`);
+      } else {
+        steps.push(`kept ${current}: it has commits made after the land`);
+      }
+    }
+    log(`  ${name}: on ${base} at ${git(repo, ["rev-parse", "--short", "HEAD"])}${steps.length ? ` (${steps.join("; ")})` : ""}`);
   }
+}
+
+function tryGit(cwd: string, args: string[]): boolean {
+  return spawnSync("git", args, { cwd, stdio: "ignore" }).status === 0;
 }

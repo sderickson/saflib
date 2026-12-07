@@ -203,5 +203,9 @@ has changes), and waits for CI on every PR before merging any. Then it merges
 saflib's PR with a merge commit, publishes the product again so it points
 at that merge, waits for the product's CI, and merges it. Each merge is
 pinned to the commit that was checked (`--match-head-commit`), and the
-squashed branches are deleted. Finally both checkouts go back to `main`,
-fast-forwarded (a checkout with uncommitted changes is left alone).
+squashed branches are deleted. Finally each checkout is readied for the next branch: `main`
+fast-forwarded and checked out, and the landed branch deleted (with its
+local `-squashed` copy). Uncommitted changes come along, since right after
+a land the landed branch's files match `main`'s; git refuses the switch if
+it would overwrite anything, and the checkout then stays put. A branch with
+commits made after the land is kept, to be moved onto `main`.
