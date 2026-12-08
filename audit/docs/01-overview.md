@@ -38,12 +38,24 @@ token), the event and resource, the outcome, the request id, and details.
 
 ## Keeping it
 
-The active database grows until it's sealed: `sealAndShipAuditDb` (run by a
-maintenance job) closes the chain, writes a digest, uploads the sealed file to
-its own bucket, and starts a new database whose first row chains from the
-digest. `pruneSealedArchives` removes local copies once shipped. The audit
-rotation health check fails when sealing falls behind, and the Overview's audit
-tile shows the same.
+The active database grows until it's sealed: `sealAndShipAuditDb` closes the
+chain, uploads the sealed file to its own bucket, emails a digest, and starts a
+new database whose first row chains from it. `pruneSealedArchives` removes
+local copies once shipped. The audit rotation health check fails when sealing
+falls behind (26 hours), and the Overview's audit tile shows the same.
+
+In the product template, the service's audit package wires this up: the
+`auditSeal` cron job enqueues `sealAuditLogMaintenance` daily, and the admin
+Audit log page can seal on demand. Configure it with:
+
+- `AUDIT_ARCHIVE_S3_BUCKET` (an S3 bucket, such as a DigitalOcean Space) or
+  `AUDIT_ARCHIVE_BUCKET` (GCS): a private bucket of its own. In development
+  archives go to a folder on the audit package's data volume.
+- `AUDIT_DIGEST_RECIPIENT` (optional): where each seal's digest is emailed, so
+  a record of the chain lives outside the system.
+
+Cron jobs start disabled, so turn on `auditSeal` on the admin Cron page once
+the bucket is set.
 
 ## Reading it
 

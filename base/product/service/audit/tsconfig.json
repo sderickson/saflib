@@ -2,19 +2,34 @@
   "extends": "@saflib/monorepo/tsconfig.json",
   "references": [
     {
-      "path": "../../../../ops/ops-http"
-    },
-    {
       "path": "../../../../audit/audit-db"
     },
     {
       "path": "../../../../audit/audit-http"
     },
     {
+      "path": "../../../../audit/audit-rotator"
+    },
+    {
       "path": "../../../../drizzle"
     },
     {
+      "path": "../../../../email/email-service"
+    },
+    {
       "path": "../../../../env"
+    },
+    {
+      "path": "../../../../object-store"
+    },
+    {
+      "path": "../../../../ops/ops-http"
+    },
+    {
+      "path": "../../../../vendors/gcs"
+    },
+    {
+      "path": "../../../../vendors/s3"
     },
     {
       "path": "../common"

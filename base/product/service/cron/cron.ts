@@ -20,6 +20,16 @@ export const baseJobs: JobsMap = {
       request: { body: {} },
     },
   },
+  // Seals the audit log and ships it to its archive bucket (the audit-rotation
+  // health check fails after 26 hours without one). Disabled until an admin
+  // turns it on, once the bucket is configured.
+  auditSeal: {
+    schedule: "30 3 * * *",
+    enqueue: {
+      operationId: "sealAuditLogMaintenance",
+      request: { body: {} },
+    },
+  },
   // BEGIN WORKFLOW AREA job-map FOR cron/add-job
   ...__groupName__Jobs,
   // END WORKFLOW AREA

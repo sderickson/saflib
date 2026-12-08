@@ -1,6 +1,7 @@
 import { auditDb } from "@saflib/audit-db/instances";
 import { createAuditRecorder } from "@saflib/audit-http/lib/audit-recorder";
-import { createAuditLogsRouter } from "@saflib/audit-http/router";
+import { createAuditLogsRouter, createAuditMaintenanceRouter } from "@saflib/audit-http/router";
+import { resolveAuditDbKey, sealBaseAuditLog, type BaseAuditSealOptions } from "./internal/seal.ts";
 import { createOnDiskDbKeyAccessor, type DbKey } from "@saflib/drizzle";
 import {
   baseServiceStorage,
@@ -33,12 +34,23 @@ export function baseAuditRecorderMiddleware() {
   return baseAuditRecorder.middleware();
 }
 
-export function createBaseAuditRouter() {
+/** The admin audit log API (`/audit-logs/*`), with on-demand sealing. */
+export function createBaseAuditRouter(options: BaseAuditSealOptions = {}) {
   return createAuditLogsRouter({
-    getAuditDbKey: () => {
-      const fromContext = resolveAuditDbKeyFromContext();
-      return fromContext ?? getBaseAuditDbKey();
-    },
+    getAuditDbKey: resolveAuditDbKey,
+    // The admin Audit log page's Seal now button.
+    sealAuditLog: (by) => sealBaseAuditLog({ kind: "admin", ...by }, options),
+  });
+}
+
+/**
+ * The background seal (`sealAuditLogMaintenance`, enqueued daily by the
+ * `auditSeal` cron job) and the rotation watchdog, under `/maintenance/*`.
+ */
+export function createBaseAuditMaintenanceRouter(options: BaseAuditSealOptions = {}) {
+  return createAuditMaintenanceRouter({
+    getAuditDbKey: resolveAuditDbKey,
+    sealAuditLogMaintenance: () => sealBaseAuditLog({ kind: "cron" }, options),
   });
 }
 

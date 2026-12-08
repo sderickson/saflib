@@ -8,11 +8,15 @@ import type { NodeEnvSchema } from "@saflib/node/env";
  */
 export interface AuditRotatorEnvSchema extends DrizzleEnvSchema, EnvEnvSchema, NodeEnvSchema {
   /**
-   * Google Cloud Storage bucket name for sealed audit SQLite archives (.sqlite.zst objects). Required in production. In local development, omit when using a disk-backed object store (e.g. USE_DISK_OBJECT_STORE=true); the seal pipeline must not upload to GCS without a non-empty bucket name outside NODE_ENV=test when using GCS.
+   * Google Cloud Storage bucket for sealed audit archives (.sqlite.zst objects). Set this or AUDIT_ARCHIVE_S3_BUCKET in production; without either, sealing fails outside development.
    */
   AUDIT_ARCHIVE_BUCKET?: string;
   /**
-   * Google Group email address that receives each audit seal digest (archive hash, chain tail, window bounds). Required in production. Optional in local development; the seal pipeline must not run without a non-empty value outside NODE_ENV=test.
+   * S3 bucket (e.g. a DigitalOcean Space; see @saflib/vendors-s3) for sealed audit archives, instead of AUDIT_ARCHIVE_BUCKET. A private bucket of its own.
+   */
+  AUDIT_ARCHIVE_S3_BUCKET?: string;
+  /**
+   * Email address that receives each seal's digest (archive hash, chain tail, window bounds), so a copy of the chain lives outside the system. Optional: without it, no digest is sent.
    */
   AUDIT_DIGEST_RECIPIENT?: string;
   /**
