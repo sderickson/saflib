@@ -23,6 +23,7 @@ import {
   omitExternalComponents,
 } from "./external-bundles.ts";
 import type { OpenApiDoc } from "../../slice-operation.ts";
+import { assertClosedRequestBodies } from "../../request-bodies.ts";
 
 /**
  * Clear codegen outputs under `-o` while preserving `types/` (composite `tsc -b`
@@ -89,6 +90,7 @@ export const addGenerateCommand = (program: Command) => {
           tempDir: resolved.tempDir,
           packageRoot: cwd,
         }) as typeof bundled;
+        assertClosedRequestBodies(bundled);
         // Components another package defines identically are left out of
         // the committed bundle; dist/json-spec.ts merges them back in.
         const { slim, owners } = omitExternalComponents({

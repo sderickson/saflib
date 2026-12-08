@@ -73,28 +73,26 @@ export function applyDocFindings(items: ReviewItem[], headDocs: Candidate[], opt
   const pkg: string[] = [];
   if (options.isRemoved) return pkg;
   const changes = publicChanges.filter((i) => i.change !== "moved");
-  if (changes.length && !options.isTemplate && !options.isSpec) {
-    if (!hasReference) {
-      pkg.push("No reference docs: run `npm exec saf-docs generate` in the package");
-    } else {
-      // The reference must postdate the last public change in the branch.
-      const refItems = items.filter((i) => i.kind === "doc" && (i.after ?? i.before)?.kind === "generated");
-      const lastRef = Math.max(-1, ...refItems.map((i) => lastIndex(i.commits, order)));
-      let latest: ReviewItem | undefined;
-      let latestIdx = -1;
-      for (const i of changes) {
-        const idx = lastIndex(i.commits, order);
-        if (idx > latestIdx) [latest, latestIdx] = [i, idx];
-      }
-      if (latest && latestIdx > lastRef) {
-        const hash = latest.commits?.find((h) => order.get(h) === latestIdx);
-        const subject = hash ? options.commitSubject?.get(hash) : undefined;
-        pkg.push(
-          lastRef < 0
-            ? "Reference docs weren't regenerated after its public interface changed: run `npm exec saf-docs generate`"
-            : `Reference docs are older than the last public change (${latest.name}${subject ? `, in "${subject}"` : ""}): run \`npm exec saf-docs generate\``,
-        );
-      }
+  // Only a package that keeps reference docs is held to keeping them current:
+  // one that has none (common in products) isn't asked to start on first touch.
+  if (changes.length && !options.isTemplate && !options.isSpec && hasReference) {
+    // The reference must postdate the last public change in the branch.
+    const refItems = items.filter((i) => i.kind === "doc" && (i.after ?? i.before)?.kind === "generated");
+    const lastRef = Math.max(-1, ...refItems.map((i) => lastIndex(i.commits, order)));
+    let latest: ReviewItem | undefined;
+    let latestIdx = -1;
+    for (const i of changes) {
+      const idx = lastIndex(i.commits, order);
+      if (idx > latestIdx) [latest, latestIdx] = [i, idx];
+    }
+    if (latest && latestIdx > lastRef) {
+      const hash = latest.commits?.find((h) => order.get(h) === latestIdx);
+      const subject = hash ? options.commitSubject?.get(hash) : undefined;
+      pkg.push(
+        lastRef < 0
+          ? "Reference docs weren't regenerated after its public interface changed: run `npm exec saf-docs generate`"
+          : `Reference docs are older than the last public change (${latest.name}${subject ? `, in "${subject}"` : ""}): run \`npm exec saf-docs generate\``,
+      );
     }
   }
   if (options.isNewPackage && !options.isSpec && !written.length) pkg.push("New package with no written overview (docs/01-overview.md, linking to the reference)");

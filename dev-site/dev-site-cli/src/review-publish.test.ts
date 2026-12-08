@@ -84,7 +84,9 @@ function fakeGh() {
   return { gh, prs, comments, calls };
 }
 
-describe("publishReview", () => {
+// Each test drives real git (squash, push to a bare remote): one runs ~175
+// git processes, about 4.5s alone, which passes 5s under full-suite load.
+describe("publishReview", { timeout: 30_000 }, () => {
   it("pushes the squashed branch, opens a PR with the review in a comment, and on a rerun changes only what changed", async () => {
     const { dir, git, commit, a1, b1 } = setup();
     let bundles = [
