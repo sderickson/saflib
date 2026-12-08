@@ -6,6 +6,7 @@ import { setupMockServer } from "@saflib/sdk/testing/mock";
 import { kratosSessionLoggedInHandler } from "@saflib/ory-kratos-sdk/fakes";
 import AdminLayout from "./AdminLayout.vue";
 import type { AdminNavGroup } from "./admin-nav.ts";
+import { initialsFromTraits } from "../../internal/initials.ts";
 
 const groups: AdminNavGroup[] = [
   { items: [{ subdomain: "admin", path: "/", name: "Overview", badge: 2 }] },
@@ -41,5 +42,12 @@ describe("AdminLayout", () => {
     expect(text).toContain("2");
     expect(text).toContain("content");
     expect(text).not.toContain("local only");
+  });
+
+  it("takes initials from a string or { first, last } name, else the email", () => {
+    expect(initialsFromTraits({ name: { first: "Ada", last: "Lovelace" }, email: "x@y.z" })).toBe("AL");
+    expect(initialsFromTraits({ name: "Grace Hopper" })).toBe("GH");
+    expect(initialsFromTraits({ name: { first: "", last: "" }, email: "pat.smith@example.com" })).toBe("PS");
+    expect(initialsFromTraits(undefined)).toBe("?");
   });
 });

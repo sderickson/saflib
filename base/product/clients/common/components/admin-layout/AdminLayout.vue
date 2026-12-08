@@ -120,6 +120,7 @@ import { useRequireAuth } from "#composables/useRequireAuth.ts";
 import { admin_layout } from "./AdminLayout.strings.ts";
 import { base_layout } from "../base-layout/BaseLayout.strings.ts";
 import { isNavItemActive, nonEmptyGroups, type AdminNavGroup } from "./admin-nav.ts";
+import { initialsFromTraits } from "../../internal/initials.ts";
 
 const props = defineProps<{
   groups: AdminNavGroup[];
@@ -150,12 +151,7 @@ watch(
 );
 const visibleGroups = computed(() => nonEmptyGroups(props.groups));
 
-const initials = computed(() => {
-  const traits = session.value?.identity?.traits as { email?: string; name?: string } | undefined;
-  const source = traits?.name || traits?.email || "";
-  const parts = source.split(/[\s@.]+/).filter(Boolean);
-  return parts.slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
-});
+const initials = computed(() => initialsFromTraits(session.value?.identity?.traits));
 </script>
 
 <style scoped>
