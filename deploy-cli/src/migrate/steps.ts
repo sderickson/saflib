@@ -1,8 +1,8 @@
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { loadDeployConfig, type DeployConfig } from "../config.ts";
+import { loadDeployConfig, parseEnvFile, targetEnvFile, type DeployConfig } from "../config.ts";
 import {
   readRemoteScript,
   runRemote,
@@ -121,7 +121,8 @@ function setting(ctx: MigrateContext, key: string): string | undefined {
   return undefined;
 }
 
-export function dataDir(ctx: MigrateContext): string {
+/** Where the data disk is mounted on the old machine (`SAF_DATA_DIR`). */
+export function oldDataDir(ctx: MigrateContext): string {
   const dir = setting(ctx, "SAF_DATA_DIR");
   if (!dir) {
     throw new Error(
@@ -131,9 +132,29 @@ export function dataDir(ctx: MigrateContext): string {
   return dir;
 }
 
+/**
+ * Where the data disk is mounted on the new machine: `SAF_DATA_DIR` in a
+ * deploy's `env.remote.<to>` (the "Connect" step asks and writes it), else the
+ * old machine's path.
+ */
+export function newDataDir(ctx: MigrateContext): string {
+  for (const dir of ctx.deployDirs) {
+    const file = targetEnvFile(dir, ctx.to);
+    if (!existsSync(file)) continue;
+    const value = parseEnvFile(readFileSync(file, "utf8")).SAF_DATA_DIR;
+    if (value) return value;
+  }
+  return oldDataDir(ctx);
+}
+
+/** `/data` when both machines use it, else `/old (old) to /new (new)`. */
+function describeCopy(from: string, to: string): string {
+  return from === to ? from : `${from} (old) to ${to} (new)`;
+}
+
 /** Checks the settings every run needs, so a mistake fails before step 1. */
 export function preflight(ctx: MigrateContext): void {
-  dataDir(ctx);
+  oldDataDir(ctx);
   oldHost(ctx);
 }
 
@@ -216,8 +237,9 @@ export function migrationSteps(): Step<MigrateContext>[] {
         "Add your SSH key to it, SSH in, and format and mount the data disk so it",
         "mounts again on every boot (the fstab line finds it by filesystem UUID, so",
         "device names changing between boots doesn't matter). Find it with:",
-        ...mountCommands(ctx, dataDir(ctx)),
-        "A later step checks the mount and its /etc/fstab entry.",
+        ...mountCommands(ctx, newDataDir(ctx)),
+        "(Mounted somewhere else? The next step asks where.) A later step checks the",
+        "mount and its /etc/fstab entry.",
       ],
     },
     {
@@ -225,8 +247,9 @@ export function migrationSteps(): Step<MigrateContext>[] {
       title: "Connect to the new machine",
       kind: "auto",
       describe: (ctx) => [
-        "Checks SSH to the new machine, then writes the new target",
-        `(env.remote.${ctx.to}) in each deploy: ${ctx.deployDirs.map(relative).join(", ")}.`,
+        "Checks SSH to the new machine, asks where its data disk is mounted (when it",
+        "isn't where the old machine's is, it's SAF_DATA_DIR in the new target), then",
+        `writes the new target (env.remote.${ctx.to}) in each deploy: ${ctx.deployDirs.map(relative).join(", ")}.`,
       ],
       run: async (ctx) => {
         const { io, ops, state } = ctx;
@@ -257,14 +280,45 @@ export function migrationSteps(): Step<MigrateContext>[] {
           "Turn on Docker user-namespace remapping there? (y/n)",
           state.userNamespaces === false ? "n" : "y",
         );
+        const oldDir = oldDataDir(ctx);
+        const newDir = await io.ask(
+          `Where is the data disk mounted on the new machine? (the old machine's is ${oldDir})`,
+          newDataDir(ctx),
+        );
+        if (!newDir.startsWith("/")) {
+          throw new Error(`The data disk's mount point must be an absolute path, not "${newDir}"`);
+        }
         state.newHost = host;
         state.newMachineId = machineId;
         state.newHostKeys = await ops.scanHostKeys(addressOf(host));
         state.userNamespaces = !remap.toLowerCase().startsWith("n");
+        // Assets are uploaded to REMOTE_ZIP_PATH; the old machine's (e.g.
+        // /home/azureuser) may not exist here, so fall back to the user's home.
+        // Each deploy's path as the new target has it so far (the old machine's
+        // until env.remote.<to> exists).
+        const zipPathOf = (dir: string) =>
+          loadDeployConfig(dir, existsSync(targetEnvFile(dir, ctx.to)) ? ctx.to : ctx.from).env.REMOTE_ZIP_PATH ?? "";
+        const zipPaths = [...new Set(ctx.deployDirs.map(zipPathOf).filter(Boolean))];
+        const zipPathFixes = new Map<string, string>();
+        for (const zipPath of zipPaths) {
+          const found = (
+            await ops.sshCapture(host, `[ -d '${zipPath}' ] && echo found || echo "$HOME"`)
+          ).trim();
+          if (found !== "found" && found) {
+            zipPathFixes.set(zipPath, found);
+            io.print(`${zipPath} doesn't exist there; uploads go to ${found} (REMOTE_ZIP_PATH).`);
+          }
+        }
+        // Written to every deploy (so compose files can mount ${SAF_DATA_DIR}/...)
+        // when it differs from the old machine's, or replaces an earlier answer.
+        const writeDataDir = newDir !== oldDir || newDataDir(ctx) !== oldDir;
         for (const dir of ctx.deployDirs) {
+          const zipFix = zipPathFixes.get(zipPathOf(dir));
           const file = writeTargetEnv(dir, ctx.to, {
             SSH_HOSTNAME: host,
+            ...(zipFix ? { REMOTE_ZIP_PATH: zipFix } : {}),
             ...(state.userNamespaces ? { SAF_USERNS_REMAP: "1" } : {}),
+            ...(writeDataDir ? { SAF_DATA_DIR: newDir } : {}),
           });
           io.print(`Wrote ${relative(file)}`);
         }
@@ -275,12 +329,12 @@ export function migrationSteps(): Step<MigrateContext>[] {
       title: "Check the data disk",
       kind: "auto",
       describe: (ctx) => [
-        `Checks the new machine's data disk is mounted at ${dataDir(ctx)}, from an`,
+        `Checks the new machine's data disk is mounted at ${newDataDir(ctx)}, from an`,
         "/etc/fstab entry so it mounts again after a reboot. If not, lists its disks",
         "and the commands from step 1.",
       ],
       run: async (ctx) => {
-        const dir = dataDir(ctx);
+        const dir = newDataDir(ctx);
         const status = await ctx.ops.sshCapture(
           newHost(ctx),
           `findmnt --mountpoint '${dir}' > /dev/null && echo mounted || echo missing; ` +
@@ -424,19 +478,20 @@ export function migrationSteps(): Step<MigrateContext>[] {
             tarExtractCommand("/"),
           );
         }
-        const dir = dataDir(ctx);
+        const from = oldDataDir(ctx);
+        const to = newDataDir(ctx);
         const answer = await ctx.io.ask(
-          `Pre-copy ${dir} now, so the copy during the window sends only what changed? Worth it for large data (y/n)`,
+          `Pre-copy ${describeCopy(from, to)} now, so the copy during the window sends only what changed? Worth it for large data (y/n)`,
           ctx.state.precopied ? "y" : "n",
         );
         if (answer.toLowerCase().startsWith("y")) {
-          await clearNewDataDir(ctx, dir);
+          await clearNewDataDir(ctx, to);
           ctx.io.print("Pre-copying (the old stack keeps running)…");
           await ctx.ops.sshPipe(
             oldHost(ctx),
-            tarCreateCommand(dir),
+            tarCreateCommand(from),
             newHost(ctx),
-            tarExtractCommand(dir),
+            tarExtractCommand(to),
           );
           ctx.state.precopied = true;
           ctx.io.print("Pre-copied.");
@@ -474,7 +529,7 @@ export function migrationSteps(): Step<MigrateContext>[] {
       describe: (ctx) => {
         const owners = setting(ctx, "SAF_DATA_OWNERS");
         return [
-          `Streams ${dataDir(ctx)} from the old machine to the new one (through this`,
+          `Streams ${describeCopy(oldDataDir(ctx), newDataDir(ctx))} from the old machine to the new one (through this`,
           "machine), compares checksums of every file on both sides, then fixes owners",
           `on the new machine${ctx.state.userNamespaces ? " for user-namespace remapping" : ""}${owners ? ` (and sets ${owners})` : ""}.`,
         ];
@@ -482,13 +537,14 @@ export function migrationSteps(): Step<MigrateContext>[] {
       rollback: (ctx) => rollbackLines(ctx, false),
       run: async (ctx) => {
         const { io, ops } = ctx;
-        const dir = dataDir(ctx);
+        const from = oldDataDir(ctx);
+        const to = newDataDir(ctx);
         const owners = parseDataOwners(setting(ctx, "SAF_DATA_OWNERS"));
         if (ctx.state.precopied) {
           // Send only what changed since the pre-copy.
           const [oldList, newList] = await Promise.all([
-            ops.sshCapture(oldHost(ctx), checksumCommand(dir)),
-            ops.sshCapture(newHost(ctx), checksumCommand(dir)),
+            ops.sshCapture(oldHost(ctx), checksumCommand(from)),
+            ops.sshCapture(newHost(ctx), checksumCommand(to)),
           ]);
           const { copy, remove } = planDelta(oldList, newList);
           io.print(
@@ -497,28 +553,28 @@ export function migrationSteps(): Step<MigrateContext>[] {
           for (const paths of chunk(copy)) {
             await ops.sshPipe(
               oldHost(ctx),
-              tarCreateCommand(dir, paths),
+              tarCreateCommand(from, paths),
               newHost(ctx),
-              tarExtractCommand(dir),
+              tarExtractCommand(to),
             );
           }
           for (const paths of chunk(remove)) {
-            await ops.sshCapture(newHost(ctx), removeCommand(dir, paths));
+            await ops.sshCapture(newHost(ctx), removeCommand(to, paths));
           }
         } else {
-          await clearNewDataDir(ctx, dir);
+          await clearNewDataDir(ctx, to);
           io.print("Copying…");
           await ops.sshPipe(
             oldHost(ctx),
-            tarCreateCommand(dir),
+            tarCreateCommand(from),
             newHost(ctx),
-            tarExtractCommand(dir),
+            tarExtractCommand(to),
           );
         }
         io.print("Comparing checksums…");
         const [before, after] = await Promise.all([
-          ops.sshCapture(oldHost(ctx), checksumCommand(dir)),
-          ops.sshCapture(newHost(ctx), checksumCommand(dir)),
+          ops.sshCapture(oldHost(ctx), checksumCommand(from)),
+          ops.sshCapture(newHost(ctx), checksumCommand(to)),
         ]);
         if (before !== after) {
           throw new Error(
@@ -530,17 +586,20 @@ export function migrationSteps(): Step<MigrateContext>[] {
         const result = await ops.sshCapture(
           newHost(ctx),
           'S=$([ "$(id -u)" = 0 ] || echo "sudo -n"); $S python3 -',
-          ownershipScript(dir, owners),
+          ownershipScript(to, owners),
         );
         io.print(result.trim());
       },
     },
     {
       id: "address",
-      title: "Move the static address",
+      title: "Move the address",
       kind: "manual",
       describe: (ctx) => [
         ...provider(ctx).addressMove,
+        `No static address? Point the domain's A records (@ and *) at the new machine${ctx.state.newHost ? ` (${addressOf(ctx.state.newHost)})` : ""}`,
+        "instead, and wait until this computer resolves it (`dig +short <domain>`): a",
+        "router or resolver can keep the old answer until its TTL runs out.",
         "Once you've moved it, press Enter. This step then, automatically on this computer:",
         "  - checks the address reaches the new machine (its host keys match)",
         "  - replaces the address's ~/.ssh/known_hosts entry with the new machine's keys",
@@ -558,16 +617,18 @@ export function migrationSteps(): Step<MigrateContext>[] {
       rollback: (ctx) => rollbackLines(ctx, true),
       run: async (ctx) => {
         const { io, ops, state } = ctx;
+        // The old machine's address, with the new machine's SSH user.
+        const newUser = state.newHost?.includes("@") ? state.newHost.split("@")[0] : undefined;
         const host = await io.ask(
           "New machine's SSH address now",
-          oldHost(ctx),
+          newUser ? `${newUser}@${addressOf(oldHost(ctx))}` : oldHost(ctx),
         );
         const address = addressOf(host);
         const keys = await ops.scanHostKeys(address);
         const expected = state.newHostKeys ?? [];
         if (expected.length === 0 || keys.join("\n") !== expected.join("\n")) {
           throw new Error(
-            `${address} doesn't present the new machine's host keys yet (still the old machine, or not moved)`,
+            `${address} doesn't present the new machine's host keys yet (still the old machine, or not moved; after a DNS change, check \`dig +short ${address}\` here)`,
           );
         }
         await ops.trustHostKeys(address, keys);

@@ -84,7 +84,8 @@ export function shellQuote(value: string): string {
  * What's piped to `ssh <host> 'bash -s'`: an optional `sudo -i` (unless
  * `REMOTE_SUDO=0` in env.remote), every env.remote value exported (compose
  * interpolates `$CONTAINER_REGISTRY`), `SUDO` for non-docker root steps,
- * `docker_cmd` for docker/compose (sudo passes `CONTAINER_REGISTRY` through),
+ * `docker_cmd` for docker/compose (sudo passes `CONTAINER_REGISTRY`,
+ * `SAF_COLOR` and `SAF_DATA_DIR` through, for compose to interpolate),
  * then the script.
  */
 export function remotePayload(
@@ -109,7 +110,7 @@ export function remotePayload(
   lines.push(
     "docker_cmd() {",
     '  if [ "$(id -u)" = 0 ]; then docker "$@";',
-    '  else sudo CONTAINER_REGISTRY="$CONTAINER_REGISTRY" SAF_COLOR="${SAF_COLOR:-}" docker "$@"; fi',
+    '  else sudo CONTAINER_REGISTRY="$CONTAINER_REGISTRY" SAF_COLOR="${SAF_COLOR:-}" SAF_DATA_DIR="${SAF_DATA_DIR:-}" docker "$@"; fi',
     "}",
   );
   lines.push("set -e", script);

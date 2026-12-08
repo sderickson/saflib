@@ -2,6 +2,8 @@
 
 `@saflib/deploy-cli` provides `saf-deploy`, which builds, pushes and deploys a SAF product's production stack to a remote Docker host. Products no longer keep their own copies of build/push/sync/remote scripts; their deploy package just calls `saf-deploy` from `package.json` scripts, so fixes reach every product with a saflib update.
 
+Reference: [docs/ref](./ref/index.md) (the package's exports, for scripts that build on it).
+
 ## Platform and product deploys
 
 A repo has one **platform deploy** (`deploy/`, from `base/platform`) and one **deploy per product** (`<product>/deploy/`, from `base/product/deploy`), each with its own `env.remote` and server folder, so each product deploys on its own and could move to another host.
@@ -23,7 +25,7 @@ Run `saf-deploy` from the product's **deploy package** (npm scripts do this). It
   - `REMOTE_SUDO` (optional): `0` to not `sudo -i` on the server. Privileged steps then use `sudo` when not root.
   - `SAF_EDGE_CONTAINER` (product deploys): the platform's edge container, which `remote-assets/caddy/*.Caddyfile` routes are registered with.
   - `SAF_DEPLOY_PLATFORMS` (optional): platforms images are built for, comma-separated (default `amd64`); see **Multi-arch images**.
-  - `SAF_DATA_DIR` (optional): where the host's data disk is mounted. `setup` refuses to continue unless it's a mount point.
+  - `SAF_DATA_DIR` (optional): where the host's data disk is mounted. `setup` refuses to continue unless it's a mount point. Compose files can mount `${SAF_DATA_DIR}/...`, so each target uses its own host's path.
   - `SAF_USERNS_REMAP` (optional): `1` to have `setup` turn on Docker user-namespace remapping. For new hosts: on a running host it hides existing images, containers and volumes.
 - `env.remote.<target>` (optional): another host to deploy to, e.g. a new machine during a migration. Its values are layered over `env.remote` (usually just `SSH_HOSTNAME` and host settings). Select it with `--target <target>` or `SAF_DEPLOY_TARGET=<target>`; remote commands print the target and host first.
 - `remote-assets/docker-compose.prod.yaml`: the production stack. Its `$CONTAINER_REGISTRY/<image>` services (and the blue-green file's) decide **which images are built and pushed**; there are no image lists to maintain.
@@ -72,8 +74,11 @@ rerunning resumes). Run it from the monorepo root:
 1. **Create the machine** (manual checklist: LTS image, architecture, a separate
    data disk with snapshots, firewall, service account; then add your SSH key,
    and format and mount the data disk with an `/etc/fstab` entry).
-2. **Connect**: checks SSH, then writes `env.remote.next` in each deploy.
-3. **Check the data disk**: `SAF_DATA_DIR` must be mounted and in `/etc/fstab`;
+2. **Connect**: checks SSH, asks where the new machine's data disk is mounted
+   (default: the old machine's path), then writes `env.remote.next` in each
+   deploy, with `SAF_DATA_DIR` when the paths differ, and `REMOTE_ZIP_PATH`
+   (the new SSH user's home) when the old one doesn't exist there.
+3. **Check the data disk**: the new machine's `SAF_DATA_DIR` must be mounted and in `/etc/fstab`;
    if not, lists the disks and prints the commands (it never formats anything).
 4. **Set up**: `setup` on the new machine.
 5. **Log in to the registry**: deploys run Docker as root, so root needs a
@@ -84,13 +89,16 @@ rerunning resumes). Run it from the monorepo root:
    copy in the window only sends what changed (worth it for large data).
 7. **Begin the window**.
 8. **Stop the old stack**: `down` in each deploy, platform last.
-9. **Copy the data**: streams `SAF_DATA_DIR` old → new through your machine
+9. **Copy the data**: streams the old machine's `SAF_DATA_DIR` to the new
+   machine's through your machine
    (after a pre-copy, only files that changed or are new, and deletes ones that
    are gone), compares every file's checksum, then fixes owners for
    userns-remap and `SAF_DATA_OWNERS` (safe to rerun).
-10. **Move the static address** (manual, with `gcloud` hints): then checks the
-    address presents the new machine's host keys, updates `known_hosts`, and
-    points `env.remote.next` at it.
+10. **Move the address** (manual, with provider hints): move the static IP, or,
+    without one, point the domain's A records at the new machine. Then checks
+    the address presents the new machine's host keys, updates `known_hosts`,
+    and points `env.remote.next` at it (the old address, with the new
+    machine's SSH user).
 11. **Start the new stack**: `up` in each deploy, platform first, then checks
     every service is running (one-shot services may have exited cleanly).
 12. **Check the product** (and `SAF_MIGRATE_CHECK_URL`, if set).
@@ -100,7 +108,7 @@ rerunning resumes). Run it from the monorepo root:
 
 Settings it reads (from the first deploy that has them):
 
-- `SAF_DATA_DIR` (required): the data disk's mount point, the same on both machines.
+- `SAF_DATA_DIR` (required): the old machine's data disk mount point. The new machine's is `SAF_DATA_DIR` in `env.remote.<to>` when set (the Connect step asks), else the same.
 - `SAF_DATA_OWNERS` (optional): `folder=uid:gid` pairs for top-level data folders whose container now runs as that user.
 - `SAF_MIGRATE_HOST_PATHS` (optional): absolute host paths outside the deploys to copy (e.g. secrets under `/opt`).
 - `SAF_MIGRATE_CHECK_URL` (optional): a URL that should answer once the new stack is up.
