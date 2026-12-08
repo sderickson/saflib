@@ -35,9 +35,9 @@ describe("doc findings", () => {
     expect(applyDocFindings(items, [doc("docs/01-overview.md", "[ref](ref/index.md)"), doc("docs/ref/index.md", "", true)], { commitOrder: order })).toEqual([]);
   });
 
-  it("asks for a reference when there is none, and doc comments for public symbols", () => {
+  it("doesn't ask a package without reference docs to start them, but still wants doc comments", () => {
     const items = [exp("runBackup", "added", ["c1"], { doc: null })];
-    expect(applyDocFindings(items, [], { commitOrder: order })).toEqual(["No reference docs: run `npm exec saf-docs generate` in the package"]);
+    expect(applyDocFindings(items, [], { commitOrder: order })).toEqual([]);
     expect(items[0]!.doc_findings).toEqual(["No doc comment, so it's blank in the reference docs"]);
   });
 
