@@ -12,13 +12,15 @@ const USAGE = `Usage:
 /**
  * The `backups` command products ship in their ops package (run inside the
  * app image, where the backups store's credentials and data volumes are).
- * Returns the exit code.
+ * Returns the exit code. Pass `dbKey` as a function (e.g. the ops package's
+ * `get<Product>OpsDbKey`) so help connects to nothing.
  */
 export async function runBackupsCli(
   argv: string[],
-  deps: { dbKey: DbKey; store: ObjectStore | undefined; out?: (line: string) => void },
+  deps: { dbKey: DbKey | (() => DbKey); store: ObjectStore | undefined; out?: (line: string) => void },
 ): Promise<number> {
   const out = deps.out ?? ((l: string) => console.log(l));
+  const dbKey = () => (typeof deps.dbKey === "function" ? deps.dbKey() : deps.dbKey);
   const [command, ...rest] = argv;
   const flag = (name: string) => {
     const i = rest.indexOf(name);
@@ -28,7 +30,7 @@ export async function runBackupsCli(
 
   if (command === "list") {
     const db = flag("--db");
-    const rows = (await throwError(listBackups(deps.dbKey))).filter((b) => !db || b.database === db);
+    const rows = (await throwError(listBackups(dbKey()))).filter((b) => !db || b.database === db);
     for (const b of rows) {
       out(
         [b.id, b.started_at.toISOString(), b.database, b.tag, b.status, b.size_bytes ?? "-", b.verified_ok === false ? "HASH-MISMATCH" : ""]
@@ -46,7 +48,7 @@ export async function runBackupsCli(
       return 1;
     }
     const id = positional[0];
-    const found = id ? await getBackup(deps.dbKey, id) : undefined;
+    const found = id ? await getBackup(dbKey(), id) : undefined;
     const backup = found && !found.error ? found.result : undefined;
     if (!backup) {
       out(`No backup ${id ?? "(missing id)"}. Run \`backups list\`.`);
@@ -79,5 +81,6 @@ export async function runBackupsCli(
   }
 
   out(USAGE);
-  return command ? 1 : 0;
+  const asksForHelp = !command || command === "help" || command === "--help" || command === "-h";
+  return asksForHelp ? 0 : 1;
 }

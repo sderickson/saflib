@@ -44,6 +44,34 @@ describe("bundleFiles", () => {
     expect(files[2]!.head_blob).toBeNull();
   });
 
+  it("leaves out what a merge from main brought in", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "bundle-files-"));
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8", env }).trim();
+    const write = (p: string, content: string) => {
+      mkdirSync(path.dirname(path.join(dir, p)), { recursive: true });
+      writeFileSync(path.join(dir, p), content);
+    };
+    git("init", "--quiet", "-b", "main");
+    write("pkg/a.ts", "a\n");
+    write("pkg/main.ts", "m\n");
+    git("add", "-A");
+    git("commit", "--quiet", "-m", "base");
+    git("checkout", "--quiet", "-b", "feature");
+    write("pkg/a.ts", "a\nb\n");
+    git("commit", "--quiet", "-am", "feature work");
+    const work = git("rev-parse", "HEAD");
+    git("checkout", "--quiet", "main");
+    write("pkg/main.ts", "m\nn\n");
+    git("commit", "--quiet", "-am", "main moves on");
+    git("checkout", "--quiet", "feature");
+    git("merge", "--quiet", "--no-edit", "main");
+    const merge = git("rev-parse", "HEAD");
+    const base = git("merge-base", "main", merge);
+
+    const files = bundleFiles(dir, [work, merge], base, merge, [{ package_name: "@x/pkg", directory: "pkg" }]);
+    expect(files.map((f) => [f.path, f.added_lines, f.removed_lines])).toEqual([["pkg/a.ts", 1, 0]]);
+  });
+
   it("gives a test file its whole spec: each test at head, added or not, then those removed", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "bundle-files-"));
     const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8", env }).trim();

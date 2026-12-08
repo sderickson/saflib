@@ -49,7 +49,7 @@ export const PROVIDERS: Record<string, ProviderHints> = {
     ],
     diskExample: "/dev/disk/by-id/scsi-0DO_Volume_<volume-name>",
     diskNote:
-      'If you created the Volume with "Automatically format & mount", it\'s already formatted and mounted under /mnt: unmount it, then mount it at the data directory with the fstab line below (skip mkfs).',
+      'If you created the Volume with "Automatically format & mount", it\'s already formatted, mounted under /mnt/<volume-name> and in /etc/fstab: you can keep that path (the next step asks for it) and skip the commands below.',
     addressMove: [
       "Move the Reserved IP to the new Droplet (console: Networking → Reserved IPs), or:",
       "  doctl compute reserved-ip-action unassign <reserved-ip>",
@@ -63,7 +63,7 @@ export const PROVIDERS: Record<string, ProviderHints> = {
     ],
     diskExample: "/dev/disk/by-id/scsi-0HC_Volume_<volume-id>",
     diskNote:
-      "If you created the Volume with automatic formatting and mounting, it's already mounted under /mnt: unmount it, then mount it at the data directory with the fstab line below (skip mkfs).",
+      "If you created the Volume with automatic formatting and mounting, it's already mounted under /mnt and in /etc/fstab: you can keep that path (the next step asks for it) and skip the commands below.",
     addressMove: [
       "Move the Floating IP to the new server (console: the IP's Assign button), or:",
       "  hcloud floating-ip unassign <floating-ip>",

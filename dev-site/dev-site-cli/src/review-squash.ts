@@ -231,9 +231,10 @@ function identityEnv(repo: string, group: Group): NodeJS.ProcessEnv {
 }
 
 /**
- * Squashes `base..head` into one commit per bundle on `branch`. Throws,
- * writing nothing, when a commit is in no bundle (or two), when the branch
- * has merges, or when the result's tree differs from the branch's.
+ * Squashes `base..head` into one commit per bundle on `branch`. Merges of
+ * `base` into the branch are skipped. Throws, writing nothing, when a commit
+ * is in no bundle (or two), when the branch merges in anything else, or when
+ * the result's tree differs from the branch's.
  */
 export function squashByBundles(options: SquashOptions): SquashResult {
   const log = options.log ?? (() => {});
@@ -242,9 +243,18 @@ export function squashByBundles(options: SquashOptions): SquashResult {
   const base = git(repo, ["merge-base", options.base, head]);
   const current = spawnSync("git", ["symbolic-ref", "-q", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).stdout.trim();
   if (options.branch === current) throw new Error(`${options.branch} is checked out; squash to another branch`);
-  if (git(repo, ["rev-list", "--merges", `${base}..${head}`])) throw new Error("The branch has merge commits; squash needs a linear branch");
+  // Merging the base in (updating the branch) is fine: what it brought is
+  // already in `base`, so the merge is skipped (and the tree check below
+  // catches a conflict resolution it would lose). Any other merge isn't.
+  for (const merge of git(repo, ["rev-list", "--merges", `${base}..${head}`]).split("\n").filter(Boolean)) {
+    const others = git(repo, ["rev-list", "--parents", "-n1", merge]).split(" ").slice(2);
+    const foreign = others.filter((p) => !gitOk(repo, ["merge-base", "--is-ancestor", p, base]));
+    if (foreign.length) {
+      throw new Error(`${short(merge)} merges in work that isn't on ${options.base}; squash needs a branch whose only merges bring in ${options.base}`);
+    }
+  }
 
-  const commits = git(repo, ["rev-list", "--reverse", `${base}..${head}`]).split("\n").filter(Boolean);
+  const commits = git(repo, ["rev-list", "--reverse", "--no-merges", `${base}..${head}`]).split("\n").filter(Boolean);
   const index = new Map(commits.map((c, i) => [c, i]));
   const owner = new Map<string, string>();
   for (const b of options.bundles) {
@@ -286,11 +296,14 @@ export function squashByBundles(options: SquashOptions): SquashResult {
     const mapped = (p: string, old: string): string => submodules[p]!.includes[old] ?? old;
     const setGitlink = (p: string, hash: string) => git(work, ["update-index", "--cacheinfo", `160000,${hash},${p}`]);
 
+    let lastAsBranchTree: string | null = null;
     const attempt = (): Attempt => {
+      lastAsBranchTree = null;
       git(work, ["checkout", "--quiet", "--force", "--detach", base]);
       git(work, ["clean", "-fdq"]);
       const made: (string | null)[] = [];
       for (const [gi, group] of groups.entries()) {
+        const groupStart = Object.fromEntries(Object.keys(submodules).map((p) => [p, gitlink("HEAD", p)]));
         for (const c of group.commits) {
           const before = Object.fromEntries(Object.keys(submodules).map((p) => [p, gitlink("HEAD", p)]));
           const picked = gitOk(work, ["cherry-pick", "--no-commit", c]);
@@ -300,7 +313,19 @@ export function squashByBundles(options: SquashOptions): SquashResult {
             if (!onlyGitlinks) {
               git(work, ["reset", "--quiet", "--hard"]);
               gitOk(work, ["cherry-pick", "--quit"]);
-              return { ok: false, group: gi, commit: c, files };
+              if (gi < groups.length - 1) return { ok: false, group: gi, commit: c, files };
+              // The last group is whatever brings the tree to the branch's
+              // (which the result must equal anyway): its commits don't
+              // replay on the base, e.g. ones from before main was merged in
+              // that the merge reconciled with main.
+              git(work, ["reset", "--quiet", "--hard", "HEAD"]);
+              git(work, ["read-tree", "--reset", "-u", head]);
+              for (const p of Object.keys(submodules)) {
+                const want = gitlink(head, p);
+                if (want) setGitlink(p, later(p, groupStart[p] ?? null, mapped(p, want)));
+              }
+              lastAsBranchTree = `${group.slugs.join("+")}: ${short(c)} doesn't replay on the base (${files.slice(0, 3).join(", ")}), so its commit is the branch's tree`;
+              break;
             }
           }
           // Point each submodule this commit moved at its squashed equivalent,
@@ -363,6 +388,8 @@ export function squashByBundles(options: SquashOptions): SquashResult {
       groups.splice(at, 0, merged);
     }
 
+    if (lastAsBranchTree) notes.push(lastAsBranchTree);
+
     function firstIndexOf(slug: string): number {
       const b = options.bundles.find((x) => x.slug === slug)!;
       return Math.min(...b.commits.map((c) => index.get(c)!));
@@ -397,9 +424,11 @@ export function squashByBundles(options: SquashOptions): SquashResult {
     const position = new Map(out.map((g, i) => [g, i]));
     const includes: Record<string, string> = {};
     let latest = -1;
-    for (const c of commits) {
-      const g = out.find((x) => x.commits.includes(c))!;
-      latest = Math.max(latest, position.get(g)!);
+    // Skipped merges too (a superproject may point at one): each maps to
+    // the squashed commit containing everything before it.
+    for (const c of git(repo, ["rev-list", "--reverse", `${base}..${head}`]).split("\n").filter(Boolean)) {
+      const g = out.find((x) => x.commits.includes(c));
+      if (g) latest = Math.max(latest, position.get(g)!);
       let k = latest;
       while (k >= 0 && !out[k]!.commit) k--;
       includes[c] = k >= 0 ? out[k]!.commit! : base;

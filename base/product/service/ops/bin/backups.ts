@@ -20,7 +20,7 @@ const code = await safContextStorage.run(
   { requestId: `cli-${Date.now()}`, serviceName: "backups", subsystemName: "cli", operationName: argv[0] ?? "help" },
   () =>
     safReportersStorage.run(makeSubsystemReporters("cli", argv[0] ?? "help"), () =>
-      runBackupsCli(argv, { dbKey: getBaseOpsDbKey(), store: baseBackupsConfig([])?.store }),
+      runBackupsCli(argv, { dbKey: getBaseOpsDbKey, store: baseBackupsConfig([])?.store }),
     ),
 );
 process.exitCode = code;

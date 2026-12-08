@@ -28,7 +28,10 @@ export interface BranchCommit {
 const RS = "\x1e";
 const US = "\x1f";
 
-/** Commits from `base` (exclusive) to `head`, oldest first, with their changed lines. */
+/**
+ * Commits from `base` (exclusive) to `head`, oldest first, with their changed
+ * lines. Merges (e.g. main merged in to update the branch) aren't listed.
+ */
 export function listBranchCommits(repoRoot: string, base: string, head: string): ReturnsError<BranchCommit[], GitCommandError> {
   const { result, error } = logPatch(repoRoot, `${base}..${head}`, `${RS}%H${US}%aI${US}%s`);
   if (error) return { error };

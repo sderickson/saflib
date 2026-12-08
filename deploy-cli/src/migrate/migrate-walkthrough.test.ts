@@ -139,6 +139,7 @@ describe("migration walkthrough", () => {
             ? `${id}\naarch64\nUbuntu 26.04 LTS\n`
             : `${id}\n`;
         }
+        if (command.startsWith("[ -d")) return "found\n";
         if (command.includes(".docker/config.json")) {
           calls.push(`registry@${host}`);
           expect(command).toContain('"ghcr.io"');
@@ -180,7 +181,7 @@ describe("migration walkthrough", () => {
     );
     const print = io.print;
     io.print = (text = "") => {
-      if (text.includes("Move the static address")) moved = true;
+      if (text.includes("Move the address")) moved = true;
       print(text);
     };
     const state = freshState();
@@ -237,6 +238,7 @@ describe("migration walkthrough", () => {
             : `${id}\n`;
         }
         if (command.startsWith("findmnt")) return "mounted\nfstab\n";
+        if (command.startsWith("[ -d")) return "found\n";
         if (command.includes(".docker/config.json")) return "yes\n";
         if (command.includes("-print -quit")) return "empty\n";
         if (command.includes("sha256sum")) {
@@ -304,6 +306,87 @@ describe("migration walkthrough", () => {
     expect(io.output).toContain(
       "Since the pre-copy: 1 files changed or new, 1 removed.",
     );
+  });
+
+  it("copies between different data disk paths on the old and new machines", async () => {
+    let moved = false;
+    const seen: string[] = [];
+    const ops: MigrateOps = {
+      sshCapture: async (host, command) => {
+        if (command.includes("machine-id")) {
+          const id = host === "me@old" && !moved ? "old-id" : "new-id";
+          return command.includes("uname")
+            ? `${id}\naarch64\nUbuntu\n`
+            : `${id}\n`;
+        }
+        if (command.startsWith("findmnt")) {
+          seen.push(`findmnt ${command.split("'")[1]}`);
+          return "mounted\nfstab\n";
+        }
+        // The old machine's upload folder (/home/me) isn't there.
+        if (command.startsWith("[ -d")) return "/root\n";
+        if (command.includes(".docker/config.json")) return "yes\n";
+        if (command.includes("-print -quit")) return "empty\n";
+        if (command.includes("sha256sum")) {
+          seen.push(`checksum ${host} ${command.split("'")[1]}`);
+          return "abc  ./db.sqlite\n";
+        }
+        if (command.includes("python3")) return "ownership: ok\n";
+        throw new Error(`unexpected command ${command}`);
+      },
+      sshPipe: async (_from, fromCommand, _to, toCommand) => {
+        if (fromCommand.includes("opt/secrets")) return;
+        seen.push(`copy ${fromCommand.split("'")[1]} -> ${toCommand.split("'")[1]}`);
+      },
+      scanHostKeys: async () => ["ssh-ed25519 NEW"],
+      runRemote: async () => {},
+      runRemoteCapture: async () => "",
+      syncAssets: async () => {},
+      trustHostKeys: async () => {},
+      fetchStatus: async () => 200,
+    };
+    const io = scriptedIO((question) =>
+      question.startsWith("New machine's SSH address")
+        ? "me@temp"
+        : question.startsWith("Where is the data disk mounted")
+          ? "/srv/pax"
+          : "",
+    );
+    const print = io.print;
+    io.print = (text = "") => {
+      if (text.includes("Move the address")) moved = true;
+      print(text);
+    };
+    const state = freshState();
+    expect(
+      await runSteps(
+        migrationSteps(),
+        {
+          deployDirs: [platform, app],
+          to: "next",
+          previousName: "previous",
+          state,
+          io,
+          ops,
+        },
+        state,
+        io,
+        () => {},
+      ),
+    ).toBe("done");
+    expect(seen).toEqual([
+      "findmnt /srv/pax",
+      "copy /mnt/data -> /srv/pax",
+      "checksum me@old /mnt/data",
+      "checksum me@temp /srv/pax",
+    ]);
+    for (const dir of [platform, app]) {
+      expect(loadDeployConfig(dir, undefined).env.SAF_DATA_DIR).toBe("/srv/pax");
+    }
+    expect(loadDeployConfig(platform, "previous").env.SAF_DATA_DIR).toBe("/mnt/data");
+    for (const dir of [platform, app]) {
+      expect(loadDeployConfig(dir, undefined).env.REMOTE_ZIP_PATH).toBe("/root");
+    }
   });
 
   it("won't treat the old machine as the new one", async () => {

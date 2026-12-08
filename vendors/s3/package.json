@@ -1,0 +1,37 @@
+{
+  "name": "@saflib/vendors-s3",
+  "saf": {
+    "kind": "lib"
+  },
+  "description": "S3-compatible ObjectStore adapter (AWS S3, DigitalOcean Spaces and other S3-compatible services)",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./env": "./env.ts",
+    "./lib/*": "./lib/*.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -b",
+    "analyze": "saf-analyze-package --package @saflib/vendors-s3"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1170.0",
+    "@aws-sdk/lib-storage": "^3.1170.0",
+    "@saflib/env": "*",
+    "@saflib/node": "*",
+    "@saflib/object-store": "*",
+    "@saflib/utils": "*"
+  },
+  "devDependencies": {
+    "@saflib/dev-tools": "*",
+    "@saflib/vitest": "*",
+    "@saflib/monorepo": "*"
+  },
+  "sideEffects": false,
+  "imports": {
+    "#lib/*": "./lib/*"
+  }
+}

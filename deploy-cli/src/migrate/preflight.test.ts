@@ -52,6 +52,19 @@ describe("serviceProblems", () => {
     ]);
   });
 
+  it("is fine with no container for a one-shot service (pruned after it finished)", () => {
+    const ps = JSON.stringify({ Service: "kratos", State: "running" });
+    const config = JSON.stringify({
+      services: {
+        kratos: { depends_on: { "kratos-migrate": { condition: "service_completed_successfully" } } },
+        "kratos-migrate": {},
+        proxy: {},
+      },
+    });
+    const output = `kratos\nkratos-migrate\nproxy\n${MARK}\n${ps}\n${MARK}\n${config}\n`;
+    expect(serviceProblems(output)).toEqual(["proxy has no container"]);
+  });
+
   it("reads the older array output", () => {
     const output = `edge\n${MARK}\n${JSON.stringify([{ Service: "edge", State: "running" }])}`;
     expect(serviceProblems(output)).toEqual([]);

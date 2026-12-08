@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 export function bundleTrailers(repoRoot: string, base: string, head: string): Map<string, string> {
   let out = "";
   try {
-    out = execFileSync("git", ["log", "--format=%H%x1f%(trailers:key=Bundle,valueonly,separator=%x1e)", `${base}..${head}`], {
+    out = execFileSync("git", ["log", "--no-merges", "--format=%H%x1f%(trailers:key=Bundle,valueonly,separator=%x1e)", `${base}..${head}`], {
       cwd: repoRoot,
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,

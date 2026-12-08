@@ -73,14 +73,41 @@ export function resourceProblems(output: string): string[] {
   return problems;
 }
 
-/** Each service of the deploy's main project, and its containers' state (JSON lines). */
+/**
+ * Each service of the deploy's main project, its containers' state (JSON
+ * lines), then the resolved compose file (JSON), for which services are
+ * one-shot jobs.
+ */
 export function servicesStateScript(): string {
   return [
     'cd "$REMOTE_ASSETS_FOLDER_PATH"',
     "docker_cmd compose -f docker-compose.prod.yaml config --services",
     `echo "${MARK}"`,
     "docker_cmd compose -f docker-compose.prod.yaml ps --all --format json",
+    `echo "${MARK}"`,
+    "docker_cmd compose -f docker-compose.prod.yaml config --format json",
   ].join("\n");
+}
+
+/**
+ * Services another service waits on with `condition:
+ * service_completed_successfully` (e.g. a migration): jobs that run once and
+ * exit, from `docker compose config --format json`.
+ */
+export function oneShotServices(configJson: string): Set<string> {
+  const out = new Set<string>();
+  let config: { services?: Record<string, { depends_on?: Record<string, { condition?: string }> }> };
+  try {
+    config = JSON.parse(configJson);
+  } catch {
+    return out;
+  }
+  for (const service of Object.values(config.services ?? {})) {
+    for (const [dep, opts] of Object.entries(service.depends_on ?? {})) {
+      if (opts?.condition === "service_completed_successfully") out.add(dep);
+    }
+  }
+  return out;
 }
 
 interface ContainerState {
@@ -91,11 +118,15 @@ interface ContainerState {
 
 /**
  * Services that aren't running: missing, restarting, or exited with an error.
- * One-shot services that exited 0 (e.g. a migration) are fine. Blue-green
- * services live in their color's project; `up` already waits for them.
+ * One-shot services (see {@link oneShotServices}) that exited 0 are fine, and
+ * so is no container for one: `up` ends with `docker system prune`, which
+ * removes it (if it had failed, the service waiting on it wouldn't be
+ * running). Blue-green services live in their color's project; `up` already
+ * waits for them.
  */
 export function serviceProblems(output: string): string[] {
-  const [servicesText, psText = ""] = output.split(MARK);
+  const [servicesText, psText = "", configText = ""] = output.split(MARK);
+  const oneShot = oneShotServices(configText.trim());
   const services = servicesText!
     .split("\n")
     .map((s) => s.trim())
@@ -111,6 +142,7 @@ export function serviceProblems(output: string): string[] {
   for (const service of services) {
     const mine = states.filter((s) => s.Service === service);
     if (mine.length === 0) {
+      if (oneShot.has(service)) continue;
       problems.push(`${service} has no container`);
       continue;
     }

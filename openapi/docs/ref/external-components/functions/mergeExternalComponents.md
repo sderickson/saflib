@@ -12,9 +12,9 @@ generated from.
 
 ## Type Parameters
 
-| Type Parameter                    |
-| --------------------------------- |
-| <a id="type-parameter-t"></a> `T` |
+| Type Parameter |
+| -------------- |
+| `T`            |
 
 ## Parameters
 

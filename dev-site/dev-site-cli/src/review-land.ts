@@ -1,7 +1,8 @@
 /**
  * Land a branch's published PRs (`saf-dev-site review land`), on the
  * developer's machine with their own git and `gh`: publish (so each PR is
- * the branch's current squash), run the local checks for the repos with
+ * the branch's current squash), check each squash merges cleanly into its
+ * base (GitHub runs no CI on a conflicting PR), run the local checks for the repos with
  * changes, wait for CI on every PR, then merge with merge commits,
  * submodules first, repointing the product at each submodule's merge commit
  * (and waiting for its CI again) before merging it. Finally both checkouts
@@ -109,7 +110,14 @@ async function waitForChecks(
   const started = Date.now();
   let said = "";
   for (;;) {
-    const view = JSON.parse(gh(["pr", "view", String(pr.number), "--json", "headRefOid"], repo)) as { headRefOid: string };
+    const view = JSON.parse(gh(["pr", "view", String(pr.number), "--json", "headRefOid,mergeable"], repo)) as {
+      headRefOid: string;
+      mergeable?: string;
+    };
+    // GitHub runs no pull_request workflows on a PR that can't merge.
+    if (view.mergeable === "CONFLICTING") {
+      throw new Error(`${pr.url} conflicts with its base, so GitHub won't run CI on it: merge the base into the branch, resolve, then land again`);
+    }
     const checks = view.headRefOid === sha ? checksOn(gh, repo, sha) : [];
     const name = (c: Check) => c.name;
     const failed = checks.filter((c) => c.outcome === "failed");
@@ -130,6 +138,17 @@ async function waitForChecks(
     if (elapsed > opts.timeoutMs) throw new Error(`Gave up waiting for CI on ${pr.url}`);
     await opts.sleep(opts.pollMs);
   }
+}
+
+/**
+ * The files `tip` conflicts in when merged into `base` (a remote-tracking
+ * ref), or none: `git merge-tree`, which writes nothing to the checkout.
+ */
+export function mergeConflicts(repo: string, base: string, tip: string): string[] {
+  const out = spawnSync("git", ["merge-tree", "--write-tree", "--name-only", "--no-messages", base, tip], { cwd: repo, encoding: "utf8" });
+  if (out.status === 0) return [];
+  if (out.status === 1) return out.stdout.split("\n").slice(1).filter(Boolean);
+  throw new Error(`git merge-tree ${base} ${tip} failed in ${repo}: ${out.stderr.trim()}`);
 }
 
 /** Merges with a merge commit, only if the PR's head is still `sha`, and deletes its branch. */
@@ -161,6 +180,20 @@ export async function landReview(options: LandOptions): Promise<LandResult> {
   if (!open.length) {
     log("Nothing to land: every branch is already merged.");
     return { merged: [] };
+  }
+
+  // Before the (slow) local checks: a squash that conflicts with its base
+  // gets no CI, so say so now rather than after waiting for checks.
+  const remote = options.remote ?? "origin";
+  for (const r of open) {
+    spawnSync("git", ["fetch", "--quiet", remote, r.base], { cwd: r.repo });
+    const files = mergeConflicts(r.repo, `refs/remotes/${remote}/${r.base}`, r.tip);
+    if (files.length) {
+      throw new Error(
+        `${relative(root, r)}: ${r.branch} conflicts with ${remote}/${r.base} in ${files.slice(0, 5).join(", ")}${files.length > 5 ? ", …" : ""}. ` +
+          `Merge ${r.base} into the branch, resolve, then land again. Nothing was merged.`,
+      );
+    }
   }
 
   const changed = new Set(open.map((r) => relative(root, r)));

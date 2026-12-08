@@ -72,7 +72,8 @@ function blobsAt(cwd: string, rev: string, paths: string[]): Map<string, string>
  * lines summed over them, whether it's new, gone or changed between `base`
  * and `head`, its blob at head, and the package whose directory holds it
  * (the longest match), and for a test file its whole spec. Files that came
- * and went within the branch are left out. Ordered by package, then path.
+ * and went within the branch are left out, and so are merge commits' changes
+ * (merging main in brings in work reviewed there). Ordered by package, then path.
  */
 export function bundleFiles(
   repoRoot: string,
@@ -83,7 +84,7 @@ export function bundleFiles(
 ): BundleFile[] {
   const lines = new Map<string, { added: number; removed: number }>();
   for (const c of commits) {
-    for (const row of git(repoRoot, ["show", "--format=", "--numstat", "--no-renames", "-z", c]).split("\0")) {
+    for (const row of git(repoRoot, ["show", "--format=", "--numstat", "--no-renames", "--diff-merges=off", "-z", c]).split("\0")) {
       const m = /^(-|\d+)\t(-|\d+)\t(.+)$/.exec(row.trim());
       if (!m) continue;
       const t = lines.get(m[3]!) ?? { added: 0, removed: 0 };

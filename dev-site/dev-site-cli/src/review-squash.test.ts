@@ -59,6 +59,57 @@ describe("squashByBundles", () => {
     expect(result.mapping[a2]).toBe(result.groups[0]!.commit);
   });
 
+  it("skips merges that bring main in, and refuses other merges", () => {
+    const { dir, git, commit } = repo();
+    const a1 = commit("a.txt", "a1\n");
+    git("checkout", "--quiet", "main");
+    commit("c.txt", "c\n", "main moves on");
+    git("checkout", "--quiet", "feature");
+    git("merge", "--quiet", "--no-edit", "main");
+    const b1 = commit("b.txt", "b1\n");
+    git("checkout", "--quiet", "main");
+
+    const result = squashByBundles({ repo: dir, base: "main", head: "feature", branch: "squashed", bundles: [bundle("a", [a1]), bundle("b", [b1])] });
+    expect(result.groups.map((g) => g.slugs)).toEqual([["a"], ["b"]]);
+    expect(git("rev-list", "--count", "main..squashed")).toBe("2");
+    expect(git("rev-parse", "squashed^{tree}")).toBe(git("rev-parse", "feature^{tree}"));
+    // A superproject pointing at the merge gets the squashed commit with everything before it.
+    expect(result.submoduleMap.includes[git("rev-parse", "feature^")]).toBe(result.groups[0]!.commit);
+
+    git("checkout", "--quiet", "-b", "other", "main~1");
+    commit("d.txt", "d\n", "another branch's work");
+    git("checkout", "--quiet", "feature");
+    git("merge", "--quiet", "--no-edit", "other");
+    git("checkout", "--quiet", "main");
+    expect(() =>
+      squashByBundles({ repo: dir, base: "main", head: "feature", branch: "squashed-2", bundles: [bundle("a", [a1]), bundle("b", [b1])] }),
+    ).toThrow(/merges in work that isn't on main/);
+  });
+
+  it("commits the branch's tree for a last bundle whose commits the main merge reconciled", () => {
+    const { dir, git, commit } = repo();
+    // a changes b.txt; main changes it too; the merge reconciles them.
+    const a1 = commit("b.txt", "b feature\n");
+    git("checkout", "--quiet", "main");
+    commit("b.txt", "b main\n", "main changes b");
+    git("checkout", "--quiet", "feature");
+    try {
+      git("merge", "--quiet", "--no-edit", "main");
+    } catch {
+      writeFileSync(path.join(dir, "b.txt"), "b main and feature\n");
+      git("add", "b.txt");
+      git("commit", "--quiet", "--no-verify", "--no-edit");
+    }
+    const c1 = commit("c.txt", "c\n");
+    git("checkout", "--quiet", "main");
+
+    const result = squashByBundles({ repo: dir, base: "main", head: "feature", branch: "squashed", bundles: [bundle("a", [a1]), bundle("c", [c1])] });
+    expect(result.groups.map((g) => g.slugs)).toEqual([["c"], ["a"]]);
+    expect(git("rev-list", "--count", "main..squashed")).toBe("2");
+    expect(git("rev-parse", "squashed^{tree}")).toBe(git("rev-parse", "feature^{tree}"));
+    expect(git("show", "squashed:b.txt")).toBe("b main and feature");
+  });
+
   it("tries the other order when a bundle needs a later bundle's earlier commit", () => {
     const { dir, git, commit } = repo();
     const a1 = commit("a.txt", "a1\n");

@@ -23,3 +23,5 @@ Use `createObjectStore({ type: "disk", rootPath })` locally; wire a vendor class
 ## Integration
 
 Backup restore, file uploads, and similar features accept an `ObjectStore` instance from service context. Tests use `TestObjectStore` automatically via `createObjectStore` without touching disk.
+
+Reference: [docs/ref](./ref/index.md).
