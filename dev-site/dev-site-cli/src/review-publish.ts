@@ -58,6 +58,8 @@ export interface PublishOptions extends PublishTarget {
 export interface PublishedRepo {
   repo: string;
   branch: string;
+  /** The branch the PR merges into (the narrative's base), as fetched from the remote. */
+  base: string;
   tip: string;
   pushed: "created" | "updated" | "unchanged" | "dry-run" | "merged";
   /** When the squashed branch is already in the base: the merge commit that brought it in. */
@@ -177,7 +179,7 @@ async function publishOne(
   const merged = mergedInto(repo, squash.tip, `refs/remotes/${remote}/${narrative.base}`);
   if (merged) {
     log(`  Already in ${remote}/${narrative.base} (${merged.slice(0, 8)}); nothing to push`);
-    return { repo, branch, tip: squash.tip, pushed: "merged", merged, pr: null, comment: "merged", squash };
+    return { repo, branch, base: narrative.base, tip: squash.tip, pushed: "merged", merged, pr: null, comment: "merged", squash };
   }
 
   // The squashed branch's own review, so the comment lists its commits.
@@ -236,7 +238,7 @@ async function publishOne(
       }
       log(`  Review comment: ${commentState}`);
     } else if (dryRun) log(`  Would ${pr ? "update" : "post"} the review comment (${comment.length} characters)`);
-    return { repo, branch, tip: squash.tip, pushed, merged: null, pr, comment: commentState, squash };
+    return { repo, branch, base: narrative.base, tip: squash.tip, pushed, merged: null, pr, comment: commentState, squash };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

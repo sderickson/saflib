@@ -149,6 +149,31 @@ describe("landReview", () => {
     expect(github.merges).toEqual([]);
   });
 
+  it("stops before the local checks when the squash conflicts with the base", async () => {
+    const { dir, git, site, commit } = setup();
+    // main moves on, changing what the branch changed.
+    git("checkout", "--quiet", "main");
+    commit("a.txt", "a on main\n");
+    git("push", "--quiet", "origin", "main");
+    git("checkout", "--quiet", "topic");
+    const github = fakeGh([passed]);
+    const ran: string[] = [];
+    await expect(
+      landReview({ repo: dir, site, gh: github.gh, checks: [{ repo: null, command: "typecheck" }], runCheck: (c) => (ran.push(c), true), sleep: noSleep }),
+    ).rejects.toThrow(/topic-squashed conflicts with origin\/main in a\.txt.*Merge main into the branch/);
+    expect(ran).toEqual([]);
+    expect(github.merges).toEqual([]);
+  });
+
+  it("stops waiting when GitHub says the PR conflicts", async () => {
+    const { dir, site } = setup();
+    const github = fakeGh([]);
+    const gh: GhRunner = (args, cwd) =>
+      args[0] === "pr" && args[1] === "view" ? JSON.stringify({ ...JSON.parse(github.gh(args, cwd)), mergeable: "CONFLICTING" }) : github.gh(args, cwd);
+    await expect(landReview({ repo: dir, site, gh, sleep: noSleep })).rejects.toThrow(/conflicts with its base, so GitHub won't run CI/);
+    expect(github.merges).toEqual([]);
+  });
+
   it("merges nothing when CI fails", async () => {
     const { dir, site } = setup();
     const github = fakeGh([running, failed]);
