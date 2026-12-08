@@ -5,6 +5,7 @@ import express, {
   type Router,
 } from "express";
 import { makeAuthMiddleware } from "../middleware/auth.ts";
+import { isInternalRequest } from "../markInternal.ts";
 import {
   createErrorMiddleware,
   createGlobalMiddleware,
@@ -18,6 +19,17 @@ export type HttpRouterMount = {
   createRouter: () => Router;
 };
 
+/**
+ * An internal-listener request with an identity assertion (a job delivery or
+ * other in-process call). Its user is resolved in the scoped middleware once
+ * the operation is known, so the global session gate must let it through;
+ * the operation's own `security` then decides.
+ */
+function carriesInternalAssertion(req: Request): boolean {
+  const token = req.headers["x-saf-identity-assertion"];
+  return isInternalRequest(req) && typeof token === "string" && token.length > 0;
+}
+
 export interface CreateProductHttpAppOptions {
   /** Feature routers, in mount order. The composition root passes every one; route tests pass a few. */
   mounts: HttpRouterMount[];
@@ -29,7 +41,9 @@ export interface CreateProductHttpAppOptions {
   isPublicRoute: (req: Request) => boolean;
   /**
    * Requests whose auth is decided later in the scoped middleware rather than
-   * by the global gate (e.g. internal calls carrying an identity assertion).
+   * by the global gate (e.g. the ops API, which takes ops tokens). Internal
+   * calls carrying an identity assertion (job deliveries) always are: their
+   * user is only known once the operation is matched.
    */
   deferAuth?: (req: Request) => boolean;
   /** Runs each request inside the product's service context (AsyncLocalStorage). */
@@ -82,7 +96,7 @@ export function createProductHttpApp(
   const authGate = makeAuthMiddleware();
   const { isPublicRoute, deferAuth } = options;
   app.use((req, res, next) => {
-    if (deferAuth?.(req) || isPublicRoute(req)) {
+    if (carriesInternalAssertion(req) || deferAuth?.(req) || isPublicRoute(req)) {
       next();
       return;
     }
