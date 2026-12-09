@@ -4,8 +4,8 @@ import { SupportTicketNotFoundError } from "@saflib/support-db";
 import { addMessage } from "@saflib/support-db/queries/support-message/add-message";
 import createError from "http-errors";
 import { supportServiceStorage } from "../../context.ts";
-import { getOwnTicket, hitWriteLimit } from "#lib/own-ticket.ts";
-import { notifySafely } from "#lib/notifier.ts";
+import { getOwnTicket, hitWriteLimit } from "#internal/own-ticket.ts";
+import { notifySafely } from "#internal/notify-safely.ts";
 import { messageToResponse, ticketToUserResponse } from "./_helpers.ts";
 
 /** The user replies; the ticket goes back to `open` (waiting on staff), reopening it if closed. */

@@ -46,6 +46,7 @@
     "@saflib/ory-kratos-spa": "*",
     "@saflib/ory-kratos-vue": "*",
     "@saflib/sdk": "*",
+    "@saflib/support-vue": "*",
     "@saflib/vue": "*"
   },
   "sideEffects": [

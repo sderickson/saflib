@@ -1,13 +1,5 @@
-import * as json from "./dist/openapi.json" with { type: "json" };
 import type { operations } from "./dist/openapi.d.ts";
-import {
-  type ExtractRequestBody,
-  type ExtractResponseBody,
-  castJson,
-} from "@saflib/openapi";
-
-/** For validating Express requests and responses. */
-export const jsonSpec = castJson(json);
+import type { ExtractRequestBody, ExtractResponseBody } from "@saflib/openapi";
 
 /** Every support route by URL path and method, for typed clients (`createSafClient<paths>`). */
 export type { paths } from "./dist/openapi.d.ts";

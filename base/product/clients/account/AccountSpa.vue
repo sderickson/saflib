@@ -20,7 +20,7 @@ const blankShell = computed(() =>
 
 <template>
   <router-view v-if="blankShell" />
-  <DynamicBaseLayout v-else require-auth>
+  <DynamicBaseLayout v-else require-auth show-support>
     <router-view />
   </DynamicBaseLayout>
 </template>

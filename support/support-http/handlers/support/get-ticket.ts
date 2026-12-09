@@ -4,7 +4,7 @@ import { SupportTicketNotFoundError } from "@saflib/support-db";
 import { listMessages } from "@saflib/support-db/queries/support-message/list-messages";
 import { getContext } from "@saflib/support-db/queries/support-context/get-context";
 import { supportServiceStorage } from "../../context.ts";
-import { getOwnTicket } from "#lib/own-ticket.ts";
+import { getOwnTicket } from "#internal/own-ticket.ts";
 import { contextToResponse, messageToResponse, ticketToUserResponse } from "./_helpers.ts";
 
 /** One of the user's tickets with its thread and context; 404 if it isn't theirs. */

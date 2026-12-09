@@ -1,5 +1,5 @@
 import express from "express";
-import { createErrorMiddleware, createGlobalMiddleware } from "@saflib/express";
+import { createErrorMiddleware } from "@saflib/express";
 import type { DbKey, DbOptions } from "@saflib/drizzle";
 import { createFixedWindowLimiter, type RateLimitStore } from "@saflib/rate-limit";
 import { supportDb } from "@saflib/support-db";
@@ -55,13 +55,4 @@ export function createSupportRouter(options: SupportRouterOptions = {}) {
   }
   router.use(supportPrefixes, createErrorMiddleware());
   return router;
-}
-
-/** A standalone app serving only the support routes, for tests. */
-export function createSupportApp(options: SupportRouterOptions = {}) {
-  const app = express();
-  app.set("trust proxy", 1);
-  app.use(createGlobalMiddleware());
-  app.use(createSupportRouter(options));
-  return app;
 }

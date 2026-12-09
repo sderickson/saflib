@@ -26,6 +26,9 @@
       "path": "../../../../ops/ops-spec"
     },
     {
+      "path": "../../../../support/support-spec"
+    },
+    {
       "path": "../common"
     },
     {

@@ -24,6 +24,7 @@ const links = {
   jobs: `${adminLinks.jobs.path}?status=dead`,
   cron: adminLinks.cronJobs.path,
   audit: adminLinks.audit.path,
+  support: adminLinks.support.path,
   diagnostics: adminLinks.diagnostics.path,
 };
 </script>

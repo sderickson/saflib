@@ -11,6 +11,16 @@ export const adminLinks: LinkMap = {
     subdomain,
     path: "/users",
   },
+  /** Support inbox. */
+  support: {
+    subdomain,
+    path: "/support",
+  },
+  /** One support ticket (`:id`); staff emails link here. */
+  supportTicket: {
+    subdomain,
+    path: "/support/:id",
+  },
   cronJobs: {
     subdomain,
     path: "/cron-jobs",

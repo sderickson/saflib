@@ -68,6 +68,7 @@ const titleById: Record<AccountHomeNavItemId, string> = {
   password: home_nav_list.password_link,
   mfa: home_nav_list.mfa_link,
   sessions: home_nav_list.sessions_link,
+  support: home_nav_list.support_link,
 };
 
 const selectItems = computed(() =>

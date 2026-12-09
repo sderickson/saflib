@@ -31,6 +31,16 @@ export const accountLinks: LinkMap = {
     subdomain,
     path: "/sessions",
   },
+  /** The user's support tickets, and a way to open one. */
+  support: {
+    subdomain,
+    path: "/support",
+  },
+  /** One of the user's support tickets (`:id`); support emails link here. */
+  supportTicket: {
+    subdomain,
+    path: "/support/:id",
+  },
   /** Start email verification (creates a Kratos browser flow). */
   verifyEmail: {
     subdomain,

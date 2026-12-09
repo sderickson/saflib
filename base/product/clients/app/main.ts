@@ -7,6 +7,7 @@ import { app_strings } from "./strings.ts";
 import { BaseAsyncPageError } from "@saflib/base-clients-common/components";
 import { createSentryCallback } from "@saflib/vendors-sentry-client/createSentryCallback";
 import "@saflib/base-clients-common/clients/events";
+import "@saflib/base-clients-common/clients/support";
 
 export const main = createSpaMain({
   clientName: "app",

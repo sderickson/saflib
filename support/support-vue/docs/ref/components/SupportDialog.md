@@ -20,9 +20,10 @@ Source: `components/SupportDialog.vue`
 
 ## Props
 
-| Name       | Type                                              | Default | Required | Description                                                                                      |
-| ---------- | ------------------------------------------------- | ------- | -------- | ------------------------------------------------------------------------------------------------ |
-| ticketLink | (id: string) =&gt; RouteLocationRaw; \| undefined | —       | no       | Where "View request" goes after sending; omit to hide the button (e.g. outside the account app). |
+| Name       | Type                                                                                      | Default | Required | Description                                                                                                     |
+| ---------- | ----------------------------------------------------------------------------------------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| ticketLink | (id: string) =&gt; RouteLocationRaw; ticketHref?: (id: string) =&gt; string; \| undefined | —       | no       | Where "View request" goes after sending, in this app's router.                                                  |
+| ticketHref | ((id: string) =&gt; string) \| undefined                                                  | —       | no       | The same as a full URL, when the ticket page is in another app (the account app). Omit both to hide the button. |
 
 ## Emits
 

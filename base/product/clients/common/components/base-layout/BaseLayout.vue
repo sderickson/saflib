@@ -17,6 +17,15 @@
         >
           {{ link.name }}
         </v-btn>
+        <v-btn
+          v-if="showSupport && isLoggedIn"
+          variant="text"
+          class="text-uppercase font-weight-regular"
+          data-test="nav-help"
+          @click="supportOpen = true"
+        >
+          {{ base_layout.nav_help }}
+        </v-btn>
       </v-toolbar-items>
 
       <template #append>
@@ -43,6 +52,15 @@
         :title="link.name"
         class="text-uppercase text-center py-4"
         :href="toHref(link, link.options)"
+      />
+      <v-list-item
+        v-if="showSupport && isLoggedIn"
+        :title="base_layout.nav_help"
+        class="text-uppercase text-center py-4"
+        @click="
+          supportOpen = true;
+          mobileNavOpen = false;
+        "
       />
     </v-navigation-drawer>
 
@@ -74,6 +92,12 @@
     <v-main>
       <slot />
     </v-main>
+
+    <SupportDialog
+      v-if="showSupport && isLoggedIn"
+      v-model="supportOpen"
+      :ticket-href="supportTicketHref"
+    />
   </v-app>
 </template>
 
@@ -89,6 +113,7 @@ import { authLinks } from "@saflib/ory-kratos-sdk/links";
 import { accountLinks, adminLinks, appLinks } from "@saflib/base-links";
 import { useSiteAdmin } from "#composables/useSiteAdmin.ts";
 import { useRequireAuth } from "#composables/useRequireAuth.ts";
+import SupportDialog from "@saflib/support-vue/components/SupportDialog.vue";
 
 type SidebarLink = Link & { name: string };
 
@@ -98,7 +123,16 @@ const props = defineProps<{
   sidebarLinks?: SidebarLink[];
   /** Development-only observability links (Loki, Prometheus, etc. in production). */
   devSidebarLinks?: SidebarLink[];
+  /**
+   * Show "Help" when signed in: the support dialog, which files a ticket with
+   * the page's context. The SPA registers `support_vue_strings`.
+   */
+  showSupport?: boolean;
 }>();
+
+const supportOpen = ref(false);
+const supportTicketHref = (id: string) =>
+  linkToHrefWithHost(accountLinks.supportTicket!, { params: { id } });
 
 const hasSidebar = computed(
   () =>

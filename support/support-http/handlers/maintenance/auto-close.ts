@@ -2,7 +2,7 @@ import { createHandler } from "@saflib/express";
 import { getSafReporters } from "@saflib/node";
 import type { ResponseBody } from "@saflib/support-spec/operations/runSupportAutoCloseMaintenance";
 import { supportServiceStorage } from "../../context.ts";
-import { runSupportAutoClose } from "../../lib/auto-close.ts";
+import { runSupportAutoClose } from "#internal/auto-close.ts";
 
 /** The daily reminder and auto-close pass (`POST /maintenance/support-auto-close`). */
 export const runSupportAutoCloseMaintenanceHandler = createHandler(async (_req, res) => {

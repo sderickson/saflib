@@ -3,9 +3,9 @@ import createError from "http-errors";
 import type { RequestBody, ResponseBody } from "@saflib/support-spec/operations/createSupportTicket";
 import { createTicket } from "@saflib/support-db/queries/support-ticket/create-ticket";
 import { supportServiceStorage } from "../../context.ts";
-import { contextFits } from "#lib/context-size.ts";
-import { currentUserId, hitWriteLimit } from "#lib/own-ticket.ts";
-import { notifySafely } from "#lib/notifier.ts";
+import { contextFits } from "#internal/context-size.ts";
+import { currentUserId, hitWriteLimit } from "#internal/own-ticket.ts";
+import { notifySafely } from "#internal/notify-safely.ts";
 import { messageToResponse, ticketToUserResponse } from "./_helpers.ts";
 
 /** File a ticket for the signed-in user, with the context the dialog showed them. */

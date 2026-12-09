@@ -1,4 +1,4 @@
-export * from "./errors.ts";
+export { SupportTicketNotFoundError, SupportDraftNotFoundError } from "./errors.ts";
 import { supportDbManager } from "./instances.ts";
 
 /** For managing connections to the support database. */

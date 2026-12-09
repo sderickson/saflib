@@ -4,7 +4,7 @@ import { SupportTicketNotFoundError } from "@saflib/support-db";
 import { updateTicket, type UpdateTicketPatch } from "@saflib/support-db/queries/support-ticket/update-ticket";
 import createError from "http-errors";
 import { supportServiceStorage } from "../../context.ts";
-import { getOwnTicket } from "#lib/own-ticket.ts";
+import { getOwnTicket } from "#internal/own-ticket.ts";
 import { ticketToUserResponse } from "./_helpers.ts";
 
 /**

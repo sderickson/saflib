@@ -8,7 +8,6 @@
 
 | Class                                                               | Description                                                            |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [SupportDatabaseError](classes/SupportDatabaseError.md)             | Superclass for all handled support db errors.                          |
 | [SupportDraftNotFoundError](classes/SupportDraftNotFoundError.md)   | No draft with that id on that ticket, or it's no longer pending.       |
 | [SupportTicketNotFoundError](classes/SupportTicketNotFoundError.md) | No ticket with that id (or not the caller's, for user-scoped queries). |
 

@@ -49,6 +49,9 @@
       "path": "../../../../sdk"
     },
     {
+      "path": "../../../../support/support-vue"
+    },
+    {
       "path": "../../../../vue"
     },
     {

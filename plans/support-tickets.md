@@ -6,20 +6,23 @@
 
 ## Status
 
-- **Phase:** 1 done on branch `support-tickets`.
+- **Phase:** all done: saflib and the product, both on branch
+  `support-tickets` (unmerged). Not yet tried end to end in a running stack.
 - **Last updated:** 2026-12-08
-- **Next action:** phase 2, `support-vue` (dialog, context composables, account pages).
+- **Next action:** owner review; try it end to end in dev (file from Help,
+  draft with an ops token, send from admin, check the email in Sent emails);
+  turn on the `supportAutoClose` cron job in production.
 
 | Phase | Description | State |
 | ----- | ----------- | ----- |
 | 1 | `support-db`, `support-spec`, `support-sdk`, `support-http`: tickets and messages, user routes | done |
-| 2 | `support-vue`: the support dialog, context collection, the user's ticket pages | todo |
-| 3 | Admin: inbox and ticket pages, replies, status changes, assignment, staff notes | todo |
-| 4 | Ops API: agents read, draft and post staff notes; people edit and send in admin | todo |
-| 5 | Email notifications | todo |
-| 6 | Reminder and auto-close job | todo |
-| 7 | Base wiring (incl. backups), template, docs | todo |
-| 8 | Product bump: dialog mounted, product context added | todo |
+| 2 | `support-vue`: the support dialog, context collection, the user's ticket pages | done |
+| 3 | Admin: inbox and ticket pages, replies, status changes, assignment, staff notes | done |
+| 4 | Ops API: agents read, draft and post staff notes; people edit and send in admin | done |
+| 5 | Email notifications | done |
+| 6 | Reminder and auto-close job | done |
+| 7 | Base wiring (incl. backups), template, docs | done |
+| 8 | Product bump: dialog mounted, product context added | done |
 
 ## Context
 
@@ -246,10 +249,51 @@ replies are worth recording too (decide in phase 1).
   `support-sdk` was written by hand like `cron-sdk`. A candidate for the
   workflows-fit work. `openapi/route` derives operation ids from the file
   path (`createTicketSupport`); they were renamed by hand.
+- 2026-12-08 (phase 3): The admin ticket page interleaves messages and staff
+  notes by time; drafts sit below the thread with "Edit and send" (fills the
+  reply box; sending marks the draft sent) and "Discard". The reply box picks
+  what happens next: wait for the user (default), keep open, or close.
+- 2026-12-08 (phase 4): New scope `ops:support` for drafts and notes; reads
+  need `ops:read`. Subjects, messages and context are under `untrusted`.
+  `opsSupportSource` and `supportDigestTile` are structural (support doesn't
+  depend on ops, nor ops on support), like `opsAuditSource`. The Overview
+  tile is `todo` (never counts toward attention); the admin sidebar's Support
+  badge reads its "N waiting".
+- 2026-12-08 (phase 5): Templates in base email (`supportTicketEmail`), the
+  notifier in base's http-app (`baseSupportNotifier`). Staff emails go to the
+  assignee, else `ADMIN_EMAILS` (no new env var). From and Reply-To are
+  constants in `http-app/support.ts` for the product to set; Reply-To is
+  unset in base.
+- 2026-12-08 (phase 6): The pass is a maintenance route
+  (`POST /maintenance/support-auto-close`, site admin) enqueued by the
+  `supportAutoClose` cron job (daily 15:00 UTC), like the audit seal. Cron
+  jobs start disabled. "Waiting since" is staff's last reply, else the
+  ticket's last update.
+- 2026-12-08 (phase 7): The support DB lives in base-db's data folder
+  (`getBaseSupportDbKey` in `@saflib/base-db/support-db`), already a
+  persistent volume in dev and production, so no deploy changes. Help sits in
+  the base layout (`showSupport`, on for app and account) and links to the
+  ticket in the account app (`ticketHref`). App-wide context is the
+  deployment name (`base-clients-common/clients/support`); the app home page
+  adds `email_verified` as an example of page context. `support-spec`
+  exports no `jsonSpec` (nothing needs the whole spec; the base audit-map
+  test checks against the audited operations' fragments).
+- 2026-12-08 (phase 8): In the product the account menu's "Support" opens
+  the dialog (the old form page stays for its other links; see Open
+  questions). Product context: the selected org (layout) and the matter
+  (matter detail page). Emails come from the product's own template in its
+  http-app (it has no email package), with Reply-To the support address.
 
 ## Open questions
+
+- The product's existing support form (`/support` in the app, with
+  screenshots, emailing the support address) is still there: the footer and
+  a few in-page links still point at it, while the account menu's "Support"
+  now opens the dialog. Retire it, or give tickets attachments first?
 
 - Should the account client's "Support" item show a count of tickets with
   an unread staff reply?
 - Does a user reply to an assigned ticket also notify the shared staff
-  address, or only the assignee?
+  address, or only the assignee? (Now: only the assignee.)
+- The auto-close windows (7 + 7 days) are defaults of the pass, not
+  settings; worth exposing?

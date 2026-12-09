@@ -8,7 +8,7 @@ No ticket with that id (or not the caller's, for user-scoped queries).
 
 ## Extends
 
-- [`SupportDatabaseError`](SupportDatabaseError.md)
+- `SupportDatabaseError`
 
 ## Constructors
 
@@ -28,7 +28,7 @@ No ticket with that id (or not the caller's, for user-scoped queries).
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`constructor`](SupportDatabaseError.md#constructor)
+`SupportDatabaseError.constructor`
 
 ### Constructor
 
@@ -47,7 +47,7 @@ No ticket with that id (or not the caller's, for user-scoped queries).
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`constructor`](SupportDatabaseError.md#constructor)
+`SupportDatabaseError.constructor`
 
 ## Properties
 
@@ -57,7 +57,7 @@ No ticket with that id (or not the caller's, for user-scoped queries).
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`cause`](SupportDatabaseError.md#cause)
+`SupportDatabaseError.cause`
 
 ---
 
@@ -67,7 +67,7 @@ No ticket with that id (or not the caller's, for user-scoped queries).
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`message`](SupportDatabaseError.md#message)
+`SupportDatabaseError.message`
 
 ---
 
@@ -77,7 +77,7 @@ No ticket with that id (or not the caller's, for user-scoped queries).
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`name`](SupportDatabaseError.md#name)
+`SupportDatabaseError.name`
 
 ---
 
@@ -87,7 +87,7 @@ No ticket with that id (or not the caller's, for user-scoped queries).
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`stack`](SupportDatabaseError.md#stack)
+`SupportDatabaseError.stack`
 
 ---
 
@@ -107,7 +107,7 @@ not capture any frames.
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`stackTraceLimit`](SupportDatabaseError.md#stacktracelimit)
+`SupportDatabaseError.stackTraceLimit`
 
 ## Methods
 
@@ -172,7 +172,7 @@ a();
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`captureStackTrace`](SupportDatabaseError.md#capturestacktrace)
+`SupportDatabaseError.captureStackTrace`
 
 ---
 
@@ -194,7 +194,7 @@ Indicates whether the argument provided is a built-in Error instance or not.
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`isError`](SupportDatabaseError.md#iserror)
+`SupportDatabaseError.isError`
 
 ---
 
@@ -219,4 +219,4 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 #### Inherited from
 
-[`SupportDatabaseError`](SupportDatabaseError.md).[`prepareStackTrace`](SupportDatabaseError.md#preparestacktrace)
+`SupportDatabaseError.prepareStackTrace`

@@ -1,3 +1,4 @@
+/** A rendered email: subject, HTML and plain-text bodies. */
 export interface EmailContent {
   subject: string;
   html: string;
@@ -11,6 +12,7 @@ export interface EmailContent {
  */
 export type SupportTicketEmailKind = "staff_replied" | "reminder" | "auto_closed" | "created" | "user_replied";
 
+/** What {@link supportTicketEmail} needs. */
 export interface SupportTicketEmailParams {
   kind: SupportTicketEmailKind;
   /** The ticket's page: the account app's for the user, admin's for staff. */

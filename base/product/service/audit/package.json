@@ -25,12 +25,15 @@
     "@saflib/env": "*",
     "@saflib/object-store": "*",
     "@saflib/ops-http": "*",
+    "@saflib/support-http": "*",
     "@saflib/vendors-gcs": "*",
     "@saflib/vendors-s3": "*"
   },
   "devDependencies": {
     "@saflib/base-spec": "*",
+    "@saflib/openapi": "*",
     "@saflib/ops-spec": "*",
+    "@saflib/support-spec": "*",
     "@saflib/vitest": "*"
   },
   "sideEffects": false

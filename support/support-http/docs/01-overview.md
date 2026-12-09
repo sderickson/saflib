@@ -39,15 +39,16 @@ review. The agent's side is in the ops agent runbook.
 
 ## Reminders and auto-close
 
-`runSupportAutoClose({ dbKey, notifier })` is the daily pass: a ticket
+`POST /maintenance/support-auto-close` runs the daily pass: a ticket
 waiting on the user for a week without a reply gets a reminder, and one
 still waiting a week after that closes with `closed_by: auto`. Tickets
-waiting on staff are never touched. Run it from a cron job (base has one).
+waiting on staff are never touched. Enqueue it from a cron job (base's
+`supportAutoClose`, off until an admin turns it on).
 
 ## Notifications
 
-Pass a `SupportNotifier` to `createSupportRouter({ notifier })` (and to
-`runSupportAutoClose`). Base implements it with its email service and the
+Pass a `SupportNotifier` to `createSupportRouter({ notifier })`; the
+auto-close pass uses it too. Base implements it with its email service and the
 link-only `supportTicketEmail` template: the user hears about staff replies,
 the reminder and the auto-close when `email_updates` is on; staff (the
 assignee, else the shared address) hear about new tickets and user replies.

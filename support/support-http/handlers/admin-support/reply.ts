@@ -5,8 +5,8 @@ import { SupportDraftNotFoundError, SupportTicketNotFoundError } from "@saflib/s
 import { addMessage } from "@saflib/support-db/queries/support-message/add-message";
 import { sendDraft } from "@saflib/support-db/queries/support-draft/send-draft";
 import { supportServiceStorage } from "../../context.ts";
-import { currentUserId } from "#lib/own-ticket.ts";
-import { notifySafely } from "#lib/notifier.ts";
+import { currentUserId } from "#internal/own-ticket.ts";
+import { notifySafely } from "#internal/notify-safely.ts";
 import { countPendingDrafts, messageToAdminResponse, ticketToAdminResponse } from "./_helpers.ts";
 
 /** Send a staff reply, from scratch or from a pending draft as edited, and tell the user. */

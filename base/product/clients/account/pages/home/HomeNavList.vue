@@ -27,6 +27,7 @@ const titleById: Record<AccountHomeNavItemId, string> = {
   password: strings.password_link,
   mfa: strings.mfa_link,
   sessions: strings.sessions_link,
+  support: strings.support_link,
 };
 
 function titleForItem(id: AccountHomeNavItemId): string {

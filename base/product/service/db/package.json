@@ -11,7 +11,8 @@
     "./errors": "./errors.ts",
     "./types": "./types.ts",
     "./queries/*": "./queries/*.ts",
-    "./schemas/*": "./schemas/*.ts"
+    "./schemas/*": "./schemas/*.ts",
+    "./support-db": "./support-db.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -23,6 +24,7 @@
   "dependencies": {
     "@saflib/base-__offshoot-name__-db": "*",
     "@saflib/drizzle": "*",
+    "@saflib/support-db": "*",
     "@saflib/utils": "*"
   },
   "devDependencies": {

@@ -38,6 +38,9 @@
       "path": "../../../../jobs/jobs-http"
     },
     {
+      "path": "../../../../links"
+    },
+    {
       "path": "../../../../monorepo"
     },
     {
@@ -53,7 +56,19 @@
       "path": "../../../../ory-kratos/ory-kratos-http"
     },
     {
+      "path": "../../../../rate-limit"
+    },
+    {
+      "path": "../../../../support/support-db"
+    },
+    {
+      "path": "../../../../support/support-http"
+    },
+    {
       "path": "../../../../vendors/brevo"
+    },
+    {
+      "path": "../../clients/links"
     },
     {
       "path": "../audit"
@@ -66,6 +81,9 @@
     },
     {
       "path": "../db"
+    },
+    {
+      "path": "../email"
     },
     {
       "path": "../jobs"

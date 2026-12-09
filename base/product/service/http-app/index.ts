@@ -35,6 +35,14 @@ import { baseJobs, getBaseCronDbKey } from "@saflib/base-cron";
 import { createJobsHealthCheck, createJobsRouter, jobsDiagnosticProbe, jobsDigestTile } from "@saflib/jobs-http";
 import { getBaseJobsDbKey } from "@saflib/base-jobs";
 import { createMetricsRouter } from "@saflib/node-metrics-http";
+import { createSqliteStore } from "@saflib/rate-limit";
+import { supportDb } from "@saflib/support-db";
+import { createSupportRouter } from "@saflib/support-http/router";
+import { opsSupportSource } from "@saflib/support-http/lib/ops-support-source";
+import { supportDigestTile } from "@saflib/support-http/lib/digest-tile";
+import { getBaseSupportDbKey } from "@saflib/base-db/support-db";
+import { getEmailClient } from "@saflib/base-service-common/email";
+import { baseSupportNotifier } from "./support.ts";
 
 export type { HttpRouterMount } from "@saflib/express";
 
@@ -115,6 +123,7 @@ export function buildBaseHttpApp(
           jobsDigestTile({ getDbKey: getBaseJobsDbKey }),
           cronDigestTile({ getDbKey: getBaseCronDbKey, jobs: baseJobs }),
           auditDigestTile({ getAuditDbKey: () => context.auditDbKey }),
+          supportDigestTile({ getDbKey: getBaseSupportDbKey }),
         ],
         // Self-test probes beyond the ops API's own: a job that fails on
         // purpose (allowed in base-jobs' trigger map) and an audit event.
@@ -124,6 +133,8 @@ export function buildBaseHttpApp(
         ],
         // Sign-ins, account changes and admin actions for agents (GET /ops/audit).
         audit: opsAuditSource({ getAuditDbKey: () => context.auditDbKey }),
+        // Support tickets for agents: read, note, draft (GET/POST /ops/support/*).
+        support: opsSupportSource({ getDbKey: getBaseSupportDbKey }),
         // App-managed backups (ops and Kratos are added by base-ops).
         backupDatabases: [
           { name: "main", path: () => baseDb.getDbPath(dbKey) ?? null },
@@ -131,9 +142,17 @@ export function buildBaseHttpApp(
           { name: "audit", path: () => auditDb.getDbPath(context.auditDbKey) ?? null, rotates: true },
           { name: "jobs", path: () => jobsDb.getDbPath(getBaseJobsDbKey()) ?? null },
           { name: "cron", path: () => cronDb.getDbPath(getBaseCronDbKey()) ?? null },
+          { name: "support", path: () => supportDb.getDbPath(getBaseSupportDbKey()) ?? null },
         ],
       }),
       createBaseAuditRouter(),
+      // Support tickets: users' own (/support), site admins' (/admin/support)
+      // and the daily reminder/auto-close job's target.
+      createSupportRouter({
+        dbKey: getBaseSupportDbKey(),
+        rateLimitStore: createSqliteStore({ path: getBaseRateLimitDbPath(), name: "support-writes" }),
+        notifier: baseSupportNotifier(getEmailClient),
+      }),
       // The daily seal job's target (enqueued by the auditSeal cron job).
       createBaseAuditMaintenanceRouter(),
       // Site-admin identity routes (UserRef lookups, Users page). Pass

@@ -1,5 +1,4 @@
 export { createApp, createOpsRouter, isOpsApiRequest } from "./http.ts";
-export type { OpsRouterOptions } from "./http.ts";
 export {
   createOpsTokenSecurityResolver,
   opsMachineActor,

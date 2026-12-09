@@ -36,4 +36,4 @@ Set when the caller is itself an exchanged (short-lived) token.
 
 ### scopes
 
-> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:exchange"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"`)[]
+> **scopes**: (`"ops:read"` \| `"ops:triage"` \| `"ops:alerts-ingest"` \| `"ops:exchange"` \| `"ops:query"` \| `"ops:report"` \| `"ops:logs-ingest"` \| `"ops:support"`)[]

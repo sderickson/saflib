@@ -42,6 +42,9 @@
           <v-btn v-if="ticketLink && sentId" :to="ticketLink(sentId)" variant="text" data-test="support-view" @click="close">
             {{ t(strings.view) }}
           </v-btn>
+          <v-btn v-else-if="ticketHref && sentId" :href="ticketHref(sentId)" variant="text" data-test="support-view">
+            {{ t(strings.view) }}
+          </v-btn>
           <v-btn variant="text" @click="close">{{ t(strings.done) }}</v-btn>
         </template>
         <template v-else>
@@ -69,15 +72,17 @@ import { useRoute, type RouteLocationRaw } from "vue-router";
 import { useCreateSupportTicket } from "@saflib/support-sdk/requests/support/create-ticket";
 import { useAsyncPageErrorComponent } from "@saflib/vue/composables/useAsyncPageErrorComponent";
 import { useReverseT } from "#i18n.ts";
-import { collectSupportContext, type SupportContext } from "#composables/support-context.ts";
+import { collectSupportContext, type SupportContext } from "#internal/collect-support-context.ts";
 import SupportContextView from "#internal/components/SupportContextView.vue";
 import { support_dialog as strings } from "./SupportDialog.strings.ts";
 
 const props = defineProps<{
   /** Whether the dialog is open. */
   modelValue: boolean;
-  /** Where "View request" goes after sending; omit to hide the button (e.g. outside the account app). */
+  /** Where "View request" goes after sending, in this app's router. */
   ticketLink?: (id: string) => RouteLocationRaw;
+  /** The same as a full URL, when the ticket page is in another app (the account app). Omit both to hide the button. */
+  ticketHref?: (id: string) => string;
 }>();
 
 const emit = defineEmits<{

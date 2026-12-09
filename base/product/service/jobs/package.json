@@ -24,7 +24,8 @@
     "@saflib/jobs-db": "*",
     "@saflib/jobs-http": "*",
     "@saflib/openapi": "*",
-    "@saflib/ops-spec": "*"
+    "@saflib/ops-spec": "*",
+    "@saflib/support-spec": "*"
   },
   "devDependencies": {
     "@saflib/base-spec": "*",

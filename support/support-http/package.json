@@ -36,6 +36,7 @@
   "imports": {
     "#handlers/*": "./handlers/*",
     "#lib/*": "./lib/*",
-    "#test/*": "./test/*"
+    "#test/*": "./test/*",
+    "#internal/*": "./internal/*"
   }
 }

@@ -10,9 +10,9 @@ Standalone app (tests, or running the ops API on its own).
 
 ## Parameters
 
-| Parameter  | Type                                                    |
-| ---------- | ------------------------------------------------------- |
-| `options?` | [`OpsRouterOptions`](../interfaces/OpsRouterOptions.md) |
+| Parameter  | Type               |
+| ---------- | ------------------ |
+| `options?` | `OpsRouterOptions` |
 
 ## Returns
 

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { effectScope } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { collectSupportContext, configureSupport, useSupportContext } from "./support-context.ts";
+import { configureSupport, useSupportContext } from "./support-context.ts";
+import { collectSupportContext } from "#internal/collect-support-context.ts";
 
 describe("collectSupportContext", () => {
   afterEach(() => configureSupport({}));

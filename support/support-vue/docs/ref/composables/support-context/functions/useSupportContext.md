@@ -13,9 +13,9 @@ after the app-wide ones, in mount order.
 
 ## Parameters
 
-| Parameter | Type                                                                    |
-| --------- | ----------------------------------------------------------------------- |
-| `getter`  | () => [`SupportContextValues`](../type-aliases/SupportContextValues.md) |
+| Parameter | Type                         |
+| --------- | ---------------------------- |
+| `getter`  | () => `SupportContextValues` |
 
 ## Returns
 

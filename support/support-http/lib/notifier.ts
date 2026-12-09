@@ -1,4 +1,3 @@
-import { getSafReporters } from "@saflib/node";
 import type { SupportTicketEntity } from "@saflib/support-db";
 
 /**
@@ -15,17 +14,4 @@ export interface SupportNotifier {
   reminder(ticket: SupportTicketEntity): Promise<void>;
   /** The ticket closed for lack of a reply; tell them if `email_updates` is on. */
   autoClosed(ticket: SupportTicketEntity): Promise<void>;
-}
-
-/**
- * Run a notification without letting it fail the request: the change it's
- * about has already happened, so a failed email is logged, not returned.
- */
-export async function notifySafely(send: (() => Promise<void>) | undefined): Promise<void> {
-  if (!send) return;
-  try {
-    await send();
-  } catch (error) {
-    getSafReporters().logError(error);
-  }
 }

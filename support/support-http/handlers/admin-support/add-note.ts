@@ -4,7 +4,7 @@ import type { RequestBody, ResponseBody } from "@saflib/support-spec/operations/
 import { SupportTicketNotFoundError } from "@saflib/support-db";
 import { addNote } from "@saflib/support-db/queries/support-note/add-note";
 import { supportServiceStorage } from "../../context.ts";
-import { currentUserId } from "#lib/own-ticket.ts";
+import { currentUserId } from "#internal/own-ticket.ts";
 import { noteToResponse } from "./_helpers.ts";
 
 /** Add a staff-only note, authored by the signed-in admin. */

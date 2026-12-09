@@ -55,6 +55,7 @@ const groups = computed<AdminNavGroup[]>(() => [
     label: "Customers",
     items: [
       { ...adminLinks.users, name: "Users" },
+      { ...adminLinks.support, name: "Support", badge: badges.value.tiles["support"], badgeColor: "primary" },
       { ...adminLinks.analytics, name: "Analytics", match: sectionMatch("analytics") },
     ],
   },
