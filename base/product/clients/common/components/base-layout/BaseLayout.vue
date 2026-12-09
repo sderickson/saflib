@@ -114,6 +114,7 @@ import { accountLinks, adminLinks, appLinks } from "@saflib/base-links";
 import { useSiteAdmin } from "#composables/useSiteAdmin.ts";
 import { useRequireAuth } from "#composables/useRequireAuth.ts";
 import SupportDialog from "@saflib/support-vue/components/SupportDialog.vue";
+import { useSupportDialog } from "@saflib/support-vue/composables/support-dialog";
 
 type SidebarLink = Link & { name: string };
 
@@ -130,7 +131,8 @@ const props = defineProps<{
   showSupport?: boolean;
 }>();
 
-const supportOpen = ref(false);
+// Shared, so pages can open it too (useSupportDialog().open()).
+const { isOpen: supportOpen } = useSupportDialog();
 const supportTicketHref = (id: string) =>
   linkToHrefWithHost(accountLinks.supportTicket!, { params: { id } });
 

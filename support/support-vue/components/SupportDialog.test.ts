@@ -9,6 +9,7 @@ import { mountWithPlugins } from "@saflib/vue/testing";
 import { support_vue_strings } from "../strings.ts";
 import { configureSupport } from "#composables/support-context.ts";
 import SupportDialog from "./SupportDialog.vue";
+import { useSupportDialog } from "#composables/support-dialog.ts";
 
 let posted: SupportRequestBody["createSupportTicket"] | null = null;
 let uploaded: { url: string; names: string[] } | null = null;
@@ -129,6 +130,15 @@ describe("SupportDialog", () => {
     expect(uploaded?.url).toBe("/support/tickets/t1/messages/m1/attachments");
     expect(uploaded?.names).toHaveLength(1);
     expect(document.querySelector("[data-test=support-upload-failed]")).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("starts from a page's prefill", async () => {
+    useSupportDialog().prefill.value = { subject: "Request a form", body: "Form I-130" };
+    const wrapper = await mountDialog();
+    await vi.waitFor(() => expect(document.querySelector<HTMLInputElement>("[data-test=support-subject] input")?.value).toBe("Request a form"));
+    expect(document.querySelector<HTMLTextAreaElement>("[data-test=support-body] textarea")?.value).toBe("Form I-130");
+    expect(useSupportDialog().prefill.value).toEqual({});
     wrapper.unmount();
   });
 

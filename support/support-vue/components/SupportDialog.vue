@@ -70,7 +70,8 @@
  * dialog opens and sent exactly as shown. Place it once in an app's layout
  * and open it with `v-model` (from a help button or menu item). Products add
  * context with `configureSupport` and `useSupportContext`
- * (`@saflib/support-vue/composables/support-context`).
+ * (`@saflib/support-vue/composables/support-context`). Bind `v-model` to
+ * `useSupportDialog().isOpen` so pages can open it (with a prefill) too.
  */
 import { ref, watch } from "vue";
 import { useRoute, type RouteLocationRaw } from "vue-router";
@@ -83,6 +84,7 @@ import SupportContextView from "#internal/components/SupportContextView.vue";
 import SupportFilePicker from "#internal/components/SupportFilePicker.vue";
 import { support_attachments as attachmentStrings } from "#internal/components/SupportAttachments.strings.ts";
 import { support_dialog as strings } from "./SupportDialog.strings.ts";
+import { useSupportDialog } from "#composables/support-dialog.ts";
 
 const props = defineProps<{
   /** Whether the dialog is open. */
@@ -117,6 +119,7 @@ const sent = ref(false);
 const sentId = ref<string | null>(null);
 
 const required = (v: string) => !!v.trim() || t(strings.required);
+const { prefill } = useSupportDialog();
 
 watch(
   () => props.modelValue,
@@ -124,6 +127,10 @@ watch(
     if (!open) return;
     // Collected once, on open, so what's shown is what's sent.
     context.value = collectSupportContext(route);
+    // A page that opened it to ask something specific (taken once).
+    if (prefill.value.subject) subject.value = prefill.value.subject;
+    if (prefill.value.body) body.value = prefill.value.body;
+    prefill.value = {};
     sent.value = false;
     sentId.value = null;
     uploadFailed.value = false;
