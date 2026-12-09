@@ -20,11 +20,20 @@ const defaultReporters: SafReporters = {
  */
 export const getSafReporters = (): SafReporters => {
   const store = safReportersStorage.getStore();
-  if (!store || typedEnv.NODE_ENV === "test") {
+  if (typedEnv.NODE_ENV === "test") return defaultReporters;
+  if (store) return store;
+  // Outside any request, job or cron tick (startup code, mostly): log as the
+  // process, not with the test context's placeholder request and user ids.
+  try {
+    processReporters ??= makeSubsystemReporters("init", "startup");
+    return processReporters;
+  } catch {
+    // The service name isn't set yet.
     return defaultReporters;
   }
-  return store;
 };
+
+let processReporters: SafReporters | undefined;
 
 /**
  * Creates a new SafReporters object for a given subsystem and operation.

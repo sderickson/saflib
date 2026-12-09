@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import express from "express";
 import request from "supertest";
 import { setServiceName } from "@saflib/node";
+import promBundle from "express-prom-bundle";
 import { metricsMiddleware } from "./metrics.ts";
 
 describe("HTTP metrics", () => {
@@ -16,6 +17,9 @@ describe("HTTP metrics", () => {
       res.status(404).end();
     });
 
+    // Other test files in the worker share the registry; start this
+    // histogram empty so only these requests' series are in it.
+    promBundle.promClient.register.getSingleMetric("http_request_duration_seconds")?.reset();
     await request(app).get("/ok").expect(201);
     await request(app).get("/missing").expect(404);
     const text = (await request(app).get("/metrics").expect(200)).text;

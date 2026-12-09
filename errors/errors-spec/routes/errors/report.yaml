@@ -59,3 +59,9 @@ reportClientError:
         application/json:
           schema:
             $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: The CSRF token is missing or doesn't match.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
