@@ -37,6 +37,8 @@ export interface SupportTicketEntity {
   last_staff_message_at: Date | null;
   /** When the auto-close reminder went out; cleared when the user replies. */
   reminder_sent_at: Date | null;
+  /** When the user last opened the ticket; a staff reply after it is unread. */
+  user_read_at: Date | null;
 }
 
 export const supportTicketTable = sqliteTable(
@@ -56,6 +58,7 @@ export const supportTicketTable = sqliteTable(
     last_user_message_at: integer("last_user_message_at", { mode: "timestamp_ms" }),
     last_staff_message_at: integer("last_staff_message_at", { mode: "timestamp_ms" }),
     reminder_sent_at: integer("reminder_sent_at", { mode: "timestamp_ms" }),
+    user_read_at: integer("user_read_at", { mode: "timestamp_ms" }),
   },
   (t) => [
     index("support_ticket_user_idx").on(t.user_id, t.updated_at),

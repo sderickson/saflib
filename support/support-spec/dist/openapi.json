@@ -45,6 +45,9 @@
       "SupportDraft": {
         "$ref": "#/components/schemas/support-draft"
       },
+      "SupportAttachment": {
+        "$ref": "#/components/schemas/support-attachment"
+      },
       "support-ticket": {
         "type": "object",
         "description": "A support ticket as its owner sees it. Admin routes return `SupportTicketAdmin`, which adds staff-only fields.\n",
@@ -115,6 +118,11 @@
             "format": "date-time",
             "description": "When staff last replied.",
             "example": null
+          },
+          "unread": {
+            "type": "boolean",
+            "description": "Staff replied after the user last opened the ticket. Opening it (`GET /support/tickets/{id}`) marks it read.\n",
+            "example": false
           }
         },
         "required": [
@@ -126,7 +134,8 @@
           "created_at",
           "updated_at",
           "last_user_message_at",
-          "last_staff_message_at"
+          "last_staff_message_at",
+          "unread"
         ]
       },
       "error": {
@@ -177,6 +186,54 @@
           "product"
         ]
       },
+      "support-attachment": {
+        "type": "object",
+        "description": "A file attached to a message (a screenshot or PDF), without its bytes. Download it from the ticket's attachments route.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "a7Kd_3Qp"
+          },
+          "message_id": {
+            "type": "string",
+            "example": "m4Pq_2Zs"
+          },
+          "filename": {
+            "type": "string",
+            "description": "As the user named it; show it as text.",
+            "example": "screenshot.png"
+          },
+          "content_type": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/gif",
+              "image/webp",
+              "application/pdf"
+            ],
+            "example": "image/png"
+          },
+          "size": {
+            "type": "integer",
+            "description": "Bytes.",
+            "example": 48213
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-08T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "message_id",
+          "filename",
+          "content_type",
+          "size",
+          "created_at"
+        ]
+      },
       "support-message": {
         "type": "object",
         "description": "A message in a ticket's thread, from the user or staff. Plain text.",
@@ -207,6 +264,13 @@
             "type": "string",
             "format": "date-time",
             "example": "2026-12-08T17:00:00Z"
+          },
+          "attachments": {
+            "type": "array",
+            "description": "Files the author attached, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/support-attachment"
+            }
           }
         },
         "required": [
@@ -214,7 +278,8 @@
           "ticket_id",
           "author_kind",
           "body",
-          "created_at"
+          "created_at",
+          "attachments"
         ]
       },
       "support-ticket-admin": {
@@ -1504,6 +1569,261 @@
           },
           "403": {
             "description": "Not a site admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/support/tickets/{id}/messages/{messageId}/attachments": {
+      "post": {
+        "summary": "Attach files to the user's own message",
+        "description": "Screenshots or PDFs for a message the signed-in user just wrote on their own ticket (the dialog files the ticket, then uploads). Up to 5 per message, 10 MB each and 15 MB together; PNG, JPEG, GIF, WebP or PDF, checked against the bytes.\n",
+        "operationId": "attachSupportFiles",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "files"
+                ],
+                "properties": {
+                  "files": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "format": "binary"
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "items": {
+                          "type": "string",
+                          "format": "binary"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The attachments added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "attachments"
+                  ],
+                  "properties": {
+                    "attachments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/support-attachment"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such ticket of the user's, or the message isn't theirs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "A file is over 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A file isn't a PNG, JPEG, GIF, WebP or PDF, the files total over 15 MB, or the message would have more than 5.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/support/tickets/{id}/attachments/{attachmentId}": {
+      "get": {
+        "summary": "Download an attachment on the user's own ticket",
+        "description": "Only the ticket's owner.\n",
+        "operationId": "getSupportAttachment",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, with its content type. Images are inline; PDFs download.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such attachment on the ticket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/support/tickets/{id}/attachments/{attachmentId}": {
+      "get": {
+        "summary": "Download an attachment on any ticket",
+        "description": "Site admins only.\n",
+        "operationId": "getSupportAttachmentAdmin",
+        "security": [
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, with its content type. Images are inline; PDFs download.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such attachment on the ticket.",
             "content": {
               "application/json": {
                 "schema": {

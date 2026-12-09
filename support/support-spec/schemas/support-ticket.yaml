@@ -45,6 +45,12 @@ properties:
     format: date-time
     description: When staff last replied.
     example: null
+  unread:
+    type: boolean
+    description: >
+      Staff replied after the user last opened the ticket. Opening it
+      (`GET /support/tickets/{id}`) marks it read.
+    example: false
 required:
   - id
   - subject
@@ -55,3 +61,4 @@ required:
   - updated_at
   - last_user_message_at
   - last_staff_message_at
+  - unread

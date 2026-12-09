@@ -1,5 +1,6 @@
 import { support_dialog } from "./components/SupportDialog.strings.ts";
 import { support_context_view } from "#internal/components/SupportContextView.strings.ts";
+import { support_attachments } from "#internal/components/SupportAttachments.strings.ts";
 // BEGIN WORKFLOW AREA string-imports FOR vue/add-library-page
 import { support_tickets } from "#internal/pages/SupportTickets.strings.ts";
 import { support_ticket } from "#internal/pages/SupportTicket.strings.ts";
@@ -16,6 +17,7 @@ import { admin_support_ticket } from "#internal/pages/AdminSupportTicket.strings
 export const support_vue_strings = {
   support_dialog,
   support_context_view,
+  support_attachments,
   // BEGIN WORKFLOW AREA string-object FOR vue/add-library-page
 
   support_tickets,

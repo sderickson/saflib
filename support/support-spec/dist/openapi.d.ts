@@ -197,6 +197,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/support/tickets/{id}/messages/{messageId}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach files to the user's own message
+         * @description Screenshots or PDFs for a message the signed-in user just wrote on their own ticket (the dialog files the ticket, then uploads). Up to 5 per message, 10 MB each and 15 MB together; PNG, JPEG, GIF, WebP or PDF, checked against the bytes.
+         */
+        post: operations["attachSupportFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/tickets/{id}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an attachment on the user's own ticket
+         * @description Only the ticket's owner.
+         */
+        get: operations["getSupportAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/support/tickets/{id}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an attachment on any ticket
+         * @description Site admins only.
+         */
+        get: operations["getSupportAttachmentAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -209,6 +269,7 @@ export interface components {
         SupportAuthor: components["schemas"]["support-author"];
         SupportNote: components["schemas"]["support-note"];
         SupportDraft: components["schemas"]["support-draft"];
+        SupportAttachment: components["schemas"]["support-attachment"];
         /** @description A support ticket as its owner sees it. Admin routes return `SupportTicketAdmin`, which adds staff-only fields. */
         "support-ticket": {
             /**
@@ -260,6 +321,11 @@ export interface components {
              * @example null
              */
             last_staff_message_at: string | null;
+            /**
+             * @description Staff replied after the user last opened the ticket. Opening it (`GET /support/tickets/{id}`) marks it read.
+             * @example false
+             */
+            unread: boolean;
         };
         error: _Ext0_error;
         /** @description What the app attached when the ticket was filed: the same values the support dialog showed the user. Values are whatever the client collected, so treat them as user-supplied. */
@@ -291,6 +357,33 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description A file attached to a message (a screenshot or PDF), without its bytes. Download it from the ticket's attachments route. */
+        "support-attachment": {
+            /** @example a7Kd_3Qp */
+            id: string;
+            /** @example m4Pq_2Zs */
+            message_id: string;
+            /**
+             * @description As the user named it; show it as text.
+             * @example screenshot.png
+             */
+            filename: string;
+            /**
+             * @example image/png
+             * @enum {string}
+             */
+            content_type: "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "application/pdf";
+            /**
+             * @description Bytes.
+             * @example 48213
+             */
+            size: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-08T17:00:00Z
+             */
+            created_at: string;
+        };
         /** @description A message in a ticket's thread, from the user or staff. Plain text. */
         "support-message": {
             /** @example m4Pq_2Zs */
@@ -313,6 +406,8 @@ export interface components {
              * @example 2026-12-08T17:00:00Z
              */
             created_at: string;
+            /** @description Files the author attached, oldest first. */
+            attachments: components["schemas"]["support-attachment"][];
         };
         /** @description A support ticket as staff see it, with the owner, assignee and pending drafts. */
         "support-ticket-admin": components["schemas"]["support-ticket"] & {
@@ -1074,6 +1169,155 @@ export interface operations {
             };
             /** @description Not a site admin. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    attachSupportFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: string | string[];
+                };
+            };
+        };
+        responses: {
+            /** @description The attachments added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        attachments: components["schemas"]["support-attachment"][];
+                    };
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No such ticket of the user's, or the message isn't theirs. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description A file is over 10 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description A file isn't a PNG, JPEG, GIF, WebP or PDF, the files total over 15 MB, or the message would have more than 5. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    getSupportAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file, with its content type. Images are inline; PDFs download. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No such attachment on the ticket. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    getSupportAttachmentAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file, with its content type. Images are inline; PDFs download. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No such attachment on the ticket. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

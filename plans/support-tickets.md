@@ -9,8 +9,9 @@
 - **Phase:** all done: saflib and the product, both on branch
   `support-tickets` (unmerged). Not yet tried end to end in a running stack.
 - **Last updated:** 2026-12-08
-- **Next action:** owner review; try it end to end in dev (file from Help,
-  draft with an ops token, send from admin, check the email in Sent emails);
+- **Next action:** owner review; try it end to end in dev (file from Help
+  with a screenshot, draft with an ops token, send from admin, check the
+  email in Sent emails and the unread count in Account › Support);
   turn on the `supportAutoClose` cron job in production.
 
 | Phase | Description | State |
@@ -23,6 +24,8 @@
 | 6 | Reminder and auto-close job | done |
 | 7 | Base wiring (incl. backups), template, docs | done |
 | 8 | Product bump: dialog mounted, product context added | done |
+| 9 | Attachments on users' messages; unread staff replies (list chip, account nav count) | done |
+| 10 | Product: retire the old support form; pages open the shared dialog | done |
 
 ## Context
 
@@ -284,16 +287,32 @@ replies are worth recording too (decide in phase 1).
   (matter detail page). Emails come from the product's own template in its
   http-app (it has no email package), with Reply-To the support address.
 
+- 2026-12-08 (review): Owner answers. Attachments before retiring the old
+  form; staff emails go only to the assignee (as built); the 7 + 7 day
+  windows stay defaults, not settings; Account › Support counts tickets with
+  an unread staff reply.
+- 2026-12-08 (phase 9): Attachments (`support_attachment`) are on user
+  messages only: the dialog and the reply box file the message, then upload
+  to it (`POST /support/tickets/{id}/messages/{messageId}/attachments`).
+  Up to 5 per message, 10 MB each, 15 MB per upload; PNG, JPEG, GIF, WebP
+  or PDF, decided by the bytes, not the name or the browser's type. The
+  bytes live in the support DB as blobs, so backups carry them and nothing
+  else stores files. Downloads send the stored type with `nosniff`, a
+  sandboxing CSP and `Cross-Origin-Resource-Policy: same-site` (helmet's
+  `same-origin` would stop the app's `<img>` loading from the API
+  subdomain); images inline, PDFs download. Unread is `user_read_at` on the
+  ticket: opening it (`GET`) or replying marks it read; `unread` is staff's
+  last reply after that. Agents don't see attachments yet.
+- 2026-12-08 (phase 10): `useSupportDialog()` is the one shared dialog
+  state: layouts bind it, pages call `open({ subject, body })`. In the
+  product the old `/support` form, its `submitSupport` route and SDK request
+  are gone; in-page links open the dialog (the form picker prefills a form
+  request with the search), `/support` redirects home with the dialog open,
+  and the footer goes to Account › Support. New tickets ping the team's
+  Slack channel as the form did.
+
 ## Open questions
 
-- The product's existing support form (`/support` in the app, with
-  screenshots, emailing the support address) is still there: the footer and
-  a few in-page links still point at it, while the account menu's "Support"
-  now opens the dialog. Retire it, or give tickets attachments first?
-
-- Should the account client's "Support" item show a count of tickets with
-  an unread staff reply?
-- Does a user reply to an assigned ticket also notify the shared staff
-  address, or only the assignee? (Now: only the assignee.)
-- The auto-close windows (7 + 7 days) are defaults of the pass, not
-  settings; worth exposing?
+- Should agents see attachments through the ops API (names and types in the
+  ticket, maybe a download route under `ops:read`)? Screenshots would help
+  them investigate, but they're user content to treat as untrusted.

@@ -19,6 +19,9 @@
               <span>· {{ formatShortDateTime(entry.message.created_at) }}</span>
             </v-card-subtitle>
             <v-card-text style="white-space: pre-wrap">{{ entry.message.body }}</v-card-text>
+            <v-card-text v-if="entry.message.attachments.length" class="pt-0">
+              <SupportAttachments :attachments="entry.message.attachments" :url="(id) => adminSupportAttachmentUrl(ticket.id, id)" />
+            </v-card-text>
           </v-card>
           <v-card v-else variant="outlined" color="warning" class="mb-3" :data-test="`support-note-${entry.note.id}`">
             <v-card-subtitle class="pt-3 d-flex align-center ga-2">
@@ -120,6 +123,8 @@ import { useDiscardSupportDraftAdmin } from "@saflib/support-sdk/requests/admin-
 import { useReverseT } from "#i18n.ts";
 import SupportContextView from "#internal/components/SupportContextView.vue";
 import SupportAuthor from "#internal/components/SupportAuthor.vue";
+import SupportAttachments from "#internal/components/SupportAttachments.vue";
+import { adminSupportAttachmentUrl } from "@saflib/support-sdk/requests/admin-support/get-attachment";
 import { useAdminSupportTicketLoader } from "./AdminSupportTicket.loader.ts";
 import { admin_support_ticket as strings } from "./AdminSupportTicket.strings.ts";
 import { admin_support_tickets as listStrings } from "./AdminSupportTickets.strings.ts";

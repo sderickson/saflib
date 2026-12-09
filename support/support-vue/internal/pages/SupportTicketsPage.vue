@@ -14,9 +14,12 @@
         :to="linkTo(ticket.id)"
         :data-test="`support-ticket-${ticket.id}`"
       >
-        <v-list-item-title>{{ ticket.subject }}</v-list-item-title>
+        <v-list-item-title :class="{ 'font-weight-bold': ticket.unread }">{{ ticket.subject }}</v-list-item-title>
         <v-list-item-subtitle>{{ t(strings.updated, { when: formatShortDateTime(ticket.updated_at) }) }}</v-list-item-subtitle>
         <template #append>
+          <v-chip v-if="ticket.unread" size="small" color="primary" variant="flat" class="mr-2" data-test="support-unread">
+            {{ t(strings.new_reply) }}
+          </v-chip>
           <v-chip size="small" :color="statusColor(ticket.status)">{{ t(strings.status[ticket.status]) }}</v-chip>
         </template>
       </v-list-item>

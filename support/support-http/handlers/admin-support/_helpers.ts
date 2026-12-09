@@ -1,6 +1,7 @@
 // Shared mappers between database models and API response types.
 import type { DbKey } from "@saflib/drizzle";
 import type {
+  SupportAttachmentInfo,
   SupportDraftEntity,
   SupportMessageEntity,
   SupportNoteEntity,
@@ -27,9 +28,9 @@ export function ticketToAdminResponse(t: SupportTicketEntity, pendingDrafts: num
   };
 }
 
-/** A thread message, naming who wrote it. */
-export function messageToAdminResponse(m: SupportMessageEntity): AdminMessage {
-  return { ...messageToResponse(m), author_user_id: m.author_user_id };
+/** A thread message, naming who wrote it, with its attachments (pass the ticket's). */
+export function messageToAdminResponse(m: SupportMessageEntity, attachments: SupportAttachmentInfo[] = []): AdminMessage {
+  return { ...messageToResponse(m, attachments), author_user_id: m.author_user_id };
 }
 
 /** `user:<id>` or `ops_token:<id>`, plus the token's name, as the API's author object. */

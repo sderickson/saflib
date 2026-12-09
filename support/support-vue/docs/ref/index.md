@@ -9,6 +9,7 @@
 | Module                                                              | Description                 |
 | ------------------------------------------------------------------- | --------------------------- |
 | [composables/support-context](composables/support-context/index.md) | -                           |
+| [composables/unread-support](composables/unread-support/index.md)   | -                           |
 | [mdi-icons](mdi-icons/index.md)                                     | -                           |
 | [strings](strings/index.md)                                         | -                           |
 | [Components](components/index.md)                                   | Vue single-file components. |

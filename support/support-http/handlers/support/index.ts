@@ -1,5 +1,6 @@
 import express, { type IRouter } from "express";
 import { createOperationScopedMiddleware } from "@saflib/express";
+import { attachmentUploadOptions } from "#internal/attachment-files.ts";
 
 // BEGIN WORKFLOW AREA handler-imports FOR express/add-handler
 import { operationJsonSpec as createSupportTicketOperationJsonSpec } from "@saflib/support-spec/operations/createSupportTicket";
@@ -12,6 +13,10 @@ import { operationJsonSpec as updateSupportTicketOperationJsonSpec } from "@safl
 import { updateSupportTicketHandler } from "./update-ticket.ts";
 import { operationJsonSpec as replySupportTicketOperationJsonSpec } from "@saflib/support-spec/operations/replySupportTicket";
 import { replySupportTicketHandler } from "./reply.ts";
+import { operationJsonSpec as attachSupportOperationJsonSpec } from "@saflib/support-spec/operations/attachSupportFiles";
+import { attachSupportFilesHandler } from "./attach.ts";
+import { operationJsonSpec as getAttachmentSupportOperationJsonSpec } from "@saflib/support-spec/operations/getSupportAttachment";
+import { getSupportAttachmentHandler } from "./get-attachment.ts";
 // END WORKFLOW AREA
 
 /**
@@ -56,6 +61,21 @@ export function createSupportTicketsRouter(): IRouter {
       replySupportTicketOperationJsonSpec,
     ),
     replySupportTicketHandler,
+  );
+  router.post(
+    "/support/tickets/:id/messages/:messageId/attachments",
+    ...createOperationScopedMiddleware(
+      attachSupportOperationJsonSpec,
+      { fileUploader: attachmentUploadOptions },
+    ),
+    attachSupportFilesHandler,
+  );
+  router.get(
+    "/support/tickets/:id/attachments/:attachmentId",
+    ...createOperationScopedMiddleware(
+      getAttachmentSupportOperationJsonSpec,
+    ),
+    getSupportAttachmentHandler,
   );
   // END WORKFLOW AREA
 

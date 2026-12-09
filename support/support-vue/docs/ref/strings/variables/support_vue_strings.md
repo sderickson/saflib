@@ -253,6 +253,38 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 
 > **title**: `string`
 
+### support\_attachments
+
+> **support\_attachments**: `object`
+
+#### support\_attachments.hint
+
+> **hint**: `string`
+
+#### support\_attachments.pick
+
+> **pick**: `string`
+
+#### support\_attachments.too\_big
+
+> **too\_big**: `string`
+
+#### support\_attachments.too\_big\_total
+
+> **too\_big\_total**: `string`
+
+#### support\_attachments.too\_many
+
+> **too\_many**: `string`
+
+#### support\_attachments.upload\_failed
+
+> **upload\_failed**: `string`
+
+#### support\_attachments.wrong\_type
+
+> **wrong\_type**: `string`
+
 ### support\_context\_view
 
 > **support\_context\_view**: `object`
@@ -420,6 +452,10 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 #### support\_tickets.intro
 
 > **intro**: `string`
+
+#### support\_tickets.new\_reply
+
+> **new\_reply**: `string`
 
 #### support\_tickets.new\_request
 

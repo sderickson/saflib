@@ -30,7 +30,7 @@
         rounded
         border
       >
-        <HomeNavList :items="navItems" />
+        <HomeNavList :items="navItems" :badges="badges" />
       </v-sheet>
 
       <v-sheet class="flex-grow-1 pa-4" rounded border style="min-width: 0">
@@ -54,6 +54,7 @@ import {
 import { home } from "./Home.strings.ts";
 import { home_nav_list } from "./HomeNavList.strings.ts";
 import HomeNavList from "./HomeNavList.vue";
+import { useUnreadSupportCount } from "@saflib/support-vue/composables/unread-support";
 
 const { t } = useReverseT();
 const route = useRoute();
@@ -61,6 +62,8 @@ const router = useRouter();
 const { mdAndDown, lgAndUp } = useDisplay();
 
 const navItems = computed(() => buildAccountHomeNavItems());
+const unreadSupport = useUnreadSupportCount();
+const badges = computed<Partial<Record<AccountHomeNavItemId, number>>>(() => ({ support: unreadSupport.value }));
 
 const titleById: Record<AccountHomeNavItemId, string> = {
   profile: home_nav_list.profile_link,
@@ -74,7 +77,7 @@ const titleById: Record<AccountHomeNavItemId, string> = {
 const selectItems = computed(() =>
   navItems.value.map((item) => ({
     id: item.id,
-    title: t(titleById[item.id]),
+    title: badges.value[item.id] ? `${t(titleById[item.id])} (${badges.value[item.id]})` : t(titleById[item.id]),
   })),
 );
 

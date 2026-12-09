@@ -4,7 +4,7 @@
 
 # SupportDialog
 
-The support dialog: the user writes a subject and message, chooses email updates, and sees the context that will be attached, collected when the dialog opens and sent exactly as shown. Place it once in an app's layout and open it with `v-model` (from a help button or menu item). Products add context with `configureSupport` and `useSupportContext` (`@saflib/support-vue/composables/support-context`).
+The support dialog: the user writes a subject and message, chooses email updates, can attach screenshots or PDFs (uploaded once the ticket is filed), and sees the context that will be attached, collected when the dialog opens and sent exactly as shown. Place it once in an app's layout and open it with `v-model` (from a help button or menu item). Products add context with `configureSupport` and `useSupportContext` (`@saflib/support-vue/composables/support-context`).
 
 ```ts
 import SupportDialog from "@saflib/support-vue/components/SupportDialog.vue";

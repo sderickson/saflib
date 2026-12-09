@@ -20,9 +20,15 @@ properties:
     type: string
     format: date-time
     example: "2026-12-08T17:00:00Z"
+  attachments:
+    type: array
+    description: Files the author attached, oldest first.
+    items:
+      $ref: "./support-attachment.yaml"
 required:
   - id
   - ticket_id
   - author_kind
   - body
   - created_at
+  - attachments

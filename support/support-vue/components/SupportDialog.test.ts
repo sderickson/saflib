@@ -11,6 +11,7 @@ import { configureSupport } from "#composables/support-context.ts";
 import SupportDialog from "./SupportDialog.vue";
 
 let posted: SupportRequestBody["createSupportTicket"] | null = null;
+let uploaded: { url: string; names: string[] } | null = null;
 
 const handlers = [
   http.post("http://api.localhost:3000/support/tickets", async ({ request }) => {
@@ -28,11 +29,18 @@ const handlers = [
           updated_at: now,
           last_user_message_at: now,
           last_staff_message_at: null,
+          unread: false,
         },
-        message: { id: "m1", ticket_id: "t1", author_kind: "user", body: posted.body, created_at: now },
+        message: { id: "m1", ticket_id: "t1", author_kind: "user", body: posted.body, created_at: now, attachments: [] },
       },
       { status: 201 },
     );
+  }),
+  http.post("http://api.localhost:3000/support/tickets/:id/messages/:messageId/attachments", async ({ request }) => {
+    // Raw multipart: request.formData() can't parse jsdom's File.
+    const raw = await request.text();
+    uploaded = { url: new URL(request.url).pathname, names: [...raw.matchAll(/name="files"; filename="([^"]+)"/g)].map((m) => m[1]!) };
+    return HttpResponse.json({ attachments: [] }, { status: 201 });
   }),
 ];
 
@@ -42,6 +50,7 @@ describe("SupportDialog", () => {
   afterEach(() => {
     configureSupport({});
     posted = null;
+    uploaded = null;
   });
 
   const mountDialog = async (props: Record<string, unknown> = { ticketLink: (id: string) => `/support/${id}` }) => {
@@ -98,6 +107,28 @@ describe("SupportDialog", () => {
     document.querySelector<HTMLElement>("[data-test=support-submit]")!.click();
     await vi.waitFor(() => expect(document.querySelector("[data-test=support-view]")).toBeTruthy());
     expect(document.querySelector("[data-test=support-view]")?.getAttribute("href")).toBe("https://account.example.com/support/t1");
+    wrapper.unmount();
+  });
+
+  it("uploads chosen files to the new ticket's first message", async () => {
+    const wrapper = await mountDialog();
+    await vi.waitFor(() => expect(document.querySelector("[data-test=support-files] input")).toBeTruthy());
+    const subject = document.querySelector<HTMLInputElement>("[data-test=support-subject] input")!;
+    subject.value = "Broken page";
+    subject.dispatchEvent(new Event("input"));
+    const body = document.querySelector<HTMLTextAreaElement>("[data-test=support-body] textarea")!;
+    body.value = "Screenshot attached.";
+    body.dispatchEvent(new Event("input"));
+    const input = document.querySelector<HTMLInputElement>("[data-test=support-files] input")!;
+    Object.defineProperty(input, "files", { value: [new File(["png"], "shot.png", { type: "image/png" })], configurable: true });
+    input.dispatchEvent(new Event("change"));
+    await nextTick();
+    document.querySelector<HTMLElement>("[data-test=support-submit]")!.click();
+    await vi.waitFor(() => expect(document.querySelector("[data-test=support-sent]")).toBeTruthy());
+    // One file part (jsdom's File reaches Node's FormData as a Blob, so its name reads "blob" here).
+    expect(uploaded?.url).toBe("/support/tickets/t1/messages/m1/attachments");
+    expect(uploaded?.names).toHaveLength(1);
+    expect(document.querySelector("[data-test=support-upload-failed]")).toBeNull();
     wrapper.unmount();
   });
 

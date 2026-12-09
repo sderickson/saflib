@@ -16,6 +16,7 @@ const ticket = (overrides: Partial<SupportTicketEntity> = {}): SupportTicketEnti
   last_user_message_at: null,
   last_staff_message_at: null,
   reminder_sent_at: null,
+  user_read_at: null,
   ...overrides,
 });
 

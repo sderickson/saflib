@@ -14,6 +14,9 @@
         {{ message.author_kind === "staff" ? t(strings.support) : t(strings.you) }} · {{ formatShortDateTime(message.created_at) }}
       </v-card-subtitle>
       <v-card-text style="white-space: pre-wrap">{{ message.body }}</v-card-text>
+      <v-card-text v-if="message.attachments.length" class="pt-0">
+        <SupportAttachments :attachments="message.attachments" :url="(id) => supportAttachmentUrl(ticket.id, id)" />
+      </v-card-text>
     </v-card>
 
     <v-alert v-if="ticket.status === 'closed'" type="info" variant="tonal" density="compact" class="mb-3">{{ t(strings.closed_note) }}</v-alert>
@@ -22,8 +25,12 @@
     </v-alert>
 
     <v-textarea v-model="reply" :label="t(strings.reply_label)" auto-grow rows="3" maxlength="10000" data-test="support-reply" />
+    <SupportFilePicker v-model="files" class="mb-3" />
+    <v-alert v-if="uploadFailed" type="warning" variant="tonal" density="compact" class="mb-3" data-test="support-upload-failed">
+      {{ t(attachmentStrings.upload_failed) }}
+    </v-alert>
     <div class="d-flex align-center flex-wrap ga-2">
-      <v-btn color="primary" :disabled="!reply.trim()" :loading="replyMutation.isPending.value" data-test="support-send" @click="sendReply">
+      <v-btn color="primary" :disabled="!reply.trim() || !!attachmentProblem(files)" :loading="replyMutation.isPending.value || attachMutation.isPending.value" data-test="support-send" @click="sendReply">
         {{ t(strings.send) }}
       </v-btn>
       <v-btn v-if="ticket.status !== 'closed'" variant="text" :loading="updateMutation.isPending.value" data-test="support-close"
@@ -52,8 +59,14 @@ import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
 import { formatShortDateTime } from "@saflib/vue/lib/date-format";
 import { useReplySupportTicket } from "@saflib/support-sdk/requests/support/reply";
 import { useUpdateSupportTicket } from "@saflib/support-sdk/requests/support/update-ticket";
+import { useAttachSupportFiles } from "@saflib/support-sdk/requests/support/attach";
+import { supportAttachmentUrl } from "@saflib/support-sdk/requests/support/get-attachment";
 import { useReverseT } from "#i18n.ts";
 import SupportContextView from "#internal/components/SupportContextView.vue";
+import SupportAttachments from "#internal/components/SupportAttachments.vue";
+import SupportFilePicker from "#internal/components/SupportFilePicker.vue";
+import { attachmentProblem } from "#internal/components/attachment-limits.ts";
+import { support_attachments as attachmentStrings } from "#internal/components/SupportAttachments.strings.ts";
 import { useSupportTicketLoader } from "./SupportTicket.loader.ts";
 import { support_ticket as strings } from "./SupportTicket.strings.ts";
 import { support_tickets as listStrings } from "./SupportTickets.strings.ts";
@@ -78,11 +91,22 @@ const backLink = computed(() => props.listLink ?? route.path.replace(/\/[^/]+\/?
 
 const replyMutation = useReplySupportTicket();
 const updateMutation = useUpdateSupportTicket();
+const attachMutation = useAttachSupportFiles();
 const reply = ref("");
+const files = ref<File[]>([]);
+const uploadFailed = ref(false);
 
 async function sendReply() {
-  await replyMutation.mutateAsync({ id: ticket.value.id, body: reply.value.trim() });
+  uploadFailed.value = false;
+  const sent = await replyMutation.mutateAsync({ id: ticket.value.id, body: reply.value.trim() });
   reply.value = "";
+  if (files.value.length) {
+    // The reply is in either way; a failed upload is a warning.
+    await attachMutation
+      .mutateAsync({ ticketId: ticket.value.id, messageId: sent.message.id, files: files.value })
+      .catch(() => (uploadFailed.value = true));
+    files.value = [];
+  }
 }
 
 function setStatus(status: "open" | "closed") {

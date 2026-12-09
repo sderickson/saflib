@@ -6,6 +6,7 @@ import { getTicket } from "@saflib/support-db/queries/support-ticket/get-ticket"
 import { listMessages } from "@saflib/support-db/queries/support-message/list-messages";
 import { listNotes } from "@saflib/support-db/queries/support-note/list-notes";
 import { listDrafts } from "@saflib/support-db/queries/support-draft/list-drafts";
+import { listAttachments } from "@saflib/support-db/queries/support-attachment/list-attachments";
 import { getContext } from "@saflib/support-db/queries/support-context/get-context";
 import { supportServiceStorage } from "../../context.ts";
 import { contextToResponse } from "../support/_helpers.ts";
@@ -30,6 +31,8 @@ export const getSupportTicketAdminHandler = createHandler(async (req, res) => {
   if (notesError) throw notesError satisfies never;
   const { result: drafts, error: draftsError } = await listDrafts(dbKey, id);
   if (draftsError) throw draftsError satisfies never;
+  const { result: attachments, error: attachmentsError } = await listAttachments(dbKey, id);
+  if (attachmentsError) throw attachmentsError satisfies never;
   const { result: context, error: contextError } = await getContext(dbKey, id);
   if (contextError) {
     switch (true) {
@@ -42,7 +45,7 @@ export const getSupportTicketAdminHandler = createHandler(async (req, res) => {
   }
   const response: ResponseBody["getSupportTicketAdmin"][200] = {
     ticket: ticketToAdminResponse(ticket, drafts.filter((d) => d.status === "pending").length),
-    messages: messages.map(messageToAdminResponse),
+    messages: messages.map((m) => messageToAdminResponse(m, attachments)),
     notes: notes.map(noteToResponse),
     drafts: drafts.map(draftToResponse),
     context: contextToResponse(context),

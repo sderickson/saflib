@@ -25,10 +25,12 @@
     "@saflib/support-spec": "*",
     "@saflib/utils": "*",
     "express": "*",
-    "http-errors": "*"
+    "http-errors": "*",
+    "multer": "*"
   },
   "devDependencies": {
     "@saflib/vitest": "*",
+    "@types/multer": "*",
     "@types/supertest": "^7.0.0",
     "supertest": "*"
   },

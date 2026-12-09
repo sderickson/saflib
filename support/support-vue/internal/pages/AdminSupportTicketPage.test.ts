@@ -16,7 +16,11 @@ let drafts: unknown[] = [];
 
 const detail = () => ({
   ticket: makeAdminTicket({ pending_drafts: drafts.length }),
-  messages: [makeMessage({ author_user_id: "user-1" } as never)].map((m) => ({ ...m, author_user_id: "user-1" })),
+  messages: [
+    makeMessage({
+      attachments: [{ id: "a1", message_id: "m1", filename: "shot.png", content_type: "image/png", size: 2048, created_at: "2026-12-08T17:00:00.000Z" }],
+    }),
+  ].map((m) => ({ ...m, author_user_id: "user-1" })),
   notes: [{ id: "n1", ticket_id: "t1", body: "Saw a 500 in the logs.", author: agent, created_at: "2026-12-08T17:01:00.000Z" }],
   drafts,
   context: { defaults: { locale: "en-US" }, product: { record_id: "abc" } },
@@ -67,6 +71,11 @@ describe("AdminSupportTicketPage", () => {
     expect(wrapper.find("[data-test=support-note-n1]").text()).toContain("Saw a 500 in the logs.");
     expect(wrapper.find("[data-test=support-draft-d1]").text()).toContain("Fixed by the 17:30 deploy.");
     expect(wrapper.text()).toContain("record_id");
+  });
+
+  it("shows the user's screenshot from the admin route", async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.find("[data-test=support-attachment-a1]").attributes("href")).toBe(`${api}/admin/support/tickets/t1/attachments/a1`);
   });
 
   it("edits and sends a draft", async () => {

@@ -16,6 +16,7 @@ export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
     updated_at: now,
     last_user_message_at: now,
     last_staff_message_at: null,
+    unread: false,
     ...overrides,
   };
 }
@@ -28,6 +29,7 @@ export function makeMessage(overrides: Partial<Message> = {}): Message {
     author_kind: "user",
     body: "The download button does nothing.",
     created_at: "2026-12-08T17:00:00.000Z",
+    attachments: [],
     ...overrides,
   };
 }

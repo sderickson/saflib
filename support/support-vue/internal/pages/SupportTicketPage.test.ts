@@ -59,6 +59,20 @@ describe("SupportTicketPage", () => {
     expect(wrapper.find("[data-test=support-status]").text()).toBe("We replied");
   });
 
+  it("shows a screenshot as a thumbnail and a PDF as a download", async () => {
+    messages = [
+      makeMessage({
+        attachments: [
+          { id: "a-img", message_id: "m1", filename: "shot.png", content_type: "image/png", size: 2048, created_at: ticket.created_at },
+          { id: "a-pdf", message_id: "m1", filename: "notice.pdf", content_type: "application/pdf", size: 3 * 1024 * 1024, created_at: ticket.created_at },
+        ],
+      }),
+    ];
+    const wrapper = await mountPage();
+    expect(wrapper.find("[data-test=support-attachment-a-img]").attributes("href")).toBe(`${api}/support/tickets/t1/attachments/a-img`);
+    expect(wrapper.find("[data-test=support-attachment-a-pdf]").text()).toContain("notice.pdf · 3.0 MB");
+  });
+
   it("sends a reply", async () => {
     const wrapper = await mountPage();
     await wrapper.find("[data-test=support-reply] textarea").setValue("Still broken.");

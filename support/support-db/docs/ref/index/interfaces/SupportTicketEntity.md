@@ -87,3 +87,11 @@ When the auto-close reminder went out; cleared when the user replies.
 > **user\_id**: `string`
 
 Kratos identity id of the user who filed it.
+
+---
+
+### user\_read\_at
+
+> **user\_read\_at**: `Date` \| `null`
+
+When the user last opened the ticket; a staff reply after it is unread.
