@@ -18,10 +18,15 @@
   "dependencies": {
     "@saflib/audit-db": "*",
     "@saflib/audit-http": "*",
+    "@saflib/audit-rotator": "*",
     "@saflib/base-service-common": "*",
     "@saflib/drizzle": "*",
+    "@saflib/email-service": "*",
     "@saflib/env": "*",
-    "@saflib/ops-http": "*"
+    "@saflib/object-store": "*",
+    "@saflib/ops-http": "*",
+    "@saflib/vendors-gcs": "*",
+    "@saflib/vendors-s3": "*"
   },
   "devDependencies": {
     "@saflib/base-spec": "*",

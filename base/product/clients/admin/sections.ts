@@ -43,7 +43,8 @@ export const adminSections = {
     title: "Logs",
     tabs: [
       { label: "Server", path: adminLinks.opsLogs.path, component: LogsAsync },
-      { label: "Audit", path: adminLinks.audit.path, component: AuditLogsAsync },
+      // The seal button: the service seals into the audit archive bucket.
+      { label: "Audit", path: adminLinks.audit.path, component: AuditLogsAsync, props: { sealEnabled: true } },
     ],
   },
   jobs: {

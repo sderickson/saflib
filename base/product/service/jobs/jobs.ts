@@ -16,6 +16,7 @@ import { baseJobs } from "@saflib/base-cron";
 import { operationJsonSpec as raiseTestErrorMaintenanceOperationJsonSpec } from "@saflib/errors-spec/operations/raiseTestErrorMaintenance";
 import { operationJsonSpec as runOpsDiagnosticProbeOperationJsonSpec } from "@saflib/ops-spec/operations/runOpsDiagnosticProbe";
 import { operationJsonSpec as runOpsBackupsMaintenanceOperationJsonSpec } from "@saflib/ops-spec/operations/runOpsBackupsMaintenance";
+import { operationJsonSpec as sealAuditLogMaintenanceOperationJsonSpec } from "@saflib/audit-spec/operations/sealAuditLogMaintenance";
 
 /**
  * Reviewed map of which base operations may enqueue which operations.
@@ -31,6 +32,7 @@ export const baseTriggerMap: TriggerMap = {
   // END WORKFLOW AREA
   "cron:jobsDemoKick": ["jobsDemoStepB"],
   "cron:backups": ["runOpsBackupsMaintenance"],
+  "cron:auditSeal": ["sealAuditLogMaintenance"],
   // Cron job names → background targets (cron/add-job). Template stub uses the
   // demo step so the golden product validates; replace operationId when adding.
   // BEGIN WORKFLOW AREA cron-trigger-map FOR cron/add-job
@@ -45,18 +47,22 @@ export const baseJobOperations: JobOperationConfigMap = {
   raiseTestErrorMaintenance: { timeoutMs: 30_000 },
   // Backs up every database; if they grow past this, split per database.
   runOpsBackupsMaintenance: { timeoutMs: 120_000, maxAttempts: 2 },
+  // A seal that fails partway is safe to retry: the active DB is only
+  // cleared once the archive is uploaded and verified.
+  sealAuditLogMaintenance: { timeoutMs: 120_000, maxAttempts: 3 },
 };
 
 /**
  * Every OpenAPI document jobs may target or be enqueued from: the product's
- * own spec, plus the errors test operation and the ops self-test (so the
- * Diagnostics failing-job probe validates).
+ * own spec, plus the errors test operation, the ops self-test (so the
+ * Diagnostics failing-job probe validates), backups and the audit seal.
  */
 export const baseJobsApiSpec = (productSpec: OpenApiDocument): OpenApiDocument[] => [
   productSpec,
   raiseTestErrorMaintenanceOperationJsonSpec as unknown as OpenApiDocument,
   runOpsDiagnosticProbeOperationJsonSpec as unknown as OpenApiDocument,
   runOpsBackupsMaintenanceOperationJsonSpec as unknown as OpenApiDocument,
+  sealAuditLogMaintenanceOperationJsonSpec as unknown as OpenApiDocument,
 ];
 
 const jobsDbAccessor = createOnDiskDbKeyAccessor({

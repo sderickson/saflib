@@ -110,6 +110,21 @@ describe("squashByBundles", () => {
     expect(git("show", "squashed:b.txt")).toBe("b main and feature");
   });
 
+  it("reorders bundles that apply cleanly in either order but only add up in the branch's", () => {
+    const { dir, git, commit } = repo();
+    const a1 = commit("a.txt", "a1\n");
+    // b adds a line that a's later commit removes: replayed a-first, the
+    // removal finds nothing to remove and b's line survives, with no conflict.
+    const b1 = commit("b.txt", "b\nadded by b\n");
+    const a2 = commit("b.txt", "b\n");
+    git("checkout", "--quiet", "main");
+
+    const result = squashByBundles({ repo: dir, base: "main", head: "feature", branch: "squashed", bundles: [bundle("a", [a1, a2]), bundle("b", [b1])] });
+
+    expect(result.groups.map((g) => g.slugs)).toEqual([["b"], ["a"]]);
+    expect(git("rev-parse", "squashed^{tree}")).toBe(git("rev-parse", "feature^{tree}"));
+  });
+
   it("tries the other order when a bundle needs a later bundle's earlier commit", () => {
     const { dir, git, commit } = repo();
     const a1 = commit("a.txt", "a1\n");

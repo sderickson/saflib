@@ -13,7 +13,12 @@ RUN npm install -g npm@11.14.1
 WORKDIR /app
 
 #{ copy_packages }#
-RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
+# The service runs on node alone, so npm (and corepack) leave the image once
+# the install is done: their bundled packages (tar, pacote, sigstore...) are
+# most of what image scans flag, and nothing here uses them.
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 #{ copy_src }#
 
 WORKDIR /app/base/product/service/monolith

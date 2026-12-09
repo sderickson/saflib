@@ -13,6 +13,9 @@ describe("statusClass", () => {
 
 describe("observeDbQuery", () => {
   it("records query durations by outcome", async () => {
+    // The registry is global: other tests' queries count here too.
+    observeDbQuery(0, "ok");
+    client.register.getSingleMetric("db_query_duration_seconds")!.reset();
     observeDbQuery(0.002, "ok");
     observeDbQuery(0.2, "error");
     const text = await client.register.getSingleMetricAsString("db_query_duration_seconds");

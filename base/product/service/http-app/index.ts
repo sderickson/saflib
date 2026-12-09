@@ -22,6 +22,7 @@ import { auditDiagnosticProbe } from "@saflib/audit-http/lib/audit-diagnostic-pr
 import { opsAuditSource } from "@saflib/audit-http/lib/ops-audit-source";
 import {
   baseAuditRecorderMiddleware,
+  createBaseAuditMaintenanceRouter,
   createBaseAuditRouter,
 } from "@saflib/base-audit";
 import {
@@ -133,6 +134,8 @@ export function buildBaseHttpApp(
         ],
       }),
       createBaseAuditRouter(),
+      // The daily seal job's target (enqueued by the auditSeal cron job).
+      createBaseAuditMaintenanceRouter(),
       // Site-admin identity routes (UserRef lookups, Users page). Pass
       // resolveProfiles to show names; Kratos traits only hold the email.
       createKratosAdminRouter(),

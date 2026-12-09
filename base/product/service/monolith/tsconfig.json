@@ -24,6 +24,9 @@
       "path": "../../__offshoot-name__/http"
     },
     {
+      "path": "../../../../audit/audit-rotator"
+    },
+    {
       "path": "../../../../env"
     },
     {

@@ -237,6 +237,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The CSRF token is missing or doesn't match.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
           }
         }
       }

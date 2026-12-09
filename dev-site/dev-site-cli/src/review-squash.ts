@@ -353,11 +353,53 @@ export function squashByBundles(options: SquashOptions): SquashResult {
       return { ok: true, commits: made };
     };
 
+    // The code must be the branch's, exactly (submodule pointers mapped).
+    const exclude = Object.keys(submodules).map((p) => `:(exclude)${p}`);
+    const differingFiles = (): string[] =>
+      git(work, ["diff", "--name-only", "HEAD", head, "--", ".", ...exclude]).split("\n").filter(Boolean);
+    const merge = (a: Group, b: Group, why: string) => {
+      const merged: Group = {
+        slugs: [...a.slugs, ...b.slugs].sort((x, y) => firstIndexOf(x) - firstIndexOf(y)),
+        commits: [...a.commits, ...b.commits].sort((x, y) => index.get(x)! - index.get(y)!),
+        bundles: [...a.bundles, ...b.bundles].sort((x, y) => index.get(x.commits[0]!)! - index.get(y.commits[0]!)!),
+        mergedBecause: [...a.mergedBecause, ...b.mergedBecause, why],
+      };
+      const at = Math.min(groups.indexOf(a), groups.indexOf(b));
+      groups = groups.filter((g) => g !== a && g !== b);
+      groups.splice(at, 0, merged);
+    };
+
     let result: Attempt;
     for (;;) {
       log(`Trying: ${groups.map((g) => g.slugs.join("+")).join(" → ")}`);
       result = attempt();
-      if (result.ok) break;
+      if (result.ok) {
+        const files = differingFiles();
+        if (!files.length) break;
+        // Every commit applied, but not to the branch's tree: two bundles
+        // change the same lines in ways that only add up in the branch's
+        // order (one adds a line a later commit removes). The bundle whose
+        // commit came first on the branch goes first; if it already does,
+        // they become one commit.
+        const touching = (g: Group) => g.commits.filter((c) => touched.get(c)!.some((f) => files.includes(f)));
+        const involved = groups
+          .filter((g) => touching(g).length)
+          .sort((a, b) => Math.min(...touching(a).map((c) => index.get(c)!)) - Math.min(...touching(b).map((c) => index.get(c)!)));
+        if (involved.length < 2) throw new Error("The squashed tree differs from the branch's; nothing written");
+        const [first, second] = [involved[0]!, involved[1]!];
+        const why = `${first.slugs.join("+")} and ${second.slugs.join("+")} both change ${files.slice(0, 3).join(", ")}${files.length > 3 ? ", …" : ""}, and only add up in the branch's order`;
+        const key = [...first.slugs, "|", ...second.slugs].sort().join(",");
+        if (groups.indexOf(first) > groups.indexOf(second) && !tried.has(key)) {
+          tried.add(key);
+          log(`  ${files.join(", ")} came out unlike the branch's; trying ${first.slugs.join("+")} before ${second.slugs.join("+")}`);
+          groups = groups.filter((g) => g !== first);
+          groups.splice(groups.indexOf(second), 0, first);
+          continue;
+        }
+        log(`  ${files.join(", ")} came out unlike the branch's in either order; merging ${first.slugs.join("+")} and ${second.slugs.join("+")}`);
+        merge(first, second, why);
+        continue;
+      }
       const { group: gi, commit, files } = result;
       const failed = groups[gi]!;
       // The bundle that must come first: a later one whose earlier commit
@@ -377,15 +419,7 @@ export function squashByBundles(options: SquashOptions): SquashResult {
         continue;
       }
       log(`  Both orders conflict; merging ${failed.slugs.join("+")} and ${other.slugs.join("+")}`);
-      const merged: Group = {
-        slugs: [...failed.slugs, ...other.slugs].sort((a, b) => firstIndexOf(a) - firstIndexOf(b)),
-        commits: [...failed.commits, ...other.commits].sort((x, y) => index.get(x)! - index.get(y)!),
-        bundles: [...failed.bundles, ...other.bundles].sort((a, b) => index.get(a.commits[0]!)! - index.get(b.commits[0]!)!),
-        mergedBecause: [...failed.mergedBecause, ...other.mergedBecause, why],
-      };
-      const at = Math.min(gi, partner);
-      groups = groups.filter((g) => g !== failed && g !== other);
-      groups.splice(at, 0, merged);
+      merge(failed, other, why);
     }
 
     if (lastAsBranchTree) notes.push(lastAsBranchTree);
@@ -396,11 +430,6 @@ export function squashByBundles(options: SquashOptions): SquashResult {
     }
 
     const tip = git(work, ["rev-parse", "HEAD"]);
-    // The code must be the branch's, exactly (submodule pointers mapped).
-    const exclude = Object.keys(submodules).map((p) => `:(exclude)${p}`);
-    if (!gitOk(work, ["diff", "--quiet", tip, head, "--", ".", ...exclude])) {
-      throw new Error("The squashed tree differs from the branch's; nothing written");
-    }
     for (const p of Object.keys(submodules)) {
       const want = gitlink(head, p);
       const got = gitlink(tip, p);

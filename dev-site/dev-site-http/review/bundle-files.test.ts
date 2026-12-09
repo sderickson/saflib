@@ -44,6 +44,25 @@ describe("bundleFiles", () => {
     expect(files[2]!.head_blob).toBeNull();
   });
 
+  it("leaves out a file the branch changed and later changed back", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "bundle-files-"));
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8", env }).trim();
+    git("init", "--quiet", "-b", "main");
+    writeFileSync(path.join(dir, "package.json"), "{}\n");
+    writeFileSync(path.join(dir, "a.ts"), "a\n");
+    git("add", "-A");
+    git("commit", "--quiet", "-m", "base");
+    const base = git("rev-parse", "HEAD");
+    writeFileSync(path.join(dir, "package.json"), "{ \"x\": 1 }\n");
+    git("commit", "--quiet", "-am", "another bundle adds a line");
+    writeFileSync(path.join(dir, "package.json"), "{}\n");
+    writeFileSync(path.join(dir, "a.ts"), "a\nb\n");
+    git("commit", "--quiet", "-am", "this bundle takes it out again");
+    const head = git("rev-parse", "HEAD");
+
+    expect(bundleFiles(dir, [head], base, head, []).map((f) => f.path)).toEqual(["a.ts"]);
+  });
+
   it("leaves out what a merge from main brought in", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "bundle-files-"));
     const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8", env }).trim();
