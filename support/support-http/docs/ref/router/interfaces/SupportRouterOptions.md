@@ -32,6 +32,14 @@ The handler groups to mount; defaults to all of them. Route tests mount one.
 
 ---
 
+### notifier?
+
+> `optional` **notifier?**: [`SupportNotifier`](../../lib/notifier/interfaces/SupportNotifier.md)
+
+Tells people about ticket activity (link-only emails); omit and nobody is told.
+
+---
+
 ### rateLimitStore?
 
 > `optional` **rateLimitStore?**: `RateLimitStore`

@@ -7,6 +7,7 @@ import type { OpsMetricsConfig } from "./metrics/prometheus.ts";
 import type { DigestTileProvider } from "./digest/tiles.ts";
 import type { DiagnosticProbe, RunRegistry } from "./diagnostics/probes.ts";
 import type { OpsAuditSource } from "./audit/source.ts";
+import type { OpsSupportSource } from "./support/source.ts";
 import type { BackupContext } from "./backups/runner.ts";
 import type { AcceptedAdvisory } from "./dependencies/accepted.ts";
 
@@ -28,6 +29,8 @@ export interface OpsServiceContext {
   backups?: BackupContext;
   /** The audit log, when the product has one (`GET /ops/audit`). */
   audit?: OpsAuditSource;
+  /** Support tickets, when the product has them (`/ops/support/*`). */
+  support?: OpsSupportSource;
   /** Product tiles for the admin Overview (see `OpsRouterOptions.digestTiles`). */
   digestTiles?: DigestTileProvider[];
   /** Observability self-test probes and what each run triggered. */

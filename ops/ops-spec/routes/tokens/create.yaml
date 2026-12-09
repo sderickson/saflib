@@ -24,7 +24,7 @@ createOpsToken:
               minItems: 1
               items:
                 type: string
-                enum: [ "ops:read", "ops:triage", "ops:alerts-ingest", "ops:exchange", "ops:query", "ops:report", "ops:logs-ingest" ]
+                enum: [ "ops:read", "ops:triage", "ops:alerts-ingest", "ops:exchange", "ops:query", "ops:report", "ops:logs-ingest", "ops:support" ]
             expires_at:
               type: [ string, "null" ]
               format: date-time

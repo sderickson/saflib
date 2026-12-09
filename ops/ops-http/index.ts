@@ -46,6 +46,7 @@ export {
   type DiagnosticRef,
 } from "./diagnostics/probes.ts";
 export type { OpsAuditSource } from "./audit/source.ts";
+export type { OpsSupportSource, OpsSupportAuthor } from "./support/source.ts";
 export type { BackupDatabase, OpsBackupsConfig } from "./backups/runner.ts";
 export { enablePreMigrationBackups } from "./backups/pre-migration.ts";
 export { downloadBackup, restoreBackup } from "./backups/restore.ts";

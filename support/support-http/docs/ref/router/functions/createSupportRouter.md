@@ -6,7 +6,8 @@
 
 > **createSupportRouter**(`options?`): `Router`
 
-The support routes: `/support/*` for the signed-in user's own tickets.
+The support routes: `/support/*` for the signed-in user's own tickets and
+`/admin/support/*` for site admins answering them.
 Other paths fall through, so mount it beside the product's other routers.
 
 ## Parameters

@@ -38,3 +38,7 @@ export type OpsAuditEvent = components["schemas"]["OpsAuditEvent"];
 export type OpsBackupResponse = components["schemas"]["OpsBackup"];
 /** One security scan report as the ops API returns it (findings under `untrusted`). */
 export type OpsSecurityScanResponse = components["schemas"]["OpsSecurityScan"];
+export type OpsSupportTicket = components["schemas"]["OpsSupportTicket"];
+export type OpsSupportTicketDetail = components["schemas"]["OpsSupportTicketDetail"];
+export type OpsSupportNote = components["schemas"]["OpsSupportNote"];
+export type OpsSupportDraft = components["schemas"]["OpsSupportDraft"];

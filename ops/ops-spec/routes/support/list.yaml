@@ -1,0 +1,52 @@
+listOpsSupportTickets:
+  summary: Support tickets
+  description: >
+    Tickets by status: `open` (waiting on staff, the ones to work on)
+    first, oldest first. Subjects are user-written: under `untrusted`.
+    404 when the product has no support tickets.
+  operationId: listOpsSupportTickets
+  security:
+    - ops-token: [ "ops:read" ]
+  parameters:
+    - name: status
+      in: query
+      required: false
+      description: Only these statuses (comma-separated); all when omitted.
+      style: form
+      explode: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum: [open, waiting_on_user, closed]
+  responses:
+    "200":
+      description: The tickets.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [tickets]
+            properties:
+              tickets:
+                type: array
+                items:
+                  $ref: "../../schemas/ops-support-ticket.yaml"
+    "401":
+      description: Missing or invalid token.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: The token lacks the scope.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket, or the product has no support tickets.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

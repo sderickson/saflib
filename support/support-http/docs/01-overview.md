@@ -25,3 +25,14 @@ Add `supportAuditMap` (`@saflib/support-http/lib/audit-map`) to the
 product's audit map so ticket changes are recorded.
 
 Interfaces are in the [reference](./ref/index.md).
+
+## Agents (ops API)
+
+`opsSupportSource({ getDbKey })` plugs tickets into the ops API
+(`createOpsRouter({ support })`): agents list and read tickets at
+`/ops/support/*` with `ops:read`, and with `ops:support` draft replies and
+post staff notes, recorded under the token's name. Agents never send; a
+site admin edits and sends a draft from the admin ticket page.
+`supportDigestTile({ getDbKey })` adds a tile to the admin Overview
+(`createOpsRouter({ digestTiles })`): tickets waiting on staff and drafts to
+review. The agent's side is in the ops agent runbook.

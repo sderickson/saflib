@@ -22,7 +22,8 @@ components:
         (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL
         over the logs DB), `ops:report` (only posting security scan reports; a
         scan runner's token), `ops:logs-ingest` (only posting platform log
-        lines; the log shipper's token).
+        lines; the log shipper's token), `ops:support` (drafting replies to
+        support tickets and posting staff notes on them; never sends).
   schemas:
     OpsHealth:
       $ref: "./schemas/ops-health.yaml"
@@ -41,6 +42,14 @@ components:
     # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
     OpsSecurityScanAck:
       $ref: "./schemas/ops-security-scan-ack.yaml"
+    OpsSupportNote:
+      $ref: "./schemas/ops-support-note.yaml"
+    OpsSupportTicket:
+      $ref: "./schemas/ops-support-ticket.yaml"
+    OpsSupportTicketDetail:
+      $ref: "./schemas/ops-support-ticket-detail.yaml"
+    OpsSupportDraft:
+      $ref: "./schemas/ops-support-draft.yaml"
     # END WORKFLOW AREA
     OpsLogEntry:
       $ref: "./schemas/ops-log-entry.yaml"
@@ -204,4 +213,16 @@ paths:
   /ops/logs/ingest:
     post:
       $ref: "./routes/logs/ingest.yaml#/ingestOpsLogs"
+  /ops/support/tickets:
+    get:
+      $ref: "./routes/support/list.yaml#/listOpsSupportTickets"
+  /ops/support/tickets/{id}:
+    get:
+      $ref: "./routes/support/get.yaml#/getOpsSupportTicket"
+  /ops/support/tickets/{id}/drafts:
+    post:
+      $ref: "./routes/support/create-draft.yaml#/createOpsSupportDraft"
+  /ops/support/tickets/{id}/notes:
+    post:
+      $ref: "./routes/support/add-note.yaml#/addOpsSupportNote"
   # END WORKFLOW AREA

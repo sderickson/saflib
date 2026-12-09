@@ -1,0 +1,62 @@
+createOpsSupportDraft:
+  summary: Draft a reply to a support ticket
+  description: >
+    Leaves a reply for a person to review, edit and send from admin; it
+    never reaches the user on its own. Put what you found and what staff
+    should check in `notes`. Recorded against the token, under its name.
+  operationId: createOpsSupportDraft
+  security:
+    - ops-token: [ "ops:support" ]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [body]
+          properties:
+            body:
+              type: string
+              minLength: 1
+              maxLength: 10000
+              description: The proposed reply, written to the user.
+            notes:
+              type: string
+              maxLength: 10000
+              description: For staff only.
+  responses:
+    "201":
+      description: The draft.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [draft]
+            properties:
+              draft:
+                $ref: "../../schemas/ops-support-draft.yaml"
+    "401":
+      description: Missing or invalid token.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: The token lacks the scope.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket, or the product has no support tickets.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
