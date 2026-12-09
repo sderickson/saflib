@@ -8,7 +8,8 @@
   "type": "module",
   "exports": {
     "./emails/password-reset": "./emails/password-reset.ts",
-    "./emails/verify-email": "./emails/verify-email.ts"
+    "./emails/verify-email": "./emails/verify-email.ts",
+    "./emails/support-ticket": "./emails/support-ticket.ts"
   },
   "scripts": {
     "test": "vitest run",

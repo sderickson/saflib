@@ -177,6 +177,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/maintenance/support-auto-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remind and auto-close support tickets waiting on the user
+         * @description Background maintenance, run daily by cron: a ticket waiting on the user a week without a reply gets a reminder; one still waiting a week after that closes (`closed_by: auto`). Tickets waiting on staff are never touched. Safe to run again: a second run the same day does nothing.
+         */
+        post: operations["runSupportAutoCloseMaintenance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1007,6 +1027,53 @@ export interface operations {
             };
             /** @description Not a pending draft on that ticket. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    runSupportAutoCloseMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description What the pass did. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Tickets sent a reminder. */
+                        reminded: number;
+                        /** @description Tickets closed. */
+                        closed: number;
+                    };
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Not a site admin. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

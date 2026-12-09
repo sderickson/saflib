@@ -67,4 +67,7 @@ paths:
   /admin/support/tickets/{id}/drafts/{draftId}/discard:
     post:
       $ref: "./routes/admin-support/discard-draft.yaml#/discardSupportDraftAdmin"
+  /maintenance/support-auto-close:
+    post:
+      $ref: "./routes/maintenance/auto-close.yaml#/runSupportAutoCloseMaintenance"
   # END WORKFLOW AREA

@@ -1438,6 +1438,82 @@
           }
         }
       }
+    },
+    "/maintenance/support-auto-close": {
+      "post": {
+        "summary": "Remind and auto-close support tickets waiting on the user",
+        "operationId": "runSupportAutoCloseMaintenance",
+        "security": [
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "tags": [
+          "background"
+        ],
+        "description": "Background maintenance, run daily by cron: a ticket waiting on the user a week without a reply gets a reminder; one still waiting a week after that closes (`closed_by: auto`). Tickets waiting on staff are never touched. Safe to run again: a second run the same day does nothing.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Empty JSON object.",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the pass did.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "reminded",
+                    "closed"
+                  ],
+                  "properties": {
+                    "reminded": {
+                      "type": "integer",
+                      "description": "Tickets sent a reminder."
+                    },
+                    "closed": {
+                      "type": "integer",
+                      "description": "Tickets closed."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a site admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

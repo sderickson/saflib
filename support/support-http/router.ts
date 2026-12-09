@@ -27,9 +27,12 @@ export interface SupportRouterOptions {
   mounts?: GroupRouterMount[];
 }
 
+const supportPrefixes = ["/support", "/admin/support", "/maintenance/support-auto-close"];
+
 /**
  * The support routes: `/support/*` for the signed-in user's own tickets and
- * `/admin/support/*` for site admins answering them.
+ * `/admin/support/*` for site admins answering them, and
+ * `POST /maintenance/support-auto-close` for the daily cron job.
  * Other paths fall through, so mount it beside the product's other routers.
  */
 export function createSupportRouter(options: SupportRouterOptions = {}) {
@@ -42,7 +45,7 @@ export function createSupportRouter(options: SupportRouterOptions = {}) {
   });
   const context = { dbKey, writeLimiter, notifier: options.notifier };
 
-  for (const prefix of ["/support", "/admin/support"]) {
+  for (const prefix of supportPrefixes) {
     router.use(prefix, (_req, _res, next) => {
       supportServiceStorage.run(context, () => next());
     });
@@ -50,7 +53,7 @@ export function createSupportRouter(options: SupportRouterOptions = {}) {
   for (const mount of options.mounts ?? groupRouterMounts()) {
     router.use(mount.createRouter());
   }
-  router.use(["/support", "/admin/support"], createErrorMiddleware());
+  router.use(supportPrefixes, createErrorMiddleware());
   return router;
 }
 
