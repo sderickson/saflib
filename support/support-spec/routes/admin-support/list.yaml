@@ -1,0 +1,51 @@
+listSupportTicketsAdmin:
+  summary: List support tickets for staff
+  description: >
+    Tickets filtered by status and assignee: `open` first (oldest first),
+    then `waiting_on_user`, then `closed` (most recent first). Site admins only.
+  operationId: listSupportTicketsAdmin
+  security:
+    - session: [site-admin]
+  parameters:
+    - name: status
+      in: query
+      description: Only these statuses (repeat or comma-separate); all when omitted.
+      style: form
+      explode: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum: [open, waiting_on_user, closed]
+    - name: assignee
+      in: query
+      description: A site admin's Kratos id, or `unassigned`; anyone when omitted.
+      schema:
+        type: string
+        maxLength: 100
+  responses:
+    "200":
+      description: The matching tickets.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [tickets]
+            properties:
+              tickets:
+                type: array
+                items:
+                  $ref: "../../schemas/support-ticket-admin.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

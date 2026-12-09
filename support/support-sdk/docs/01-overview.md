@@ -1,0 +1,14 @@
+# Overview
+
+`@saflib/support-sdk` is the support API's client: TanStack Query hooks for
+the routes in [`@saflib/support-spec`](../../support-spec/openapi.yaml), one
+module per route. `requests/<group>/<op>.ts` matches the spec's
+`routes/<group>/<op>.yaml` and support-http's `handlers/<group>/<op>.ts`.
+
+The hooks call the product API host (`api`) through one shared client.
+`@saflib/support-vue`'s dialog and pages use them; another app can import
+them the same way (`@saflib/support-sdk/requests/support/list-tickets`).
+Mutations invalidate every ticket query, so the list and an open ticket
+refresh together.
+
+Each hook's interface is in the [reference](./ref/index.md).

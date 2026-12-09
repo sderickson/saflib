@@ -1,0 +1,136 @@
+<template>
+  <v-dialog :model-value="modelValue" max-width="640" scrollable @update:model-value="emit('update:modelValue', $event)">
+    <v-card>
+      <v-card-title>{{ t(strings.title) }}</v-card-title>
+      <v-card-text>
+        <template v-if="sent">
+          <v-alert type="success" variant="tonal" data-test="support-sent">{{ t(strings.sent) }}</v-alert>
+        </template>
+        <v-form v-else ref="form" @submit.prevent="submit">
+          <p class="text-body-2 mb-4">{{ t(strings.intro) }}</p>
+          <v-text-field
+            v-model="subject"
+            :label="t(strings.subject)"
+            :rules="[required]"
+            maxlength="200"
+            data-test="support-subject"
+          />
+          <v-textarea
+            v-model="body"
+            :label="t(strings.body)"
+            :rules="[required]"
+            maxlength="10000"
+            auto-grow
+            data-test="support-body"
+          />
+          <v-checkbox v-model="emailUpdates" :label="t(strings.email_updates)" hide-details data-test="support-email" />
+          <v-expansion-panels class="mt-2">
+            <v-expansion-panel data-test="support-context">
+              <v-expansion-panel-title>{{ t(strings.context_heading) }}</v-expansion-panel-title>
+              <v-expansion-panel-text>
+                <p class="text-body-2 mb-2">{{ t(strings.context_intro) }}</p>
+                <SupportContextView :context="context" />
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
+          <component :is="errorComponent" v-if="createMutation.isError.value" :error="createMutation.error.value" class="mt-4" />
+        </v-form>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <template v-if="sent">
+          <v-btn v-if="ticketLink && sentId" :to="ticketLink(sentId)" variant="text" data-test="support-view" @click="close">
+            {{ t(strings.view) }}
+          </v-btn>
+          <v-btn variant="text" @click="close">{{ t(strings.done) }}</v-btn>
+        </template>
+        <template v-else>
+          <v-btn variant="text" @click="close">{{ t(strings.cancel) }}</v-btn>
+          <v-btn color="primary" :loading="createMutation.isPending.value" data-test="support-submit" @click="submit">
+            {{ t(strings.submit) }}
+          </v-btn>
+        </template>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>
+
+<script setup lang="ts">
+/**
+ * The support dialog: the user writes a subject and message, chooses email
+ * updates, and sees the context that will be attached, collected when the
+ * dialog opens and sent exactly as shown. Place it once in an app's layout
+ * and open it with `v-model` (from a help button or menu item). Products add
+ * context with `configureSupport` and `useSupportContext`
+ * (`@saflib/support-vue/composables/support-context`).
+ */
+import { ref, watch } from "vue";
+import { useRoute, type RouteLocationRaw } from "vue-router";
+import { useCreateSupportTicket } from "@saflib/support-sdk/requests/support/create-ticket";
+import { useAsyncPageErrorComponent } from "@saflib/vue/composables/useAsyncPageErrorComponent";
+import { useReverseT } from "#i18n.ts";
+import { collectSupportContext, type SupportContext } from "#composables/support-context.ts";
+import SupportContextView from "#internal/components/SupportContextView.vue";
+import { support_dialog as strings } from "./SupportDialog.strings.ts";
+
+const props = defineProps<{
+  /** Whether the dialog is open. */
+  modelValue: boolean;
+  /** Where "View request" goes after sending; omit to hide the button (e.g. outside the account app). */
+  ticketLink?: (id: string) => RouteLocationRaw;
+}>();
+
+const emit = defineEmits<{
+  /** Open or close. */
+  "update:modelValue": [open: boolean];
+  /** A ticket was filed, with its id. */
+  created: [id: string];
+}>();
+
+const { t } = useReverseT();
+const route = useRoute();
+const createMutation = useCreateSupportTicket();
+const errorComponent = useAsyncPageErrorComponent();
+
+const form = ref<{ validate: () => Promise<{ valid: boolean }> } | null>(null);
+const subject = ref("");
+const body = ref("");
+const emailUpdates = ref(true);
+const context = ref<SupportContext>({ defaults: {}, product: {} });
+const sent = ref(false);
+const sentId = ref<string | null>(null);
+
+const required = (v: string) => !!v.trim() || t(strings.required);
+
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (!open) return;
+    // Collected once, on open, so what's shown is what's sent.
+    context.value = collectSupportContext(route);
+    sent.value = false;
+    sentId.value = null;
+    createMutation.reset();
+  },
+  { immediate: true },
+);
+
+async function submit() {
+  if (form.value && !(await form.value.validate()).valid) return;
+  const result = await createMutation.mutateAsync({
+    subject: subject.value.trim(),
+    body: body.value.trim(),
+    email_updates: emailUpdates.value,
+    context: context.value,
+  });
+  sent.value = true;
+  sentId.value = result.ticket.id;
+  subject.value = "";
+  body.value = "";
+  emit("created", result.ticket.id);
+}
+
+function close() {
+  emit("update:modelValue", false);
+}
+</script>

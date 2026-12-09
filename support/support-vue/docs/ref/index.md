@@ -1,0 +1,14 @@
+**@saflib/support-vue**
+
+---
+
+# @saflib/support-vue
+
+## Modules
+
+| Module                                                              | Description                 |
+| ------------------------------------------------------------------- | --------------------------- |
+| [composables/support-context](composables/support-context/index.md) | -                           |
+| [mdi-icons](mdi-icons/index.md)                                     | -                           |
+| [strings](strings/index.md)                                         | -                           |
+| [Components](components/index.md)                                   | Vue single-file components. |

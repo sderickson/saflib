@@ -1,0 +1,67 @@
+createSupportTicket:
+  summary: File a support ticket
+  description: >
+    The signed-in user files a ticket: a subject, the first message, whether
+    to get email updates, and the context the support dialog collected and
+    showed them. Open to any signed-in user (no verified email or MFA
+    needed), since trouble with those is a reason to ask for help.
+  operationId: createSupportTicket
+  security:
+    - session: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [subject, body, email_updates, context]
+          properties:
+            subject:
+              type: string
+              minLength: 1
+              maxLength: 200
+              example: "Can't download my form"
+            body:
+              type: string
+              minLength: 1
+              maxLength: 10000
+              example: "The download button does nothing."
+            email_updates:
+              type: boolean
+              description: Email the user (a link only) when staff reply.
+              example: true
+            context:
+              $ref: "../../schemas/support-context.yaml"
+  responses:
+    "201":
+      description: The new ticket and its first message.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ticket, message]
+            properties:
+              ticket:
+                $ref: "../../schemas/support-ticket.yaml"
+              message:
+                $ref: "../../schemas/support-message.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "413":
+      description: The context is bigger than the server accepts (16 KB as JSON).
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "429":
+      description: Too many tickets or replies from this user recently.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

@@ -1,0 +1,10 @@
+description: A thread message as staff see it, naming who wrote it.
+allOf:
+  - $ref: "./support-message.yaml"
+  - type: object
+    required: [author_user_id]
+    properties:
+      author_user_id:
+        type: string
+        description: Kratos identity id of the user, or of the staff member who replied.
+        example: "4f1c…"

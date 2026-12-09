@@ -1,0 +1,15 @@
+export const support_ticket = {
+  /** Browser tab title (set by the Async component via useAsyncPageDocumentTitle). */
+  documentTitle: "Support request",
+  back: "All requests",
+  you: "You",
+  support: "Support",
+  reply_label: "Reply",
+  send: "Send reply",
+  close: "Close request",
+  reopen: "Reopen request",
+  closed_note: "This request is closed. Reply to reopen it.",
+  waiting_note: "We replied. If we don't hear back, we'll close this request after a while.",
+  email_updates: "Email me when there's a reply",
+  context_heading: "Sent with your request",
+};

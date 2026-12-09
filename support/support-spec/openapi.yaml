@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info:
+  title: Support API
+  version: 1.0.0
+  description: >
+    Support tickets. Signed-in users file and follow their own tickets
+    (`/support/*`); site admins answer, assign and annotate them
+    (`/admin/support/*`). Agents use the ops API's `/ops/support/*` routes.
+
+servers:
+  - url: http://api.docker.localhost/
+    description: Development server
+
+components:
+  securitySchemes:
+    session:
+      $ref: "pkg:@saflib/openapi/security-schemes/session.yaml"
+  schemas:
+    # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
+    SupportTicket:
+      $ref: "./schemas/support-ticket.yaml"
+    SupportMessage:
+      $ref: "./schemas/support-message.yaml"
+    SupportContext:
+      $ref: "./schemas/support-context.yaml"
+    SupportTicketAdmin:
+      $ref: "./schemas/support-ticket-admin.yaml"
+    SupportAdminMessage:
+      $ref: "./schemas/support-admin-message.yaml"
+    SupportAuthor:
+      $ref: "./schemas/support-author.yaml"
+    SupportNote:
+      $ref: "./schemas/support-note.yaml"
+    SupportDraft:
+      $ref: "./schemas/support-draft.yaml"
+    # END WORKFLOW AREA
+
+paths:
+  # BEGIN WORKFLOW AREA route-paths FOR openapi/route
+  /support/tickets:
+    post:
+      $ref: "./routes/support/create-ticket.yaml#/createSupportTicket"
+    get:
+      $ref: "./routes/support/list-tickets.yaml#/listSupportTickets"
+  /support/tickets/{id}:
+    get:
+      $ref: "./routes/support/get-ticket.yaml#/getSupportTicket"
+    patch:
+      $ref: "./routes/support/update-ticket.yaml#/updateSupportTicket"
+  /support/tickets/{id}/messages:
+    post:
+      $ref: "./routes/support/reply.yaml#/replySupportTicket"
+  /admin/support/tickets:
+    get:
+      $ref: "./routes/admin-support/list.yaml#/listSupportTicketsAdmin"
+  /admin/support/tickets/{id}:
+    get:
+      $ref: "./routes/admin-support/get.yaml#/getSupportTicketAdmin"
+    patch:
+      $ref: "./routes/admin-support/update.yaml#/updateSupportTicketAdmin"
+  /admin/support/tickets/{id}/messages:
+    post:
+      $ref: "./routes/admin-support/reply.yaml#/replySupportTicketAdmin"
+  /admin/support/tickets/{id}/notes:
+    post:
+      $ref: "./routes/admin-support/add-note.yaml#/addSupportNoteAdmin"
+  /admin/support/tickets/{id}/drafts/{draftId}/discard:
+    post:
+      $ref: "./routes/admin-support/discard-draft.yaml#/discardSupportDraftAdmin"
+  # END WORKFLOW AREA

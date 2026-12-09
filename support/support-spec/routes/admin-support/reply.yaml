@@ -1,0 +1,71 @@
+replySupportTicketAdmin:
+  summary: Reply to a support ticket as staff
+  description: >
+    Sends a staff reply and moves the ticket to `status` (usually
+    `waiting_on_user`). With `draft_id`, sends that pending draft as
+    edited (`body`) and marks it sent. The user is emailed a link if they
+    asked for email updates. Site admins only.
+  operationId: replySupportTicketAdmin
+  security:
+    - session: [site-admin]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ticket id.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [body, status]
+          properties:
+            body:
+              type: string
+              minLength: 1
+              maxLength: 10000
+              example: "It should work now; could you try again?"
+            status:
+              type: string
+              enum: [open, waiting_on_user, closed]
+              example: waiting_on_user
+            draft_id:
+              type: string
+              description: The pending draft this reply sends.
+              example: "d1"
+  responses:
+    "201":
+      description: The message and the ticket as it is now.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ticket, message]
+            properties:
+              ticket:
+                $ref: "../../schemas/support-ticket-admin.yaml"
+              message:
+                $ref: "../../schemas/support-admin-message.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket, or `draft_id` isn't a pending draft on it.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

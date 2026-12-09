@@ -1,0 +1,1443 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Support API",
+    "version": "1.0.0",
+    "description": "Support tickets. Signed-in users file and follow their own tickets (`/support/*`); site admins answer, assign and annotate them (`/admin/support/*`). Agents use the ops API's `/ops/support/*` routes.\n"
+  },
+  "servers": [
+    {
+      "url": "http://api.docker.localhost/",
+      "description": "Development server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "ory_kratos_session",
+        "description": "Signed-in SAF user (Kratos browser session; internal job calls present the same identity via a signed assertion, which is not modeled here). Scopes: `email-verified`, `mfa`, `site-admin` (implies email-verified + mfa).\n"
+      }
+    },
+    "schemas": {
+      "SupportTicket": {
+        "$ref": "#/components/schemas/support-ticket"
+      },
+      "SupportMessage": {
+        "$ref": "#/components/schemas/support-message"
+      },
+      "SupportContext": {
+        "$ref": "#/components/schemas/support-context"
+      },
+      "SupportTicketAdmin": {
+        "$ref": "#/components/schemas/support-ticket-admin"
+      },
+      "SupportAdminMessage": {
+        "$ref": "#/components/schemas/support-admin-message"
+      },
+      "SupportAuthor": {
+        "$ref": "#/components/schemas/support-author"
+      },
+      "SupportNote": {
+        "$ref": "#/components/schemas/support-note"
+      },
+      "SupportDraft": {
+        "$ref": "#/components/schemas/support-draft"
+      },
+      "support-ticket": {
+        "type": "object",
+        "description": "A support ticket as its owner sees it. Admin routes return `SupportTicketAdmin`, which adds staff-only fields.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Short id.",
+            "example": "K3m9_xR2"
+          },
+          "subject": {
+            "type": "string",
+            "description": "What the user titled the request.",
+            "example": "Can't download my form"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "waiting_on_user",
+              "closed"
+            ],
+            "description": "`open`: waiting on staff. `waiting_on_user`: staff replied; it closes on its own if the user doesn't reply. `closed`: a reply reopens it.\n",
+            "example": "open"
+          },
+          "closed_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "user",
+              "staff",
+              "auto",
+              null
+            ],
+            "description": "Who closed it (`auto` is the auto-close job); null unless closed.",
+            "example": null
+          },
+          "email_updates": {
+            "type": "boolean",
+            "description": "Whether the user gets an email (a link, never the text) when staff reply.",
+            "example": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-08T17:00:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-08T17:00:00Z"
+          },
+          "last_user_message_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the user last wrote.",
+            "example": "2026-12-08T17:00:00Z"
+          },
+          "last_staff_message_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When staff last replied.",
+            "example": null
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "status",
+          "closed_by",
+          "email_updates",
+          "created_at",
+          "updated_at",
+          "last_user_message_at",
+          "last_staff_message_at"
+        ]
+      },
+      "error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "A short, machine-readable error code, for when HTTP status codes are not sufficient."
+          },
+          "message": {
+            "type": "string",
+            "description": "A human-readable description of the error.",
+            "example": "The requested resource could not be found."
+          }
+        }
+      },
+      "support-context": {
+        "type": "object",
+        "description": "What the app attached when the ticket was filed: the same values the support dialog showed the user. Values are whatever the client collected, so treat them as user-supplied.\n",
+        "properties": {
+          "defaults": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Collected by the support library: `route` (vue-router `fullPath`, `name`, `params`, `query`), `app_version`, `user_agent`, `viewport`, `locale`, `time_zone`.\n",
+            "example": {
+              "route": {
+                "fullPath": "/forms/abc",
+                "name": "form",
+                "params": {
+                  "id": "abc"
+                },
+                "query": {}
+              },
+              "locale": "en-US"
+            }
+          },
+          "product": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Added by the product, app-wide or by the page the user was on.",
+            "example": {
+              "record_id": "abc"
+            }
+          }
+        },
+        "required": [
+          "defaults",
+          "product"
+        ]
+      },
+      "support-message": {
+        "type": "object",
+        "description": "A message in a ticket's thread, from the user or staff. Plain text.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "m4Pq_2Zs"
+          },
+          "ticket_id": {
+            "type": "string",
+            "example": "K3m9_xR2"
+          },
+          "author_kind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "staff"
+            ],
+            "description": "Who wrote it. Staff replies don't say which staff member to the user.",
+            "example": "user"
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain text; show it as text, never as HTML.",
+            "example": "The download button does nothing."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-08T17:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "ticket_id",
+          "author_kind",
+          "body",
+          "created_at"
+        ]
+      },
+      "support-ticket-admin": {
+        "description": "A support ticket as staff see it, with the owner, assignee and pending drafts.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/support-ticket"
+          },
+          {
+            "type": "object",
+            "required": [
+              "user_id",
+              "assignee_user_id",
+              "reminder_sent_at",
+              "pending_drafts"
+            ],
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "description": "Kratos identity id of the user who filed it.",
+                "example": "4f1c…"
+              },
+              "assignee_user_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Kratos identity id of the site admin it's assigned to.",
+                "example": null
+              },
+              "reminder_sent_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the auto-close reminder went out; cleared by any new message.",
+                "example": null
+              },
+              "pending_drafts": {
+                "type": "integer",
+                "description": "Drafts waiting for staff to review (0 on routes that return the drafts themselves).",
+                "example": 1
+              }
+            }
+          }
+        ]
+      },
+      "support-admin-message": {
+        "description": "A thread message as staff see it, naming who wrote it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/support-message"
+          },
+          {
+            "type": "object",
+            "required": [
+              "author_user_id"
+            ],
+            "properties": {
+              "author_user_id": {
+                "type": "string",
+                "description": "Kratos identity id of the user, or of the staff member who replied.",
+                "example": "4f1c…"
+              }
+            }
+          }
+        ]
+      },
+      "support-author": {
+        "type": "object",
+        "description": "Who wrote a staff note or draft: a site admin (`admin`, with their `user_id`) or an agent's ops token (`agent`, with the token's name as `label`, kept even after the token is revoked).\n",
+        "required": [
+          "kind",
+          "user_id",
+          "token_id",
+          "label"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "agent"
+            ],
+            "example": "agent"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The site admin's Kratos id; null for agents.",
+            "example": null
+          },
+          "token_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The ops token's id; null for admins.",
+            "example": "tok_1"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The ops token's name when it wrote this; null for admins.",
+            "example": "maintenance agent"
+          }
+        }
+      },
+      "support-note": {
+        "type": "object",
+        "description": "A staff-only note on a ticket. Never shown to the user.",
+        "required": [
+          "id",
+          "ticket_id",
+          "body",
+          "author",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "n1"
+          },
+          "ticket_id": {
+            "type": "string",
+            "example": "K3m9_xR2"
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain text.",
+            "example": "Logs show a 500 from the PDF export at 17:02."
+          },
+          "author": {
+            "$ref": "#/components/schemas/support-author"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-08T17:05:00Z"
+          }
+        }
+      },
+      "support-draft": {
+        "type": "object",
+        "description": "A reply drafted for staff to review, edit and send, or discard.",
+        "required": [
+          "id",
+          "ticket_id",
+          "body",
+          "notes",
+          "author",
+          "status",
+          "sent_message_id",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "d1"
+          },
+          "ticket_id": {
+            "type": "string",
+            "example": "K3m9_xR2"
+          },
+          "body": {
+            "type": "string",
+            "description": "The proposed reply (as sent, once sent).",
+            "example": "Sorry about that! It should work now; could you try again?"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the drafter found or wants staff to check.",
+            "example": "Fixed by the 17:30 deploy."
+          },
+          "author": {
+            "$ref": "#/components/schemas/support-author"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "sent",
+              "discarded"
+            ],
+            "example": "pending"
+          },
+          "sent_message_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": null
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-08T17:10:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-08T17:10:00Z"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/support/tickets": {
+      "post": {
+        "summary": "File a support ticket",
+        "description": "The signed-in user files a ticket: a subject, the first message, whether to get email updates, and the context the support dialog collected and showed them. Open to any signed-in user (no verified email or MFA needed), since trouble with those is a reason to ask for help.\n",
+        "operationId": "createSupportTicket",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "subject",
+                  "body",
+                  "email_updates",
+                  "context"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "example": "Can't download my form"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "example": "The download button does nothing."
+                  },
+                  "email_updates": {
+                    "type": "boolean",
+                    "description": "Email the user (a link only) when staff reply.",
+                    "example": true
+                  },
+                  "context": {
+                    "$ref": "#/components/schemas/support-context"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new ticket and its first message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ticket",
+                    "message"
+                  ],
+                  "properties": {
+                    "ticket": {
+                      "$ref": "#/components/schemas/support-ticket"
+                    },
+                    "message": {
+                      "$ref": "#/components/schemas/support-message"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The context is bigger than the server accepts (16 KB as JSON).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many tickets or replies from this user recently.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List my support tickets",
+        "description": "The signed-in user's tickets, most recently updated first.",
+        "operationId": "listSupportTickets",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user's tickets.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "tickets"
+                  ],
+                  "properties": {
+                    "tickets": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/support-ticket"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/support/tickets/{id}": {
+      "get": {
+        "summary": "Get one of my support tickets",
+        "description": "The ticket, its thread (oldest first) and the context it was filed with. Owner only.",
+        "operationId": "getSupportTicket",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ticket with its thread and context.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ticket",
+                    "messages",
+                    "context"
+                  ],
+                  "properties": {
+                    "ticket": {
+                      "$ref": "#/components/schemas/support-ticket"
+                    },
+                    "messages": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/support-message"
+                      }
+                    },
+                    "context": {
+                      "$ref": "#/components/schemas/support-context"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such ticket, or not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Close, reopen, or change email updates on one of my tickets",
+        "description": "`status: closed` closes it (recorded as closed by the user); `status: open` reopens it. `email_updates` turns the emails on or off. Owner only.\n",
+        "operationId": "updateSupportTicket",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "closed"
+                    ],
+                    "example": "closed"
+                  },
+                  "email_updates": {
+                    "type": "boolean",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ticket as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ticket"
+                  ],
+                  "properties": {
+                    "ticket": {
+                      "$ref": "#/components/schemas/support-ticket"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such ticket, or not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/support/tickets/{id}/messages": {
+      "post": {
+        "summary": "Reply to one of my support tickets",
+        "description": "Adds the user's message to the thread. The ticket moves to `open` (waiting on staff), which reopens it if it was closed. Owner only.\n",
+        "operationId": "replySupportTicket",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "body"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "example": "Still broken, sorry."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new message and the ticket as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ticket",
+                    "message"
+                  ],
+                  "properties": {
+                    "ticket": {
+                      "$ref": "#/components/schemas/support-ticket"
+                    },
+                    "message": {
+                      "$ref": "#/components/schemas/support-message"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such ticket, or not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many tickets or replies from this user recently.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/support/tickets": {
+      "get": {
+        "summary": "List support tickets for staff",
+        "description": "Tickets filtered by status and assignee: `open` first (oldest first), then `waiting_on_user`, then `closed` (most recent first). Site admins only.\n",
+        "operationId": "listSupportTicketsAdmin",
+        "security": [
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only these statuses (repeat or comma-separate); all when omitted.",
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "waiting_on_user",
+                  "closed"
+                ]
+              }
+            }
+          },
+          {
+            "name": "assignee",
+            "in": "query",
+            "description": "A site admin's Kratos id, or `unassigned`; anyone when omitted.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching tickets.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "tickets"
+                  ],
+                  "properties": {
+                    "tickets": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/support-ticket-admin"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Site admin required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/support/tickets/{id}": {
+      "get": {
+        "summary": "Get a support ticket for staff",
+        "description": "The ticket with its thread, staff notes, drafts and context. Site admins only.",
+        "operationId": "getSupportTicketAdmin",
+        "security": [
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ticket and everything on it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ticket",
+                    "messages",
+                    "notes",
+                    "drafts",
+                    "context"
+                  ],
+                  "properties": {
+                    "ticket": {
+                      "$ref": "#/components/schemas/support-ticket-admin"
+                    },
+                    "messages": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/support-admin-message"
+                      }
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/support-note"
+                      }
+                    },
+                    "drafts": {
+                      "type": "array",
+                      "description": "Every draft, oldest first; pending ones are waiting for review.",
+                      "items": {
+                        "$ref": "#/components/schemas/support-draft"
+                      }
+                    },
+                    "context": {
+                      "$ref": "#/components/schemas/support-context"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Site admin required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such ticket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change a support ticket's status or assignee",
+        "description": "`status` closes (recorded as closed by staff), reopens or sets a status; `assignee_user_id` assigns the ticket to a site admin (null unassigns). Site admins only.\n",
+        "operationId": "updateSupportTicketAdmin",
+        "security": [
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "waiting_on_user",
+                      "closed"
+                    ],
+                    "example": "closed"
+                  },
+                  "assignee_user_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 100,
+                    "example": "4f1c…"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ticket as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ticket"
+                  ],
+                  "properties": {
+                    "ticket": {
+                      "$ref": "#/components/schemas/support-ticket-admin"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Site admin required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such ticket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/support/tickets/{id}/messages": {
+      "post": {
+        "summary": "Reply to a support ticket as staff",
+        "description": "Sends a staff reply and moves the ticket to `status` (usually `waiting_on_user`). With `draft_id`, sends that pending draft as edited (`body`) and marks it sent. The user is emailed a link if they asked for email updates. Site admins only.\n",
+        "operationId": "replySupportTicketAdmin",
+        "security": [
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "body",
+                  "status"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "example": "It should work now; could you try again?"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "waiting_on_user",
+                      "closed"
+                    ],
+                    "example": "waiting_on_user"
+                  },
+                  "draft_id": {
+                    "type": "string",
+                    "description": "The pending draft this reply sends.",
+                    "example": "d1"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The message and the ticket as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ticket",
+                    "message"
+                  ],
+                  "properties": {
+                    "ticket": {
+                      "$ref": "#/components/schemas/support-ticket-admin"
+                    },
+                    "message": {
+                      "$ref": "#/components/schemas/support-admin-message"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Site admin required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such ticket, or `draft_id` isn't a pending draft on it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/support/tickets/{id}/notes": {
+      "post": {
+        "summary": "Add a staff note to a support ticket",
+        "description": "A note only staff see. Site admins only.",
+        "operationId": "addSupportNoteAdmin",
+        "security": [
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "body"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "example": "Asked engineering; fix ships tomorrow."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new note.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "note"
+                  ],
+                  "properties": {
+                    "note": {
+                      "$ref": "#/components/schemas/support-note"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Site admin required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such ticket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/support/tickets/{id}/drafts/{draftId}/discard": {
+      "post": {
+        "summary": "Discard a drafted reply",
+        "description": "Marks a pending draft discarded; it stays on record. Site admins only.",
+        "operationId": "discardSupportDraftAdmin",
+        "security": [
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket id."
+          },
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The draft id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The discarded draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "draft"
+                  ],
+                  "properties": {
+                    "draft": {
+                      "$ref": "#/components/schemas/support-draft"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Site admin required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a pending draft on that ticket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

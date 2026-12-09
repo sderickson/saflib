@@ -1,0 +1,23 @@
+description: A support ticket as staff see it, with the owner, assignee and pending drafts.
+allOf:
+  - $ref: "./support-ticket.yaml"
+  - type: object
+    required: [user_id, assignee_user_id, reminder_sent_at, pending_drafts]
+    properties:
+      user_id:
+        type: string
+        description: Kratos identity id of the user who filed it.
+        example: "4f1c…"
+      assignee_user_id:
+        type: [string, "null"]
+        description: Kratos identity id of the site admin it's assigned to.
+        example: null
+      reminder_sent_at:
+        type: [string, "null"]
+        format: date-time
+        description: When the auto-close reminder went out; cleared by any new message.
+        example: null
+      pending_drafts:
+        type: integer
+        description: Drafts waiting for staff to review (0 on routes that return the drafts themselves).
+        example: 1

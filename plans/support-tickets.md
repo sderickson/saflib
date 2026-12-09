@@ -1,0 +1,255 @@
+# Support tickets
+
+> **Living document.** Whoever works on this (human or agent) keeps the
+> **Status** section and **Decisions log** current as work lands. If you pick
+> this up cold, read Status first, then Design, then the next open phase.
+
+## Status
+
+- **Phase:** 1 done on branch `support-tickets`.
+- **Last updated:** 2026-12-08
+- **Next action:** phase 2, `support-vue` (dialog, context composables, account pages).
+
+| Phase | Description | State |
+| ----- | ----------- | ----- |
+| 1 | `support-db`, `support-spec`, `support-sdk`, `support-http`: tickets and messages, user routes | done |
+| 2 | `support-vue`: the support dialog, context collection, the user's ticket pages | todo |
+| 3 | Admin: inbox and ticket pages, replies, status changes, assignment, staff notes | todo |
+| 4 | Ops API: agents read, draft and post staff notes; people edit and send in admin | todo |
+| 5 | Email notifications | todo |
+| 6 | Reminder and auto-close job | todo |
+| 7 | Base wiring (incl. backups), template, docs | todo |
+| 8 | Product bump: dialog mounted, product context added | todo |
+
+## Context
+
+A product's support today is a support email address (a Google group). That
+works for a person but not for an agent: to hand a batch of requests to an
+agent, the owner forwarded every email into one message and printed it. The
+threads also carry none of what an agent needs to investigate: who the user
+is, which page they were on, which records they mean.
+
+Goal: users file support requests from inside the app and follow them there.
+Agents can list and read tickets, with the context the app attached, and
+draft replies. A person edits and sends every reply from admin. Email tells
+users something happened and links back to the site.
+
+Non-goals for now: inbound email (replying by email), importing old email
+threads, tags, SLAs, canned replies, attachments.
+
+The support email address stays, for users who can't sign in. Logged-out
+intake is out of scope.
+
+## Design
+
+### Packages
+
+A new suite under `saflib/support/`, laid out like `audit` and `ops`:
+
+| Package | Role |
+| --- | --- |
+| `@saflib/support-db` | Tickets, messages, drafts, context; its own SQLite file |
+| `@saflib/support-spec` | User routes (`/support/*`) and admin routes (`/admin/support/*`) |
+| `@saflib/support-sdk` | TanStack Query hooks |
+| `@saflib/support-http` | Handlers, email notifications, the reminder/auto-close handler, `opsSupportSource` for the ops API |
+| `@saflib/support-vue` | The support dialog and context composables, the user's ticket pages, admin pages |
+
+The agent routes (`/ops/support/*`) follow the existing ops structure: they
+live in `ops-spec` and `ops-http`, which reads tickets through an
+`OpsSupportSource` interface (like `OpsAuditSource`). `support-http`
+implements it as `opsSupportSource`, and base passes it to
+`createBaseOpsRouter`, so `ops` doesn't depend on `support-db`. The Overview
+tile lives with the other tiles in `ops-http`.
+
+Wiring lives in `base/product/service/support` like the other suites. Base
+adds the support database to `backupDatabases` (see `baseBackupsConfig`)
+and passes `opsSupportSource` to the ops router. Build
+it with the workflows (`drizzle/update-schema`, `drizzle/add-query`,
+`openapi/route`, `express/add-handler`, `vue/add-library-page`,
+`cron/add-job`); phase 1 starts by checking `saf-workflow list` for the one
+that adds a package suite.
+
+### Data
+
+- **`support_ticket`**: id, `user_id`, `subject`, `status`,
+  `assignee_user_id` (a site admin, nullable), `closed_by`
+  (`user` | `staff` | `auto`, null while open), `email_updates` (bool,
+  default true), `created_at`, `updated_at`, `last_user_message_at`,
+  `last_staff_message_at`, `reminder_sent_at`.
+- **`support_message`**: id, `ticket_id`, `author_kind` (`user` | `staff`),
+  `author_user_id`, `body` (plain text, shown as text, never as HTML),
+  `created_at`. Messages aren't edited or deleted.
+- **`support_draft`**: id, `ticket_id`, `body`, `notes` (what the drafter
+  found, for staff only), `author` (ops token id or admin user id),
+  `status` (`pending` | `sent` | `discarded`), `sent_message_id`,
+  `created_at`, `updated_at`.
+- **`support_note`**: staff-only notes on a ticket. id, `ticket_id`,
+  `body`, `author_kind` (`admin` | `ops_token`), `author_user_id` or
+  `author_token_id`, `created_at`. Shown in admin interleaved with the
+  thread, with the admin's name, or the ops token's name for notes an
+  agent posted (e.g. "maintenance agent"). Never shown to the user.
+- **`support_context`**: one row per ticket, set when the ticket is created.
+  `defaults` (JSON, collected by `support-vue`) and `product` (JSON, from the
+  product's hooks). Capped in size (say 16 KB in total); the server rejects
+  anything bigger rather than truncating it.
+
+### Statuses
+
+`open` (waiting on staff) → `waiting_on_user` → `closed`.
+
+- User files a ticket → `open`.
+- Staff sends a reply → `waiting_on_user` by default. The send form can
+  choose to leave it `open` or close it instead.
+- User replies → `open`, from either other status (so a reply reopens a
+  closed ticket).
+- User or staff closes it → `closed`. User or staff can reopen it.
+- The job (phase 6): `waiting_on_user` with no user reply for 7 days → one
+  reminder email; 7 days after that → `closed` with `closed_by: auto`. Both
+  intervals configurable. **Never** auto-close an `open` ticket.
+
+### Surfaces
+
+**User (signed-in session, owner only):**
+
+- `POST /support/tickets`: subject, body, context, `email_updates`
+- `GET /support/tickets`: my tickets
+- `GET /support/tickets/{id}`: thread (no drafts, no context internals
+  beyond what they sent)
+- `POST /support/tickets/{id}/messages`: reply
+- `PATCH /support/tickets/{id}`: close, reopen, toggle `email_updates`
+
+Ticket creation and replies are rate limited per user (`@saflib/rate-limit`).
+
+**Admin (`site-admin-only`):**
+
+- Inbox: list and filter by status and assignee ("mine", unassigned,
+  anyone), with `open` first, oldest first; the assignee and the
+  pending-draft count on each row.
+- Ticket: thread with staff notes interleaved, context panel, link to the
+  user, pending drafts.
+- Assign or unassign the ticket to any site admin (including yourself). An
+  assignee gets the staff emails for that ticket instead of the shared
+  staff address.
+- Add a staff note.
+- Send a reply (from scratch or from a draft, edited), with the status to
+  move to. Sending a draft marks it `sent` and links the message.
+- Discard a draft; change status.
+
+**Ops (agents, ops token):**
+
+- `GET /ops/support/tickets?status=`: list
+- `GET /ops/support/tickets/{id}`: thread, staff notes, context and
+  drafts. Subject,
+  bodies and context are user-written: return them under `untrusted`, per
+  the runbook's untrusted-content rule.
+- `POST /ops/support/tickets/{id}/drafts`: body and notes
+- `POST /ops/support/tickets/{id}/notes`: a staff note, recorded against
+  the token
+- New scope `ops:support` for drafts and notes. Agents can't send, change
+  status or assign. `ops:read` lists and reads.
+- Digest: an Overview tile with tickets waiting on staff and drafts to
+  review, both `todo`. A runbook section for the support loop: list `open`,
+  read, investigate with the rest of the ops API, note what you found,
+  draft.
+
+### The support dialog (`support-vue`)
+
+- `SupportDialog`: subject, message, the email-updates checkbox (on), and
+  the context that will be sent with the ticket, rendered in full: the
+  same object the dialog submits, collected when the dialog opens, shown
+  as labelled key/value rows (nested values expandable). What the user
+  sees is exactly what's sent.
+- Default context, collected when the dialog opens: the vue-router route
+  (`fullPath`, `name`, `params`; query as-is), app version/build, user agent,
+  viewport, locale, time zone.
+- Product context, two ways:
+  - `installSupport(app, { collectContext })`: an app-wide function that
+    returns extra keys.
+  - `useSupportContext(() => ({ ... }))`: a page or component adds keys while
+    mounted and they're removed on unmount. That's how a record page
+    attaches the record the user is looking at.
+  - Collected values are merged under `product`; the defaults stay under
+    `defaults`, so a product can't overwrite them.
+- User pages, in the account client, as a "Support" item after
+  "Sessions": the user's tickets, a "New request" button that opens the
+  dialog, and a thread page with reply, close/reopen and the email toggle.
+  Library pages in `support-vue`, mounted by the template's account
+  client.
+
+### Email (phase 5)
+
+Sent through the product's `EmailService`, with templates in base email.
+
+- **To the user** (if `email_updates`): staff replied; reminder before
+  auto-close; auto-closed. Link only: the email says something happened and
+  links to the ticket on the site, where they read it and reply, close or
+  reopen. No message text, so nothing sensitive sits in inboxes.
+- **To staff**: new ticket; user replied. To the assignee if there is one,
+  otherwise to a staff address from an env var. Also link only.
+- Reply-To is the support address, so a user who replies to the email
+  reaches a person instead of a bounce. The footer says replies by email
+  aren't added to the ticket.
+
+### Audit
+
+Audit map entries: admin sends, status changes, assignment, notes and
+draft discards always; ops drafts and notes always; ops reads `machineOnly`. User ticket creation and
+replies are worth recording too (decide in phase 1).
+
+## Done when
+
+- A signed-in user files a ticket from the dialog, with route and product
+  context attached, sees it in their list, and gets an email when staff
+  reply.
+- An agent with an exchanged ops token lists open tickets, reads one with its
+  context, posts a staff note and leaves a draft; the Overview shows it as
+  `todo`, and admin shows the note under the token's name.
+- An admin assigns a ticket to another site admin, who then gets its staff
+  emails.
+- The support database is in the backups.
+- An admin edits and sends the draft from the ticket page; the ticket moves
+  to `waiting_on_user`.
+- Unanswered `waiting_on_user` tickets get a reminder, then close; a user
+  reply reopens them.
+- `npm run verify -- --full` passes in saflib and the product.
+
+## Decisions log
+
+- 2026-12-08: Email is one-way; replies happen on the site. Inbound email
+  (quoted text, signatures, spam, threading) is where these systems get
+  messy; revisit only if users keep replying by email.
+- 2026-12-08: Agents draft; a person edits and sends every reply from
+  admin. Replies are customer-facing.
+- 2026-12-08: The support email address stays for users who can't sign in;
+  no logged-out intake.
+- 2026-12-08: The dialog collects vue-router route and client details by
+  default; products add their own context app-wide or per page.
+- 2026-12-08: Auto-close only acts on tickets waiting on the user.
+- 2026-12-08: Emails carry a link only, never message text.
+- 2026-12-08: Agent routes follow the ops structure: `ops-spec`/`ops-http`
+  with an `OpsSupportSource` from `support-http`.
+- 2026-12-08: Staff-only notes on tickets; agents can post them, shown with
+  the posting token's name.
+- 2026-12-08: The support database is backed up with the others.
+- 2026-12-08: User pages go in the account client, as "Support" after
+  "Sessions", with a way to open a new ticket.
+- 2026-12-08: Admins can assign tickets to any site admin.
+- 2026-12-08: The dialog shows the full context it will send, exactly as
+  sent.
+- 2026-12-08 (phase 1): User routes need any session (no verified email or
+  MFA), since trouble with those is a reason to ask for help. Filing and
+  replying share a per-user hourly limit (default 20). Ticket changes by the
+  user are audited too (`supportAuditMap`). All tables were added in phase 1
+  so later phases only add queries.
+- 2026-12-08 (phase 1): `sdk/add-query` and `sdk/add-mutation` scaffold the
+  product SDK layout (fakes, `#client.ts`), which saflib SDKs don't use, so
+  `support-sdk` was written by hand like `cron-sdk`. A candidate for the
+  workflows-fit work. `openapi/route` derives operation ids from the file
+  path (`createTicketSupport`); they were renamed by hand.
+
+## Open questions
+
+- Should the account client's "Support" item show a count of tickets with
+  an unread staff reply?
+- Does a user reply to an assigned ticket also notify the shared staff
+  address, or only the assignee?

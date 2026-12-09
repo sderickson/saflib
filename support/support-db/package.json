@@ -1,0 +1,37 @@
+{
+  "name": "@saflib/support-db",
+  "saf": {
+    "kind": "db"
+  },
+  "description": "Db and queries for support tickets: tickets, messages, drafts, staff notes and the context a ticket was filed with.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./queries/*": "./queries/*.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "generate": "drizzle-kit generate && saf-drizzle check-migrations",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@saflib/drizzle": "*",
+    "@saflib/env": "*",
+    "@saflib/utils": "*",
+    "drizzle-orm": "^0.45.2"
+  },
+  "devDependencies": {
+    "@saflib/vitest": "*",
+    "drizzle-kit": "*"
+  },
+  "sideEffects": false,
+  "imports": {
+    "#errors.ts": "./errors.ts",
+    "#instances.ts": "./instances.ts",
+    "#queries/*": "./queries/*",
+    "#schemas/*": "./schemas/*"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "@saflib/support-http",
+  "saf": {
+    "kind": "lib"
+  },
+  "description": "Support tickets over HTTP: the user's ticket routes, admin routes, notifications and the ops API's support source",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./router": "./router.ts",
+    "./lib/*": "./lib/*.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@saflib/drizzle": "*",
+    "@saflib/express": "*",
+    "@saflib/node": "*",
+    "@saflib/rate-limit": "*",
+    "@saflib/support-db": "*",
+    "@saflib/support-spec": "*",
+    "@saflib/utils": "*",
+    "express": "*",
+    "http-errors": "*"
+  },
+  "devDependencies": {
+    "@saflib/vitest": "*",
+    "@types/supertest": "^7.0.0",
+    "supertest": "*"
+  },
+  "sideEffects": false,
+  "imports": {
+    "#handlers/*": "./handlers/*",
+    "#lib/*": "./lib/*",
+    "#test/*": "./test/*"
+  }
+}

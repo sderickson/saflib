@@ -1,0 +1,57 @@
+type: object
+description: >
+  A support ticket as its owner sees it. Admin routes return
+  `SupportTicketAdmin`, which adds staff-only fields.
+properties:
+  id:
+    type: string
+    description: Short id.
+    example: "K3m9_xR2"
+  subject:
+    type: string
+    description: What the user titled the request.
+    example: "Can't download my form"
+  status:
+    type: string
+    enum: [open, waiting_on_user, closed]
+    description: >
+      `open`: waiting on staff. `waiting_on_user`: staff replied; it closes
+      on its own if the user doesn't reply. `closed`: a reply reopens it.
+    example: open
+  closed_by:
+    type: [string, "null"]
+    enum: [user, staff, auto, null]
+    description: Who closed it (`auto` is the auto-close job); null unless closed.
+    example: null
+  email_updates:
+    type: boolean
+    description: Whether the user gets an email (a link, never the text) when staff reply.
+    example: true
+  created_at:
+    type: string
+    format: date-time
+    example: "2026-12-08T17:00:00Z"
+  updated_at:
+    type: string
+    format: date-time
+    example: "2026-12-08T17:00:00Z"
+  last_user_message_at:
+    type: [string, "null"]
+    format: date-time
+    description: When the user last wrote.
+    example: "2026-12-08T17:00:00Z"
+  last_staff_message_at:
+    type: [string, "null"]
+    format: date-time
+    description: When staff last replied.
+    example: null
+required:
+  - id
+  - subject
+  - status
+  - closed_by
+  - email_updates
+  - created_at
+  - updated_at
+  - last_user_message_at
+  - last_staff_message_at

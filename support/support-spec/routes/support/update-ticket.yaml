@@ -1,0 +1,56 @@
+updateSupportTicket:
+  summary: Close, reopen, or change email updates on one of my tickets
+  description: >
+    `status: closed` closes it (recorded as closed by the user);
+    `status: open` reopens it. `email_updates` turns the emails on or
+    off. Owner only.
+  operationId: updateSupportTicket
+  security:
+    - session: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ticket id.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            status:
+              type: string
+              enum: [open, closed]
+              example: closed
+            email_updates:
+              type: boolean
+              example: false
+  responses:
+    "200":
+      description: The ticket as it is now.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ticket]
+            properties:
+              ticket:
+                $ref: "../../schemas/support-ticket.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket, or not yours.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
