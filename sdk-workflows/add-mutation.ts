@@ -3,6 +3,7 @@ import {
   defineWorkflow,
   step,
   parsePath,
+  requireMatchingRoute,
   parsePackageName,
   getPackageName,
   makeLineReplace,
@@ -44,7 +45,11 @@ interface AddMutationContext extends ParsePackageNameOutput, ParsePathOutput {
   prompt?: string;
 }
 
-/** Ported from `sdk/workflows/add-mutation.ts` — same templates/prompts/step order. */
+/**
+ * Adds a mutation at `requests/<group>/<op>.ts`. It takes its route's name:
+ * when the spec beside the package has the group, `routes/<group>/<op>.yaml`
+ * must exist, or the run stops naming the group's routes.
+ */
 export const AddSdkMutationWorkflowDefinition = defineWorkflow<
   AddMutationInput,
   AddMutationContext
@@ -92,6 +97,7 @@ export const AddSdkMutationWorkflowDefinition = defineWorkflow<
       cwd,
       requiredPrefix: "./requests/",
     });
+    requireMatchingRoute({ packageDir: cwd, groupName: pathResult.groupName, targetName: pathResult.targetName, kind: "SDK request" });
     const operationId =
       kebabCaseToCamelCase(pathResult.targetName.split(".")[0]) +
       kebabCaseToPascalCase(pathResult.groupName);

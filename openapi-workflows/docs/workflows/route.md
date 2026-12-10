@@ -28,3 +28,4 @@ Run it from the package it changes, then `npm exec saf-workflow next` after each
 5. npm test -- no-root-response-bodies
 6. npm exec tsc -- --noEmit
 7. prompt
+8. prompt

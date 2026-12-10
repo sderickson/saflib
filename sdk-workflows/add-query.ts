@@ -3,6 +3,7 @@ import {
   defineWorkflow,
   step,
   parsePath,
+  requireMatchingRoute,
   parsePackageName,
   getPackageName,
   makeLineReplace,
@@ -38,7 +39,11 @@ interface AddQueryContext extends ParsePackageNameOutput, ParsePathOutput {
   prompt?: string;
 }
 
-/** Ported from `sdk/workflows/add-query.ts` — same templates/prompts/step order. */
+/**
+ * Adds a query at `requests/<group>/<op>.ts`. It takes its route's name: when
+ * the spec beside the package has the group, `routes/<group>/<op>.yaml` must
+ * exist, or the run stops naming the group's routes.
+ */
 export const AddSdkQueryWorkflowDefinition = defineWorkflow<AddQueryInput, AddQueryContext>({
   id: "sdk/add-query",
 
@@ -75,6 +80,7 @@ export const AddSdkQueryWorkflowDefinition = defineWorkflow<AddQueryInput, AddQu
       cwd,
       requiredPrefix: "./requests/",
     });
+    requireMatchingRoute({ packageDir: cwd, groupName: pathResult.groupName, targetName: pathResult.targetName, kind: "SDK request" });
     return {
       ...parsePackageName(getPackageName(cwd), {
         requiredSuffix: "-sdk",

@@ -72,7 +72,9 @@ export function applyDocFindings(items: ReviewItem[], headDocs: Candidate[], opt
 
   const pkg: string[] = [];
   if (options.isRemoved) return pkg;
-  const changes = publicChanges.filter((i) => i.change !== "moved");
+  // What the reference shows: an export added or removed, or its signature,
+  // doc comment or entry points changed. A body-only edit doesn't move it.
+  const changes = publicChanges.filter((i) => i.change !== "moved" && (i.change !== "changed" || i.changed.some((c) => c !== "location")));
   // Only a package that keeps reference docs is held to keeping them current:
   // one that has none (common in products) isn't asked to start on first touch.
   if (changes.length && !options.isTemplate && !options.isSpec && hasReference) {

@@ -88,6 +88,8 @@ export {
   type ParsePathOutput,
 } from "./templating.ts";
 
+export { requireMatchingRoute, siblingSpecDir } from "./matching-route.ts";
+
 export {
   resolveOffshootInitContext,
   makeOffshootLineReplace,
