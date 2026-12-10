@@ -64,11 +64,11 @@ export class BrevoEmailService implements EmailService {
     const messageId = body.messageId ?? body.messageIds?.join(",") ?? "";
 
     // Identifiers, not identities: no addresses (the redaction filter masks
-    // anything shaped like an email, which includes Brevo's message ids). The
-    // id's unique part is enough to find the message in Brevo's logs.
+    // anything shaped like an email, which includes Brevo's message ids), and
+    // no subject, which products fill with user data (a contact form's sender).
+    // The id's unique part is enough to find the message in Brevo's logs.
     log.info("Email sent (Brevo)", {
       fromDomain: domainOf(options.from),
-      subject: options.subject,
       messageIdLocal: messageIdLocalPart(messageId),
     });
 

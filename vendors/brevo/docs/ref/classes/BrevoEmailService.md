@@ -5,7 +5,9 @@
 # Class: BrevoEmailService
 
 Sends email via [Brevo transactional API](https://developers.brevo.com/reference/send-transac-email)
-(`sendTransacEmail`). Pass `"mock"` as the API key to append to sentEmails without calling the API.
+(`POST /v3/smtp/email`, with plain fetch rather than Brevo's SDK, which is
+large to load for one call). Pass `"mock"` as the API key to append to
+sentEmails without calling the API.
 
 ## Implements
 
@@ -41,7 +43,7 @@ Sends email via [Brevo transactional API](https://developers.brevo.com/reference
 
 ### sendEmail()
 
-> **sendEmail**(`options`): `Promise`\<`EmailResult`>\>
+> **sendEmail**(`options`): `Promise`\<`EmailResult`\>
 
 #### Parameters
 
