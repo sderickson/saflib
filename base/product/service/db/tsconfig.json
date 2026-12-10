@@ -8,6 +8,9 @@
       "path": "../../../../drizzle"
     },
     {
+      "path": "../../../../support/support-db"
+    },
+    {
       "path": "../../../../utils"
     }
   ],

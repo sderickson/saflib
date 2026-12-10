@@ -1,0 +1,63 @@
+updateSupportTicketAdmin:
+  summary: Change a support ticket's status or assignee
+  description: >
+    `status` closes (recorded as closed by staff), reopens or sets a
+    status; `assignee_user_id` assigns the ticket to a site admin (null
+    unassigns). Site admins only.
+  operationId: updateSupportTicketAdmin
+  security:
+    - session: [site-admin]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ticket id.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            status:
+              type: string
+              enum: [open, waiting_on_user, closed]
+              example: closed
+            assignee_user_id:
+              type: [string, "null"]
+              maxLength: 100
+              example: "4f1c…"
+  responses:
+    "200":
+      description: The ticket as it is now.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ticket]
+            properties:
+              ticket:
+                $ref: "../../schemas/support-ticket-admin.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

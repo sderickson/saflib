@@ -1,0 +1,43 @@
+getSupportTicket:
+  summary: Get one of my support tickets
+  description: The ticket, its thread (oldest first) and the context it was filed with. Owner only.
+  operationId: getSupportTicket
+  security:
+    - session: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ticket id.
+  responses:
+    "200":
+      description: The ticket with its thread and context.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ticket, messages, context]
+            properties:
+              ticket:
+                $ref: "../../schemas/support-ticket.yaml"
+              messages:
+                type: array
+                items:
+                  $ref: "../../schemas/support-message.yaml"
+              context:
+                $ref: "../../schemas/support-context.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket, or not yours.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

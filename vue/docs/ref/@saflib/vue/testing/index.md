@@ -8,10 +8,11 @@ Testing utilities for Vue.
 
 ## Interfaces
 
-| Interface                                                                | Description                                  |
-| ------------------------------------------------------------------------ | -------------------------------------------- |
-| [CreateSpaTestHelpersOptions](interfaces/CreateSpaTestHelpersOptions.md) | -                                            |
-| [MountWithPluginsOptions](interfaces/MountWithPluginsOptions.md)         | Options for the `mountWithPlugins` function. |
+| Interface                                                                | Description                                                                                         |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| [CreateSpaTestHelpersOptions](interfaces/CreateSpaTestHelpersOptions.md) | -                                                                                                   |
+| [MountWithPluginsOptions](interfaces/MountWithPluginsOptions.md)         | Options for the `mountWithPlugins` function.                                                        |
+| [MultipartPart](interfaces/MultipartPart.md)                             | One part of a multipart/form-data body, from [readMultipartParts](functions/readMultipartParts.md). |
 
 ## Type Aliases
 
@@ -29,9 +30,10 @@ Testing utilities for Vue.
 
 ## Functions
 
-| Function                                                  | Description                                                                                                      |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [createSpaTestHelpers](functions/createSpaTestHelpers.md) | Shared `createTestRouter` / `mountTestApp` pair used by product SPA packages.                                    |
-| [mountWithPlugins](functions/mountWithPlugins.md)         | Mount a Vue component with plugins. Handles plugins like vuetify, router, and i18n. Uses `mount` under the hood. |
-| [typedCreateHandler](functions/typedCreateHandler.md)     | Use to create a typed helper function for creating typesafe mock API handlers.                                   |
-| [withVueQuery](functions/withVueQuery.md)                 | Helper function to test Vue Query composables in isolation.                                                      |
+| Function                                                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [createSpaTestHelpers](functions/createSpaTestHelpers.md) | Shared `createTestRouter` / `mountTestApp` pair used by product SPA packages.                                                                                                                                                                                                                                                                                                                                                  |
+| [mountWithPlugins](functions/mountWithPlugins.md)         | Mount a Vue component with plugins. Handles plugins like vuetify, router, and i18n. Uses `mount` under the hood. In a package with an `mdi-icons.ts`, rendering an `mdi-*` icon that isn't in it (or a dependency's) throws.                                                                                                                                                                                                   |
+| [readMultipartParts](functions/readMultipartParts.md)     | The parts of a multipart/form-data request, for MSW handlers in upload tests. `request.formData()` can't read bodies built from jsdom's `File`, so this parses the raw body. Under jsdom a `File` loses its name and bytes on the way into Node's request (it reads as an empty part named `"blob"`): there, assert the parts' fields and count. To check names and contents, run the test with `// @vitest-environment node`. |
+| [typedCreateHandler](functions/typedCreateHandler.md)     | Use to create a typed helper function for creating typesafe mock API handlers.                                                                                                                                                                                                                                                                                                                                                 |
+| [withVueQuery](functions/withVueQuery.md)                 | Helper function to test Vue Query composables in isolation.                                                                                                                                                                                                                                                                                                                                                                    |

@@ -3,7 +3,7 @@ import { DynamicBaseLayout } from "@saflib/base-clients-common/components";
 </script>
 
 <template>
-  <DynamicBaseLayout require-auth>
+  <DynamicBaseLayout require-auth show-support>
     <router-view />
   </DynamicBaseLayout>
 </template>

@@ -1,0 +1,35 @@
+type: object
+description: A reply drafted for staff to review, edit and send, or discard.
+required: [id, ticket_id, body, notes, author, status, sent_message_id, created_at, updated_at]
+properties:
+  id:
+    type: string
+    example: "d1"
+  ticket_id:
+    type: string
+    example: "K3m9_xR2"
+  body:
+    type: string
+    description: The proposed reply (as sent, once sent).
+    example: "Sorry about that! It should work now; could you try again?"
+  notes:
+    type: [string, "null"]
+    description: What the drafter found or wants staff to check.
+    example: "Fixed by the 17:30 deploy."
+  author:
+    $ref: "./support-author.yaml"
+  status:
+    type: string
+    enum: [pending, sent, discarded]
+    example: pending
+  sent_message_id:
+    type: [string, "null"]
+    example: null
+  created_at:
+    type: string
+    format: date-time
+    example: "2026-12-08T17:10:00Z"
+  updated_at:
+    type: string
+    format: date-time
+    example: "2026-12-08T17:10:00Z"

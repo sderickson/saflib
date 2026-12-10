@@ -1,0 +1,28 @@
+type: object
+description: >
+  A file attached to a message (a screenshot or PDF), without its bytes.
+  Download it from the ticket's attachments route.
+properties:
+  id:
+    type: string
+    example: "a7Kd_3Qp"
+  message_id:
+    type: string
+    example: "m4Pq_2Zs"
+  filename:
+    type: string
+    description: As the user named it; show it as text.
+    example: "screenshot.png"
+  content_type:
+    type: string
+    enum: [image/png, image/jpeg, image/gif, image/webp, application/pdf]
+    example: image/png
+  size:
+    type: integer
+    description: Bytes.
+    example: 48213
+  created_at:
+    type: string
+    format: date-time
+    example: "2026-12-08T17:00:00Z"
+required: [id, message_id, filename, content_type, size, created_at]

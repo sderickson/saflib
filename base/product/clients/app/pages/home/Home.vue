@@ -34,6 +34,7 @@ import {
 } from "@saflib/ory-kratos-sdk";
 import { parseVerificationFlowIdFromQuery } from "@saflib/ory-kratos-spa/verification";
 import { useReverseT } from "@saflib/base-app-spa/i18n";
+import { useSupportContext } from "@saflib/support-vue/composables/support-context";
 import { useHomeLoader } from "./Home.loader.ts";
 import { home as strings } from "./Home.strings.ts";
 
@@ -50,6 +51,9 @@ const email = computed(() => kratosEmailFromSession(sessionQuery.data.value));
 const needsVerification = computed(() =>
   identityNeedsEmailVerification(sessionQuery.data.value?.identity),
 );
+
+// Tickets filed from this page say whether the email still needs verifying.
+useSupportContext(() => ({ email_verified: !needsVerification.value }));
 
 const verificationFlowId = computed(() =>
   parseVerificationFlowIdFromQuery(route.query),

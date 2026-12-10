@@ -12,7 +12,7 @@ beforeEach(() => {
 describe("buildAccountHomeNavItems", () => {
   it("includes profile and Kratos settings links", () => {
     const ids = buildAccountHomeNavItems().map((item) => item.id);
-    expect(ids).toEqual(["profile", "email", "password", "mfa", "sessions"]);
+    expect(ids).toEqual(["profile", "email", "password", "mfa", "sessions", "support"]);
   });
 });
 
@@ -21,6 +21,7 @@ describe("resolveAccountHomeNavActiveId", () => {
     const items = buildAccountHomeNavItems();
     expect(resolveAccountHomeNavActiveId("/mfa", items)).toBe("mfa");
     expect(resolveAccountHomeNavActiveId("/profile", items)).toBe("profile");
+    expect(resolveAccountHomeNavActiveId("/support/t1", items)).toBe("support");
   });
 
   it("returns undefined when nothing matches", () => {

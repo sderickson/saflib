@@ -1,0 +1,56 @@
+addOpsSupportNote:
+  summary: Add a staff note to a support ticket
+  description: >
+    A note only staff see, shown under the token's name: what you
+    investigated, what you found, what's still unknown.
+  operationId: addOpsSupportNote
+  security:
+    - ops-token: [ "ops:support" ]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [body]
+          properties:
+            body:
+              type: string
+              minLength: 1
+              maxLength: 10000
+  responses:
+    "201":
+      description: The note.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [note]
+            properties:
+              note:
+                $ref: "../../schemas/ops-support-note.yaml"
+    "401":
+      description: Missing or invalid token.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: The token lacks the scope.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket, or the product has no support tickets.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

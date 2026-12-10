@@ -5,6 +5,7 @@ import {
   step,
   stepSkipIf,
   parsePath,
+  requireMatchingRoute,
   parsePackageName,
   getPackageName,
   makeLineReplace,
@@ -68,6 +69,8 @@ interface AddHandlerInput {
 interface AddHandlerWorkflowContext extends ParsePackageNameOutput, ParsePathOutput {
   cwd: string;
   upload: boolean;
+  /** A product http package (with `../common`), whose store keeps uploaded files. Library packages read the bytes instead. */
+  hasStore: boolean;
   download: boolean;
   storeName: string;
   operationId: string;
@@ -75,14 +78,11 @@ interface AddHandlerWorkflowContext extends ParsePackageNameOutput, ParsePathOut
 }
 
 /**
- * Ported from `express/workflows/add-handler.ts` — same templates, same
- * prompts, same step order, running on the new sqlite-backed engine
- * instead of XState.
- *
- * The old `makeWorkflowMachine(ServiceAddStoreWorkflowDefinition)` nested
- * call becomes a `call-workflow` step; its `skipIf: !context.upload`
- * (and this workflow has no other conditional steps) becomes `stepSkipIf`
- * — see `workflows/lib/conditional-step.ts`.
+ * Adds a handler at `handlers/<group>/<op>.ts`, named after its route (when
+ * the spec beside the package has the group, the route must exist). With
+ * `upload`, a product http package gets a file store in `../common`
+ * (service/add-store) and the handler streams files to it; a library package,
+ * which has no store, gets a handler that reads each file's bytes.
  */
 export const AddHandlerWorkflowDefinition = defineWorkflow<
   AddHandlerInput,
@@ -124,6 +124,7 @@ export const AddHandlerWorkflowDefinition = defineWorkflow<
       cwd,
       requiredPrefix: "./handlers/",
     });
+    requireMatchingRoute({ packageDir: cwd, groupName: pathResult.groupName, targetName: pathResult.targetName, kind: "handler" });
     const storeName = `${pathResult.groupName}-file-container`;
     const packageName = parsePackageName(getPackageName(cwd), {
       silentError: true, // so checklists/dry-runs don't error
@@ -142,6 +143,7 @@ export const AddHandlerWorkflowDefinition = defineWorkflow<
       storeName,
       operationId,
       upload: input.upload ?? false,
+      hasStore: existsSync(path.join(cwd, "..", "common", "package.json")),
       download: input.download ?? false,
       prompt: input.prompt,
     };
@@ -149,16 +151,16 @@ export const AddHandlerWorkflowDefinition = defineWorkflow<
 
   steps: [
     // Only the upload path adds a store to ../common (service/add-store);
-    // library http packages have no common package.
+    // library http packages have no common package, so they read the bytes.
     stepSkipIf<CdStepInput, AddHandlerWorkflowContext>(
-      ({ context }) => !context.upload,
+      ({ context }) => !(context.upload && context.hasStore),
       "cd",
       runCdStep,
       () => ({ path: "../common" }),
     ),
 
     stepSkipIf<CallWorkflowStepInput, AddHandlerWorkflowContext>(
-      ({ context }) => !context.upload,
+      ({ context }) => !(context.upload && context.hasStore),
       "call-workflow",
       runCallWorkflowStep,
       ({ context }) => ({
@@ -184,7 +186,12 @@ export const AddHandlerWorkflowDefinition = defineWorkflow<
         },
         name: context.targetName,
         targetDir: context.cwd,
-        flags: { upload: context.upload, download: context.download },
+        flags: {
+          upload: context.upload,
+          uploadStore: context.upload && context.hasStore,
+          uploadBytes: context.upload && !context.hasStore,
+          download: context.download,
+        },
         lineReplace: (line: string) => {
           let out = line;
           out = out.split("@saflib/base-spec").join(`${context.sharedPackagePrefix}-spec`);
@@ -235,7 +242,15 @@ export const AddHandlerWorkflowDefinition = defineWorkflow<
 
       **OpenAPI schemas and express-openapi-validator:** Specs are OpenAPI **3.1**. Prefer \`type: [string, "null"]\` / \`type: [array, "null"]\`, and for nullable \`$ref\` objects \`oneOf: [{ type: "null" }, { \$ref: … }]\`. Do **not** use OpenAPI 3.0 \`nullable: true\` (especially with \`allOf: [\$ref]\` and no sibling \`type\` — that used to 500). See \`@saflib/openapi\` docs/02-api-design.md.
       - After schema fixes, rebuild the spec package (\`npm run build\` in the \`-spec\` package) so \`jsonSpec\` / \`dist/openapi.json\` pick up the change.${
-        context.upload
+        context.upload && !context.hasStore
+          ? `
+
+      This handler takes file uploads, in a library package (no product store), so the template reads each file's bytes:
+      - Ensure the group router passes \`fileUploader\` to \`createOperationScopedMiddleware(spec, { fileUploader })\` so multipart requests are parsed: \`uploadToDiskOptions\` from @saflib/express, with \`limits\` (\`fileSize\`, \`files\`) for this route. Temp files are removed after reading.
+      - Keep the bytes where the package keeps data: a blob column in its db package, or an object store the package is given. Check each file's type from its first bytes (not its name or mimetype) and enforce a total size.
+      - Serving them back: set \`X-Content-Type-Options: nosniff\` and a \`Content-Security-Policy: default-src 'none'; sandbox\` on the download, and \`Content-Disposition: attachment\` for anything but images.
+      - Tests: send files with supertest's \`.attach()\`.`
+          : context.upload
           ? `
 
       This handler includes file upload support:

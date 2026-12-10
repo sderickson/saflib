@@ -1,0 +1,17 @@
+type: object
+description: A staff-only note on a support ticket.
+required: [id, body, author, author_label, created_at]
+properties:
+  id:
+    type: string
+  body:
+    type: string
+  author:
+    type: string
+    description: "`user:<id>` (a site admin) or `ops_token:<id>` (an agent)."
+  author_label:
+    type: [string, "null"]
+    description: The ops token's name, for agents' notes.
+  created_at:
+    type: string
+    format: date-time

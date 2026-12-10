@@ -1,0 +1,34 @@
+type: object
+description: A message in a ticket's thread, from the user or staff. Plain text.
+properties:
+  id:
+    type: string
+    example: "m4Pq_2Zs"
+  ticket_id:
+    type: string
+    example: "K3m9_xR2"
+  author_kind:
+    type: string
+    enum: [user, staff]
+    description: Who wrote it. Staff replies don't say which staff member to the user.
+    example: user
+  body:
+    type: string
+    description: Plain text; show it as text, never as HTML.
+    example: "The download button does nothing."
+  created_at:
+    type: string
+    format: date-time
+    example: "2026-12-08T17:00:00Z"
+  attachments:
+    type: array
+    description: Files the author attached, oldest first.
+    items:
+      $ref: "./support-attachment.yaml"
+required:
+  - id
+  - ticket_id
+  - author_kind
+  - body
+  - created_at
+  - attachments

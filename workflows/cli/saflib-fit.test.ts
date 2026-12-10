@@ -65,6 +65,8 @@ const checks: Check[] = [
   },
   { workflowId: "openapi/schema", input: { name: "fit-check" }, packages: [...specs, ...packagesWithSuffix("objects")] },
   { workflowId: "express/add-handler", input: { path: "./handlers/fit-check/list.ts" }, packages: https },
+  // Library http packages have no store, so an upload handler reads the bytes.
+  { workflowId: "express/add-handler", input: { path: "./handlers/fit-check/upload.ts", upload: true }, packages: https },
   {
     workflowId: "sdk/add-query",
     input: { path: "./requests/fit-check/list.ts", urlPath: "/fit-check", method: "get" },

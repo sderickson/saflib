@@ -1,0 +1,71 @@
+type: object
+description: >
+  A support ticket with everything on it, for an agent investigating it.
+  What the user wrote (messages, context) is under `untrusted`. Staff notes
+  and drafts are staff's own.
+required: [ticket, messages, notes, drafts, untrusted_context]
+properties:
+  ticket:
+    $ref: "./ops-support-ticket.yaml"
+  messages:
+    type: array
+    description: The thread, oldest first.
+    items:
+      type: object
+      required: [id, author_kind, created_at, untrusted]
+      properties:
+        id:
+          type: string
+        author_kind:
+          type: string
+          enum: [user, staff]
+        created_at:
+          type: string
+          format: date-time
+        untrusted:
+          type: object
+          required: [body]
+          properties:
+            body:
+              type: string
+  notes:
+    type: array
+    description: Staff-only notes, oldest first.
+    items:
+      $ref: "./ops-support-note.yaml"
+  drafts:
+    type: array
+    description: Drafted replies, oldest first, with their status.
+    items:
+      type: object
+      required: [id, body, notes, author, status, created_at]
+      properties:
+        id:
+          type: string
+        body:
+          type: string
+        notes:
+          type: [string, "null"]
+        author:
+          type: string
+          description: "`user:<id>` or `ops_token:<id>`."
+        status:
+          type: string
+          enum: [pending, sent, discarded]
+        created_at:
+          type: string
+          format: date-time
+  untrusted_context:
+    type: object
+    description: >
+      What the app attached when the ticket was filed (`defaults`: route,
+      app version, browser, locale, time zone; `product`: the product's own
+      values). Client-collected.
+    required: [defaults, product]
+    properties:
+      defaults:
+        type: object
+        additionalProperties: true
+      product:
+        type: object
+        additionalProperties: true

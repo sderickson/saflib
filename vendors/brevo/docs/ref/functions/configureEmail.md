@@ -4,7 +4,7 @@
 
 # Function: configureEmail()
 
-> **configureEmail**(`store`): `Promise`\<`EmailService`>\>
+> **configureEmail**(`store`): `Promise`\<`EmailService`\>
 
 Resolves a Brevo-backed EmailService from the secret store using
 this package's `secrets.json`. Missing/empty secrets fall back to mock.

@@ -6,11 +6,8 @@
 
 > `const` **AddHandlerWorkflowDefinition**: `WorkflowDefinition`\<`AddHandlerInput`, `AddHandlerWorkflowContext`\>
 
-Ported from `express/workflows/add-handler.ts` — same templates, same
-prompts, same step order, running on the new sqlite-backed engine
-instead of XState.
-
-The old `makeWorkflowMachine(ServiceAddStoreWorkflowDefinition)` nested
-call becomes a `call-workflow` step; its `skipIf: !context.upload`
-(and this workflow has no other conditional steps) becomes `stepSkipIf`
-— see `workflows/lib/conditional-step.ts`.
+Adds a handler at `handlers/<group>/<op>.ts`, named after its route (when
+the spec beside the package has the group, the route must exist). With
+`upload`, a product http package gets a file store in `../common`
+(service/add-store) and the handler streams files to it; a library package,
+which has no store, gets a handler that reads each file's bytes.

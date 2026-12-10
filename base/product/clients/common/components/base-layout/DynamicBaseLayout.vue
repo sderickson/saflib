@@ -6,6 +6,7 @@
     :require-auth="requireAuth"
     :sidebar-links="sidebarLinks"
     :dev-sidebar-links="devSidebarLinks"
+    :show-support="showSupport"
   >
     <slot />
   </BaseLayout>
@@ -25,5 +26,7 @@ defineProps<{
   requireAuth?: boolean;
   sidebarLinks?: SidebarLink[];
   devSidebarLinks?: SidebarLink[];
+  /** Show "Help" (the support dialog) when signed in. */
+  showSupport?: boolean;
 }>();
 </script>

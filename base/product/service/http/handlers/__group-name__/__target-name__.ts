@@ -6,13 +6,17 @@ import type {
   ResponseBody as __targetName____GroupName__ResponseBody,
 } from "@saflib/base-spec/operations/__operationId__";
 import { getSafContextWithAuth } from "@saflib/node";
-// BEGIN ONCE WORKFLOW AREA uploadImports FOR express/add-handler IF upload
+// BEGIN ONCE WORKFLOW AREA uploadImports FOR express/add-handler IF uploadStore
 import { __serviceName__ServiceStorage } from "@saflib/base-service-common/context";
 import createError from "http-errors";
 import { createReadStream } from "fs";
 import { unlink } from "fs/promises";
 import { Readable } from "stream";
 import { sanitizeFilename } from "@saflib/utils";
+// END WORKFLOW AREA
+// BEGIN ONCE WORKFLOW AREA uploadBytesImports FOR express/add-handler IF uploadBytes
+import createError from "http-errors";
+import { readFile, unlink } from "node:fs/promises";
 // END WORKFLOW AREA
 // TODO: Import neccessary db functions and error classes, as well as any other deps
 // import { __serviceName__Db } from "@saflib/base-db/instances";
@@ -22,7 +26,7 @@ export const __targetName____GroupName__Handler = createHandler(
     // @ts-expect-error
     const { auth } = getSafContextWithAuth();
     
-    // BEGIN ONCE WORKFLOW AREA uploadInput FOR express/add-handler IF upload
+    // BEGIN ONCE WORKFLOW AREA uploadInput FOR express/add-handler IF uploadStore
     const ctx = __serviceName__ServiceStorage.getStore()!;
     const { __storeName__ } = ctx;
 
@@ -40,6 +44,22 @@ export const __targetName____GroupName__Handler = createHandler(
     const blobName = `__groupName__/${crypto.randomUUID()}`;
     // @ts-expect-error
     const fileSize = multerFile.size;
+    // END WORKFLOW AREA
+    // BEGIN ONCE WORKFLOW AREA uploadBytesInput FOR express/add-handler IF uploadBytes
+    // No product store here: read each file's bytes, and keep them where this
+    // package keeps data (a blob column, or an object store the package is given).
+    // Check the type from the bytes, not the name or the browser's claim.
+    const uploaded = Array.isArray(req.files) ? req.files : Object.values(req.files ?? {}).flat();
+    if (!uploaded.length) throw createError(400, "No file uploaded");
+    const files = await Promise.all(
+      uploaded.map(async (f: { path: string; originalname: string; size: number }) => {
+        try {
+          return { filename: f.originalname, size: f.size, data: await readFile(f.path) };
+        } finally {
+          await unlink(f.path).catch(() => {});
+        }
+      }),
+    );
     // END WORKFLOW AREA
     // @ts-expect-error
     const data: __targetName____GroupName__RequestBody["__operationId__"] =
@@ -60,7 +80,7 @@ export const __targetName____GroupName__Handler = createHandler(
     //   }
     // }
 
-    // BEGIN ONCE WORKFLOW AREA uploadToStore FOR express/add-handler IF upload
+    // BEGIN ONCE WORKFLOW AREA uploadToStore FOR express/add-handler IF uploadStore
     const stream: Readable = createReadStream(multerFile.path);
     const uploadResult = await __storeName__.uploadFile(blobName, stream, {
       mimetype: multerFile.mimetype || "application/octet-stream",

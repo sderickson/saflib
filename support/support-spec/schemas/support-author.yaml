@@ -1,0 +1,23 @@
+type: object
+description: >
+  Who wrote a staff note or draft: a site admin (`admin`, with their
+  `user_id`) or an agent's ops token (`agent`, with the token's name as
+  `label`, kept even after the token is revoked).
+required: [kind, user_id, token_id, label]
+properties:
+  kind:
+    type: string
+    enum: [admin, agent]
+    example: agent
+  user_id:
+    type: [string, "null"]
+    description: The site admin's Kratos id; null for agents.
+    example: null
+  token_id:
+    type: [string, "null"]
+    description: The ops token's id; null for admins.
+    example: "tok_1"
+  label:
+    type: [string, "null"]
+    description: The ops token's name when it wrote this; null for admins.
+    example: "maintenance agent"

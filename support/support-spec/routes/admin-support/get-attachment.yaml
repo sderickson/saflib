@@ -1,0 +1,38 @@
+getSupportAttachmentAdmin:
+  summary: Download an attachment on any ticket
+  description: >
+    Site admins only.
+  operationId: getSupportAttachmentAdmin
+  security:
+    - session: [site-admin]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: attachmentId
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    "200":
+      description: The file, with its content type. Images are inline; PDFs download.
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such attachment on the ticket.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

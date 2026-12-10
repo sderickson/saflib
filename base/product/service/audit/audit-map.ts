@@ -1,5 +1,6 @@
 import type { AuditMapEntry } from "@saflib/audit-http/lib/audit-map";
 import { opsAuditMap } from "@saflib/ops-http";
+import { supportAuditMap } from "@saflib/support-http/lib/audit-map";
 
 /**
  * Per-route opt-in for audit logging in the base golden product.
@@ -18,4 +19,6 @@ export const baseAuditMap: Record<string, AuditMapEntry> = {
   },
   // The ops API (tokens, agents' reads, triage, backups): see @saflib/ops-http.
   ...opsAuditMap,
+  // Support tickets: users' and staff's changes (see @saflib/support-http).
+  ...supportAuditMap,
 };

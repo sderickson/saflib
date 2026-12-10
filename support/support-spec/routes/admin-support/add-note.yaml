@@ -1,0 +1,57 @@
+addSupportNoteAdmin:
+  summary: Add a staff note to a support ticket
+  description: A note only staff see. Site admins only.
+  operationId: addSupportNoteAdmin
+  security:
+    - session: [site-admin]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ticket id.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [body]
+          properties:
+            body:
+              type: string
+              minLength: 1
+              maxLength: 10000
+              example: "Asked engineering; fix ships tomorrow."
+  responses:
+    "201":
+      description: The new note.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [note]
+            properties:
+              note:
+                $ref: "../../schemas/support-note.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

@@ -18,3 +18,5 @@ Environment (see `env.schema.json`):
 - **`POSTHOG_PROJECT_HOST`** — ingest host (defaults to `https://us.i.posthog.com`)
 
 Browser PostHog loading and feature flags live in [`@saflib/vendors-posthog-client`](../../posthog-client/docs/01-overview.md).
+
+See the [reference](./ref/index.md) for each export.

@@ -1,0 +1,20 @@
+type: object
+description: A staff-only note on a ticket. Never shown to the user.
+required: [id, ticket_id, body, author, created_at]
+properties:
+  id:
+    type: string
+    example: "n1"
+  ticket_id:
+    type: string
+    example: "K3m9_xR2"
+  body:
+    type: string
+    description: Plain text.
+    example: "Logs show a 500 from the PDF export at 17:02."
+  author:
+    $ref: "./support-author.yaml"
+  created_at:
+    type: string
+    format: date-time
+    example: "2026-12-08T17:05:00Z"

@@ -1,0 +1,18 @@
+type: object
+description: A reply drafted for staff to review, edit and send.
+required: [id, ticket_id, body, notes, status, created_at]
+properties:
+  id:
+    type: string
+  ticket_id:
+    type: string
+  body:
+    type: string
+  notes:
+    type: [string, "null"]
+  status:
+    type: string
+    enum: [pending, sent, discarded]
+  created_at:
+    type: string
+    format: date-time

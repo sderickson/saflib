@@ -8,9 +8,9 @@
 
 ## Parameters
 
-| Parameter  | Type                                                    |
-| ---------- | ------------------------------------------------------- |
-| `options?` | [`OpsRouterOptions`](../interfaces/OpsRouterOptions.md) |
+| Parameter  | Type               |
+| ---------- | ------------------ |
+| `options?` | `OpsRouterOptions` |
 
 ## Returns
 

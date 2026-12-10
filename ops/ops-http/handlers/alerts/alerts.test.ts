@@ -14,6 +14,11 @@ async function setup() {
   return { dbKey, app, ingest: await token(["ops:alerts-ingest"]), reader: await token(["ops:read"]), triager: await token(["ops:read", "ops:triage"]) };
 }
 
+// Relative to now: a fixed date ages out of the list's window and the test starts failing.
+const startsAt = new Date(Date.now() - 2 * 60 * 60 * 1000);
+startsAt.setMilliseconds(0);
+const endsAtIso = new Date(startsAt.getTime() + 60 * 60 * 1000).toISOString();
+
 const payload = (status: "firing" | "resolved", endsAt = "0001-01-01T00:00:00Z") => ({
   version: "4",
   status,
@@ -24,7 +29,7 @@ const payload = (status: "firing" | "resolved", endsAt = "0001-01-01T00:00:00Z")
       status,
       labels: { alertname: "SafHighErrorRate", severity: "warning", saf_app: "hub" },
       annotations: { summary: "5xx above 5% <script>" },
-      startsAt: "2026-11-09T01:00:00Z",
+      startsAt: startsAt.toISOString(),
       endsAt,
       generatorURL: "http://prometheus:9090/graph",
       fingerprint: "f00d",
@@ -62,11 +67,11 @@ describe("/ops/alerts", () => {
     await request(app)
       .post("/ops/alerts/webhook")
       .set(ingest)
-      .send(payload("resolved", "2026-11-09T02:00:00Z"))
+      .send(payload("resolved", endsAtIso))
       .expect(200);
     expect((await request(app).get("/ops/alerts").set(reader).expect(200)).body.alerts).toHaveLength(0);
     const all = await request(app).get("/ops/alerts?status=all").set(reader).expect(200);
-    expect(all.body.alerts[0]).toMatchObject({ status: "resolved", ends_at: "2026-11-09T02:00:00.000Z" });
+    expect(all.body.alerts[0]).toMatchObject({ status: "resolved", ends_at: endsAtIso });
   });
 
   it("keeps scopes apart: ingest can only post, readers can't post or ack", async () => {

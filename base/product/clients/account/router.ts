@@ -13,6 +13,8 @@ import HomeAsync from "./pages/home/HomeAsync.vue";
 import ProfileAsync from "./pages/profile/ProfileAsync.vue";
 import AccountSettingsSection from "./pages/account-settings/AccountSettingsSection.vue";
 import MarketingUnsubscribeAsync from "./pages/marketing-unsubscribe/MarketingUnsubscribeAsync.vue";
+import SupportTicketsAsync from "@saflib/support-vue/pages/SupportTicketsAsync.vue";
+import SupportTicketAsync from "@saflib/support-vue/pages/SupportTicketAsync.vue";
 
 // BEGIN WORKFLOW AREA page-imports FOR vue/add-view
 // END WORKFLOW AREA
@@ -80,6 +82,14 @@ export const createAccountRouter = (options?: {
           path: accountPathSegment(accountLinks.sessions.path),
           component: AccountSettingsSection,
           props: { section: "sessions" },
+        },
+        {
+          path: accountPathSegment(accountLinks.support.path),
+          component: SupportTicketsAsync,
+        },
+        {
+          path: accountPathSegment(accountLinks.supportTicket.path),
+          component: SupportTicketAsync,
         },
       ],
     },

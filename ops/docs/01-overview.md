@@ -23,7 +23,7 @@ The base product wires these through `@saflib/base-ops` (`base/product/service/o
 
 - Format `safops_` + 32 random bytes (base64url). The prefix lets secret scanners recognize leaked tokens.
 - Only the SHA-256 is stored. The plaintext is returned once, by `POST /admin/ops-tokens`.
-- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert, backup and scan-finding acknowledgement, and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), `ops:report` (only posting security scan reports; a scan runner's token), `ops:logs-ingest` (only posting platform log lines; the log shipper's token), `ops:query` (read-only SQL over the logs DB), and `ops:exchange` (trade the token for a short-lived one; see below).
+- Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert, backup and scan-finding acknowledgement, and manual alert resolve), `ops:alerts-ingest` (only the Alertmanager webhook), `ops:report` (only posting security scan reports; a scan runner's token), `ops:logs-ingest` (only posting platform log lines; the log shipper's token), `ops:query` (read-only SQL over the logs DB), `ops:support` (drafting replies to support tickets and posting staff notes; never sending), and `ops:exchange` (trade the token for a short-lived one; see below).
 - Optional expiry; revocation is permanent. Creating and revoking tokens is audit-logged.
 - Ops API reads are audit-logged against the token: `auth_method: ops_token`, `actor_user_id: ops_token:<id>` (via `opsMachineActor`, passed to `createAuditRecorder({ resolveMachineActor })`). `GET /ops/health` is not audited, since uptime checks poll it.
 - Requests are rate limited per token (default 120/min), and failed authentications per client IP (default 20/min).

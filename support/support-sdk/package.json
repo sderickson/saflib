@@ -1,0 +1,25 @@
+{
+  "name": "@saflib/support-sdk",
+  "saf": {
+    "kind": "sdk"
+  },
+  "description": "TanStack Query hooks for the cron API: one module per route in support-spec",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./requests/*": "./requests/*.ts"
+  },
+  "scripts": {
+    "typecheck": "vue-tsc -b"
+  },
+  "dependencies": {
+    "@saflib/support-spec": "*",
+    "@saflib/sdk": "*",
+    "@tanstack/vue-query": "*",
+    "vue": "*"
+  },
+  "sideEffects": false,
+  "imports": {
+    "#internal/*": "./internal/*"
+  }
+}

@@ -1,0 +1,80 @@
+attachSupportFiles:
+  summary: Attach files to the user's own message
+  description: >
+    Screenshots or PDFs for a message the signed-in user just wrote on their
+    own ticket (the dialog files the ticket, then uploads). Up to 5 per
+    message, 10 MB each and 15 MB together; PNG, JPEG, GIF, WebP or PDF,
+    checked against the bytes.
+  operationId: attachSupportFiles
+  security:
+    - session: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: messageId
+      in: path
+      required: true
+      schema:
+        type: string
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [files]
+          properties:
+            files:
+              # One file reaches the validator as a single value, several as
+              # an array, so accept both.
+              oneOf:
+                - type: string
+                  format: binary
+                - type: array
+                  minItems: 1
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+  responses:
+    "201":
+      description: The attachments added.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [attachments]
+            properties:
+              attachments:
+                type: array
+                items:
+                  $ref: "../../schemas/support-attachment.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket of the user's, or the message isn't theirs.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "413":
+      description: A file is over 10 MB.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "422":
+      description: A file isn't a PNG, JPEG, GIF, WebP or PDF, the files total over 15 MB, or the message would have more than 5.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

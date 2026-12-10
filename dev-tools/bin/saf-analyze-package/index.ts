@@ -63,7 +63,7 @@ const program = new Command()
   )
   .option(
     "--since <ref>",
-    "Check the branch since its fork from <ref> (e.g. main): docs behind the code, layer violations, internal-only exports, code the template never uses",
+    "Check the branch since its fork from <ref> (e.g. main): missing doc comments, layer violations, internal-only exports, code the template never uses",
   )
   .option("--head <ref>", "With --since: the branch to check (default: HEAD)")
   .option("--strict", "With --since: exit 1 on doc gaps or layer violations")

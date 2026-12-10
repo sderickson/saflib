@@ -20,4 +20,4 @@ Run it from the package it changes, then `npm exec saf-workflow next` after each
 1. copy
 2. update: schema
 3. npm run generate
-4. npm exec tsc -- --noEmit
+4. npm run typecheck

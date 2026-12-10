@@ -87,3 +87,5 @@ Only run a script the package actually has: check its `package.json` first. A `c
 Use `pauseAfter: true` only when a step truly needs a human gate before anything else in the same file should run — for example a spec review inside `processes/spec-project`, or a one-off “run e2e on the host before merge” checkpoint. Every dev-site mode honors `pauseAfter`, including **play-plan**: it stops at the gate, and only cascades to the next `phase-*.workflow.yaml` once a phase finishes.
 
 Smoke-check a phase with `saf-workflow validate <path-to-phase.yaml>` from the plan folder (or anywhere in the repo). Validate previews mechanical steps against the monorepo root at `HEAD`, preferring the working tree when a target file exists on disk. For `integrations/init`, pass `path: <product>/service/integrations/<name>` from the repo root — do not `cd` into the product folder alone (it has no `package.json`).
+
+See the [reference](./ref/index.md) for each export.

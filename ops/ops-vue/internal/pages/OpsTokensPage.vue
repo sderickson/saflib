@@ -160,7 +160,7 @@ import { ops_tokens as strings } from "./OpsTokens.strings.ts";
 const { t } = useReverseT();
 
 type Scope = OpsTokenResponse["scopes"][number];
-const scopeOptions: Scope[] = ["ops:read", "ops:triage", "ops:alerts-ingest", "ops:exchange", "ops:query", "ops:report", "ops:logs-ingest"];
+const scopeOptions: Scope[] = ["ops:read", "ops:triage", "ops:alerts-ingest", "ops:exchange", "ops:query", "ops:report", "ops:logs-ingest", "ops:support"];
 
 const wide = { headerProps: { class: "saf-admin-hide-xs" }, cellProps: { class: "saf-admin-hide-xs" } };
 const headers = [

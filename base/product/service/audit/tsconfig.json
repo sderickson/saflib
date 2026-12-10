@@ -26,6 +26,9 @@
       "path": "../../../../ops/ops-http"
     },
     {
+      "path": "../../../../support/support-http"
+    },
+    {
       "path": "../../../../vendors/gcs"
     },
     {

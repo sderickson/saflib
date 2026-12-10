@@ -2,7 +2,7 @@
 
 ---
 
-# Variable: createBrevoEmailService()
+# Variable: createBrevoEmailService
 
 > `const` **createBrevoEmailService**: (`apiKey`) => `EmailService` = `createEmailService`
 

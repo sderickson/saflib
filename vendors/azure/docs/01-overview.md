@@ -21,3 +21,5 @@ Environment (see `env.schema.json`):
 The shared blob client uses Azure credential chain (managed identity, env vars, etc.) via `@azure/identity`.
 
 Local development typically uses [`DiskObjectStore`](../../../object-store/docs/01-overview.md). GCS alternative: [`@saflib/vendors-gcs`](../../gcs/docs/01-overview.md).
+
+See the [reference](./ref/index.md) for each export.

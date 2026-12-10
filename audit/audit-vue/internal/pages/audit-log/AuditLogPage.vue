@@ -70,7 +70,7 @@
       <template #expanded-row="{ columns, item }">
         <tr class="audit-expanded" data-test="audit-expanded">
           <td :colspan="columns.length">
-            <dl class="audit-facts">
+            <AdminDetails dense class="mb-2">
               <dt>{{ t(strings.columns.time) }}</dt>
               <dd>{{ formatTime(item.ts) }}</dd>
               <dt>{{ t(strings.columns.source) }}</dt>
@@ -82,7 +82,7 @@
                 <ShortId v-if="item.request_id" :id="item.request_id" prefix="r" />
                 <span v-else class="text-medium-emphasis">—</span>
               </dd>
-            </dl>
+            </AdminDetails>
             <pre v-if="item.detailsPretty" class="audit-details-full">{{ item.detailsPretty }}</pre>
           </td>
         </tr>
@@ -114,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import AdminDetails from "@saflib/vue/components/admin/AdminDetails.vue";
 import { useReverseT } from "#i18n.ts";
 import type { AuditLog } from "@saflib/audit-spec/types";
 import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
@@ -240,19 +241,6 @@ async function onSeal() {
 .audit-expanded > td {
   background: #fcfaf3;
   padding: 12px 16px !important;
-}
-.audit-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 16px;
-  margin: 0 0 8px;
-  font-size: 0.8125rem;
-}
-.audit-facts dt {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-.audit-facts dd {
-  margin: 0;
 }
 .audit-details-full {
   font-family: ui-monospace, Menlo, monospace;

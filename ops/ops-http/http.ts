@@ -23,6 +23,7 @@ import type { OpsMetricsConfig } from "./metrics/prometheus.ts";
 import type { DigestTileProvider } from "./digest/tiles.ts";
 import { builtInProbes, RunRegistry, type DiagnosticProbe } from "./diagnostics/probes.ts";
 import type { OpsAuditSource } from "./audit/source.ts";
+import type { OpsSupportSource } from "./support/source.ts";
 import type { OpsBackupsConfig } from "./backups/runner.ts";
 import { startBackups } from "./backups/scheduler.ts";
 import { backupsTile } from "./backups/tile.ts";
@@ -77,6 +78,13 @@ export interface OpsRouterOptions {
    * `opsAuditSource` in `@saflib/audit-http`. Omitted: the endpoint 404s.
    */
   audit?: OpsAuditSource;
+  /**
+   * The product's support tickets, at `/ops/support/*`: agents list and read
+   * them and, with `ops:support`, draft replies and post staff notes (people
+   * send replies from admin). See `opsSupportSource` in
+   * `@saflib/support-http`. Omitted: the endpoints 404.
+   */
+  support?: OpsSupportSource;
   /**
    * The app's own backups: which SQLite databases, the backups store (a
    * bucket of its own), and retention (days; keep it well under what the
@@ -166,6 +174,7 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
     metrics,
     digestTiles: options.digestTiles,
     audit: options.audit,
+    support: options.support,
     backups: options.backups ? { dbKey, config: options.backups } : undefined,
     diagnostics: {
       probes: [

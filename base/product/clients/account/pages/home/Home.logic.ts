@@ -1,12 +1,14 @@
 import { linkToProps } from "@saflib/links";
 import { accountLinks } from "@saflib/base-links";
 
+/** The account section's nav items, in order. */
 export type AccountHomeNavItemId =
   | "profile"
   | "email"
   | "password"
   | "mfa"
-  | "sessions";
+  | "sessions"
+  | "support";
 
 export type AccountHomeNavItemLinkProps = {
   to?: string;
@@ -39,6 +41,10 @@ export function buildAccountHomeNavItems(): AccountHomeNavItem[] {
     {
       id: "sessions",
       linkProps: linkToProps(accountLinks.sessions),
+    },
+    {
+      id: "support",
+      linkProps: linkToProps(accountLinks.support),
     },
   ];
 }

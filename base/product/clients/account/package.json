@@ -30,6 +30,7 @@
     "@saflib/ory-kratos-sdk": "*",
     "@saflib/ory-kratos-spa": "*",
     "@saflib/sdk": "*",
+    "@saflib/support-vue": "*",
     "@saflib/vendors-sentry-client": "*",
     "@saflib/vue": "*"
   },

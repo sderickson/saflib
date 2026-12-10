@@ -1,0 +1,26 @@
+listSupportTickets:
+  summary: List my support tickets
+  description: The signed-in user's tickets, most recently updated first.
+  operationId: listSupportTickets
+  security:
+    - session: []
+  responses:
+    "200":
+      description: The user's tickets.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [tickets]
+            properties:
+              tickets:
+                type: array
+                items:
+                  $ref: "../../schemas/support-ticket.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

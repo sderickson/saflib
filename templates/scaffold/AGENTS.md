@@ -30,9 +30,11 @@ package boundaries, typecheck, the branch review's checks
 (`saf-analyze-package --since main`), layout tests when files were added or
 moved, the tests the change affects, and changed test files run together in
 one worker to catch order-dependent tests. It prints each failure's output
-and, where there's a usual one, the fix: reference docs behind the code (run
-`npm exec saf-docs generate` in the package), missing doc comments, layer
-violations, exports nothing else uses. A Claude Code Stop hook runs it at the
+and, where there's a usual one, the fix: missing doc comments, layer
+violations, exports nothing else uses. Generated reference docs (`docs/ref`)
+aren't checked for being current: the docs site regenerates them when it
+publishes (`--docs` regenerates them for changed packages if you want them
+now). A Claude Code Stop hook runs it at the
 end of each turn, and it records each result on the commit for the review.
 `npm run verify -- --full` runs every test suite, as land does.
 

@@ -5,6 +5,7 @@ import { email_vue_strings } from "@saflib/email-vue/strings";
 import { jobs_vue_strings } from "@saflib/jobs-vue/strings";
 import { ops_vue_strings } from "@saflib/ops-vue/strings";
 import { ory_kratos_vue_strings } from "@saflib/ory-kratos-vue/strings";
+import { support_vue_strings } from "@saflib/support-vue/strings";
 import { saflib_vue_component_strings } from "@saflib/vue/components/strings";
 import { home } from "./pages/home/Home.strings.ts";
 
@@ -12,6 +13,7 @@ import { home } from "./pages/home/Home.strings.ts";
 
 // END WORKFLOW AREA
 
+/** Every string the admin SPA shows, its own and its libraries', for i18n. */
 export const admin_strings = {
   ...base_common_strings,
   // The admin libraries' copy, so their pages translate with this SPA.
@@ -22,6 +24,7 @@ export const admin_strings = {
   ...email_vue_strings,
   ...audit_vue_strings,
   ...ory_kratos_vue_strings,
+  ...support_vue_strings,
   home,
   // BEGIN WORKFLOW AREA string-object FOR vue/add-view sdk/add-component
 

@@ -23,7 +23,7 @@
     </v-alert>
 
     <template v-if="identity">
-      <dl class="detail-grid pa-4">
+      <AdminDetails class="pa-4">
         <dt>{{ t(strings.detail.id) }}</dt>
         <dd class="d-flex align-center ga-2">
           <ShortId :id="id" prefix="u" />
@@ -53,7 +53,7 @@
         <dd>{{ formatRelative(identity.last_sign_in_at) }}</dd>
         <dt>{{ t(strings.detail.sessions) }}</dt>
         <dd>{{ query.data.value?.active_sessions ?? 0 }}</dd>
-      </dl>
+      </AdminDetails>
 
       <template v-if="links.length > 0">
         <v-divider />
@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import AdminDetails from "@saflib/vue/components/admin/AdminDetails.vue";
 import { useReverseT } from "#i18n.ts";
 import { computed, ref } from "vue";
 import ShortId from "@saflib/vue/components/ShortId.vue";
@@ -128,19 +129,5 @@ const formatDate = (iso: string) =>
 .detail-avatar {
   font-weight: 700;
   color: rgb(var(--v-theme-on-surface));
-}
-.detail-grid {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 8px 16px;
-  margin: 0;
-  font-size: 0.875rem;
-}
-.detail-grid dt {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-.detail-grid dd {
-  margin: 0;
-  min-width: 0;
 }
 </style>

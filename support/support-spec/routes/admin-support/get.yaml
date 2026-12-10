@@ -1,0 +1,58 @@
+getSupportTicketAdmin:
+  summary: Get a support ticket for staff
+  description: The ticket with its thread, staff notes, drafts and context. Site admins only.
+  operationId: getSupportTicketAdmin
+  security:
+    - session: [site-admin]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ticket id.
+  responses:
+    "200":
+      description: The ticket and everything on it.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ticket, messages, notes, drafts, context]
+            properties:
+              ticket:
+                $ref: "../../schemas/support-ticket-admin.yaml"
+              messages:
+                type: array
+                items:
+                  $ref: "../../schemas/support-admin-message.yaml"
+              notes:
+                type: array
+                items:
+                  $ref: "../../schemas/support-note.yaml"
+              drafts:
+                type: array
+                description: Every draft, oldest first; pending ones are waiting for review.
+                items:
+                  $ref: "../../schemas/support-draft.yaml"
+              context:
+                $ref: "../../schemas/support-context.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

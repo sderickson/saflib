@@ -2,6 +2,10 @@
 // This setup file is referenced by vitest-config.js and runs before each test file.
 
 import { installLocalStorageStub } from "@saflib/vitest/local-storage-stub";
+import testMdiIcons from "virtual:saf-test-mdi-icons";
+
+// The icons this package's tests may render (null: not checked). See mountWithPlugins.
+globalThis.__safTestMdiIcons = testMdiIcons;
 
 installLocalStorageStub();
 // Do not import `@saflib/node` or `node:*` here — Vitest 5 runs setup through

@@ -171,7 +171,8 @@ export const OpenApiRouteWorkflowDefinition = defineWorkflow<
 
     step<CommandStepInput, OpenApiRouteWorkflowContext>("command", runCommandStep, () => ({
       command: "npm",
-      args: ["exec", "tsc", "--", "--noEmit"],
+      // The package's typecheck (tsc -b) also rebuilds the declarations the http and sdk packages read.
+      args: ["run", "typecheck"],
     })),
 
     step<PromptStepInput, OpenApiRouteWorkflowContext>("prompt", runPromptStep, ({ context }) => ({
@@ -201,6 +202,22 @@ Routes are **not** audited by default. If this operation is security- or complia
 
 Run the product audit-map unit test after editing the map. See \`audit-map.test.ts\` beside the map file.`,
     })),
+
+    step<PromptStepInput, OpenApiRouteWorkflowContext>("prompt", runPromptStep, ({ context }) => {
+      const op = `${context.groupName}/${context.targetName}`;
+      const sdk = context.method.toLowerCase() === "get" ? "sdk/add-query" : "sdk/add-mutation";
+      // Only mutations take the file flags (a GET download is usually linked to, not fetched).
+      const fileFlags = sdk === "sdk/add-mutation" ? `${context.upload ? " --upload" : ""}${context.download ? " --download" : ""}` : "";
+      const flags = `--urlPath='${context.urlPath}' --method=${context.method.toLowerCase()}${fileFlags}`;
+      return {
+        prompt: `The route is written. Its handler and SDK request take its name (\`${op}\`), which the layout tests check, so when you add them use:
+
+- the handler, from the http package beside this spec: \`npm exec saf-workflow -- kickoff express/add-handler --path=./handlers/${op}.ts${context.upload ? " --upload" : ""}${context.download ? " --download" : ""}\`
+- the SDK request, from the sdk package beside it: \`npm exec saf-workflow -- kickoff ${sdk} --path=./requests/${op}.ts ${flags}\`
+
+Nothing to do in this step if they're coming later or the route has no client.`,
+      };
+    }),
   ],
 });
 

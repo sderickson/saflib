@@ -38,3 +38,11 @@ export type OpsAuditEvent = components["schemas"]["OpsAuditEvent"];
 export type OpsBackupResponse = components["schemas"]["OpsBackup"];
 /** One security scan report as the ops API returns it (findings under `untrusted`). */
 export type OpsSecurityScanResponse = components["schemas"]["OpsSecurityScan"];
+/** A support ticket in an agent's list; the subject is under `untrusted`. */
+export type OpsSupportTicket = components["schemas"]["OpsSupportTicket"];
+/** A support ticket with its thread, notes, drafts and context, for an agent. */
+export type OpsSupportTicketDetail = components["schemas"]["OpsSupportTicketDetail"];
+/** A staff-only note on a support ticket. */
+export type OpsSupportNote = components["schemas"]["OpsSupportNote"];
+/** A reply an agent drafted for staff to review and send. */
+export type OpsSupportDraft = components["schemas"]["OpsSupportDraft"];

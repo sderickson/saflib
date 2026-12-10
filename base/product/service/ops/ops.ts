@@ -22,7 +22,7 @@ import {
   type DigestTileProvider,
   type DiagnosticProbe,
 } from "@saflib/ops-http";
-import type { BackupDatabase, OpsAuditSource, OpsBackupsConfig } from "@saflib/ops-http";
+import type { BackupDatabase, OpsAuditSource, OpsBackupsConfig, OpsSupportSource } from "@saflib/ops-http";
 import { enablePreMigrationBackups } from "@saflib/ops-http";
 import { createObjectStore } from "@saflib/object-store";
 import { createGcsObjectStore } from "@saflib/vendors-gcs";
@@ -125,7 +125,8 @@ export function enableBasePersistentLogs() {
   );
 }
 
-export interface CreateBaseOpsRouterOptions {
+/** Options for {@link createBaseOpsRouter}: what the product adds to the ops API. */
+interface CreateBaseOpsRouterOptions {
   /** Checks beyond the defaults (process, and disk for this package's data volume). */
   healthChecks?: HealthCheck[];
   /** Overview tiles beyond the ops API's own (jobs, cron, audit, product queues). */
@@ -136,6 +137,8 @@ export interface CreateBaseOpsRouterOptions {
   backupDatabases?: BackupDatabase[];
   /** The audit log for `GET /ops/audit` (`opsAuditSource` from audit-http). */
   audit?: OpsAuditSource;
+  /** Support tickets for `/ops/support/*` (`opsSupportSource` from support-http). */
+  support?: OpsSupportSource;
 }
 
 /**
@@ -159,6 +162,7 @@ export function createBaseOpsRouter(options: CreateBaseOpsRouterOptions = {}) {
     digestTiles: options.digestTiles,
     diagnosticProbes: options.diagnosticProbes,
     audit: options.audit,
+    support: options.support,
     backups: options.backupDatabases ? baseBackupsConfig(options.backupDatabases) : undefined,
   });
 }

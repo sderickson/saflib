@@ -6,6 +6,7 @@ import { createHealthRouter } from "./handlers/health/index.ts";
 import { createDigestRouter } from "./handlers/digest/index.ts";
 import { createDeploysRouter } from "./handlers/deploys/index.ts";
 import { createAuditRouter } from "./handlers/audit/index.ts";
+import { createSupportRouter } from "./handlers/support/index.ts";
 import { createSecurityScansRouter } from "./handlers/security-scans/index.ts";
 import { createBackupsRouter } from "./handlers/backups/index.ts";
 import { createDependenciesRouter } from "./handlers/dependencies/index.ts";
@@ -36,6 +37,7 @@ export function groupRouterMounts(): GroupRouterMount[] {
     { kind: "router", createRouter: createDigestRouter },
     { kind: "router", createRouter: createDeploysRouter },
     { kind: "router", createRouter: createAuditRouter },
+    { kind: "router", createRouter: createSupportRouter },
     { kind: "router", createRouter: createSecurityScansRouter },
     { kind: "router", createRouter: createBackupsRouter },
     { kind: "router", createRouter: createDependenciesRouter },

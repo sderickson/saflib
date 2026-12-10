@@ -1,0 +1,61 @@
+replySupportTicket:
+  summary: Reply to one of my support tickets
+  description: >
+    Adds the user's message to the thread. The ticket moves to `open`
+    (waiting on staff), which reopens it if it was closed. Owner only.
+  operationId: replySupportTicket
+  security:
+    - session: []
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ticket id.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [body]
+          properties:
+            body:
+              type: string
+              minLength: 1
+              maxLength: 10000
+              example: "Still broken, sorry."
+  responses:
+    "201":
+      description: The new message and the ticket as it is now.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ticket, message]
+            properties:
+              ticket:
+                $ref: "../../schemas/support-ticket.yaml"
+              message:
+                $ref: "../../schemas/support-message.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket, or not yours.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "429":
+      description: Too many tickets or replies from this user recently.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

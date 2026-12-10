@@ -35,6 +35,12 @@ describe("narrative format", () => {
     ]);
   });
 
+  it("takes a Commits: paragraph after the summary too", () => {
+    const { document } = parseNarrative("# T\n\n## Fix: A thing\n\nWhy it was wrong.\n\nCommits: 0b388a72 058a90d6\n");
+    expect(document.bundles[0]!.commits).toEqual(["0b388a72", "058a90d6"]);
+    expect(document.bundles[0]!.summary).toBe("Why it was wrong.");
+  });
+
   it("round-trips through render", () => {
     const { document } = parseNarrative(md);
     expect(parseNarrative(renderNarrative(document)).document).toEqual(document);

@@ -37,6 +37,9 @@
       "path": "../../../../sdk"
     },
     {
+      "path": "../../../../support/support-vue"
+    },
+    {
       "path": "../../../../vendors/sentry-client"
     },
     {

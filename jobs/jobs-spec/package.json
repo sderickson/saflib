@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "saf-specs generate -f openapi.yaml -o dist",
-    "typecheck": "tsc",
+    "typecheck": "tsc -b",
     "generate": "npm exec saf-specs generate"
   },
   "dependencies": {

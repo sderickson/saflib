@@ -16,3 +16,5 @@ Drizzle was chosen as the interface for a few reasons:
 - Types are inferred from the schema, so they don't need to be created separately.
 
 Another handy feature is the migration system. I typically run migrations "live" on startup but again, it wouldn't be too difficult to set up tooling for [other migration strategies](https://orm.drizzle.team/docs/migrations).
+
+See the [reference](./ref/index.md) for each export.

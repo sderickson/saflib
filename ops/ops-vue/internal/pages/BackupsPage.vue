@@ -122,7 +122,7 @@
             </div>
             <p v-if="ack.error.value" class="text-error text-body-2 mt-2">{{ ack.error.value.message }}</p>
           </div>
-          <dl class="backups-facts" data-test="backups-facts">
+          <AdminDetails dense class="backups-facts" data-test="backups-facts">
             <dt>{{ t(strings.size) }}</dt>
             <dd>{{ bytes(openBackup.size_bytes) }} <span class="text-medium-emphasis">({{ bytes(openBackup.raw_bytes) }} uncompressed)</span></dd>
             <dt>{{ t(strings.migration) }}</dt>
@@ -151,7 +151,7 @@
                   : t(strings.not_verified)
               }}
             </dd>
-          </dl>
+          </AdminDetails>
           <v-table v-if="tableRows.length" density="compact" class="mt-4" data-test="backups-tables">
             <thead>
               <tr>
@@ -186,6 +186,7 @@
 </template>
 
 <script setup lang="ts">
+import AdminDetails from "@saflib/vue/components/admin/AdminDetails.vue";
 import { useReverseT } from "#i18n.ts";
 import { useBackupsPageLoader } from "./Backups.loader.ts";
 import { computed, ref, watch } from "vue";
@@ -405,14 +406,10 @@ const bytes = (n: number | null) => (n === null ? "—" : formatBytes(n));
   color: rgb(var(--v-theme-warning));
 }
 .backups-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 24px;
   margin: 8px 0 0;
   padding: 12px 16px;
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: 8px;
-  font-size: 0.8125rem;
 }
 .backups-hash {
   display: inline-flex;
@@ -425,11 +422,5 @@ const bytes = (n: number | null) => (n === null ? "—" : formatBytes(n));
 }
 .backups-hash:hover {
   text-decoration: underline;
-}
-.backups-facts dt {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-.backups-facts dd {
-  margin: 0;
 }
 </style>

@@ -15,6 +15,8 @@ import BackupsAsync from "@saflib/ops-vue/pages/BackupsAsync.vue";
 import DependenciesAsync from "@saflib/ops-vue/pages/DependenciesAsync.vue";
 import SecurityScansAsync from "@saflib/ops-vue/pages/SecurityScansAsync.vue";
 import OpsTokensAsync from "@saflib/ops-vue/pages/OpsTokensAsync.vue";
+import AdminSupportTicketsAsync from "@saflib/support-vue/pages/AdminSupportTicketsAsync.vue";
+import AdminSupportTicketAsync from "@saflib/support-vue/pages/AdminSupportTicketAsync.vue";
 import HomeAsync from "./pages/home/HomeAsync.vue";
 
 // BEGIN WORKFLOW AREA page-imports FOR vue/add-view
@@ -52,6 +54,14 @@ export const createAdminRouter = (options?: {
     {
       path: adminLinks.users.path,
       component: UsersAsync,
+    },
+    {
+      path: adminLinks.support.path,
+      component: AdminSupportTicketsAsync,
+    },
+    {
+      path: adminLinks.supportTicket.path,
+      component: AdminSupportTicketAsync,
     },
     ...devObservabilityRoutes,
     // System sections (Issues, Logs, Jobs, Metrics, Status): tabbed pages.

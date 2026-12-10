@@ -1,0 +1,25 @@
+type: object
+description: >
+  What the app attached when the ticket was filed: the same values the
+  support dialog showed the user. Values are whatever the client collected,
+  so treat them as user-supplied.
+properties:
+  defaults:
+    type: object
+    additionalProperties: true
+    description: >
+      Collected by the support library: `route` (vue-router `fullPath`,
+      `name`, `params`, `query`), `app_version`, `user_agent`, `viewport`,
+      `locale`, `time_zone`.
+    example:
+      route: { fullPath: "/forms/abc", name: "form", params: { id: "abc" }, query: {} }
+      locale: "en-US"
+  product:
+    type: object
+    additionalProperties: true
+    description: Added by the product, app-wide or by the page the user was on.
+    example:
+      record_id: "abc"
+required:
+  - defaults
+  - product

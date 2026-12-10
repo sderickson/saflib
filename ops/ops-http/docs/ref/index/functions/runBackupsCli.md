@@ -13,13 +13,13 @@ Returns the exit code. Pass `dbKey` as a function (e.g. the ops package's
 
 ## Parameters
 
-| Parameter    | Type                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `argv`       | `string`[]                                                                                                    |
-| `deps`       | \{ `dbKey`: `symbol` \| () => `symbol`; `out?`: (`line`) => `void`; `store`: `ObjectStore` \| `undefined`; \} |
-| `deps.dbKey` | `symbol` \| () => `symbol`                                                                                    |
-| `deps.out?`  | (`line`) => `void`                                                                                            |
-| `deps.store` | `ObjectStore` \| `undefined`                                                                                  |
+| Parameter    | Type                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| `argv`       | `string`[]                                                                                                      |
+| `deps`       | \{ `dbKey`: `symbol` \| (() => `symbol`); `out?`: (`line`) => `void`; `store`: `ObjectStore` \| `undefined`; \} |
+| `deps.dbKey` | `symbol` \| (() => `symbol`)                                                                                    |
+| `deps.out?`  | (`line`) => `void`                                                                                              |
+| `deps.store` | `ObjectStore` \| `undefined`                                                                                    |
 
 ## Returns
 

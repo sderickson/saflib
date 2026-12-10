@@ -410,6 +410,21 @@
       "path": "./service-workflows"
     },
     {
+      "path": "./support/support-db"
+    },
+    {
+      "path": "./support/support-http"
+    },
+    {
+      "path": "./support/support-sdk"
+    },
+    {
+      "path": "./support/support-spec"
+    },
+    {
+      "path": "./support/support-vue"
+    },
+    {
       "path": "./templates"
     },
     {

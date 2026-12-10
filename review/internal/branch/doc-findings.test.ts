@@ -18,32 +18,23 @@ const doc = (path: string, body: string, generated = false): Candidate => ({
   kind: "doc", section: "docs", name: path, primary: path, fallback: path,
   side: side({ file_path: `p/${path}`, title: path, body, doc: null, kind: generated ? "generated" : "written", entry_points: [] }),
 });
-const order = new Map(["c1", "c2", "c3"].map((h, i) => [h, i]));
-const subjects = new Map([["c3", "Tweak listBackups"]]);
 
 describe("doc findings", () => {
-  it("flags a public change made after the reference was last regenerated, within one branch", () => {
+  it("doesn't check whether the reference is current: the docs site regenerates it", () => {
     const items = [exp("runBackup", "added", ["c1"]), docItem("docs/ref/index.md", ["c2"]), exp("listBackups", "changed", ["c3"], { body: "(x)" }, ["contract"])];
-    const pkg = applyDocFindings(items, [doc("docs/01-overview.md", "See [the reference](./ref/index.md)."), doc("docs/ref/index.md", "", true)], { commitOrder: order, commitSubject: subjects });
-    expect(pkg).toEqual([
-      'Reference docs are older than the last public change (listBackups, in "Tweak listBackups"): run `npm exec saf-docs generate`',
-    ]);
-  });
-
-  it("is satisfied when the reference was regenerated after the last change", () => {
-    const items = [exp("runBackup", "added", ["c1"]), docItem("docs/ref/index.md", ["c2"])];
-    expect(applyDocFindings(items, [doc("docs/01-overview.md", "[ref](ref/index.md)"), doc("docs/ref/index.md", "", true)], { commitOrder: order })).toEqual([]);
+    const pkg = applyDocFindings(items, [doc("docs/01-overview.md", "See [the reference](./ref/index.md)."), doc("docs/ref/index.md", "", true)]);
+    expect(pkg).toEqual([]);
   });
 
   it("doesn't ask a package without reference docs to start them, but still wants doc comments", () => {
     const items = [exp("runBackup", "added", ["c1"], { doc: null })];
-    expect(applyDocFindings(items, [], { commitOrder: order })).toEqual([]);
+    expect(applyDocFindings(items, [])).toEqual([]);
     expect(items[0]!.doc_findings).toEqual(["No doc comment, so it's blank in the reference docs"]);
   });
 
   it("doesn't ding written docs for interface changes; flags removed symbols they still mention, and missing links", () => {
     const items = [exp("gone", "removed", ["c1"]), exp("listBackups", "changed", ["c1"], { body: "(x)" }, ["contract"]), docItem("docs/ref/index.md", ["c2"])];
-    const pkg = applyDocFindings(items, [doc("docs/01-overview.md", "Use `listBackups(db)`, not `gone()`."), doc("docs/ref/index.md", "", true)], { commitOrder: order });
+    const pkg = applyDocFindings(items, [doc("docs/01-overview.md", "Use `listBackups(db)`, not `gone()`."), doc("docs/ref/index.md", "", true)]);
     expect(items[0]!.doc_findings).toEqual(["Written docs still mention it: docs/01-overview.md"]);
     expect(items[1]!.doc_findings).toBeUndefined();
     expect(pkg).toEqual(["Written docs don't link to the reference docs (docs/ref)"]);
@@ -66,15 +57,14 @@ describe("doc findings", () => {
     expect(applyDocFindings([], [], { isNewPackage: true })).toEqual(["New package with no written overview (docs/01-overview.md, linking to the reference)"]);
   });
 
-  it("skips the reference for removed and template packages", () => {
+  it("asks nothing of a removed package", () => {
     const items = [exp("runBackup", "added", ["c1"])];
-    expect(applyDocFindings(items, [], { commitOrder: order, isRemoved: true })).toEqual([]);
-    expect(applyDocFindings(items, [], { commitOrder: order, isTemplate: true })).toEqual([]);
+    expect(applyDocFindings(items, [], { isRemoved: true })).toEqual([]);
   });
 
   it("asks spec packages for neither a reference nor an overview: the spec is the docs", () => {
     const items = [exp("runBackup", "added", ["c1"])];
-    expect(applyDocFindings(items, [], { commitOrder: order, isSpec: true, isNewPackage: true })).toEqual([]);
+    expect(applyDocFindings(items, [], { isSpec: true, isNewPackage: true })).toEqual([]);
   });
 
   it("matches code mentions, not prose", () => {

@@ -2,7 +2,7 @@
  * `saf-analyze-package --since <ref>`: the branch review's checks on the
  * command line (the same engine as the dev site's Review page). Reports what
  * changed since the branch forked from `<ref>` and where it falls short:
- * reference docs behind the code, public symbols without doc comments, layer
+ * public symbols without doc comments, written docs that need updating, layer
  * violations, exports only their own package uses, and public code the
  * template never reaches.
  */
