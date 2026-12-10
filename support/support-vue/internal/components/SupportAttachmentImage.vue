@@ -13,7 +13,7 @@
  * (`connect-src` allows the API) and show it as a `blob:` URL, rather than
  * widening every product's CSP.
  */
-import { onBeforeUnmount, ref, watch } from "vue";
+import { useFetchedObjectUrl } from "@saflib/vue/composables/useFetchedObjectUrl";
 
 defineOptions({ inheritAttrs: false });
 
@@ -27,35 +27,5 @@ const props = defineProps<{
   height: number;
 }>();
 
-const objectUrl = ref<string | null>(null);
-const failed = ref(false);
-let current = 0;
-
-function setObjectUrl(url: string | null) {
-  if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
-  objectUrl.value = url;
-}
-
-watch(
-  () => props.src,
-  async (src) => {
-    const request = ++current;
-    failed.value = false;
-    setObjectUrl(null);
-    try {
-      const res = await fetch(src, { credentials: "include" });
-      if (!res.ok) throw new Error(`attachment: HTTP ${res.status}`);
-      const blob = await res.blob();
-      if (request === current) setObjectUrl(URL.createObjectURL(blob));
-    } catch {
-      if (request === current) failed.value = true;
-    }
-  },
-  { immediate: true },
-);
-
-onBeforeUnmount(() => {
-  current++;
-  setObjectUrl(null);
-});
+const { url: objectUrl, failed } = useFetchedObjectUrl(() => props.src);
 </script>

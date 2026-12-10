@@ -2,7 +2,7 @@
   <ContentWidth variant="full">
     <AdminPageTitle class="mb-4">{{ t(strings.build) }}</AdminPageTitle>
     <AdminPanel padded class="diagnostics-build">
-      <dl class="build-grid">
+      <AdminDetails>
         <template v-for="c in [build.root, build.saflib]" :key="c.label">
           <dt>{{ c.label }}</dt>
           <dd>
@@ -14,7 +14,7 @@
         <dd>{{ startedAt }}</dd>
         <dt>{{ t(strings.build_rows.env) }}</dt>
         <dd>{{ deployment }}</dd>
-      </dl>
+      </AdminDetails>
     </AdminPanel>
 
     <AdminPanel :title="t(strings.deploys_title)" class="mt-4" data-test="deploy-history">
@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import AdminDetails from "@saflib/vue/components/admin/AdminDetails.vue";
 import { useReverseT } from "#i18n.ts";
 import { useBuildPageLoader } from "./Build.loader.ts";
 import { computed } from "vue";
@@ -115,18 +116,5 @@ const startedAt = computed(() => {
   display: flex;
   gap: 12px;
   align-items: baseline;
-}
-.build-grid {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-  margin: 0;
-  font-size: 0.875rem;
-}
-.build-grid dt {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-.build-grid dd {
-  margin: 0;
 }
 </style>

@@ -73,7 +73,7 @@
             <td colspan="5">
               <div class="issue-detail">
                 <section class="issue-detail__facts">
-                  <dl class="issue-facts">
+                  <AdminDetails>
                     <dt>{{ t(strings.firstSeen) }}</dt>
                     <dd>{{ formatTime(issue.first_seen) }}</dd>
                     <dt>{{ t(strings.lastSeen) }}</dt>
@@ -89,7 +89,7 @@
                         ({{ issue.status_changed_by }}{{ issue.status_note ? `: ${issue.status_note}` : "" }})
                       </span>
                     </dd>
-                  </dl>
+                  </AdminDetails>
                   <v-text-field v-model="note" :placeholder="t(strings.noteLabel)" class="mt-3 mb-2" />
                   <div class="d-flex flex-wrap ga-2">
                     <template v-if="issue.status === 'open' || issue.status === 'regressed'">
@@ -138,6 +138,7 @@
 </template>
 
 <script setup lang="ts">
+import AdminDetails from "@saflib/vue/components/admin/AdminDetails.vue";
 import { useReverseT } from "#i18n.ts";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -277,20 +278,6 @@ const levelColor = (level: string) => ({ fatal: "error", error: "error", warn: "
   .issue-detail {
     grid-template-columns: 1fr;
   }
-}
-.issue-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-  margin: 0;
-  font-size: 0.875rem;
-}
-.issue-facts dt {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-.issue-facts dd {
-  margin: 0;
-  min-width: 0;
 }
 .issue-detail__occurrence {
   min-width: 0;

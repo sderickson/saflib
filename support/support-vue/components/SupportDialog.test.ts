@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubGlobals } from "@saflib/vue/testing";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
+import { readMultipartParts } from "@saflib/sdk/testing";
 import { http, HttpResponse } from "msw";
 import { nextTick } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -12,7 +13,7 @@ import SupportDialog from "./SupportDialog.vue";
 import { useSupportDialog } from "#composables/support-dialog.ts";
 
 let posted: SupportRequestBody["createSupportTicket"] | null = null;
-let uploaded: { url: string; names: string[] } | null = null;
+let uploaded: { url: string; fields: string[] } | null = null;
 
 const handlers = [
   http.post("http://api.localhost:3000/support/tickets", async ({ request }) => {
@@ -38,9 +39,8 @@ const handlers = [
     );
   }),
   http.post("http://api.localhost:3000/support/tickets/:id/messages/:messageId/attachments", async ({ request }) => {
-    // Raw multipart: request.formData() can't parse jsdom's File.
-    const raw = await request.text();
-    uploaded = { url: new URL(request.url).pathname, names: [...raw.matchAll(/name="files"; filename="([^"]+)"/g)].map((m) => m[1]!) };
+    const parts = await readMultipartParts(request);
+    uploaded = { url: new URL(request.url).pathname, fields: parts.map((p) => p.name) };
     return HttpResponse.json({ attachments: [] }, { status: 201 });
   }),
 ];
@@ -127,9 +127,9 @@ describe("SupportDialog", () => {
     await nextTick();
     document.querySelector<HTMLElement>("[data-test=support-submit]")!.click();
     await vi.waitFor(() => expect(document.querySelector("[data-test=support-sent]")).toBeTruthy());
-    // One file part (jsdom's File reaches Node's FormData as a Blob, so its name reads "blob" here).
+    // One file part (under jsdom its name and bytes don't survive; see readMultipartParts).
     expect(uploaded?.url).toBe("/support/tickets/t1/messages/m1/attachments");
-    expect(uploaded?.names).toHaveLength(1);
+    expect(uploaded?.fields).toEqual(["files"]);
     expect(document.querySelector("[data-test=support-upload-failed]")).toBeNull();
     wrapper.unmount();
   });

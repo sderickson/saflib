@@ -103,7 +103,7 @@
 
       <v-col cols="12" md="4">
         <AdminPanel :title="t(strings.details)">
-          <dl class="support-details pa-4">
+          <AdminDetails center class="pa-4">
             <dt>{{ t(strings.from) }}</dt>
             <dd><UserRef :id="ticket.user_id" variant="compact" /></dd>
             <dt>{{ t(strings.assignee) }}</dt>
@@ -125,7 +125,7 @@
             <dd>{{ formatShortDateTime(ticket.created_at) }}</dd>
             <dt>{{ t(strings.updated) }}</dt>
             <dd>{{ formatShortDateTime(ticket.updated_at) }}</dd>
-          </dl>
+          </AdminDetails>
         </AdminPanel>
         <AdminPanel :title="t(strings.context)" class="mt-4">
           <SupportContextView :context="context" class="pa-4" />
@@ -136,6 +136,7 @@
 </template>
 
 <script setup lang="ts">
+import AdminDetails from "@saflib/vue/components/admin/AdminDetails.vue";
 import { computed, ref } from "vue";
 import { useRoute, type RouteLocationRaw } from "vue-router";
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
@@ -258,20 +259,5 @@ async function addNote() {
 }
 .support-draft {
   border-style: dashed !important;
-}
-.support-details {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  align-items: center;
-  gap: 10px 16px;
-  margin: 0;
-  font-size: 0.875rem;
-}
-.support-details dt {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-.support-details dd {
-  margin: 0;
-  min-width: 0;
 }
 </style>

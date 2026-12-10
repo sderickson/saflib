@@ -26,6 +26,6 @@ Run it from the package it changes, then `npm exec saf-workflow next` after each
 3. transform-file
 4. npm run generate
 5. npm test -- no-root-response-bodies
-6. npm exec tsc -- --noEmit
+6. npm run typecheck
 7. prompt
 8. prompt

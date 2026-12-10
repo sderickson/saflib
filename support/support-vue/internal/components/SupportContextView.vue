@@ -3,7 +3,7 @@
     <template v-for="section in sections" :key="section.key">
       <div class="text-overline text-medium-emphasis">{{ t(section.heading) }}</div>
       <div v-if="!section.rows.length" class="text-body-2 text-medium-emphasis mb-3">{{ t(strings.empty) }}</div>
-      <dl v-else class="support-context-grid mb-3">
+      <AdminDetails v-else class="support-context-grid mb-3">
         <template v-for="row in section.rows" :key="row.key">
           <dt>{{ row.label }}</dt>
           <dd :data-test="`context-${section.key}-${row.key}`">
@@ -11,7 +11,7 @@
             <span v-else>{{ row.value }}</span>
           </dd>
         </template>
-      </dl>
+      </AdminDetails>
     </template>
   </div>
 </template>
@@ -21,6 +21,7 @@
  * A ticket's context as labelled rows: the values sent, nested ones as
  * JSON, except the route, shown as its path.
  */
+import AdminDetails from "@saflib/vue/components/admin/AdminDetails.vue";
 import { computed } from "vue";
 import { useReverseT } from "#i18n.ts";
 import { support_context_view as strings } from "./SupportContextView.strings.ts";
@@ -57,22 +58,7 @@ const sections = computed(() => [
 </script>
 
 <style scoped>
-.support-context-grid {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-  margin: 0;
-  font-size: 0.875rem;
-}
-.support-context-grid dt {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-.support-context-grid dd {
-  margin: 0;
-  min-width: 0;
-  word-break: break-word;
-}
-.support-context-grid pre {
+.support-context-grid :deep(pre) {
   white-space: pre-wrap;
   word-break: break-word;
   margin: 0;
