@@ -171,7 +171,8 @@ export const OpenApiRouteWorkflowDefinition = defineWorkflow<
 
     step<CommandStepInput, OpenApiRouteWorkflowContext>("command", runCommandStep, () => ({
       command: "npm",
-      args: ["exec", "tsc", "--", "--noEmit"],
+      // The package's typecheck (tsc -b) also rebuilds the declarations the http and sdk packages read.
+      args: ["run", "typecheck"],
     })),
 
     step<PromptStepInput, OpenApiRouteWorkflowContext>("prompt", runPromptStep, ({ context }) => ({

@@ -29,9 +29,9 @@ Testing utilities for Vue.
 
 ## Functions
 
-| Function                                                  | Description                                                                                                      |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [createSpaTestHelpers](functions/createSpaTestHelpers.md) | Shared `createTestRouter` / `mountTestApp` pair used by product SPA packages.                                    |
-| [mountWithPlugins](functions/mountWithPlugins.md)         | Mount a Vue component with plugins. Handles plugins like vuetify, router, and i18n. Uses `mount` under the hood. |
-| [typedCreateHandler](functions/typedCreateHandler.md)     | Use to create a typed helper function for creating typesafe mock API handlers.                                   |
-| [withVueQuery](functions/withVueQuery.md)                 | Helper function to test Vue Query composables in isolation.                                                      |
+| Function                                                  | Description                                                                                                                                                                                                                  |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [createSpaTestHelpers](functions/createSpaTestHelpers.md) | Shared `createTestRouter` / `mountTestApp` pair used by product SPA packages.                                                                                                                                                |
+| [mountWithPlugins](functions/mountWithPlugins.md)         | Mount a Vue component with plugins. Handles plugins like vuetify, router, and i18n. Uses `mount` under the hood. In a package with an `mdi-icons.ts`, rendering an `mdi-*` icon that isn't in it (or a dependency's) throws. |
+| [typedCreateHandler](functions/typedCreateHandler.md)     | Use to create a typed helper function for creating typesafe mock API handlers.                                                                                                                                               |
+| [withVueQuery](functions/withVueQuery.md)                 | Helper function to test Vue Query composables in isolation.                                                                                                                                                                  |

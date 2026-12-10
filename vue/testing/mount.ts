@@ -1,4 +1,6 @@
-import { createVuetify } from "vuetify";
+import { h } from "vue";
+import { createVuetify, type IconSet } from "vuetify";
+import { aliases, mdi as mdiSvg } from "vuetify/iconsets/mdi-svg";
 import * as components from "vuetify/components";
 import * as directives from "vuetify/directives";
 import { mount, type ComponentMountingOptions } from "@vue/test-utils";
@@ -17,17 +19,45 @@ export interface MountWithPluginsOptions {
   i18nMessages?: I18nMessages;
 }
 
+declare global {
+  /** Set by the shared vitest setup: the icons a package's tests may render, or null when it keeps no `mdi-icons.ts`. */
+  var __safTestMdiIcons: Record<string, string> | null | undefined;
+}
+
+/**
+ * The SVG icon set the SPAs use, which fails on an `mdi-*` name the package's
+ * icon maps don't have (the SPA would render nothing there).
+ */
+function checkedMdiIcons(known: Record<string, string>): IconSet {
+  return {
+    component: (props) => {
+      const icon = props.icon;
+      if (typeof icon === "string" && icon.startsWith("mdi-")) {
+        if (!Object.hasOwn(known, icon)) {
+          throw new Error(`Icon "${icon}" isn't registered: add it to the package's mdi-icons.ts (the SPA would show nothing).`);
+        }
+        return h(mdiSvg.component, { ...props, icon: known[icon] });
+      }
+      return h(mdiSvg.component, props);
+    },
+  };
+}
+
 /**
  * Mount a Vue component with plugins. Handles plugins like vuetify, router, and i18n. Uses `mount` under the hood.
+ * In a package with an `mdi-icons.ts`, rendering an `mdi-*` icon that isn't in
+ * it (or a dependency's) throws.
  */
 export function mountWithPlugins(
   component: Component,
   options: ComponentMountingOptions<Component> = {},
   pluginOptions: MountWithPluginsOptions = {},
 ) {
+  const known = globalThis.__safTestMdiIcons;
   const vuetify = createVuetify({
     components,
     directives,
+    ...(known ? { icons: { defaultSet: "mdi", aliases, sets: { mdi: checkedMdiIcons(known) } } } : {}),
   });
 
   // To suppress warnings, provide your own router

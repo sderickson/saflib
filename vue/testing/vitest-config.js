@@ -8,7 +8,7 @@ import vue from "@vitejs/plugin-vue";
 import vuetify from "vite-plugin-vuetify";
 import os from "node:os";
 import path from "node:path";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const setupFile = fileURLToPath(new URL("./vitest-setup.js", import.meta.url));
@@ -32,6 +32,71 @@ function buildFsAllow() {
 }
 
 const fsAllow = buildFsAllow();
+
+const ICONS_MODULE = "virtual:saf-test-mdi-icons";
+
+/** Where `name` is installed for code in `fromDir` (Node's lookup: the nearest node_modules up the tree). */
+function packageDir(fromDir, name) {
+  for (let dir = fromDir; ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, "node_modules", name);
+    if (existsSync(candidate)) return realpathSync(candidate);
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
+/**
+ * The `mdi-icons.ts` maps a package's tests can render: its own and its
+ * workspace dependencies' (transitively). Empty when the package has no map
+ * of its own, so packages that don't keep one aren't checked.
+ */
+function iconModules(root) {
+  if (!existsSync(path.join(root, "mdi-icons.ts"))) return [];
+  const found = [];
+  const seen = new Set();
+  const visit = (dir) => {
+    if (seen.has(dir)) return;
+    seen.add(dir);
+    const map = path.join(dir, "mdi-icons.ts");
+    if (existsSync(map)) found.push(map);
+    let pkg;
+    try {
+      pkg = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
+    } catch {
+      return;
+    }
+    for (const name of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
+      const dep = packageDir(dir, name);
+      if (dep && !dep.includes(`${path.sep}node_modules${path.sep}`)) visit(dep);
+    }
+  };
+  visit(root);
+  return found;
+}
+
+/**
+ * Provides `virtual:saf-test-mdi-icons`: every icon the package's tests may
+ * render (see iconModules), or null when it keeps no map. The setup file hands
+ * it to mountWithPlugins, which fails a test that renders an `mdi-*` icon
+ * missing from it: the SPA would show nothing there.
+ */
+function testMdiIcons() {
+  return {
+    name: "saf-test-mdi-icons",
+    resolveId(id) {
+      return id === ICONS_MODULE ? `\0${ICONS_MODULE}` : null;
+    },
+    load(id) {
+      if (id !== `\0${ICONS_MODULE}`) return null;
+      // One config object (and so one plugin) serves every package in a
+      // projects run: take the root from the environment loading the module.
+      const modules = iconModules(this.environment?.config.root ?? process.cwd());
+      if (!modules.length) return "export default null;";
+      const imports = modules.map((m, i) => `import * as m${i} from ${JSON.stringify(m)};`).join("\n");
+      const spread = modules.map((_, i) => `...Object.values(m${i})`).join(", ");
+      return `${imports}\nexport default Object.assign({}, ${spread});`;
+    },
+  };
+}
 
 const baseTest = {
   fsModuleCache: true,
@@ -116,7 +181,7 @@ const baseResolve = {
  * the root copy is present.
  */
 export const defaultConfig = defineConfig({
-  plugins: [vue(), vuetify()],
+  plugins: [vue(), vuetify(), testMdiIcons()],
   resolve: baseResolve,
   server: {
     fs: {
@@ -135,7 +200,7 @@ export const defaultConfig = defineConfig({
  * are not met — including when run by a workflow agent.
  */
 export const defaultConfigWithCoverageEnforcement = defineConfig({
-  plugins: [vue(), vuetify()],
+  plugins: [vue(), vuetify(), testMdiIcons()],
   resolve: baseResolve,
   server: defaultConfig.server,
   test: {

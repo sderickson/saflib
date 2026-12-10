@@ -12,6 +12,15 @@ Component testing in SAF applications should use:
 
 Each SPA should have a `test-app.ts` at the root of the package. See [`test-app.ts`](./01-overview.md#test-app-ts) for information on setting that up. This handles Vue plugins (router, i18n) via `@saflib/vue`'s [`mountWithPlugins`](./ref/@saflib/vue/testing/functions/mountWithPlugins.md). Do **not** put a kitchen-sink MSW `testAppHandlers` bag here — each test imports only the SDK resource-group fake handlers it needs (same idea as Express slim route tests).
 
+## Icons
+
+A library keeps the `mdi-*` icons its components use in `mdi-icons.ts`, which
+SPAs merge into their icon set; an icon missing from it renders as nothing.
+In a package with an `mdi-icons.ts`, the shared vitest config gives
+`mountWithPlugins` that map and its workspace dependencies' maps, and a test
+that renders any other `mdi-*` icon fails, naming it. Packages without one
+aren't checked.
+
 ## Globals
 
 Within your test's `describe` block, you should call [`stubGlobals()`](./ref/@saflib/vue/testing/variables/stubGlobals.md) to set up the globals that Vue components expect, such as ResizeObserver which is a common requirement for Vuetify components.
