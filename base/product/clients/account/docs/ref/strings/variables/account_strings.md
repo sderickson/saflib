@@ -182,6 +182,10 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 
 > **on**: `string`
 
+#### admin\_support\_ticket.opened
+
+> **opened**: `string`
+
 #### admin\_support\_ticket.reopen
 
 > **reopen**: `string`
@@ -201,10 +205,6 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 #### admin\_support\_ticket.staff
 
 > **staff**: `string`
-
-#### admin\_support\_ticket.status
-
-> **status**: `string`
 
 #### admin\_support\_ticket.then
 
@@ -229,6 +229,10 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 #### admin\_support\_ticket.unassigned
 
 > **unassigned**: `string`
+
+#### admin\_support\_ticket.updated
+
+> **updated**: `string`
 
 #### admin\_support\_ticket.use\_draft
 
@@ -914,6 +918,38 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 
 > **webauthn**: `string`
 
+### support\_attachments
+
+> **support\_attachments**: `object`
+
+#### support\_attachments.hint
+
+> **hint**: `string`
+
+#### support\_attachments.pick
+
+> **pick**: `string`
+
+#### support\_attachments.too\_big
+
+> **too\_big**: `string`
+
+#### support\_attachments.too\_big\_total
+
+> **too\_big\_total**: `string`
+
+#### support\_attachments.too\_many
+
+> **too\_many**: `string`
+
+#### support\_attachments.upload\_failed
+
+> **upload\_failed**: `string`
+
+#### support\_attachments.wrong\_type
+
+> **wrong\_type**: `string`
+
 ### support\_context\_view
 
 > **support\_context\_view**: `object`
@@ -970,14 +1006,6 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 
 > **cancel**: `string`
 
-#### support\_dialog.context\_heading
-
-> **context\_heading**: `string`
-
-#### support\_dialog.context\_intro
-
-> **context\_intro**: `string`
-
 #### support\_dialog.done
 
 > **done**: `string`
@@ -985,10 +1013,6 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 #### support\_dialog.email\_updates
 
 > **email\_updates**: `string`
-
-#### support\_dialog.intro
-
-> **intro**: `string`
 
 #### support\_dialog.required
 
@@ -1030,10 +1054,6 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 
 > **closed\_note**: `string`
 
-#### support\_ticket.context\_heading
-
-> **context\_heading**: `string`
-
 #### support\_ticket.documentTitle
 
 > **documentTitle**: `string`
@@ -1041,6 +1061,10 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 #### support\_ticket.email\_updates
 
 > **email\_updates**: `string`
+
+#### support\_ticket.opened
+
+> **opened**: `string`
 
 #### support\_ticket.reopen
 
@@ -1053,6 +1077,10 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 #### support\_ticket.send
 
 > **send**: `string`
+
+#### support\_ticket.settings
+
+> **settings**: `string`
 
 #### support\_ticket.support
 
@@ -1081,6 +1109,10 @@ Every string the account SPA shows, its own and its libraries', for i18n.
 #### support\_tickets.intro
 
 > **intro**: `string`
+
+#### support\_tickets.new\_reply
+
+> **new\_reply**: `string`
 
 #### support\_tickets.new\_request
 

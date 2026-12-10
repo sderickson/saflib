@@ -10,7 +10,11 @@ prints each failure with its output and usual fix. From a product, it covers
 the submodules that have changes; from a submodule checked out inside a
 product, it runs from the product. It remembers the last passing state (in
 the git dir), so a rerun with nothing changed is instant and tests are
-scoped to what changed since. `--full` runs every suite (land), and `--hook`
+scoped to what changed since. Reference docs aren't kept current by verify
+or checked by the review; the docs site generates them when it publishes.
+`--docs` regenerates them (`saf-docs generate`) for packages whose code
+changed: committed after committed code, staged beside uncommitted code.
+`--full` runs every suite (land), and `--hook`
 runs it as a Claude Code Stop hook: quiet unless something fails, then the
 report goes back to the agent (never twice in a row). Results on clean
 commits go to `refs/notes/saf-verify`, which the dev site's review shows per

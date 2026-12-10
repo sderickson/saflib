@@ -249,12 +249,10 @@ export async function buildBranchReview(
     for (const d of shared) if (changedPaths.has(d.side.file_path!)) items.push(sharedDocItem(d, name));
   }
 
-  // Which branch commits changed each item (doc findings compare their order).
+  // Which branch commits changed each item.
   const branchCommits = listBranchCommits(repo_root, base.hash, head.hash);
   if (branchCommits.error) return { error: branchCommits.error };
   attachCommits([...itemsByPackage.values()].flat(), branchCommits.result);
-  const commitOrder = new Map(branchCommits.result.map((c, i) => [c.hash, i]));
-  const commitSubject = new Map(branchCommits.result.map((c) => [c.hash, c.subject]));
 
   const docFindingsByPackage = new Map<string, string[]>();
   for (const [name, items] of itemsByPackage) {
@@ -263,14 +261,8 @@ export async function buildBranchReview(
       name,
       applyDocFindings(items, headDocsByPackage.get(name) ?? [], {
         shared: { docs: shared, changed: new Set(shared.map((d) => d.side.file_path!).filter((p) => changedPaths.has(p))) },
-        commitOrder,
-        commitSubject,
         isNewPackage: !beforePkgs.has(name),
         isRemoved: !afterPkgs.has(name),
-        isTemplate: (() => {
-          const d = (afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.directory;
-          return d === "base" || d.startsWith("base/");
-        })(),
         isSpec: ["spec", "objects"].includes((afterPkgs.get(name) ?? beforePkgs.get(name))!.manifest.kind),
       }),
     );

@@ -27,7 +27,7 @@ properties:
   doc_findings:
     type: array
     items: { type: string }
-    description: Package-level doc gaps (reference docs missing or older than the last public change; written docs).
+    description: Package-level doc gaps (written docs: stale mentions, missing overview or reference links).
   symbol_doc_findings: { type: integer, description: "Public symbols with doc findings." }
   used_by_base:
     type: [ boolean, "null" ]

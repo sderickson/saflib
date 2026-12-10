@@ -98,7 +98,7 @@ export function planChecks(input: PlanInput): Check[] {
     name: at("branch review (saf-analyze-package)"),
     command: `npm exec --silent -- saf-analyze-package --since ${input.base} --strict`,
     cwd: root,
-    hint: "Reference docs behind: run `npm exec saf-docs generate` in the package. Add the missing doc comments. Committed changes only.",
+    hint: "Add the missing doc comments.",
   });
 
   checks.push(

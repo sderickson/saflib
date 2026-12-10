@@ -4,7 +4,7 @@ The branch review engine: what a branch changed since it forked from a base,
 per package and down to the code. For each changed package it reports the
 public interface (through `package.json` exports), data model, docs, tests,
 dependencies and internals; matches each change to the commits that made it;
-and checks the branch (reference docs behind the code, missing doc comments,
+and checks the branch (missing doc comments,
 layer violations, exports only their own package uses, code the template
 never reaches).
 

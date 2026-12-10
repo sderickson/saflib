@@ -10,6 +10,10 @@
  *   review's doc and layer checks, static checks on added test lines, layout
  *   (fit) tests when files were added or moved, tests affected by the
  *   change, and changed test files run together in one shuffled worker.
+ * - `--docs`: first regenerate the reference docs of packages whose code
+ *   changed since the last pass: committed when the code is, staged beside it
+ *   when it isn't (see `reference-docs.ts`; never in CI). Off by default: the
+ *   docs site generates them when it publishes.
  * - `--full`: every test suite instead of the affected ones (what land runs).
  * - `--hook`: as a Claude Code Stop hook. Quiet when nothing changed since
  *   the last pass; on failure prints the report and exits 2, so the agent
@@ -25,7 +29,9 @@ import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import { listSubmodules, superprojectRoot } from "@saflib/git/working-tree/submodules";
 import { must } from "./must.ts";
 import { planChecks, type Check } from "./plan.ts";
-import { readLastPass, testsSince, writeLastPass, writeNote } from "./state.ts";
+import { readLastPass, testsSince, writeLastPass, writeNote, type LastPass } from "./state.ts";
+import { readSessionState, turnEdited, writeSessionState, type HookInput } from "./session.ts";
+import { describeRefreshes, refreshReferenceDocs, type DocsRefresh } from "./reference-docs.ts";
 import { checkTestHygiene, configSharesWorkers, isTestFile, type HygieneFinding } from "./test-hygiene.ts";
 
 interface Options {
@@ -34,6 +40,7 @@ interface Options {
   hook?: boolean;
   submodules: boolean;
   flakeRuns: string;
+  docs?: boolean;
 }
 
 interface RepoPlan {
@@ -41,6 +48,8 @@ interface RepoPlan {
   label: string;
   checks: Check[];
   hygiene: HygieneFinding[];
+  /** Reference docs regenerated before the checks. */
+  docs?: DocsRefresh[];
   /** Only the workspace checks ran: no note or pass is recorded for the repo. */
   workspaceOnly?: boolean;
 }
@@ -83,7 +92,11 @@ function forkPoint(root: string, base: string): string | null {
   return mergeBase(root, "HEAD", base).result ?? mergeBase(root, "HEAD", `origin/${base}`).result ?? null;
 }
 
-function planRepo(root: string, label: string, opts: Options, workspaceChecks: boolean, workspaceOnly = false): RepoPlan | null {
+/**
+ * `sessionSnapshot`: in hook mode, the repo's state at the session's last
+ * stop; tests and docs are then scoped to what changed since.
+ */
+function planRepo(root: string, label: string, opts: Options, workspaceChecks: boolean, workspaceOnly = false, sessionSnapshot?: string): RepoPlan | null {
   const base = forkPoint(root, opts.base);
   if (!base && !workspaceOnly) return null;
   if (workspaceOnly || !base) {
@@ -97,9 +110,13 @@ function planRepo(root: string, label: string, opts: Options, workspaceChecks: b
   }
   const branchChanges = must(changedFiles(root, base));
   if (!branchChanges.length && !opts.full) return null;
-  const last = opts.full ? null : readLastPass(root);
+  const last = opts.full ? null : sessionSnapshot ? ({ snapshot: sessionSnapshot } as LastPass) : readLastPass(root);
   const since = testsSince(root, last, base);
   const recentChanges = since === base ? branchChanges : must(changedFiles(root, since));
+  // Regenerate docs first, so the branch review sees them (never in CI). The
+  // Stop hook only stages them: it runs in every session, which shouldn't
+  // commit on another's behalf.
+  const docs = opts.docs && !process.env.CI ? refreshReferenceDocs(root, recentChanges, { quiet: !!opts.hook, commit: !opts.hook }) : [];
   const pkg = readJson(path.join(root, "package.json"));
   const fit = ((pkg.safVerify as { fit?: string[] } | undefined)?.fit ?? []).filter((f) => existsSync(path.join(root, f)));
   const changedTests = recentChanges.filter((f) => f.status !== "D" && isTestFile(f.path)).map((f) => f.path);
@@ -128,10 +145,11 @@ function planRepo(root: string, label: string, opts: Options, workspaceChecks: b
     recentChanges,
     scripts: (pkg.scripts as Record<string, string> | undefined) ?? {},
     fitTests: fit,
-    flakeRuns: Number(opts.flakeRuns),
+    // One shuffled run per turn in the hook; the full count on request (and in land).
+    flakeRuns: opts.hook ? Math.min(1, Number(opts.flakeRuns)) : Number(opts.flakeRuns),
     flakeCompanions: companions(root, changedTests),
   });
-  return { root, label, checks, hygiene };
+  return { root, label, checks, hygiene, docs };
 }
 
 function run(check: Check, quiet: boolean): Outcome {
@@ -148,33 +166,38 @@ function tail(text: string, lines: number): string {
 
 /** The report: one line per check, then each failure's command, output and fix. */
 function report(plans: RepoPlan[], outcomes: Outcome[]): string {
-  const lines: string[] = [];
+  const lines: string[] = plans.flatMap((p) => describeRefreshes(p.label, p.docs ?? []));
   const hygiene = plans.flatMap((p) => p.hygiene);
   lines.push(`${hygiene.length ? "✗" : "✓"} test hygiene (added lines in test files)`);
   for (const o of outcomes) lines.push(`${o.ok ? "✓" : "✗"} ${o.check.name} (${o.seconds}s)`);
   if (hygiene.length) {
     lines.push("", "── test hygiene", ...hygiene.map((h) => `${h.file}:${h.line}: ${h.message}`), "Intended? End the line with `// saf-verify-ok: <reason>`.");
   }
+  for (const p of plans) for (const d of (p.docs ?? []).filter((x) => x.outcome === "failed")) {
+    lines.push("", `── reference docs: ${p.label === "." ? d.dir : `${p.label}/${d.dir}`}`, tail(d.output ?? "", OUTPUT_TAIL_LINES));
+  }
   for (const o of outcomes.filter((x) => !x.ok)) {
     lines.push("", `── ${o.check.name}`, `$ (cd ${path.relative(process.cwd(), o.check.cwd) || "."} && ${o.check.command})`, tail(o.output, OUTPUT_TAIL_LINES));
     if (o.check.hint) lines.push(`fix: ${o.check.hint}`);
   }
-  const failed = outcomes.filter((o) => !o.ok).length + (hygiene.length ? 1 : 0);
+  const docFailures = plans.flatMap((p) => (p.docs ?? []).filter((d) => d.outcome === "failed")).length;
+  const failed = outcomes.filter((o) => !o.ok).length + (hygiene.length ? 1 : 0) + docFailures;
   lines.push("", failed ? `saf-verify: ${failed} check(s) failed.` : "saf-verify: all checks passed.");
   return lines.join("\n");
 }
 
-function readHookInput(): { stop_hook_active?: boolean } {
+function readHookInput(): HookInput {
   try {
     const text = readFileSync(0, "utf8");
-    return text.trim() ? (JSON.parse(text) as { stop_hook_active?: boolean }) : {};
+    return text.trim() ? (JSON.parse(text) as HookInput) : {};
   } catch {
     return {};
   }
 }
 
 function main(opts: Options): number {
-  if (opts.hook && readHookInput().stop_hook_active) return 0;
+  const input: HookInput = opts.hook ? readHookInput() : {};
+  if (input.stop_hook_active) return 0;
   // A submodule checked out inside a product is verified from the product,
   // whose workspace checks (and boundary baseline) cover it.
   const here = must(repoRootFor(process.cwd()));
@@ -183,15 +206,36 @@ function main(opts: Options): number {
   if (opts.submodules) for (const sub of listSubmodules(top)) repos.push({ root: path.join(top, sub), label: sub, workspace: false });
 
   const tier = opts.full ? "full" : "fast";
-  // Skip repos whose tree hasn't changed since they last passed.
-  const todo = repos.filter((r) => opts.full || readLastPass(r.root)?.fingerprint !== must(workingTreeFingerprint(r.root)));
-  const plans = todo.map((r) => planRepo(r.root, r.label, opts, r.workspace)).filter((p): p is RepoPlan => !!p);
+  const fingerprint = new Map(repos.map((r) => [r.root, must(workingTreeFingerprint(r.root))]));
+
+  // The Stop hook checks only what changed during the turn: since this
+  // session's last stop. A session's first stop with no file edits (a
+  // read-only session) just records where it started.
+  const sessionId = opts.hook ? input.session_id : undefined;
+  const session = sessionId ? readSessionState(top, sessionId) : null;
+  const remember = () => {
+    if (sessionId) writeSessionState(top, sessionId, repos.map((r) => ({ root: r.root, fingerprint: must(workingTreeFingerprint(r.root)) })));
+  };
+  if (sessionId && !session && !turnEdited(input.transcript_path)) {
+    remember();
+    return 0;
+  }
+  if (session && repos.every((r) => session[r.root]?.fingerprint === fingerprint.get(r.root))) return 0;
+
+  // Skip repos whose tree hasn't changed since they last passed (or, in the hook, since the session's last stop).
+  const todo = repos.filter(
+    (r) => opts.full || (session ? session[r.root]?.fingerprint : readLastPass(r.root)?.fingerprint) !== fingerprint.get(r.root),
+  );
+  const plans = todo
+    .map((r) => planRepo(r.root, r.label, opts, r.workspace, false, session?.[r.root]?.snapshot))
+    .filter((p): p is RepoPlan => !!p);
   // The top repo's workspace checks cover its submodules: run them when only a submodule changed.
   if (plans.length && !plans.some((p) => p.root === top)) plans.unshift(planRepo(top, ".", opts, true, true)!);
   const checks = plans.flatMap((p) => p.checks);
   if (!checks.length && !plans.some((p) => p.hygiene.length > 0)) {
     if (!opts.hook) console.log("saf-verify: nothing changed since the last pass.");
-    for (const r of todo) writeLastPass(r.root, { fingerprint: must(workingTreeFingerprint(r.root)), tier, at: new Date().toISOString() });
+    if (!session) for (const r of todo) writeLastPass(r.root, { fingerprint: must(workingTreeFingerprint(r.root)), tier, at: new Date().toISOString() });
+    remember();
     return 0;
   }
 
@@ -206,7 +250,9 @@ function main(opts: Options): number {
     if (isClean(p.root).result) writeNote(p.root, { result: failed.length ? "fail" : "pass", tier, at, failed });
     if (!failed.length) writeLastPass(p.root, { fingerprint: must(workingTreeFingerprint(p.root)), tier, at });
   }
-  const ok = outcomes.every((o) => o.ok) && plans.every((p) => !p.hygiene.length);
+  const ok = outcomes.every((o) => o.ok) && plans.every((p) => !p.hygiene.length && !(p.docs ?? []).some((d) => d.outcome === "failed"));
+  // A failure is reported once: the next turn checks only what changes after it.
+  remember();
   if (opts.hook) {
     if (ok) return 0;
     process.stderr.write(`saf-verify found problems in the change. Fix them, or say why they can't be fixed here.\n\n${text}\n`);
@@ -223,6 +269,7 @@ const program = new Command()
   .option("--base <branch>", "The branch the work forked from", "main")
   .option("--hook", "Run as a Claude Code Stop hook: quiet unless something fails, exit 2 on failure")
   .option("--no-submodules", "Don't verify submodules that have changes")
+  .option("--docs", "Also regenerate reference docs for changed packages: committed after committed code, staged beside uncommitted code (they're otherwise generated when the docs site publishes)")
   .option("--flake-runs <n>", "How many shuffled single-worker runs of the changed test files", "3")
   .action((opts: Options) => {
     process.exitCode = main(opts);

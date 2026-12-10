@@ -11,6 +11,7 @@
 | [@saflib/vue/testing](@saflib/vue/testing/index.md)                                       | Testing utilities for Vue.  |
 | [composables/useAsyncPageDocumentTitle](composables/useAsyncPageDocumentTitle/index.md)   | -                           |
 | [composables/useAsyncPageErrorComponent](composables/useAsyncPageErrorComponent/index.md) | -                           |
+| [composables/useFetchedObjectUrl](composables/useFetchedObjectUrl/index.md)               | -                           |
 | [composables/useResolvedHref](composables/useResolvedHref/index.md)                       | -                           |
 | [fixtures](fixtures/index.md)                                                             | -                           |
 | [lib/app](lib/app/index.md)                                                               | -                           |

@@ -23,9 +23,7 @@ npm exec -- saf-analyze-package --since main --strict # exit 1 on doc gaps or la
 It runs the same checks as the dev site's Review page (`@saflib/review`), for
 the git repository you run it in:
 
-- **Docs:** packages whose reference docs (`docs/ref`) are older than their last
-  public change (run `npm exec saf-docs generate` in the package), public
-  symbols without doc comments, written docs that still mention removed
+- **Docs:** public symbols without doc comments, written docs that still mention removed
   symbols or don't link to the reference.
 - **Layer violations:** new dependencies that break the layer rules.
 - **Exported, but only used inside the package:** move it under `internal/`,
