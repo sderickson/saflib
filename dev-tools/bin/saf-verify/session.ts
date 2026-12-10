@@ -25,7 +25,7 @@ export interface SessionRepoState {
   snapshot: string;
 }
 
-/** Tools that write files directly. */
+/** Tools that write files directly (Bash edits show up in the fingerprint). */
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
 
 interface TranscriptEntry {

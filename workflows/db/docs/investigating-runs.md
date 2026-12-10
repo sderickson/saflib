@@ -131,3 +131,5 @@ with reads as (
 select fp, count(*) reads, count(distinct source_run_id || ':' || source_step_index) steps
 from reads group by fp having reads > 1 order by reads desc;
 ```
+
+See the [reference](./ref/index.md) for each export.

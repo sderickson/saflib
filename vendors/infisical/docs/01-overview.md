@@ -22,3 +22,5 @@ Environment (see `env.schema.json`):
 On startup, `configureSecretStore()` logs whether the store came up in **live** or **mock** mode and which auth method it uses (client id prefix or token length / project prefix / environment — never the raw secret). If live mode is missing project id or environment, it logs an error. Ensure secret env files end with a trailing newline so Docker Compose does not drop the last variable.
 
 Vendor packages such as [`@saflib/vendors-brevo`](../../brevo/docs/01-overview.md) fetch API keys through the configured store.
+
+See the [reference](./ref/index.md) for each export.

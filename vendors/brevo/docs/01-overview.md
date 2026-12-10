@@ -18,3 +18,5 @@ const emailService = await configureEmail(getSecretStore());
 ```
 
 Development uses the in-memory mock from `@saflib/email-service` and the admin Sent Emails UI; production resolves `BREVO_API_KEY` from Infisical or env via the configured store.
+
+See the [reference](./ref/index.md) for each export.

@@ -16,8 +16,10 @@ import { linkToHrefWithHost } from "@saflib/links";
  */
 export function useResolvedHref(link: Link, options?: LinkOptions): Ref<string>;
 
+/** The same, from a function that builds the href (run at build time and again after mount). */
 export function useResolvedHref(resolve: () => string): Ref<string>;
 
+/** Implementation of the overloads above. */
 export function useResolvedHref(
   linkOrResolve: Link | (() => string),
   options?: LinkOptions,

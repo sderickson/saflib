@@ -16,8 +16,9 @@
  * ```
  *
  * Bundle headings are `## <Feature|Fix|Refactor|Chore>: <title> {#slug}`
- * (slug optional; derived from the title). The `Commits:` paragraph lists
- * hash prefixes, separated by spaces or commas, until a blank line. A commit
+ * (slug optional; derived from the title). The `Commits:` paragraph (usually
+ * first, but any paragraph of the bundle) lists hash prefixes, separated by
+ * spaces or commas, until a blank line. A commit
  * can also claim its bundle itself, with a `Bundle: <slug>` trailer in its
  * message (see {@link claimByTrailers}); then the narrative needn't list it.
  *
@@ -169,7 +170,9 @@ export function parseNarrative(markdown: string): ParsedNarrative {
       continue;
     }
     const commitsLine = /^commits:\s*(.*)$/i.exec(line);
-    if (commitsLine && current.commits.length === 0 && current.body.every((l) => !l.trim())) {
+    // Anywhere in the bundle, as long as it starts a paragraph (first one wins).
+    const paragraphStart = !current.body.length || !current.body[current.body.length - 1]!.trim();
+    if (commitsLine && current.commits.length === 0 && paragraphStart) {
       current.inCommits = true;
       current.commits.push(...commitsLine[1]!.split(/[\s,]+/).filter(Boolean));
       continue;

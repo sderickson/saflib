@@ -36,3 +36,5 @@ Mock data and mock client construction live in `mocks/client.ts`, exported at `@
 `client.ts` branches on `isMocked()` and returns the mock from `get{Name}Client()` when appropriate.
 
 Mocks are used in unit tests (`NODE_ENV=test`) and when the secret is `"mock"`. Keep responses minimal but structurally correct.
+
+See the [reference](./ref/index.md) for each export.

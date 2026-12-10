@@ -141,3 +141,5 @@ npm exec saf-imports snapshot check --against notes/import-graph/snapshot.json
 ```
 
 Snapshots are a local reporting tool — not wired into CI.
+
+See the [reference](./ref/index.md) for each export.

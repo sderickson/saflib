@@ -16,3 +16,5 @@ Environment (see `env.schema.json`):
 - **`LOKI_PORT`** — Loki port (e.g. `3100`)
 
 Development log viewing uses [`@saflib/node-log`](../../../node-log/docs/01-overview.md); Loki is for production log aggregation.
+
+See the [reference](./ref/index.md) for each export.
