@@ -54,7 +54,10 @@ describe("SupportDialog", () => {
     uploaded = null;
   });
 
-  const mountDialog = async (props: Record<string, unknown> = { ticketLink: (id: string) => `/support/${id}` }) => {
+  const mountDialog = async (
+    props: Record<string, unknown> = { ticketLink: (id: string) => `/support/${id}` },
+    slots: Record<string, string> = {},
+  ) => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ path: "/records/:id", name: "record", component: { template: "<div />" } }],
@@ -63,17 +66,15 @@ describe("SupportDialog", () => {
     configureSupport({ appVersion: "9.9.9", collectContext: () => ({ record_id: "abc" }) });
     return mountWithPlugins(
       SupportDialog,
-      { props: { modelValue: true, ...props }, attachTo: document.body },
+      { props: { modelValue: true, ...props }, slots, attachTo: document.body },
       { i18nMessages: support_vue_strings, router },
     );
   };
 
-  it("shows the context it will send, then sends exactly that", async () => {
+  it("sends the page's context with the ticket", async () => {
     const wrapper = await mountDialog();
     await vi.waitFor(() => expect(document.querySelector("[data-test=support-subject] input")).toBeTruthy());
-    document.querySelector<HTMLElement>("[data-test=support-context] button")!.click();
-    await vi.waitFor(() => expect(document.body.textContent).toContain("9.9.9"));
-    expect(document.querySelector("[data-test=context-product-record_id]")?.textContent).toContain("abc");
+    expect(document.querySelector("[data-test=support-context]")).toBeNull();
 
     const subject = document.querySelector<HTMLInputElement>("[data-test=support-subject] input")!;
     subject.value = "Can't download";
@@ -130,6 +131,12 @@ describe("SupportDialog", () => {
     expect(uploaded?.url).toBe("/support/tickets/t1/messages/m1/attachments");
     expect(uploaded?.names).toHaveLength(1);
     expect(document.querySelector("[data-test=support-upload-failed]")).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("shows other ways to reach support from the help slot", async () => {
+    const wrapper = await mountDialog(undefined, { help: "Call us at 555-0100" });
+    await vi.waitFor(() => expect(document.querySelector("[data-test=support-help]")?.textContent).toContain("555-0100"));
     wrapper.unmount();
   });
 

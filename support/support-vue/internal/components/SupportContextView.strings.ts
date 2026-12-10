@@ -1,6 +1,6 @@
 export const support_context_view = {
-  defaults_heading: "About the app",
-  product_heading: "About what you were doing",
+  defaults_heading: "App",
+  product_heading: "Product",
   empty: "Nothing",
   labels: {
     route: "Page",

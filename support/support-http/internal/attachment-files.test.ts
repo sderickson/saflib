@@ -22,6 +22,5 @@ describe("attachmentResponseHeaders", () => {
     const pdf = attachmentResponseHeaders('ré"port.pdf', "application/pdf");
     expect(pdf["Content-Disposition"]).toBe(`attachment; filename="r__port.pdf"; filename*=UTF-8''r%C3%A9%22port.pdf`);
     expect(pdf["X-Content-Type-Options"]).toBe("nosniff");
-    expect(pdf["Cross-Origin-Resource-Policy"]).toBe("same-site");
   });
 });

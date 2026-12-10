@@ -311,6 +311,15 @@ replies are worth recording too (decide in phase 1).
   and the footer goes to Account › Support. New tickets ping the team's
   Slack channel as the form did.
 
+- 2026-12-09 (polish): Users no longer see the context: the owner found it
+  unhelpful to them, so the dialog and ticket page don't show it (it's still
+  collected and sent, and staff see it in admin, the route as its path).
+  Attachment images load through the API into `blob:` URLs, since the apps'
+  CSP doesn't allow the API for `img-src` (as the ops graphs do); helmet's
+  same-origin resource policy stays. The user's ticket page is a
+  conversation in a 760px column with attach and send in the reply box and
+  settings in a menu; the admin ticket page uses the admin panels and grids.
+
 ## Open questions
 
 - Should agents see attachments through the ops API (names and types in the

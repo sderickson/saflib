@@ -1,11 +1,8 @@
 export const support_dialog = {
   title: "Contact support",
-  intro: "Tell us what went wrong. We'll reply here in the app.",
   subject: "Subject",
   body: "What happened?",
   email_updates: "Email me when there's a reply",
-  context_heading: "Sent with your request",
-  context_intro: "So we can look into it, this is attached to your request, exactly as shown:",
   cancel: "Cancel",
   submit: "Send",
   sent: "Request sent. We'll get back to you soon.",

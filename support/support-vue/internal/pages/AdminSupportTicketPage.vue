@@ -1,106 +1,134 @@
 <template>
   <ContentWidth variant="full">
-    <v-btn variant="text" :to="backLink" prepend-icon="mdi-arrow-left" class="mb-2 px-0">{{ t(strings.back) }}</v-btn>
-    <div class="d-flex align-center mb-4">
+    <v-btn variant="text" size="small" :to="backLink" prepend-icon="mdi-arrow-left" class="mb-2 px-1">{{ t(strings.back) }}</v-btn>
+    <div class="d-flex align-center flex-wrap ga-3 mb-4">
       <AdminPageTitle>{{ ticket.subject }}</AdminPageTitle>
-      <v-chip size="small" class="ml-3" :color="statusColor(ticket.status)" data-test="support-status">
+      <v-chip size="small" label :color="statusColor(ticket.status)" data-test="support-status">
         {{ t(listStrings.statuses[ticket.status]) }}
       </v-chip>
+      <v-spacer />
+      <v-btn v-if="ticket.status !== 'closed'" variant="outlined" size="small" prepend-icon="mdi-check-circle-outline" data-test="support-close"
+        :loading="updateMutation.isPending.value" @click="updateMutation.mutate({ id: ticket.id, status: 'closed' })">{{ t(strings.close) }}</v-btn>
+      <v-btn v-else variant="outlined" size="small" prepend-icon="mdi-restore" data-test="support-reopen"
+        :loading="updateMutation.isPending.value" @click="updateMutation.mutate({ id: ticket.id, status: 'open' })">{{ t(strings.reopen) }}</v-btn>
     </div>
 
     <v-row>
       <v-col cols="12" md="8">
-        <template v-for="entry in timeline" :key="entry.key">
-          <v-card v-if="entry.kind === 'message'" variant="tonal" class="mb-3" :color="entry.message.author_kind === 'staff' ? 'primary' : undefined"
-            :data-test="`support-message-${entry.message.id}`">
-            <v-card-subtitle class="pt-3 d-flex align-center ga-2">
-              <UserRef :id="entry.message.author_user_id" variant="compact" />
-              <span v-if="entry.message.author_kind === 'staff'">· {{ t(strings.staff) }}</span>
-              <span>· {{ formatShortDateTime(entry.message.created_at) }}</span>
-            </v-card-subtitle>
-            <v-card-text style="white-space: pre-wrap">{{ entry.message.body }}</v-card-text>
-            <v-card-text v-if="entry.message.attachments.length" class="pt-0">
-              <SupportAttachments :attachments="entry.message.attachments" :url="(id) => adminSupportAttachmentUrl(ticket.id, id)" />
-            </v-card-text>
-          </v-card>
-          <v-card v-else variant="outlined" color="warning" class="mb-3" :data-test="`support-note-${entry.note.id}`">
-            <v-card-subtitle class="pt-3 d-flex align-center ga-2">
-              <strong>{{ t(strings.note) }}</strong>
-              <SupportAuthor :author="entry.note.author" :agent-label="t(strings.agent)" />
-              <span>· {{ formatShortDateTime(entry.note.created_at) }}</span>
-            </v-card-subtitle>
-            <v-card-text style="white-space: pre-wrap" class="text-high-emphasis">{{ entry.note.body }}</v-card-text>
-          </v-card>
-        </template>
-
-        <template v-if="pendingDrafts.length">
-          <h2 class="text-h6 mt-6 mb-2">{{ t(strings.drafts_heading) }}</h2>
-          <v-card v-for="draft in pendingDrafts" :key="draft.id" variant="outlined" class="mb-3" :data-test="`support-draft-${draft.id}`">
-            <v-card-subtitle class="pt-3 d-flex align-center ga-2">
-              {{ t(strings.draft_by) }} <SupportAuthor :author="draft.author" :agent-label="t(strings.agent)" />
-              <span>· {{ formatShortDateTime(draft.created_at) }}</span>
-            </v-card-subtitle>
-            <v-card-text>
-              <div style="white-space: pre-wrap">{{ draft.body }}</div>
-              <div v-if="draft.notes" class="mt-3 text-body-2">
-                <strong>{{ t(strings.draft_notes) }}:</strong>
-                <span style="white-space: pre-wrap">{{ draft.notes }}</span>
+        <div class="d-flex flex-column ga-3">
+          <template v-for="entry in timeline" :key="entry.key">
+            <div v-if="entry.kind === 'message'" class="support-entry"
+              :class="entry.message.author_kind === 'staff' ? 'support-entry--staff' : 'support-entry--user'"
+              :data-test="`support-message-${entry.message.id}`">
+              <div class="support-entry__meta">
+                <UserRef :id="entry.message.author_user_id" variant="compact" />
+                <v-chip v-if="entry.message.author_kind === 'staff'" size="x-small" label color="primary" variant="flat">{{ t(strings.staff) }}</v-chip>
+                <v-spacer />
+                <span>{{ formatShortDateTime(entry.message.created_at) }}</span>
               </div>
-            </v-card-text>
-            <v-card-actions>
-              <v-btn color="primary" variant="tonal" data-test="support-use-draft" @click="editDraft(draft.id, draft.body)">{{ t(strings.use_draft) }}</v-btn>
-              <v-btn variant="text" :loading="discardMutation.isPending.value" data-test="support-discard-draft"
-                @click="discardMutation.mutate({ id: ticket.id, draftId: draft.id })">{{ t(strings.discard_draft) }}</v-btn>
-            </v-card-actions>
-          </v-card>
-        </template>
+              <div class="text-body-2" style="white-space: pre-wrap">{{ entry.message.body }}</div>
+              <SupportAttachments v-if="entry.message.attachments.length" class="mt-3" :attachments="entry.message.attachments"
+                :url="(id) => adminSupportAttachmentUrl(ticket.id, id)" />
+            </div>
+            <div v-else class="support-entry support-entry--note" :data-test="`support-note-${entry.note.id}`">
+              <div class="support-entry__meta">
+                <v-icon icon="mdi-note-text-outline" size="16" />
+                <strong>{{ t(strings.note) }}</strong>
+                <SupportAuthor :author="entry.note.author" :agent-label="t(strings.agent)" />
+                <v-spacer />
+                <span>{{ formatShortDateTime(entry.note.created_at) }}</span>
+              </div>
+              <div class="text-body-2" style="white-space: pre-wrap">{{ entry.note.body }}</div>
+            </div>
+          </template>
+        </div>
 
-        <AdminPanel :title="t(strings.reply_heading)" padded class="mt-6">
-          <v-alert v-if="draftId" type="info" variant="tonal" density="compact" class="mb-3">
-            {{ t(strings.from_draft) }}
-            <template #append><v-btn size="small" variant="text" @click="clearDraft">{{ t(strings.clear_draft) }}</v-btn></template>
-          </v-alert>
-          <v-textarea v-model="reply" :label="t(strings.reply_label)" auto-grow rows="4" maxlength="10000" data-test="support-reply" />
-          <div class="d-flex align-center ga-3">
-            <v-select v-model="then" :items="thenOptions" :label="t(strings.then_label)" density="compact" hide-details style="max-width: 240px" data-test="support-then" />
-            <v-btn color="primary" :disabled="!reply.trim()" :loading="replyMutation.isPending.value" data-test="support-send" @click="sendReply">
-              {{ t(strings.send) }}
-            </v-btn>
+        <AdminPanel v-for="draft in pendingDrafts" :key="draft.id" class="mt-4 support-draft" :data-test="`support-draft-${draft.id}`">
+          <template #title>
+            <div class="d-flex align-center ga-2 text-body-2">
+              <v-icon icon="mdi-pencil-outline" size="16" />
+              <strong>{{ t(strings.drafts_heading) }}</strong>
+              <span class="text-medium-emphasis">{{ t(strings.draft_by) }}</span>
+              <SupportAuthor :author="draft.author" :agent-label="t(strings.agent)" />
+              <span class="text-medium-emphasis">· {{ formatShortDateTime(draft.created_at) }}</span>
+            </div>
+          </template>
+          <template #actions>
+            <v-btn size="small" variant="text" :loading="discardMutation.isPending.value" data-test="support-discard-draft"
+              @click="discardMutation.mutate({ id: ticket.id, draftId: draft.id })">{{ t(strings.discard_draft) }}</v-btn>
+            <v-btn size="small" color="primary" variant="flat" data-test="support-use-draft" @click="editDraft(draft.id, draft.body)">{{ t(strings.use_draft) }}</v-btn>
+          </template>
+          <div class="pa-4">
+            <div class="text-body-2" style="white-space: pre-wrap">{{ draft.body }}</div>
+            <div v-if="draft.notes" class="mt-3 text-body-2 text-medium-emphasis">
+              <strong>{{ t(strings.draft_notes) }}:</strong>
+              <span style="white-space: pre-wrap">{{ draft.notes }}</span>
+            </div>
           </div>
         </AdminPanel>
 
-        <AdminPanel :title="t(strings.note_heading)" padded class="mt-4">
-          <v-textarea v-model="note" :label="t(strings.note_label)" auto-grow rows="2" maxlength="10000" data-test="support-note-input" />
-          <v-btn variant="tonal" :disabled="!note.trim()" :loading="noteMutation.isPending.value" data-test="support-add-note" @click="addNote">
-            {{ t(strings.add_note) }}
-          </v-btn>
+        <AdminPanel class="mt-4" :class="{ 'support-composer--note': mode === 'note' }">
+          <template #title>
+            <v-btn-toggle v-model="mode" mandatory density="compact" variant="text" color="primary" data-test="support-mode">
+              <v-btn value="reply" size="small" data-test="support-mode-reply">{{ t(strings.reply_heading) }}</v-btn>
+              <v-btn value="note" size="small" data-test="support-mode-note">{{ t(strings.note_heading) }}</v-btn>
+            </v-btn-toggle>
+          </template>
+          <div class="pa-4">
+            <template v-if="mode === 'reply'">
+              <v-alert v-if="draftId" type="info" variant="tonal" density="compact" class="mb-3">
+                {{ t(strings.from_draft) }}
+                <template #append><v-btn size="small" variant="text" @click="clearDraft">{{ t(strings.clear_draft) }}</v-btn></template>
+              </v-alert>
+              <v-textarea v-model="reply" :placeholder="t(strings.reply_label)" auto-grow rows="4" maxlength="10000" hide-details
+                data-test="support-reply" />
+              <div class="d-flex align-center justify-end ga-3 mt-3">
+                <span class="text-body-2 text-medium-emphasis">{{ t(strings.then_label) }}</span>
+                <v-select v-model="then" :items="thenOptions" density="compact" hide-details style="max-width: 200px" data-test="support-then" />
+                <v-btn color="primary" variant="flat" append-icon="mdi-send" :disabled="!reply.trim()" :loading="replyMutation.isPending.value"
+                  data-test="support-send" @click="sendReply">{{ t(strings.send) }}</v-btn>
+              </div>
+            </template>
+            <template v-else>
+              <v-textarea v-model="note" :placeholder="t(strings.note_label)" auto-grow rows="3" maxlength="10000" hide-details
+                data-test="support-note-input" />
+              <div class="d-flex justify-end mt-3">
+                <v-btn variant="flat" color="warning" :disabled="!note.trim()" :loading="noteMutation.isPending.value" data-test="support-add-note"
+                  @click="addNote">{{ t(strings.add_note) }}</v-btn>
+              </div>
+            </template>
+          </div>
         </AdminPanel>
       </v-col>
 
       <v-col cols="12" md="4">
-        <AdminPanel :title="t(strings.details)" padded>
-          <div class="text-caption text-medium-emphasis">{{ t(strings.from) }}</div>
-          <UserRef :id="ticket.user_id" variant="full" class="mb-4" />
-          <v-select
-            :model-value="ticket.assignee_user_id"
-            :items="assigneeOptions"
-            :label="t(strings.assignee)"
-            density="compact"
-            data-test="support-assignee"
-            @update:model-value="(id: string | null) => updateMutation.mutate({ id: ticket.id, assignee_user_id: id })"
-          />
-          <div class="text-caption text-medium-emphasis">{{ t(strings.status) }}</div>
-          <div class="d-flex align-center ga-2 mb-4">
-            <span>{{ t(listStrings.statuses[ticket.status]) }}</span>
-            <v-btn v-if="ticket.status !== 'closed'" size="small" variant="text" data-test="support-close"
-              @click="updateMutation.mutate({ id: ticket.id, status: 'closed' })">{{ t(strings.close) }}</v-btn>
-            <v-btn v-else size="small" variant="text" data-test="support-reopen"
-              @click="updateMutation.mutate({ id: ticket.id, status: 'open' })">{{ t(strings.reopen) }}</v-btn>
-          </div>
-          <div class="text-caption text-medium-emphasis">{{ t(strings.email_updates) }}</div>
-          <div class="mb-4">{{ ticket.email_updates ? t(strings.on) : t(strings.off) }}</div>
-          <div class="text-caption text-medium-emphasis">{{ t(strings.context) }}</div>
-          <SupportContextView :context="context" />
+        <AdminPanel :title="t(strings.details)">
+          <dl class="support-details pa-4">
+            <dt>{{ t(strings.from) }}</dt>
+            <dd><UserRef :id="ticket.user_id" variant="compact" /></dd>
+            <dt>{{ t(strings.assignee) }}</dt>
+            <dd>
+              <v-select
+                :model-value="ticket.assignee_user_id"
+                :items="assigneeOptions"
+                density="compact"
+                variant="outlined"
+                hide-details
+                :aria-label="t(strings.assignee)"
+                data-test="support-assignee"
+                @update:model-value="(id: string | null) => updateMutation.mutate({ id: ticket.id, assignee_user_id: id })"
+              />
+            </dd>
+            <dt>{{ t(strings.email_updates) }}</dt>
+            <dd>{{ ticket.email_updates ? t(strings.on) : t(strings.off) }}</dd>
+            <dt>{{ t(strings.opened) }}</dt>
+            <dd>{{ formatShortDateTime(ticket.created_at) }}</dd>
+            <dt>{{ t(strings.updated) }}</dt>
+            <dd>{{ formatShortDateTime(ticket.updated_at) }}</dd>
+          </dl>
+        </AdminPanel>
+        <AdminPanel :title="t(strings.context)" class="mt-4">
+          <SupportContextView :context="context" class="pa-4" />
         </AdminPanel>
       </v-col>
     </v-row>
@@ -175,8 +203,10 @@ const draftId = ref<string | null>(null);
 const then = ref<"waiting_on_user" | "open" | "closed">("waiting_on_user");
 const thenOptions = (["waiting_on_user", "open", "closed"] as const).map((value) => ({ value, title: t(strings.then[value]) }));
 const note = ref("");
+const mode = ref<"reply" | "note">("reply");
 
 function editDraft(id: string, body: string) {
+  mode.value = "reply";
   draftId.value = id;
   reply.value = body;
 }
@@ -201,3 +231,47 @@ async function addNote() {
   note.value = "";
 }
 </script>
+
+<style scoped>
+.support-entry {
+  padding: 12px 16px;
+  border-radius: var(--saf-admin-radius, 8px);
+  border: 1px solid var(--saf-admin-border, #eaeaea);
+  background: var(--saf-admin-surface, #fff);
+}
+.support-entry--staff {
+  background: rgba(var(--v-theme-primary), 0.07);
+  border-left: 3px solid rgb(var(--v-theme-primary));
+}
+.support-entry--note {
+  background: rgba(var(--v-theme-warning), 0.08);
+  border-color: rgba(var(--v-theme-warning), 0.35);
+  border-left: 3px solid rgb(var(--v-theme-warning));
+}
+.support-entry__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.support-draft {
+  border-style: dashed !important;
+}
+.support-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+.support-details dt {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.support-details dd {
+  margin: 0;
+  min-width: 0;
+}
+</style>

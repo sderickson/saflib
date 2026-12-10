@@ -3,8 +3,8 @@
     <AdminPageTitle class="mb-4">{{ t(strings.title) }}</AdminPageTitle>
 
     <AdminToolbar :label="t(strings.filters_label)" :active-filters="activeFilters">
-      <v-btn-toggle v-model="statusChoice" mandatory density="compact" variant="outlined" divided data-test="support-status-filter">
-        <v-btn v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.title }}</v-btn>
+      <v-btn-toggle v-model="statusChoice" mandatory density="compact" variant="text" color="primary" data-test="support-status-filter">
+        <v-btn v-for="option in statusOptions" :key="option.value" :value="option.value" size="small">{{ option.title }}</v-btn>
       </v-btn-toggle>
       <template #filters>
         <v-select v-model="assigneeChoice" :items="assigneeOptions" :label="t(strings.assignee_label)" data-test="support-assignee-filter" />
@@ -21,7 +21,7 @@
       @click:row="(_event: unknown, row: { item: { id: string } }) => router.push(linkTo(row.item.id))"
     >
       <template #[`item.subject`]="{ item }">
-        <RouterLink :to="linkTo(item.id)" :data-test="`support-row-${item.id}`">{{ item.subject }}</RouterLink>
+        <RouterLink :to="linkTo(item.id)" class="text-decoration-none text-high-emphasis font-weight-medium" :data-test="`support-row-${item.id}`">{{ item.subject }}</RouterLink>
       </template>
       <template #[`item.user_id`]="{ item }"><UserRef :id="item.user_id" variant="compact" /></template>
       <template #[`item.status`]="{ item }">

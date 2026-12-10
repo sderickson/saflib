@@ -52,7 +52,7 @@ describe("SupportTicketPage", () => {
     return wrapper;
   };
 
-  it("shows the thread, labelling support's replies, and the context", async () => {
+  it("shows the thread, labelling support's replies", async () => {
     const wrapper = await mountPage();
     expect(wrapper.find("[data-test=support-message-m-staff]").text()).toContain("Support");
     expect(wrapper.find("[data-test=support-message-m-staff]").text()).toContain("Try again now?");
@@ -83,8 +83,10 @@ describe("SupportTicketPage", () => {
 
   it("closes the request", async () => {
     const wrapper = await mountPage();
-    await wrapper.find("[data-test=support-close]").trigger("click");
+    await wrapper.find("[data-test=support-settings]").trigger("click");
+    await vi.waitFor(() => expect(document.querySelector("[data-test=support-close]")).toBeTruthy());
+    document.querySelector<HTMLElement>("[data-test=support-close]")!.click();
     await vi.waitFor(() => expect(sent).toEqual([{ status: "closed" }]));
-    await vi.waitFor(() => expect(wrapper.find("[data-test=support-reopen]").exists()).toBe(true));
+    await vi.waitFor(() => expect(document.querySelector("[data-test=support-reopen]")).toBeTruthy());
   });
 });

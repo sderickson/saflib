@@ -101,6 +101,10 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 
 > **on**: `string`
 
+#### admin\_support\_ticket.opened
+
+> **opened**: `string`
+
 #### admin\_support\_ticket.reopen
 
 > **reopen**: `string`
@@ -120,10 +124,6 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 #### admin\_support\_ticket.staff
 
 > **staff**: `string`
-
-#### admin\_support\_ticket.status
-
-> **status**: `string`
 
 #### admin\_support\_ticket.then
 
@@ -148,6 +148,10 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 #### admin\_support\_ticket.unassigned
 
 > **unassigned**: `string`
+
+#### admin\_support\_ticket.updated
+
+> **updated**: `string`
 
 #### admin\_support\_ticket.use\_draft
 
@@ -341,14 +345,6 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 
 > **cancel**: `string`
 
-#### support\_dialog.context\_heading
-
-> **context\_heading**: `string`
-
-#### support\_dialog.context\_intro
-
-> **context\_intro**: `string`
-
 #### support\_dialog.done
 
 > **done**: `string`
@@ -356,10 +352,6 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 #### support\_dialog.email\_updates
 
 > **email\_updates**: `string`
-
-#### support\_dialog.intro
-
-> **intro**: `string`
 
 #### support\_dialog.required
 
@@ -401,10 +393,6 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 
 > **closed\_note**: `string`
 
-#### support\_ticket.context\_heading
-
-> **context\_heading**: `string`
-
 #### support\_ticket.documentTitle
 
 > **documentTitle**: `string`
@@ -412,6 +400,10 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 #### support\_ticket.email\_updates
 
 > **email\_updates**: `string`
+
+#### support\_ticket.opened
+
+> **opened**: `string`
 
 #### support\_ticket.reopen
 
@@ -424,6 +416,10 @@ the library looks strings up through `useReverseT` from `#i18n.ts`.
 #### support\_ticket.send
 
 > **send**: `string`
+
+#### support\_ticket.settings
+
+> **settings**: `string`
 
 #### support\_ticket.support
 

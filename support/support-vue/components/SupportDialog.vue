@@ -10,7 +10,6 @@
           </v-alert>
         </template>
         <v-form v-else ref="form" @submit.prevent="submit">
-          <p class="text-body-2 mb-4">{{ t(strings.intro) }}</p>
           <v-text-field
             v-model="subject"
             :label="t(strings.subject)"
@@ -28,16 +27,10 @@
           />
           <SupportFilePicker v-model="files" class="mb-2" />
           <v-checkbox v-model="emailUpdates" :label="t(strings.email_updates)" hide-details data-test="support-email" />
-          <v-expansion-panels class="mt-2">
-            <v-expansion-panel data-test="support-context">
-              <v-expansion-panel-title>{{ t(strings.context_heading) }}</v-expansion-panel-title>
-              <v-expansion-panel-text>
-                <p class="text-body-2 mb-2">{{ t(strings.context_intro) }}</p>
-                <SupportContextView :context="context" />
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
           <component :is="errorComponent" v-if="createMutation.isError.value" :error="createMutation.error.value" class="mt-4" />
+          <div v-if="$slots.help" class="text-body-2 text-medium-emphasis mt-4" data-test="support-help">
+            <slot name="help" />
+          </div>
         </v-form>
       </v-card-text>
       <v-card-actions>
@@ -53,7 +46,7 @@
         </template>
         <template v-else>
           <v-btn variant="text" @click="close">{{ t(strings.cancel) }}</v-btn>
-          <v-btn color="primary" :loading="createMutation.isPending.value || attachMutation.isPending.value" data-test="support-submit" @click="submit">
+          <v-btn color="primary" variant="flat" :loading="createMutation.isPending.value || attachMutation.isPending.value" data-test="support-submit" @click="submit">
             {{ t(strings.submit) }}
           </v-btn>
         </template>
@@ -66,8 +59,9 @@
 /**
  * The support dialog: the user writes a subject and message, chooses email
  * updates, can attach screenshots or PDFs (uploaded once the ticket is
- * filed), and sees the context that will be attached, collected when the
- * dialog opens and sent exactly as shown. Place it once in an app's layout
+ * filed). The page's context (route, app version, what products add) is
+ * collected when the dialog opens and sent with the ticket for staff; the
+ * user isn't shown it. Place it once in an app's layout
  * and open it with `v-model` (from a help button or menu item). Products add
  * context with `configureSupport` and `useSupportContext`
  * (`@saflib/support-vue/composables/support-context`). Bind `v-model` to
@@ -80,7 +74,6 @@ import { useAttachSupportFiles } from "@saflib/support-sdk/requests/support/atta
 import { useAsyncPageErrorComponent } from "@saflib/vue/composables/useAsyncPageErrorComponent";
 import { useReverseT } from "#i18n.ts";
 import { collectSupportContext, type SupportContext } from "#internal/collect-support-context.ts";
-import SupportContextView from "#internal/components/SupportContextView.vue";
 import SupportFilePicker from "#internal/components/SupportFilePicker.vue";
 import { support_attachments as attachmentStrings } from "#internal/components/SupportAttachments.strings.ts";
 import { support_dialog as strings } from "./SupportDialog.strings.ts";
@@ -93,6 +86,11 @@ const props = defineProps<{
   ticketLink?: (id: string) => RouteLocationRaw;
   /** The same as a full URL, when the ticket page is in another app (the account app). Omit both to hide the button. */
   ticketHref?: (id: string) => string;
+}>();
+
+defineSlots<{
+  /** Other ways to reach support, under the form (a phone number, say). */
+  help(): unknown;
 }>();
 
 const emit = defineEmits<{

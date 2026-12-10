@@ -40,7 +40,6 @@ describe("getSupportAttachment", () => {
     expect(response.headers["content-type"]).toBe("application/pdf");
     expect(response.headers["content-disposition"]).toMatch(/^attachment; filename="notice.pdf"/);
     expect(response.headers["x-content-type-options"]).toBe("nosniff");
-    expect(response.headers["cross-origin-resource-policy"]).toBe("same-site");
     expect(Buffer.from(response.body).toString()).toBe(PDF.toString());
   });
 

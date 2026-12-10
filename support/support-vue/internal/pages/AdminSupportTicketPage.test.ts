@@ -92,6 +92,8 @@ describe("AdminSupportTicketPage", () => {
 
   it("adds a staff note and closes the ticket", async () => {
     const wrapper = await mountPage();
+    await wrapper.find("[data-test=support-mode-note]").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-test=support-note-input]").exists()).toBe(true));
     await wrapper.find("[data-test=support-note-input] textarea").setValue("Asked eng.");
     await wrapper.find("[data-test=support-add-note]").trigger("click");
     await wrapper.find("[data-test=support-close]").trigger("click");

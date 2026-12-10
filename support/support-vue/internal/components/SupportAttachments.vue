@@ -9,7 +9,7 @@
         :title="attachment.filename"
         :data-test="`support-attachment-${attachment.id}`"
       >
-        <v-img :src="url(attachment.id)" :alt="attachment.filename" width="120" height="90" cover class="rounded border" />
+        <SupportAttachmentImage :src="url(attachment.id)" :alt="attachment.filename" :width="120" :height="90" cover class="rounded border" />
       </a>
       <v-chip
         v-else
@@ -27,6 +27,7 @@
 <script setup lang="ts">
 /** A message's attachments: images as thumbnails that open full size, PDFs as download chips. */
 import { formatFileSize } from "./attachment-limits.ts";
+import SupportAttachmentImage from "./SupportAttachmentImage.vue";
 
 defineProps<{
   /** The message's attachments, as the API returns them. */

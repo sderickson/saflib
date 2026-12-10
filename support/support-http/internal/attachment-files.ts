@@ -64,7 +64,8 @@ export async function readCheckedAttachments(files: Express.Multer.File[]): Prom
 /**
  * Headers for sending an attachment back. Images show inline; PDFs
  * download. `nosniff` and a locked-down CSP keep a file from ever running
- * as a page on this origin; the site's own apps may embed it.
+ * as a page on this origin. Apps show images by fetching them (CORS) into
+ * a `blob:` URL, so helmet's same-origin resource policy stays.
  */
 export function attachmentResponseHeaders(filename: string, contentType: string): Record<string, string> {
   const disposition = contentType.startsWith("image/") ? "inline" : "attachment";
@@ -75,9 +76,5 @@ export function attachmentResponseHeaders(filename: string, contentType: string)
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; sandbox",
     "Cache-Control": "private, max-age=3600",
-    // Helmet's default is same-origin, which stops the app (another
-    // subdomain) showing a screenshot in an <img>; same-site still keeps
-    // other sites from embedding it.
-    "Cross-Origin-Resource-Policy": "same-site",
   };
 }
