@@ -18,9 +18,11 @@ npm exec saf-workflow -- kickoff <workflow> --arg=value   # from the package it 
 npm exec saf-workflow next                                # after each step
 ```
 
-Each step's work is staged as a checkpoint, and the run makes one commit
-when it finishes, then runs `npm run verify` on it. If verify fails, fix
-what it reports and run `next` again: the fixes are committed and verified,
+Start from a clean tree: `kickoff` refuses uncommitted changes, since the
+run commits the whole tree and a step retry discards them. Each step's work
+is staged as a checkpoint, and the run makes one commit when it finishes,
+then runs `npm run verify` on it. If verify fails, fix what it reports and
+run `next` again: the fixes are folded into the run's commit and verified,
 and the run is done once verify passes.
 
 If a piece you need has no workflow, that's worth noting: it's a candidate for

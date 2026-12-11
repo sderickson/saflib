@@ -114,7 +114,7 @@ describe("advanceRun when the post-step commit fails", () => {
     expect(execFileSync("git", ["log", "-1", "--format=%s"], { cwd, encoding: "utf8" }).trim()).toBe("test/commit-failure");
   });
 
-  it("stops past the last step when saf-verify fails on the run's commit; next commits the fixes and verifies again", async () => {
+  it("stops past the last step when saf-verify fails on the run's commit; next folds the fixes into the run's commit and verifies again", async () => {
     const cwd = await initRepo();
     // A repo whose verify fails until fixed.txt exists, with saf-verify "installed".
     writeFileSync(
@@ -142,9 +142,15 @@ describe("advanceRun when the post-step commit fails", () => {
     const { result: failed } = await getByIdWorkflowRun(dbKey, { id: runId });
     expect(failed).toMatchObject({ status: "failed", current_step_index: 2, completion_hash: null });
 
+    const runCommit = execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8" }).trim();
     writeFileSync(path.join(cwd, "fixed.txt"), "fixed\n");
     expect((await advance()).status).toBe("done");
-    expect(subject()).toBe("test/commit-failure: fixes for saf-verify");
+    expect(subject()).toBe("test/commit-failure");
+    // Amended, not stacked: HEAD's parent is still what the run started on.
+    expect(execFileSync("git", ["rev-parse", "HEAD~1"], { cwd, encoding: "utf8" }).trim()).toBe(
+      execFileSync("git", ["rev-parse", `${runCommit}~1`], { cwd, encoding: "utf8" }).trim(),
+    );
+    expect(execFileSync("git", ["show", "--name-only", "--format=", "HEAD"], { cwd, encoding: "utf8" })).toContain("fixed.txt");
     const { result: done } = await getByIdWorkflowRun(dbKey, { id: runId });
     expect(done?.completion_hash).toBe(execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8" }).trim());
   });

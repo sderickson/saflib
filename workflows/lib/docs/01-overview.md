@@ -15,7 +15,7 @@ npm exec saf-workflow status                   # where the current run is
 npm exec saf-workflow goto                     # list steps; `goto 2/4` jumps to one
 ```
 
-Arguments are named (`--path=./queries/contacts/get-by-id.ts`). `kickoff` records the run in `.saf-workflow-run.json` in the current directory, which `next`, `status` and `goto` read. Each step's work is staged as a checkpoint, and the run makes one commit when it finishes; run it on a branch. Then, in a repo with a `verify` script, it runs `npm run verify` on that commit. If verify fails, the run stops with its report: fix what it found and call `next`, which commits the fixes and verifies again. The run is done once verify passes (`SAF_WORKFLOW_VERIFY=0` skips it).
+Arguments are named (`--path=./queries/contacts/get-by-id.ts`). `kickoff` records the run in `.saf-workflow-run.json` in the current directory, which `next`, `status` and `goto` read. `kickoff` won't start with uncommitted changes in the repo (`--allow-dirty` overrides): each step's work is staged as a checkpoint, the run makes one commit of the whole tree when it finishes, and retrying a failed step discards uncommitted changes. Run it on a branch. The commit's subject is the workflow and what it's building, plus the prompt's first line when that fits. Then, in a repo with a `verify` script, it runs `npm run verify` on that commit. If verify fails, the run stops with its report: fix what it found and call `next`, which folds the fixes into the run's commit and verifies again. The run is done once verify passes (`SAF_WORKFLOW_VERIFY=0` skips it).
 
 By default a run prints each prompt and waits for you (or your agent) to do the work and call `next`. `kickoff -r claude` (or `cursor`) has the CLI drive an agent itself.
 

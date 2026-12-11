@@ -47,6 +47,17 @@ describe("buildRunCommitMessage", () => {
     });
     expect(msg.split("\n")[0]!.length).toBeLessThanOrEqual(72);
   });
+
+  it("uses the workflow label alone, not a cut-off prompt, when the prompt's first line doesn't fit", () => {
+    const prompt = "Move every packet whose form is an older version of the same lineage onto the latest version";
+    const msg = buildRunCommitMessage({
+      root: { id: "r", workflow_ref: "drizzle/add-query", input: { path: "./queries/packet/move.ts", prompt }, parent_step_index: null },
+      steps: [],
+    });
+    const [subject, body] = msg.split("\n\n");
+    expect(subject).toBe("drizzle/add-query(move)");
+    expect(body).toContain("Move every packet whose form is an older version");
+  });
 });
 
 describe("helpers", () => {
