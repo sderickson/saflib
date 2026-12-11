@@ -19,6 +19,10 @@ import {
   type ParsePathOutput,
 } from "@saflib/workflows";
 import { templatesProductRoot, templatesSaflibRoot } from "@saflib/templates";
+import {
+  fakesRegisteredElsewhere,
+  registerFakeElsewhereNote,
+} from "#internal/fakes-registered-elsewhere.ts";
 
 const sdkRoot = path.join(templatesProductRoot, "service", "sdk");
 const requestDir = path.join(sdkRoot, "requests", "__group-name__");
@@ -34,6 +38,12 @@ interface AddQueryInput {
 
 interface AddQueryContext extends ParsePackageNameOutput, ParsePathOutput {
   queryName: string;
+  /**
+   * The group already has queries but no `index.fakes.ts`: its fakes are
+   * registered elsewhere (e.g. aggregated with a same-named group in another
+   * SDK), so the run adds no `index.fakes.ts` or `mocks.ts` of its own.
+   */
+  fakesRegisteredElsewhere: boolean;
   urlPath: string;
   method: string;
   prompt?: string;
@@ -90,6 +100,7 @@ export const AddSdkQueryWorkflowDefinition = defineWorkflow<AddQueryInput, AddQu
       // stub dir so sharedPrefix has no `requests/<group>` segment to restore.
       ...pathResult,
       queryName: pathResult.targetName,
+      fakesRegisteredElsewhere: fakesRegisteredElsewhere(pathResult.targetDir),
       urlPath: input.urlPath,
       method: input.method,
       prompt: input.prompt,
@@ -101,8 +112,12 @@ export const AddSdkQueryWorkflowDefinition = defineWorkflow<AddQueryInput, AddQu
       const lineReplace = makeLineReplace(context);
       return {
         templateFiles: {
-          indexFakes: path.join(requestDir, "index.fakes.ts"),
-          mocks: path.join(requestDir, "mocks.ts"),
+          ...(context.fakesRegisteredElsewhere
+            ? {}
+            : {
+                indexFakes: path.join(requestDir, "index.fakes.ts"),
+                mocks: path.join(requestDir, "mocks.ts"),
+              }),
           templateFile: path.join(requestDir, "__query-name__.ts"),
           templateFileFake: path.join(requestDir, "__query-name__.fake.ts"),
           templateFileTest: path.join(requestDir, "__query-name__.test.ts"),
@@ -130,7 +145,7 @@ export const AddSdkQueryWorkflowDefinition = defineWorkflow<AddQueryInput, AddQu
       prompt: `Update **${context.targetName}.fake.ts** to implement the fake handler for testing.
 
 Mainly it should reflect what is given to it. Have it respect query parameters and request bodies. Don't bother doing validation.
-
+${context.fakesRegisteredElsewhere ? registerFakeElsewhereNote : ""}
 **Mock data**: Define shared mock data arrays in **mocks.ts** (adjacent to this file).
 If this is a list query, define the array there (e.g. \`export const mock${context.groupName}: ...\`).
 If this query reads from an existing list (e.g. a get-by-id), import the array from \`./mocks.ts\`.

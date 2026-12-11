@@ -12,6 +12,9 @@
     "./add-mutation": "./add-mutation.ts",
     "./add-component": "./add-component.ts"
   },
+  "imports": {
+    "#internal/*": "./internal/*"
+  },
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
