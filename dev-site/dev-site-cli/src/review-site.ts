@@ -11,15 +11,39 @@ export function siteUrl(options: { url?: string }): string {
   return (options.url ?? process.env.DEV_SITE_URL ?? "http://localhost:3099").replace(/\/+$/, "");
 }
 
-/** A JSON request to the dev site; throws with its message when it fails or can't be reached. */
-export async function call(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
+/** The underlying reason a `fetch` failed (undici puts it on `cause`). */
+function fetchFailure(error: unknown): string {
+  const cause = error instanceof Error ? (error.cause as { code?: string; message?: string } | undefined) : undefined;
+  return cause?.code ?? cause?.message ?? (error instanceof Error ? error.message : String(error));
+}
+
+/**
+ * A JSON request to the dev site; throws with its message when it fails or
+ * can't be reached. A network failure is retried once: `land` blocks the
+ * event loop for minutes (synchronous checks and `gh` calls), so a pooled
+ * connection the site closed in the meantime still looks open until a
+ * request fails on it. Every request here is a GET or an idempotent PUT.
+ */
+export async function call(
+  url: string,
+  init?: RequestInit,
+  /** Pause before the retry; tests pass 0. */
+  retryDelayMs = 500,
+): Promise<Record<string, unknown>> {
+  const request = () =>
+    fetch(url, { ...init, headers: { "content-type": "application/json", "x-requested-with": "XMLHttpRequest", ...init?.headers } });
   let res: Response;
   try {
-    res = await fetch(url, { ...init, headers: { "content-type": "application/json", "x-requested-with": "XMLHttpRequest", ...init?.headers } });
+    res = await request();
   } catch {
-    throw new Error(
-      `Couldn't reach a dev site at ${new URL(url).origin}. Is it running? Point at another with --url (or DEV_SITE_URL), e.g. --url http://localhost:3199.`,
-    );
+    await new Promise((r) => setTimeout(r, retryDelayMs));
+    try {
+      res = await request();
+    } catch (error) {
+      throw new Error(
+        `Couldn't reach a dev site at ${new URL(url).origin} (${fetchFailure(error)}). Is it running? Point at another with --url (or DEV_SITE_URL), e.g. --url http://localhost:3199.`,
+      );
+    }
   }
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
