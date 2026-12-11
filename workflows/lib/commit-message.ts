@@ -137,9 +137,10 @@ export function buildRunCommitMessage(input: RunCommitInput): string {
   const plan = parsePlanFile(root.workflow_ref);
   const prompt = typeof root.input.prompt === "string" && root.input.prompt.trim() ? root.input.prompt : undefined;
   const prefix = plan ? `${plan.planName} phase ${plan.phase}` : runLabel(root);
-  const subject = prompt
-    ? `${prefix}: ${truncate(firstLine(prompt), Math.max(20, SUBJECT_MAX - prefix.length - 2))}`
-    : prefix;
+  // The prompt's first line names the change when it fits; a cut-off one
+  // reads worse than the workflow label alone, and the prompt is in the body.
+  const promptSubject = prompt ? `${prefix}: ${firstLine(prompt)}` : undefined;
+  const subject = promptSubject && promptSubject.length <= SUBJECT_MAX ? promptSubject : prefix;
 
   const paragraphs: string[] = [];
   if (prompt) paragraphs.push(wrap(truncate(firstParagraph(prompt), PROMPT_PARAGRAPH_MAX)));

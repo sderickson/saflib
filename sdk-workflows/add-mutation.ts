@@ -19,6 +19,10 @@ import {
   type ParsePathOutput,
 } from "@saflib/workflows";
 import { kebabCaseToCamelCase, kebabCaseToPascalCase } from "@saflib/utils";
+import {
+  fakesRegisteredElsewhere,
+  registerFakeElsewhereNote,
+} from "#internal/fakes-registered-elsewhere.ts";
 import { templatesProductRoot, templatesSaflibRoot } from "@saflib/templates";
 
 const sdkRoot = path.join(templatesProductRoot, "service", "sdk");
@@ -36,6 +40,8 @@ interface AddMutationInput {
 }
 
 interface AddMutationContext extends ParsePackageNameOutput, ParsePathOutput {
+  /** See {@link fakesRegisteredElsewhere}: no `index.fakes.ts` or `mocks.ts` of its own. */
+  fakesRegisteredElsewhere: boolean;
   mutationName: string;
   operationId: string;
   upload: boolean;
@@ -110,6 +116,7 @@ export const AddSdkMutationWorkflowDefinition = defineWorkflow<
       // stub dir so sharedPrefix has no `requests/<group>` segment to restore.
       ...pathResult,
       mutationName: pathResult.targetName,
+      fakesRegisteredElsewhere: fakesRegisteredElsewhere(pathResult.targetDir),
       operationId,
       upload: input.upload ?? false,
       download: input.download ?? false,
@@ -124,8 +131,12 @@ export const AddSdkMutationWorkflowDefinition = defineWorkflow<
       const lineReplace = makeLineReplace(context);
       return {
         templateFiles: {
-          indexFakes: path.join(requestDir, "index.fakes.ts"),
-          mocks: path.join(requestDir, "mocks.ts"),
+          ...(context.fakesRegisteredElsewhere
+            ? {}
+            : {
+                indexFakes: path.join(requestDir, "index.fakes.ts"),
+                mocks: path.join(requestDir, "mocks.ts"),
+              }),
           templateFile: path.join(requestDir, "__mutation-name__.ts"),
           templateFileFake: path.join(requestDir, "__mutation-name__.fake.ts"),
           templateFileTest: path.join(requestDir, "__mutation-name__.test.ts"),
@@ -155,7 +166,7 @@ export const AddSdkMutationWorkflowDefinition = defineWorkflow<
       prompt: `Update **${context.targetName}.fake.ts** to implement the fake handler for testing.
 
 Mainly it should reflect what is given to it. Have it respect query parameters and request bodies. Don't bother doing validation.
-
+${context.fakesRegisteredElsewhere ? registerFakeElsewhereNote : ""}
 **Mock data**: Import the shared mock data array from **mocks.ts** (adjacent to this file) and
 modify it in the handler. For create mutations, push a new item. For delete, splice it out.
 For update, modify in place. This way operations affect one another so that TanStack caching

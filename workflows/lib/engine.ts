@@ -8,10 +8,9 @@ import {
   getChildByParentStepWorkflowRun,
 } from "@saflib/workflows-db";
 import type { DbKey, WorkflowRunEntity, WorkflowRunStatus } from "@saflib/workflows-db";
-import { log } from "@saflib/git/commits/log";
 import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import { createOutputStream } from "./output.ts";
-import { commitIfDirty, revertUncommittedChanges, stageCheckpoint } from "./git.ts";
+import { commitIfDirty, headCommitMessage, revertUncommittedChanges, stageCheckpoint } from "./git.ts";
 import { verifyAfterRun } from "./verify-after-run.ts";
 import { findUnexpectedFiles } from "./expected-files.ts";
 import { summarizeStepInput } from "./describe-steps.ts";
@@ -210,15 +209,20 @@ async function finishRun(
         root: { id: run.id, workflow_ref: run.workflow_ref, input: run.input, parent_step_index: null, cwd: run.cwd },
         steps: await collectRunSteps(dbKey, run.id),
       });
-      // A retry after saf-verify failed commits the agent's fixes on top of
-      // the run's commit, under their own subject.
-      const subject = message.split("\n")[0]!;
-      const fixSubject = `${subject}: fixes for saf-verify`;
-      const head = log(run.cwd, { limit: 1 }).result?.[0]?.subject ?? null;
-      const commitMessage = head === subject || head === fixSubject ? fixSubject : message;
+      // A retry after saf-verify failed folds the agent's fixes into the
+      // run's own commit (HEAD, found by its Workflow-Run trailer), so a
+      // run still lands as one commit.
+      const head = await headCommitMessage(run.cwd);
+      const amend = head !== null && head.includes(`Workflow-Run: ${run.id}`);
       const timings: Array<{ command: string; ms: number }> = [];
-      if (await commitIfDirty(run.cwd, commitMessage, (command, ms) => timings.push({ command, ms }))) {
-        write({ channel: "tool", level: "info", content: `Committed: ${commitMessage.split("\n")[0]} ${formatCommitTimings(timings)}` });
+      if (
+        await commitIfDirty(run.cwd, message, (command, ms) => timings.push({ command, ms }), undefined, { amend })
+      ) {
+        write({
+          channel: "tool",
+          level: "info",
+          content: `${amend ? "Amended" : "Committed"}: ${message.split("\n")[0]} ${formatCommitTimings(timings)}`,
+        });
       }
       const verified = verifyAfterRun(run.cwd);
       if (verified && !verified.ok) {

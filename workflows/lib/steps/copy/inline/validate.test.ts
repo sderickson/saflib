@@ -277,6 +277,30 @@ describe("validateWorkflowAreas", () => {
     ).toThrow();
   });
 
+  it("says which markers to add, and where, when the target lacks an area", () => {
+    const source = [
+      "import express from \"express\";",
+      "",
+      "// BEGIN WORKFLOW AREA handler-imports FOR workflow1",
+      "import { thing } from \"./thing.ts\";",
+      "// END WORKFLOW AREA",
+      "",
+      "export function createRouter() {",
+    ];
+    expect(() =>
+      validateWorkflowAreas({ sourceLines: source, targetLines: [], ...ctx }),
+    ).toThrow(
+      [
+        "    // BEGIN WORKFLOW AREA handler-imports FOR workflow1",
+        "    // END WORKFLOW AREA",
+        "  In the source template they sit",
+        '    after a line like: import express from "express";',
+        "    before a line like: export function createRouter() {",
+        "  Then run `saf-workflow next` to retry this step.",
+      ].join("\n"),
+    );
+  });
+
   it("throws when target has area that source does not have", () => {
     const target = [
       "// BEGIN WORKFLOW AREA myArea FOR workflow1",

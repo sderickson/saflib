@@ -84,6 +84,8 @@ export async function commitIfDirty(
    * are shared with whatever else is running, so they aren't the step's.
    */
   onStaged?: (files: string[], repoRoot: string) => void,
+  /** Amend HEAD (keeping its message) instead of making a new commit. */
+  options?: { amend?: boolean },
 ): Promise<boolean> {
   const root = await findGitRoot(cwd);
   if (!root) return false;
@@ -117,7 +119,7 @@ export async function commitIfDirty(
   if (!staged.trim()) return false;
   onStaged?.(parseStagedFiles(staged), root);
   try {
-    await git(["commit", "-m", message]);
+    await git(options?.amend ? ["commit", "--amend", "--no-edit"] : ["commit", "-m", message]);
   } catch (error) {
     // This operates repo-*wide* (see the module doc), so a genuinely
     // concurrent commit — a different run/step touching the same shared
@@ -132,6 +134,35 @@ export async function commitIfDirty(
     throw error;
   }
   return true;
+}
+
+/**
+ * HEAD's full message, or null when `cwd` isn't in a git repo or has no
+ * commits.
+ */
+export async function headCommitMessage(cwd: string): Promise<string | null> {
+  const root = await findGitRoot(cwd);
+  if (!root) return null;
+  try {
+    return await runGit(root, ["log", "-1", "--format=%B"]);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Uncommitted changes in `cwd`'s repo (staged, unstaged and untracked;
+ * ignored files and dirty submodule trees left out), as repo-relative paths.
+ * Empty when `cwd` isn't in a git repo.
+ */
+export async function uncommittedFiles(cwd: string): Promise<string[]> {
+  const root = await findGitRoot(cwd);
+  if (!root) return [];
+  const status = await runGit(root, ["status", "--porcelain", "--ignore-submodules=dirty"]);
+  return status
+    .split("\n")
+    .filter((line) => line.trim())
+    .map((line) => line.slice(3));
 }
 
 /** What {@link stageCheckpoint} staged for one step. */

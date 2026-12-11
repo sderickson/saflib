@@ -14,7 +14,7 @@ export {
   type FreeformAgentMessageResult,
 } from "./freeform-agent-message.ts";
 export { stepSkipIf, isWorkflowStepSkip } from "./conditional-step.ts";
-export { commitIfDirty, revertUncommittedChanges } from "./git.ts";
+export { commitIfDirty, revertUncommittedChanges, uncommittedFiles } from "./git.ts";
 export { RUN_LOCK_MESSAGE } from "./run-lock.ts";
 
 export {

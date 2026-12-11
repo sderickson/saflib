@@ -100,6 +100,43 @@ export function getAreaKey(area: WorkflowAreaInfo): string {
   return `${prefix}${normalizedDefinition}`;
 }
 
+/** Nearest non-blank, non-marker line from `start` stepping by `step`. */
+function neighborLine(lines: string[], start: number, step: 1 | -1): string | null {
+  for (let i = start; i >= 0 && i < lines.length; i += step) {
+    const line = lines[i]!.trim();
+    if (line !== "" && !line.includes("WORKFLOW AREA")) return line;
+  }
+  return null;
+}
+
+/**
+ * How to add a missing area to the target: the marker lines to paste, where
+ * the source has them, and how to resume. Older files predate the markers;
+ * once added (wrapping the entries already there, or empty), the workflow
+ * can insert at them.
+ */
+function missingAreaFix(sourceLines: string[], area: WorkflowAreaInfo): string {
+  const begin = sourceLines.indexOf(area.startLine);
+  const end = area.endLine === null ? -1 : sourceLines.indexOf(area.endLine, begin);
+  const before = begin > 0 ? neighborLine(sourceLines, begin - 1, -1) : null;
+  const after = end >= 0 ? neighborLine(sourceLines, end + 1, 1) : null;
+  const where = [
+    before ? `after a line like: ${before}` : null,
+    after ? `before a line like: ${after}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n    ");
+  return [
+    "Fix: add the area's markers to the target where its new entries belong, around the entries of the same kind already there (they can wrap those entries or nothing):",
+    `    ${area.startLine.trim()}`,
+    `    ${(area.endLine ?? "").trim()}`,
+    where ? `  In the source template they sit\n    ${where}` : null,
+    "  Then run `saf-workflow next` to retry this step.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 function areaAppliesToWorkflow(
   area: WorkflowAreaInfo,
   workflowId: string | undefined,
@@ -181,7 +218,7 @@ export function validateWorkflowAreas({
       // ONCE areas are intentionally removed from the target after resolution
       if (area.isOnce) continue;
       throw new Error(
-        `Source has workflow area "${area.areaName}" (${area.isSorted ? "SORTED " : ""}${area.isOnce ? "ONCE " : ""}FOR ${area.workflowIds.join(" ")}${area.ifFlag ? ` IF ${area.ifFlag}` : ""}) that target does not have${errorContext}`,
+        `Source has workflow area "${area.areaName}" (${area.isSorted ? "SORTED " : ""}${area.isOnce ? "ONCE " : ""}FOR ${area.workflowIds.join(" ")}${area.ifFlag ? ` IF ${area.ifFlag}` : ""}) that target does not have${errorContext}${missingAreaFix(sourceLines, area)}`,
       );
     }
   }

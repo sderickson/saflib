@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { mkdtempSync, writeFileSync, existsSync, readFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { commitIfDirty, parseStagedFiles, revertUncommittedChanges } from "./git.ts";
+import { commitIfDirty, parseStagedFiles, revertUncommittedChanges, uncommittedFiles } from "./git.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -24,7 +24,34 @@ async function log(dir: string): Promise<string[]> {
   return stdout.trim().split("\n").filter(Boolean);
 }
 
+describe("uncommittedFiles", () => {
+  it("lists modified, staged and untracked files, and nothing for a clean tree", async () => {
+    const dir = await initRepo();
+    expect(await uncommittedFiles(dir)).toEqual([]);
+
+    writeFileSync(path.join(dir, "README.md"), "changed\n");
+    writeFileSync(path.join(dir, "staged.ts"), "x\n");
+    await execFileAsync("git", ["add", "staged.ts"], { cwd: dir });
+    writeFileSync(path.join(dir, "untracked.ts"), "y\n");
+
+    expect((await uncommittedFiles(dir)).sort()).toEqual(["README.md", "staged.ts", "untracked.ts"]);
+  });
+});
+
 describe("commitIfDirty", () => {
+  it("amends HEAD, keeping its message, when asked", async () => {
+    const dir = await initRepo();
+    writeFileSync(path.join(dir, "a.ts"), "a\n");
+    await commitIfDirty(dir, "run commit");
+    writeFileSync(path.join(dir, "b.ts"), "b\n");
+
+    expect(await commitIfDirty(dir, "ignored", undefined, undefined, { amend: true })).toBe(true);
+
+    expect(await log(dir)).toEqual(["run commit", "initial"]);
+    const { stdout } = await execFileAsync("git", ["show", "--name-only", "--format=", "HEAD"], { cwd: dir });
+    expect(stdout.trim().split("\n").sort()).toEqual(["a.ts", "b.ts"]);
+  });
+
   it("commits new/modified files with the given message", async () => {
     const dir = await initRepo();
     writeFileSync(path.join(dir, "new-file.ts"), "export const x = 1;\n");
