@@ -8,8 +8,13 @@ import { addNote } from "@saflib/support-db/queries/support-note/add-note";
 import { listDrafts } from "@saflib/support-db/queries/support-draft/list-drafts";
 import { createDraft } from "@saflib/support-db/queries/support-draft/create-draft";
 import { getContext } from "@saflib/support-db/queries/support-context/get-context";
+import { updateTicket } from "@saflib/support-db/queries/support-ticket/update-ticket";
+import { markTicketsDeployed } from "@saflib/support-db/queries/support-ticket/mark-deployed";
+import { listAttachments } from "@saflib/support-db/queries/support-attachment/list-attachments";
+import { getAttachment } from "@saflib/support-db/queries/support-attachment/get-attachment";
 
 type Status = SupportTicketEntity["status"];
+type WorkStatus = SupportTicketEntity["work_status"];
 
 /** The token writing a draft or note (`@saflib/ops-http`'s OpsSupportAuthor). */
 export interface OpsSupportAuthorShape {
@@ -25,6 +30,8 @@ function ticketShape(t: SupportTicketEntity, pendingDrafts: number) {
     user_id: t.user_id,
     status: t.status,
     assignee_user_id: t.assignee_user_id,
+    work_status: t.work_status,
+    verifier_user_id: t.verifier_user_id,
     created_at: t.created_at.toISOString(),
     updated_at: t.updated_at.toISOString(),
     last_user_message_at: iso(t.last_user_message_at),
@@ -59,6 +66,7 @@ export function opsSupportSource(options: { getDbKey: () => DbKey }) {
       const { result: notes = [] } = await listNotes(dbKey, id);
       const { result: drafts = [] } = await listDrafts(dbKey, id);
       const { result: context } = await getContext(dbKey, id);
+      const { result: attachments = [] } = await listAttachments(dbKey, id);
       return {
         ticket: ticketShape(ticket, drafts.filter((d) => d.status === "pending").length),
         messages: messages.map((m) => ({
@@ -82,6 +90,15 @@ export function opsSupportSource(options: { getDbKey: () => DbKey }) {
           status: d.status,
           created_at: d.created_at.toISOString(),
         })),
+        attachments: attachments.map((a) => ({
+          id: a.id,
+          message_id: a.message_id,
+          content_type: a.content_type,
+          size: a.size,
+          created_at: a.created_at.toISOString(),
+          agent_access_approved: a.agent_access_approved_at != null,
+          untrusted: { filename: a.filename },
+        })),
         untrusted_context: { defaults: context?.defaults ?? {}, product: context?.product ?? {} },
       };
     },
@@ -103,6 +120,46 @@ export function opsSupportSource(options: { getDbKey: () => DbKey }) {
         status: result.status,
         created_at: result.created_at.toISOString(),
       };
+    },
+
+    /**
+     * Set the assignee, verifier or work status, with the same assignment
+     * rule as admin (assigning an unassigned ticket makes it `assigned`;
+     * unassigning an `assigned` one makes it `unassigned`).
+     */
+    async update(
+      id: string,
+      patch: { assignee_user_id?: string | null; verifier_user_id?: string | null; work_status?: WorkStatus },
+    ) {
+      const dbKey = options.getDbKey();
+      const { result: current } = await getTicket(dbKey, id);
+      if (!current) return null;
+      const next = { ...patch };
+      if (!next.work_status && patch.assignee_user_id !== undefined) {
+        if (current.work_status === "unassigned" && patch.assignee_user_id) next.work_status = "assigned";
+        if (current.work_status === "assigned" && !patch.assignee_user_id) next.work_status = "unassigned";
+      }
+      const { result } = await updateTicket(dbKey, id, next);
+      if (!result) return null;
+      const { result: drafts = [] } = await listDrafts(dbKey, id);
+      return ticketShape(result, drafts.filter((d) => d.status === "pending").length);
+    },
+
+    /** An attachment's bytes, only if a site admin approved it for agents. */
+    async getAttachment(id: string, attachmentId: string) {
+      const { result } = await getAttachment(options.getDbKey(), id, attachmentId);
+      if (!result) return null;
+      if (!result.agent_access_approved_at) return { approved: false as const };
+      return { approved: true as const, contentType: result.content_type, data: result.data };
+    },
+
+    /** Mark the tickets a deploy's commits named as deployed (see markTicketsDeployed). */
+    async markDeployed(refs: { id: string; committed_at: string }[]) {
+      const { error } = await markTicketsDeployed(
+        options.getDbKey(),
+        refs.map((r) => ({ id: r.id, committedAt: new Date(r.committed_at) })),
+      );
+      if (error) throw error satisfies never;
     },
 
     async addNote(id: string, body: string, author: OpsSupportAuthorShape) {

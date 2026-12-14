@@ -23,7 +23,8 @@ components:
         over the logs DB), `ops:report` (only posting security scan reports; a
         scan runner's token), `ops:logs-ingest` (only posting platform log
         lines; the log shipper's token), `ops:support` (drafting replies to
-        support tickets and posting staff notes on them; never sends).
+        support tickets, posting staff notes on them, and setting their
+        assignee, verifier and work status; never sends).
   schemas:
     OpsHealth:
       $ref: "./schemas/ops-health.yaml"
@@ -219,10 +220,15 @@ paths:
   /ops/support/tickets/{id}:
     get:
       $ref: "./routes/support/get.yaml#/getOpsSupportTicket"
+    patch:
+      $ref: "./routes/support/update.yaml#/updateOpsSupportTicket"
   /ops/support/tickets/{id}/drafts:
     post:
       $ref: "./routes/support/create-draft.yaml#/createOpsSupportDraft"
   /ops/support/tickets/{id}/notes:
     post:
       $ref: "./routes/support/add-note.yaml#/addOpsSupportNote"
+  /ops/support/tickets/{id}/attachments/{attachmentId}:
+    get:
+      $ref: "./routes/support/get-attachment.yaml#/getOpsSupportAttachment"
   # END WORKFLOW AREA

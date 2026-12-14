@@ -20,6 +20,8 @@ import { operationJsonSpec as discardSupportDraftAdminOperationJsonSpec } from "
 import { discardSupportDraftAdminHandler } from "./discard-draft.ts";
 import { operationJsonSpec as getAttachmentAdminSupportOperationJsonSpec } from "@saflib/support-spec/operations/getSupportAttachmentAdmin";
 import { getSupportAttachmentAdminHandler } from "./get-attachment.ts";
+import { operationJsonSpec as setAttachmentAgentAccessAdminSupportOperationJsonSpec } from "@saflib/support-spec/operations/setSupportAttachmentAgentAccessAdmin";
+import { setSupportAttachmentAgentAccessAdminHandler } from "./set-attachment-agent-access.ts";
 // END WORKFLOW AREA
 
 /**
@@ -78,6 +80,13 @@ export function createAdminSupportRouter(): IRouter {
       getAttachmentAdminSupportOperationJsonSpec,
     ),
     getSupportAttachmentAdminHandler,
+  );
+  router.put(
+    "/admin/support/tickets/:id/attachments/:attachmentId/agent-access",
+    ...createOperationScopedMiddleware(
+      setAttachmentAgentAccessAdminSupportOperationJsonSpec,
+    ),
+    setSupportAttachmentAgentAccessAdminHandler,
   );
   // END WORKFLOW AREA
 

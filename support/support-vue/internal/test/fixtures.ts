@@ -42,6 +42,8 @@ export function makeAdminTicket(overrides: Partial<AdminTicket> = {}): AdminTick
     ...makeTicket(),
     user_id: "user-1",
     assignee_user_id: null,
+    work_status: "unassigned",
+    verifier_user_id: null,
     reminder_sent_at: null,
     pending_drafts: 0,
     ...overrides,

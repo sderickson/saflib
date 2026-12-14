@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { hashDirectory, makeReleaseStamp, writeReleaseStamp } from "./release.ts";
+import { hashDirectory, makeReleaseStamp, parseTicketRefs, writeReleaseStamp } from "./release.ts";
 
 function assets(files: Record<string, string>): string {
   const dir = mkdtempSync(path.join(tmpdir(), "release-"));
@@ -24,7 +24,7 @@ describe("release stamp", () => {
   it("ignores a previous stamp in the tree", () => {
     const dir = assets({ "env": "x" });
     const before = hashDirectory(dir);
-    writeReleaseStamp(dir, makeReleaseStamp(dir, { commits: { root: "r", saflib: "s" } }));
+    writeReleaseStamp(dir, makeReleaseStamp(dir, { commits: { root: "r", saflib: "s" }, tickets: [] }));
     expect(hashDirectory(dir)).toBe(before);
   });
 
@@ -34,6 +34,7 @@ describe("release stamp", () => {
     const stamp = makeReleaseStamp(dir, {
       now: new Date("2026-11-09T00:00:00Z"),
       commits: { root: "abc", saflib: "def-dirty" },
+      tickets: [{ id: "aQtH0jhrUo9l", committed_at: "2026-11-08T00:00:00.000Z" }],
     });
     const file = writeReleaseStamp(out, stamp);
     expect(file).toBe(path.join(out, "release", "release.json"));
@@ -41,6 +42,22 @@ describe("release stamp", () => {
       released_at: "2026-11-09T00:00:00.000Z",
       commits: { root: "abc", saflib: "def-dirty" },
       assets_hash: hashDirectory(dir),
+      tickets: [{ id: "aQtH0jhrUo9l", committed_at: "2026-11-08T00:00:00.000Z" }],
     });
+  });
+});
+
+describe("parseTicketRefs", () => {
+  it("finds Support-Ticket lines with their commit times", () => {
+    const log = [
+      "2026-12-14T15:00:00-08:00\0Fax numbers export as ten digits\n\nSupport-Ticket: aQtH0jhrUo9l\n",
+      "\n2026-12-14T14:00:00-08:00\0G-28 fix\n\nSupport ticket -hQGAPmGcbYC.\nSupport-Ticket: Mz_-DSBboP81\n",
+      "\n2026-12-13T10:00:00-08:00\0Unrelated: mentions support tickets in prose\n",
+    ].join("\x1e");
+    expect(parseTicketRefs(log)).toEqual([
+      { id: "aQtH0jhrUo9l", committed_at: "2026-12-14T23:00:00.000Z" },
+      { id: "-hQGAPmGcbYC", committed_at: "2026-12-14T22:00:00.000Z" },
+      { id: "Mz_-DSBboP81", committed_at: "2026-12-14T22:00:00.000Z" },
+    ]);
   });
 });

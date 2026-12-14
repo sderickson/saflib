@@ -39,6 +39,9 @@
       "SupportAuthor": {
         "$ref": "#/components/schemas/support-author"
       },
+      "SupportWorkStatus": {
+        "$ref": "#/components/schemas/support-work-status"
+      },
       "SupportNote": {
         "$ref": "#/components/schemas/support-note"
       },
@@ -223,6 +226,15 @@
             "type": "string",
             "format": "date-time",
             "example": "2026-12-08T17:00:00Z"
+          },
+          "agent_access_approved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Staff only (absent for users): when a site admin let agents download it through the ops API; null when they can't.\n",
+            "example": null
           }
         },
         "required": [
@@ -282,8 +294,20 @@
           "attachments"
         ]
       },
+      "support-work-status": {
+        "type": "string",
+        "description": "Where staff are with the work behind a ticket, separate from the conversation's status: `unassigned`, `assigned`, `in_progress` (being fixed), `deployed` (the fix is live; a deploy whose commits carry a `Support-Ticket: <id>` line sets it) and `verified` (the verifier checked it).\n",
+        "enum": [
+          "unassigned",
+          "assigned",
+          "in_progress",
+          "deployed",
+          "verified"
+        ],
+        "example": "in_progress"
+      },
       "support-ticket-admin": {
-        "description": "A support ticket as staff see it, with the owner, assignee and pending drafts.",
+        "description": "A support ticket as staff see it, with the owner, assignee, verifier, work status and pending drafts.",
         "allOf": [
           {
             "$ref": "#/components/schemas/support-ticket"
@@ -293,6 +317,8 @@
             "required": [
               "user_id",
               "assignee_user_id",
+              "work_status",
+              "verifier_user_id",
               "reminder_sent_at",
               "pending_drafts"
             ],
@@ -308,6 +334,17 @@
                   "null"
                 ],
                 "description": "Kratos identity id of the site admin it's assigned to.",
+                "example": null
+              },
+              "work_status": {
+                "$ref": "#/components/schemas/support-work-status"
+              },
+              "verifier_user_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Kratos identity id of the site admin who checks the fix once it's deployed.\n",
                 "example": null
               },
               "reminder_sent_at": {
@@ -1099,8 +1136,8 @@
         }
       },
       "patch": {
-        "summary": "Change a support ticket's status or assignee",
-        "description": "`status` closes (recorded as closed by staff), reopens or sets a status; `assignee_user_id` assigns the ticket to a site admin (null unassigns). Site admins only.\n",
+        "summary": "Change a support ticket's status, assignee, work status or verifier",
+        "description": "`status` closes (recorded as closed by staff), reopens or sets a status; `assignee_user_id` assigns the ticket to a site admin (null unassigns; assigning an unassigned ticket makes it `assigned`, and unassigning an `assigned` one makes it `unassigned`); `work_status` sets where the work is; `verifier_user_id` names who checks the fix. Site admins only.\n",
         "operationId": "updateSupportTicketAdmin",
         "security": [
           {
@@ -1139,6 +1176,17 @@
                     "example": "closed"
                   },
                   "assignee_user_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 100,
+                    "example": "4f1c…"
+                  },
+                  "work_status": {
+                    "$ref": "#/components/schemas/support-work-status"
+                  },
+                  "verifier_user_id": {
                     "type": [
                       "string",
                       "null"
@@ -1814,6 +1862,110 @@
           },
           "401": {
             "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such attachment on the ticket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/support/tickets/{id}/attachments/{attachmentId}/agent-access": {
+      "put": {
+        "summary": "Let agents download an attachment, or stop them",
+        "description": "Screenshots can show anything, so agents reading tickets through the ops API see only an attachment's name, type and size until a site admin approves that file (`approved: true`). `approved: false` takes it back. Site admins only.\n",
+        "operationId": "setSupportAttachmentAgentAccessAdmin",
+        "security": [
+          {
+            "session": [
+              "site-admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ticket id."
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "approved"
+                ],
+                "properties": {
+                  "approved": {
+                    "type": "boolean",
+                    "example": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The attachment as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "attachment"
+                  ],
+                  "properties": {
+                    "attachment": {
+                      "$ref": "#/components/schemas/support-attachment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Site admin required.",
             "content": {
               "application/json": {
                 "schema": {

@@ -3,7 +3,7 @@ import type { SupportRequestBody, SupportResponseBody } from "@saflib/support-sp
 import { TanstackError, handleClientMethod } from "@saflib/sdk";
 import { adminSupportKeys, getClient } from "#internal/client.ts";
 
-/** Change a ticket's status or assignee, then refresh the inbox and the ticket. */
+/** Change a ticket's status, assignee, work status or verifier, then refresh the inbox and the ticket. */
 export function useUpdateSupportTicketAdmin() {
   const client = getClient();
   const queryClient = useQueryClient();

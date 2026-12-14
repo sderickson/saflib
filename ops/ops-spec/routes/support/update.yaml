@@ -1,0 +1,64 @@
+updateOpsSupportTicket:
+  summary: Set a support ticket's assignee, verifier or work status
+  description: >
+    For keeping a ticket's work current while fixing it: assign it (to a
+    site admin's Kratos id), mark it `in_progress` when work starts, name
+    who verifies it. A deploy marks it `deployed` on its own when a commit
+    carries `Support-Ticket: <id>`. Never changes the conversation's status
+    and never messages the user.
+  operationId: updateOpsSupportTicket
+  security:
+    - ops-token: [ "ops:support" ]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            assignee_user_id:
+              type: [string, "null"]
+              maxLength: 100
+            verifier_user_id:
+              type: [string, "null"]
+              maxLength: 100
+            work_status:
+              type: string
+              enum: [unassigned, assigned, in_progress, deployed, verified]
+  responses:
+    "200":
+      description: The ticket as it is now.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ticket]
+            properties:
+              ticket:
+                $ref: "../../schemas/ops-support-ticket.yaml"
+    "401":
+      description: Missing or invalid token.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: The token lacks the scope.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such ticket, or the product has no support tickets.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

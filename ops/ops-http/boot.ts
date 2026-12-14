@@ -8,6 +8,7 @@ import {
   type ReleaseInfo,
 } from "@saflib/node/git-hashes";
 import { recordBoot, type OpsBoot } from "@saflib/ops-db";
+import type { OpsSupportSource } from "./support/source.ts";
 
 function serviceName(): string {
   try {
@@ -107,5 +108,27 @@ export async function recordCurrentBoot(
       // No reporters outside a SAF context (e.g. some tests); nothing to do.
     }
     return undefined;
+  }
+}
+
+/**
+ * Hand the release stamp's tickets to support, which marks the ones whose
+ * fix this deploy shipped as deployed. Runs on every start (it's idempotent);
+ * a failure only logs.
+ */
+export async function markReleasedTicketsDeployed(
+  support: OpsSupportSource | undefined,
+  release: ReleaseInfo | undefined = getReleaseInfo(),
+): Promise<void> {
+  const tickets = release?.tickets ?? [];
+  if (!support || tickets.length === 0) return;
+  try {
+    await support.markDeployed(tickets);
+  } catch (e) {
+    try {
+      getSafReporters().log.warn("ops: could not mark released tickets deployed", { error: String(e) });
+    } catch {
+      // No reporters outside a SAF context (e.g. some tests); nothing to do.
+    }
   }
 }

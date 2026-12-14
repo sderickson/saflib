@@ -9,7 +9,7 @@ import {
   type OpsTokenResolverOptions,
 } from "./auth/ops-token-resolver.ts";
 import { processCheck } from "./health/builtin-checks.ts";
-import { recordCurrentBoot } from "./boot.ts";
+import { markReleasedTicketsDeployed, recordCurrentBoot } from "./boot.ts";
 import { ensureIngestTokens } from "./ingest-token/ensure-ingest-tokens.ts";
 import { registerHealthCheckMetric } from "./health/health-metric.ts";
 import { readManifest } from "./dependencies/manifest.ts";
@@ -201,6 +201,9 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
   // up (production without them says so).
   context.digestTiles = [backupsTile(context.backups), securityScansTile(dbKey), ...(options.digestTiles ?? [])];
   registerSecurityScanMetrics(dbKey);
+  if (process.env.NODE_ENV !== "test") {
+    void markReleasedTicketsDeployed(options.support, options.releaseInfo);
+  }
   if (context.backups && process.env.NODE_ENV !== "test") {
     startBackups(context.backups, {
       // A deploy backup when this process is the first of a new build.

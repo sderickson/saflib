@@ -11,7 +11,7 @@ const ticket = (eventType: string): SupportAuditMapEntry => ({ eventType, resour
  * Audit entries for the support routes, for a product's audit map
  * (`{ ...supportAuditMap, ...productEntries }`). Every change to a ticket is
  * recorded, the user's own and staff's (replies, attachments, status, assignment, notes,
- * discarded drafts); reads aren't.
+ * discarded drafts, agent access to attachments); reads aren't.
  */
 export const supportAuditMap: Record<string, SupportAuditMapEntry> = {
   "POST /support/tickets": ticket("support_ticket.create"),
@@ -22,4 +22,7 @@ export const supportAuditMap: Record<string, SupportAuditMapEntry> = {
   "PATCH /admin/support/tickets/:id": ticket("support_ticket.staff_update"),
   "POST /admin/support/tickets/:id/notes": ticket("support_ticket.note"),
   "POST /admin/support/tickets/:id/drafts/:draftId/discard": ticket("support_ticket.draft_discard"),
+  "PUT /admin/support/tickets/:id/attachments/:attachmentId/agent-access": ticket(
+    "support_ticket.attachment_agent_access",
+  ),
 };

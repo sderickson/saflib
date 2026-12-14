@@ -29,6 +29,19 @@
               <div class="text-body-2" style="white-space: pre-wrap">{{ entry.message.body }}</div>
               <SupportAttachments v-if="entry.message.attachments.length" class="mt-3" :attachments="entry.message.attachments"
                 :url="(id) => adminSupportAttachmentUrl(ticket.id, id)" />
+              <div v-if="entry.message.attachments.length" class="d-flex flex-wrap ga-2 mt-1">
+                <v-checkbox
+                  v-for="attachment in entry.message.attachments"
+                  :key="attachment.id"
+                  :model-value="!!attachment.agent_access_approved_at"
+                  :label="t(strings.agents_may_view, { filename: attachment.filename })"
+                  density="compact"
+                  hide-details
+                  :data-test="`support-attachment-agent-access-${attachment.id}`"
+                  @update:model-value="(approved: boolean | null) =>
+                    agentAccessMutation.mutate({ id: ticket.id, attachmentId: attachment.id, approved: !!approved })"
+                />
+              </div>
             </div>
             <div v-else class="support-entry support-entry--note" :data-test="`support-note-${entry.note.id}`">
               <div class="support-entry__meta">
@@ -119,6 +132,32 @@
                 @update:model-value="(id: string | null) => updateMutation.mutate({ id: ticket.id, assignee_user_id: id })"
               />
             </dd>
+            <dt>{{ t(strings.work_status) }}</dt>
+            <dd>
+              <v-select
+                :model-value="ticket.work_status"
+                :items="workStatusOptions"
+                density="compact"
+                variant="outlined"
+                hide-details
+                :aria-label="t(strings.work_status)"
+                data-test="support-work-status"
+                @update:model-value="(work_status: WorkStatus) => updateMutation.mutate({ id: ticket.id, work_status })"
+              />
+            </dd>
+            <dt>{{ t(strings.verifier) }}</dt>
+            <dd>
+              <v-select
+                :model-value="ticket.verifier_user_id"
+                :items="verifierOptions"
+                density="compact"
+                variant="outlined"
+                hide-details
+                :aria-label="t(strings.verifier)"
+                data-test="support-verifier"
+                @update:model-value="(id: string | null) => updateMutation.mutate({ id: ticket.id, verifier_user_id: id })"
+              />
+            </dd>
             <dt>{{ t(strings.email_updates) }}</dt>
             <dd>{{ ticket.email_updates ? t(strings.on) : t(strings.off) }}</dd>
             <dt>{{ t(strings.opened) }}</dt>
@@ -149,6 +188,7 @@ import { useReplySupportTicketAdmin } from "@saflib/support-sdk/requests/admin-s
 import { useUpdateSupportTicketAdmin } from "@saflib/support-sdk/requests/admin-support/update";
 import { useAddSupportNoteAdmin } from "@saflib/support-sdk/requests/admin-support/add-note";
 import { useDiscardSupportDraftAdmin } from "@saflib/support-sdk/requests/admin-support/discard-draft";
+import { useSetSupportAttachmentAgentAccessAdmin } from "@saflib/support-sdk/requests/admin-support/set-attachment-agent-access";
 import { useReverseT } from "#i18n.ts";
 import SupportContextView from "#internal/components/SupportContextView.vue";
 import SupportAuthor from "#internal/components/SupportAuthor.vue";
@@ -187,17 +227,25 @@ const timeline = computed<Entry[]>(() =>
 const backLink = computed(() => props.listLink ?? route.path.replace(/\/[^/]+\/?$/, ""));
 
 const identities = useListIdentities("");
-const assigneeOptions = computed(() => [
-  { value: null, title: t(strings.unassigned) },
-  ...(identities.data.value?.pages.flatMap((p) => p.identities) ?? [])
+const adminOptions = computed(() =>
+  (identities.data.value?.pages.flatMap((p) => p.identities) ?? [])
     .filter((i) => i.admin)
     .map((i) => ({ value: i.id, title: i.name ?? i.email ?? i.id })),
-]);
+);
+const assigneeOptions = computed(() => [{ value: null, title: t(strings.unassigned) }, ...adminOptions.value]);
+const verifierOptions = computed(() => [{ value: null, title: t(strings.no_verifier) }, ...adminOptions.value]);
+
+type WorkStatus = (typeof ticket.value)["work_status"];
+const workStatusOptions = (["unassigned", "assigned", "in_progress", "deployed", "verified"] as const).map((value) => ({
+  value,
+  title: t(strings.work_statuses[value]),
+}));
 
 const replyMutation = useReplySupportTicketAdmin();
 const updateMutation = useUpdateSupportTicketAdmin();
 const noteMutation = useAddSupportNoteAdmin();
 const discardMutation = useDiscardSupportDraftAdmin();
+const agentAccessMutation = useSetSupportAttachmentAgentAccessAdmin();
 
 const reply = ref("");
 const draftId = ref<string | null>(null);

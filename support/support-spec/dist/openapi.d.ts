@@ -111,8 +111,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a support ticket's status or assignee
-         * @description `status` closes (recorded as closed by staff), reopens or sets a status; `assignee_user_id` assigns the ticket to a site admin (null unassigns). Site admins only.
+         * Change a support ticket's status, assignee, work status or verifier
+         * @description `status` closes (recorded as closed by staff), reopens or sets a status; `assignee_user_id` assigns the ticket to a site admin (null unassigns; assigning an unassigned ticket makes it `assigned`, and unassigning an `assigned` one makes it `unassigned`); `work_status` sets where the work is; `verifier_user_id` names who checks the fix. Site admins only.
          */
         patch: operations["updateSupportTicketAdmin"];
         trace?: never;
@@ -257,6 +257,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/support/tickets/{id}/attachments/{attachmentId}/agent-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Let agents download an attachment, or stop them
+         * @description Screenshots can show anything, so agents reading tickets through the ops API see only an attachment's name, type and size until a site admin approves that file (`approved: true`). `approved: false` takes it back. Site admins only.
+         */
+        put: operations["setSupportAttachmentAgentAccessAdmin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -267,6 +287,7 @@ export interface components {
         SupportTicketAdmin: components["schemas"]["support-ticket-admin"];
         SupportAdminMessage: components["schemas"]["support-admin-message"];
         SupportAuthor: components["schemas"]["support-author"];
+        SupportWorkStatus: components["schemas"]["support-work-status"];
         SupportNote: components["schemas"]["support-note"];
         SupportDraft: components["schemas"]["support-draft"];
         SupportAttachment: components["schemas"]["support-attachment"];
@@ -383,6 +404,12 @@ export interface components {
              * @example 2026-12-08T17:00:00Z
              */
             created_at: string;
+            /**
+             * Format: date-time
+             * @description Staff only (absent for users): when a site admin let agents download it through the ops API; null when they can't.
+             * @example null
+             */
+            agent_access_approved_at?: string | null;
         };
         /** @description A message in a ticket's thread, from the user or staff. Plain text. */
         "support-message": {
@@ -409,7 +436,13 @@ export interface components {
             /** @description Files the author attached, oldest first. */
             attachments: components["schemas"]["support-attachment"][];
         };
-        /** @description A support ticket as staff see it, with the owner, assignee and pending drafts. */
+        /**
+         * @description Where staff are with the work behind a ticket, separate from the conversation's status: `unassigned`, `assigned`, `in_progress` (being fixed), `deployed` (the fix is live; a deploy whose commits carry a `Support-Ticket: <id>` line sets it) and `verified` (the verifier checked it).
+         * @example in_progress
+         * @enum {string}
+         */
+        "support-work-status": "unassigned" | "assigned" | "in_progress" | "deployed" | "verified";
+        /** @description A support ticket as staff see it, with the owner, assignee, verifier, work status and pending drafts. */
         "support-ticket-admin": components["schemas"]["support-ticket"] & {
             /**
              * @description Kratos identity id of the user who filed it.
@@ -421,6 +454,12 @@ export interface components {
              * @example null
              */
             assignee_user_id: string | null;
+            work_status: components["schemas"]["support-work-status"];
+            /**
+             * @description Kratos identity id of the site admin who checks the fix once it's deployed.
+             * @example null
+             */
+            verifier_user_id: string | null;
             /**
              * Format: date-time
              * @description When the auto-close reminder went out; cleared by any new message.
@@ -904,6 +943,9 @@ export interface operations {
                     status?: "open" | "waiting_on_user" | "closed";
                     /** @example 4f1c… */
                     assignee_user_id?: string | null;
+                    work_status?: components["schemas"]["support-work-status"];
+                    /** @example 4f1c… */
+                    verifier_user_id?: string | null;
                 };
             };
         };
@@ -1309,6 +1351,66 @@ export interface operations {
             };
             /** @description Not signed in. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description No such attachment on the ticket. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    setSupportAttachmentAgentAccessAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket id. */
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example true */
+                    approved: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The attachment as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        attachment: components["schemas"]["support-attachment"];
+                    };
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Site admin required. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

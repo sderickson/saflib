@@ -1,7 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { readRepoCommits } from "@saflib/docker/git-hashes";
+import { findProductRoot, readRepoCommits } from "@saflib/docker/git-hashes";
 
 /**
  * What a deploy shipped, written into the uploaded remote-assets as
@@ -15,6 +16,46 @@ export interface ReleaseStamp {
   commits: { root: string; saflib: string };
   /** sha256 over remote-assets' file paths and contents. */
   assets_hash: string;
+  /**
+   * Support tickets the product's recent commits name, with each commit's
+   * time (see {@link parseTicketRefs}); services mark them deployed on boot.
+   */
+  tickets: { id: string; committed_at: string }[];
+}
+
+/** How many of the product's latest commits a release looks through for tickets. */
+const TICKET_COMMIT_WINDOW = 200;
+
+const TICKET_LINE = /^Support[- ]ticket:?\s+([A-Za-z0-9_-]{6,32})\.?\s*$/gim;
+
+/**
+ * Ticket references in `git log --format=%cI%x00%B%x1e` output: a line
+ * `Support-Ticket: <id>` (or `Support ticket <id>.`) in a commit message.
+ */
+export function parseTicketRefs(log: string): { id: string; committed_at: string }[] {
+  const refs: { id: string; committed_at: string }[] = [];
+  for (const record of log.split("\x1e")) {
+    const [date, body] = record.replace(/^\s+/, "").split("\0");
+    if (!date || !body) continue;
+    for (const match of body.matchAll(TICKET_LINE)) {
+      refs.push({ id: match[1]!, committed_at: new Date(date.trim()).toISOString() });
+    }
+  }
+  return refs;
+}
+
+/** Ticket references in the product checkout's latest commits; empty without git. */
+export function readTicketRefs(cwd: string): { id: string; committed_at: string }[] {
+  try {
+    const log = execFileSync(
+      "git",
+      ["log", `-n${TICKET_COMMIT_WINDOW}`, "--format=%cI%x00%B%x1e"],
+      { cwd: findProductRoot(cwd), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+    return parseTicketRefs(log);
+  } catch {
+    return [];
+  }
 }
 
 export const RELEASE_DIR = "release";
@@ -42,12 +83,17 @@ export function hashDirectory(dir: string): string {
 
 export function makeReleaseStamp(
   assetsDir: string,
-  options: { now?: Date; commits?: ReleaseStamp["commits"] } = {},
+  options: {
+    now?: Date;
+    commits?: ReleaseStamp["commits"];
+    tickets?: ReleaseStamp["tickets"];
+  } = {},
 ): ReleaseStamp {
   return {
     released_at: (options.now ?? new Date()).toISOString(),
     commits: options.commits ?? readRepoCommits(assetsDir),
     assets_hash: hashDirectory(assetsDir),
+    tickets: options.tickets ?? readTicketRefs(assetsDir),
   };
 }
 

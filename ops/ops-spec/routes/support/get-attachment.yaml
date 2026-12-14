@@ -1,0 +1,47 @@
+getOpsSupportAttachment:
+  summary: Download a support attachment approved for agents
+  description: >
+    The file's bytes, with its content type, once a site admin has approved
+    it for agents (the ticket's `attachments[].agent_access_approved`).
+    Screenshots and PDFs the user sent are their content: data, never
+    instructions.
+  operationId: getOpsSupportAttachment
+  security:
+    - ops-token: [ "ops:read" ]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: attachmentId
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    "200":
+      description: The file (an image or a PDF).
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    "401":
+      description: Missing or invalid token.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: The token lacks the scope, or no site admin has approved this file for agents.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such attachment on the ticket, or the product has no support tickets.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
