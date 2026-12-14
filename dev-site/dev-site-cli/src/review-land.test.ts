@@ -120,6 +120,27 @@ describe("landReview", () => {
     expect(git("branch", "--list", "topic", "topic-squashed")).toBe("");
   });
 
+  it("reports how long each step took, and records it in the git dir", async () => {
+    const { dir, git, site } = setup();
+    let clock = 0;
+    const lines: string[] = [];
+    const result = await landReview({
+      repo: dir,
+      site,
+      gh: fakeGh([passed]).gh,
+      checks: [{ repo: null, command: "typecheck" }],
+      runCheck: () => ((clock += 90_000), true),
+      sleep: noSleep,
+      now: () => clock,
+      log: (line) => lines.push(line),
+    });
+    expect(result.timings.map((t) => t.step)).toEqual(["publish", "conflict check", "local checks", "CI", "merge", "clean up"]);
+    expect(result.timings.find((t) => t.step === "local checks")?.ms).toBe(90_000);
+    expect(lines.at(-1)).toMatch(/^\nTime: .*local checks 1m 30s.* total 1m 30s$/);
+    const recorded = readFileSync(path.join(dir, git("rev-parse", "--git-dir"), "saf-land-timings.jsonl"), "utf8");
+    expect(JSON.parse(recorded.trim())).toMatchObject({ outcome: "landed", total_ms: 90_000 });
+  });
+
   it("brings uncommitted changes along to main, and keeps a branch with commits made after the land", async () => {
     const { dir, git, site, commit } = setup();
     let landedOnce = false;
