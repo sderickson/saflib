@@ -270,7 +270,8 @@ export class DbManager<S extends Schema, C extends Config> {
 
   /**
    * Deletes all application rows from every table in the connected database.
-   * Preserves `__drizzle_migrations`. For query unit tests that reuse one
+   * Preserves `__drizzle_migrations`; clears virtual tables (such as FTS5
+   * indexes) through the table, not their shadow tables. For query unit tests that reuse one
    * in-memory connection per file (`beforeAll` connect + `beforeEach` reset).
    */
   clearAllTablesForTests = (key: DbKey): void => {
@@ -300,10 +301,15 @@ export class DbManager<S extends Schema, C extends Config> {
       }
     ).session.client;
 
+    // `table_list` tells a virtual table's shadow tables (an FTS5 index's
+    // `_data`, `_config`, ...) apart from real ones: deleting from them
+    // directly corrupts the index, and deleting from the virtual table
+    // clears them.
     const tables = client
       .prepare(
-        `SELECT name FROM sqlite_master
-         WHERE type = 'table'
+        `SELECT name FROM pragma_table_list
+         WHERE schema = 'main'
+           AND type IN ('table', 'virtual')
            AND name NOT LIKE 'sqlite_%'
            AND name != '__drizzle_migrations'`,
       )
