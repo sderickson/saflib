@@ -148,17 +148,30 @@ export const startExpressServer = (
 
   // Graceful shutdown (with the jobs runtime and cron, see @saflib/node's
   // onShutdown): stop accepting connections, let in-flight requests finish.
-  onShutdown("http", () =>
-    Promise.all(
-      servers.map(
-        (s) =>
-          new Promise<void>((resolve) => {
-            s.close(() => resolve());
-            s.closeIdleConnections();
-          }),
-      ),
-    ).then(() => console.log("HTTP server closed")),
-  );
+  // The unix socket closes last: in-flight jobs deliver to it and enqueue
+  // through it until the jobs runtime has drained.
+  const closeServer = (s: http.Server) =>
+    new Promise<void>((resolve) => {
+      s.close(() => resolve());
+      s.closeIdleConnections();
+    });
+  if (server) {
+    const publicServer = server;
+    onShutdown("http", () =>
+      closeServer(publicServer).then(() => console.log("HTTP server closed")),
+    );
+  }
+  if (internalServer) {
+    const socketServer = internalServer;
+    onShutdown(
+      "http-internal",
+      () =>
+        closeServer(socketServer).then(() =>
+          console.log("Internal HTTP server closed"),
+        ),
+      { last: true },
+    );
+  }
 
   return {
     server,

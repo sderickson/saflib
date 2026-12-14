@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  _resetShutdownForTests,
-  onShutdown,
-  shutdown,
-} from "./shutdown.ts";
+import { _resetShutdownForTests, onShutdown, shutdown } from "./shutdown.ts";
 
 afterEach(() => _resetShutdownForTests());
 
@@ -19,6 +15,23 @@ describe("shutdown", () => {
     });
     await shutdown("test", { exit: false });
     expect(order).toEqual(["fast", "slow"]);
+  });
+
+  it("runs last steps after the others finish", async () => {
+    const order: string[] = [];
+    onShutdown(
+      "socket",
+      () => {
+        order.push("socket");
+      },
+      { last: true },
+    );
+    onShutdown("jobs", async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      order.push("jobs");
+    });
+    await shutdown("test", { exit: false });
+    expect(order).toEqual(["jobs", "socket"]);
   });
 
   it("keeps going when a step throws, and runs only once", async () => {

@@ -37,65 +37,68 @@ export const recoverStalledJob = queryWrapper(
       return { result: [] };
     }
 
-    return db.transaction((tx) => {
-      const stalled = tx
-        .select()
-        .from(jobTable)
-        .where(
-          and(
-            eq(jobTable.status, "running"),
-            inArray(jobTable.id, params.ids),
-          ),
-        )
-        .all();
+    return db.transaction(
+      (tx) => {
+        const stalled = tx
+          .select()
+          .from(jobTable)
+          .where(
+            and(
+              eq(jobTable.status, "running"),
+              inArray(jobTable.id, params.ids),
+            ),
+          )
+          .all();
 
-      const affected: (typeof jobTable.$inferSelect)[] = [];
+        const affected: (typeof jobTable.$inferSelect)[] = [];
 
-      for (const job of stalled) {
-        const attemptsRemain = job.attempt < job.max_attempts;
-        let markDead = !attemptsRemain;
+        for (const job of stalled) {
+          const attemptsRemain = job.attempt < job.max_attempts;
+          let markDead = !attemptsRemain;
 
-        if (attemptsRemain && job.dedupe_key) {
-          const queuedSibling = tx
-            .select({ id: jobTable.id })
-            .from(jobTable)
-            .where(
-              and(
-                ne(jobTable.id, job.id),
-                eq(jobTable.dedupe_key, job.dedupe_key),
-                inArray(jobTable.status, ["pending", "retrying"]),
-              ),
-            )
-            .get();
-          if (queuedSibling) {
-            markDead = true;
+          if (attemptsRemain && job.dedupe_key) {
+            const queuedSibling = tx
+              .select({ id: jobTable.id })
+              .from(jobTable)
+              .where(
+                and(
+                  ne(jobTable.id, job.id),
+                  eq(jobTable.dedupe_key, job.dedupe_key),
+                  inArray(jobTable.status, ["pending", "retrying"]),
+                ),
+              )
+              .get();
+            if (queuedSibling) {
+              markDead = true;
+            }
           }
+
+          const updated = tx
+            .update(jobTable)
+            .set(
+              markDead
+                ? {
+                    status: "dead" as const,
+                    result: { terminal_reason: "exhausted" as const },
+                    finished_at: params.now,
+                    updated_at: params.now,
+                  }
+                : {
+                    status: "retrying" as const,
+                    run_at: params.now,
+                    updated_at: params.now,
+                  },
+            )
+            .where(eq(jobTable.id, job.id))
+            .returning()
+            .all()[0]!;
+
+          affected.push(updated);
         }
 
-        const updated = tx
-          .update(jobTable)
-          .set(
-            markDead
-              ? {
-                  status: "dead" as const,
-                  result: { terminal_reason: "exhausted" as const },
-                  finished_at: params.now,
-                  updated_at: params.now,
-                }
-              : {
-                  status: "retrying" as const,
-                  run_at: params.now,
-                  updated_at: params.now,
-                },
-          )
-          .where(eq(jobTable.id, job.id))
-          .returning()
-          .all()[0]!;
-
-        affected.push(updated);
-      }
-
-      return { result: affected };
-    });
+        return { result: affected };
+      },
+      { behavior: "immediate" },
+    );
   },
 );
