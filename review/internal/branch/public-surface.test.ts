@@ -42,4 +42,17 @@ describe("resolvePublicSurface", () => {
     const s = resolvePublicSurface("pkg", {}, files, (f) => facts[f]);
     expect(s.entries).toEqual([{ key: ".", file_path: "pkg/index.ts" }]);
   });
+
+  it("leaves out subpaths a null target excludes, as Node does", () => {
+    const s = resolvePublicSurface(
+      "pkg",
+      { exports: { "./*": "./*.ts", "./queries/*": "./queries/*.ts", "./queries/get": null, "./internal": null } },
+      files,
+      (f) => facts[f],
+    );
+    const paths = s.entries.map((e) => e.file_path);
+    expect(paths).toContain("pkg/queries/list.ts");
+    expect(paths).not.toContain("pkg/queries/get.ts");
+    expect(paths).not.toContain("pkg/internal.ts");
+  });
 });
