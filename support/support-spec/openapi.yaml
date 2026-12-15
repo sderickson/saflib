@@ -29,6 +29,8 @@ components:
       $ref: "./schemas/support-admin-message.yaml"
     SupportAuthor:
       $ref: "./schemas/support-author.yaml"
+    SupportWorkStatus:
+      $ref: "./schemas/support-work-status.yaml"
     SupportNote:
       $ref: "./schemas/support-note.yaml"
     SupportDraft:
@@ -81,4 +83,7 @@ paths:
   /admin/support/tickets/{id}/attachments/{attachmentId}:
     get:
       $ref: "./routes/admin-support/get-attachment.yaml#/getSupportAttachmentAdmin"
+  /admin/support/tickets/{id}/attachments/{attachmentId}/agent-access:
+    put:
+      $ref: "./routes/admin-support/set-attachment-agent-access.yaml#/setSupportAttachmentAgentAccessAdmin"
   # END WORKFLOW AREA

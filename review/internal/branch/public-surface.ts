@@ -64,7 +64,17 @@ function pickTarget(value: unknown): string | null {
   return null;
 }
 
-/** Entry files from `exports` (wildcards expanded against the package's files), else `main`, else `index.ts`. */
+/** Whether an import subpath matches an `exports` key (`./internal/*` matches `./internal/x`). */
+function subpathMatches(key: string, subpath: string): boolean {
+  if (!key.includes("*")) return key === subpath;
+  const [pre, post] = key.split("*") as [string, string];
+  return subpath.startsWith(pre) && subpath.endsWith(post) && subpath.length > pre.length + post.length;
+}
+
+/**
+ * Entry files from `exports` (wildcards expanded against the package's files), else `main`, else `index.ts`.
+ * A `null` target excludes the subpaths its key matches, as in Node (`"./internal/*": null`).
+ */
 export function packageEntries(
   directory: string,
   json: { exports?: unknown; main?: unknown },
@@ -80,6 +90,8 @@ export function packageEntries(
           ? Object.entries(exp as Record<string, unknown>)
           : [[".", exp]]
         : [];
+  const excluded = pairs.filter(([, value]) => value === null).map(([key]) => key);
+  const isExcluded = (subpath: string) => excluded.some((key) => subpathMatches(key, subpath));
   for (const [key, value] of pairs) {
     const target = pickTarget(value);
     if (!target) continue;
@@ -88,13 +100,14 @@ export function packageEntries(
       for (const f of files) {
         if (f.startsWith(pre) && f.endsWith(post ?? "") && f.length > pre.length + (post ?? "").length) {
           // The concrete import subpath this file answers (`./queries/x` for `./queries/*`).
-          out.push({ key, file_path: f, subpath: key.replace("*", f.slice(pre.length, f.length - (post ?? "").length)) });
+          const subpath = key.replace("*", f.slice(pre.length, f.length - (post ?? "").length));
+          if (!isExcluded(subpath)) out.push({ key, file_path: f, subpath });
         }
       }
       continue;
     }
     const file = join(directory, target);
-    if (files.has(file)) out.push({ key, file_path: file });
+    if (files.has(file) && !isExcluded(key)) out.push({ key, file_path: file });
   }
   if (pairs.length === 0) {
     const main = typeof json.main === "string" ? join(directory, json.main) : null;

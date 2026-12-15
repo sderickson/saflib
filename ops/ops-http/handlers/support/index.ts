@@ -10,6 +10,10 @@ import { operationJsonSpec as createOpsSupportDraftSpec } from "@saflib/ops-spec
 import { createOpsSupportDraftHandler } from "./create-draft.ts";
 import { operationJsonSpec as addOpsSupportNoteSpec } from "@saflib/ops-spec/operations/addOpsSupportNote";
 import { addOpsSupportNoteHandler } from "./add-note.ts";
+import { operationJsonSpec as updateOpsSupportTicketSpec } from "@saflib/ops-spec/operations/updateOpsSupportTicket";
+import { updateOpsSupportTicketHandler } from "./update.ts";
+import { operationJsonSpec as getOpsSupportAttachmentSpec } from "@saflib/ops-spec/operations/getOpsSupportAttachment";
+import { getOpsSupportAttachmentHandler } from "./get-attachment.ts";
 // END WORKFLOW AREA
 
 /** Ops routes for support tickets. Each operation is mounted from its own spec. */
@@ -21,6 +25,8 @@ export function createSupportRouter(): IRouter {
   registerRoute(router, getOpsSupportTicketSpec, getOpsSupportTicketHandler);
   registerRoute(router, createOpsSupportDraftSpec, createOpsSupportDraftHandler);
   registerRoute(router, addOpsSupportNoteSpec, addOpsSupportNoteHandler);
+  registerRoute(router, updateOpsSupportTicketSpec, updateOpsSupportTicketHandler);
+  registerRoute(router, getOpsSupportAttachmentSpec, getOpsSupportAttachmentHandler);
   // END WORKFLOW AREA
 
   return router;

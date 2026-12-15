@@ -20,6 +20,14 @@ export interface SupportAttachmentEntity {
   size: number;
   data: Buffer;
   created_at: Date;
+  /**
+   * When a site admin let agents download it through the ops API; null means
+   * agents see only its name, type and size. Screenshots can show anything,
+   * so access is per file.
+   */
+  agent_access_approved_at: Date | null;
+  /** Kratos identity id of the admin who approved it. */
+  agent_access_approved_by: string | null;
 }
 
 /** An attachment without its bytes, as lists return it. */
@@ -42,6 +50,10 @@ export const supportAttachmentTable = sqliteTable(
     size: integer("size").notNull(),
     data: blob("data", { mode: "buffer" }).notNull(),
     created_at: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    agent_access_approved_at: integer("agent_access_approved_at", {
+      mode: "timestamp_ms",
+    }),
+    agent_access_approved_by: text("agent_access_approved_by"),
   },
   (t) => [index("support_attachment_ticket_idx").on(t.ticket_id, t.message_id)],
 );

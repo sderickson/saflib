@@ -30,53 +30,62 @@ export const createJob = queryWrapper(
     const db = jobsDbManager.get(dbKey)!;
     const { spawnCap, ...jobValues } = params;
 
-    return db.transaction((tx) => {
-      if (jobValues.dedupe_key != null) {
-        const existing = tx
-          .select()
-          .from(jobTable)
-          .where(
-            and(
-              eq(jobTable.dedupe_key, jobValues.dedupe_key),
-              inArray(jobTable.status, queuedDedupeStatuses),
-            ),
-          )
-          .limit(1)
-          .all();
-
-        if (existing[0]) {
-          const updated = tx
-            .update(jobTable)
-            .set({
-              run_at: jobValues.run_at,
-              request: jobValues.request,
-              updated_at: jobValues.updated_at,
-            })
-            .where(eq(jobTable.id, existing[0].id))
-            .returning()
+    return db.transaction(
+      (tx) => {
+        if (jobValues.dedupe_key != null) {
+          const existing = tx
+            .select()
+            .from(jobTable)
+            .where(
+              and(
+                eq(jobTable.dedupe_key, jobValues.dedupe_key),
+                inArray(jobTable.status, queuedDedupeStatuses),
+              ),
+            )
+            .limit(1)
             .all();
 
-          return {
-            result: { job: updated[0]!, deduped: true },
-          };
+          if (existing[0]) {
+            const updated = tx
+              .update(jobTable)
+              .set({
+                run_at: jobValues.run_at,
+                request: jobValues.request,
+                updated_at: jobValues.updated_at,
+              })
+              .where(eq(jobTable.id, existing[0].id))
+              .returning()
+              .all();
+
+            return {
+              result: { job: updated[0]!, deduped: true },
+            };
+          }
         }
-      }
 
-      const countRow = tx
-        .select({ value: count() })
-        .from(jobTable)
-        .where(eq(jobTable.original_request_id, jobValues.original_request_id))
-        .all()[0]!;
+        const countRow = tx
+          .select({ value: count() })
+          .from(jobTable)
+          .where(
+            eq(jobTable.original_request_id, jobValues.original_request_id),
+          )
+          .all()[0]!;
 
-      if (countRow.value >= spawnCap) {
-        return { error: new JobSpawnCapExceededError() };
-      }
+        if (countRow.value >= spawnCap) {
+          return { error: new JobSpawnCapExceededError() };
+        }
 
-      const inserted = tx.insert(jobTable).values(jobValues).returning().all();
+        const inserted = tx
+          .insert(jobTable)
+          .values(jobValues)
+          .returning()
+          .all();
 
-      return {
-        result: { job: inserted[0]!, deduped: false },
-      };
-    });
+        return {
+          result: { job: inserted[0]!, deduped: false },
+        };
+      },
+      { behavior: "immediate" },
+    );
   },
 );

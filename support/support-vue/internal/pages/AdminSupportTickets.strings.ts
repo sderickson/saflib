@@ -20,6 +20,7 @@ export const admin_support_tickets = {
     subject: "Subject",
     user: "From",
     status: "Status",
+    work: "Work",
     assignee: "Assignee",
     drafts: "Drafts",
     updated: "Updated",

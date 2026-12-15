@@ -1,0 +1,64 @@
+setSupportAttachmentAgentAccessAdmin:
+  summary: Let agents download an attachment, or stop them
+  description: >
+    Screenshots can show anything, so agents reading tickets through the ops
+    API see only an attachment's name, type and size until a site admin
+    approves that file (`approved: true`). `approved: false` takes it back.
+    Site admins only.
+  operationId: setSupportAttachmentAgentAccessAdmin
+  security:
+    - session: [site-admin]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ticket id.
+    - name: attachmentId
+      in: path
+      required: true
+      schema:
+        type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [approved]
+          properties:
+            approved:
+              type: boolean
+              example: true
+  responses:
+    "200":
+      description: The attachment as it is now.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [attachment]
+            properties:
+              attachment:
+                $ref: "../../schemas/support-attachment.yaml"
+    "401":
+      description: Not signed in.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "403":
+      description: Site admin required.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"
+    "404":
+      description: No such attachment on the ticket.
+      content:
+        application/json:
+          schema:
+            $ref: "pkg:@saflib/openapi/schemas/error.yaml"

@@ -27,6 +27,7 @@
       <template #[`item.status`]="{ item }">
         <v-chip size="small" :color="statusColor(item.status as 'open' | 'waiting_on_user' | 'closed')">{{ t(strings.statuses[item.status as "open" | "waiting_on_user" | "closed"]) }}</v-chip>
       </template>
+      <template #[`item.work_status`]="{ item }">{{ t(ticketStrings.work_statuses[item.work_status as WorkStatus]) }}</template>
       <template #[`item.assignee_user_id`]="{ item }">
         <UserRef v-if="item.assignee_user_id" :id="item.assignee_user_id" variant="compact" />
         <span v-else class="text-medium-emphasis">{{ t(strings.nobody) }}</span>
@@ -54,6 +55,7 @@ import { useListSupportTicketsAdmin, type AdminSupportTicketFilter } from "@safl
 import { useReverseT } from "#i18n.ts";
 import { useAdminSupportTicketsLoader } from "./AdminSupportTickets.loader.ts";
 import { admin_support_tickets as strings } from "./AdminSupportTickets.strings.ts";
+import { admin_support_ticket as ticketStrings } from "./AdminSupportTicket.strings.ts";
 import { statusColor } from "./support-status.ts";
 
 const props = defineProps<{
@@ -69,6 +71,7 @@ const session = useKratosSession();
 // The Async wrapper waited for the default view; filters refetch from here.
 useAdminSupportTicketsLoader();
 
+type WorkStatus = keyof typeof ticketStrings.work_statuses;
 type StatusChoice = "open" | "waiting_on_user" | "closed" | "all";
 const statusChoice = ref<StatusChoice>("open");
 const assigneeChoice = ref<"anyone" | "mine" | "unassigned">("anyone");
@@ -98,6 +101,7 @@ const headers = computed(() => [
   { title: t(strings.columns.subject), key: "subject" },
   { title: t(strings.columns.user), key: "user_id" },
   { title: t(strings.columns.status), key: "status" },
+  { title: t(strings.columns.work), key: "work_status" },
   { title: t(strings.columns.assignee), key: "assignee_user_id" },
   { title: t(strings.columns.drafts), key: "pending_drafts" },
   { title: t(strings.columns.updated), key: "updated_at" },

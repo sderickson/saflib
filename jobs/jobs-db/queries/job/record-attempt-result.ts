@@ -74,59 +74,64 @@ export const recordAttemptResultJob = queryWrapper(
 
     // One transaction, so a sibling can't be queued between the check and
     // the update.
-    const updated = db.transaction((tx) => {
-      let patch;
-      if (params.outcome === "succeeded") {
-        patch = {
-          status: "succeeded" as const,
-          result: params.result,
-          finished_at: params.now,
-          updated_at: params.now,
-        };
-      } else if (params.outcome === "dead") {
-        patch = dead(params.result);
-      } else {
-        // Another `pending`/`retrying` row with this job's `dedupe_key` (one
-        // enqueued while this attempt ran) already covers the work, and
-        // re-queueing this one would collide with it on the partial unique
-        // index `job_dedupe_key_queued_uidx`. End this one instead, as
-        // stalled-job recovery does.
-        const job = tx
-          .select({ dedupe_key: jobTable.dedupe_key })
-          .from(jobTable)
+    const updated = db.transaction(
+      (tx) => {
+        let patch;
+        if (params.outcome === "succeeded") {
+          patch = {
+            status: "succeeded" as const,
+            result: params.result,
+            finished_at: params.now,
+            updated_at: params.now,
+          };
+        } else if (params.outcome === "dead") {
+          patch = dead(params.result);
+        } else {
+          // Another `pending`/`retrying` row with this job's `dedupe_key` (one
+          // enqueued while this attempt ran) already covers the work, and
+          // re-queueing this one would collide with it on the partial unique
+          // index `job_dedupe_key_queued_uidx`. End this one instead, as
+          // stalled-job recovery does.
+          const job = tx
+            .select({ dedupe_key: jobTable.dedupe_key })
+            .from(jobTable)
+            .where(
+              and(eq(jobTable.id, params.id), eq(jobTable.status, "running")),
+            )
+            .get();
+          const queuedSibling =
+            job?.dedupe_key != null &&
+            tx
+              .select({ id: jobTable.id })
+              .from(jobTable)
+              .where(
+                and(
+                  ne(jobTable.id, params.id),
+                  eq(jobTable.dedupe_key, job.dedupe_key),
+                  inArray(jobTable.status, ["pending", "retrying"]),
+                ),
+              )
+              .get() != null;
+          patch = queuedSibling
+            ? dead({ ...params.result, terminal_reason: "exhausted" })
+            : {
+                status: "retrying" as const,
+                run_at: params.run_at,
+                result: params.result,
+                updated_at: params.now,
+              };
+        }
+        return tx
+          .update(jobTable)
+          .set(patch)
           .where(
             and(eq(jobTable.id, params.id), eq(jobTable.status, "running")),
           )
-          .get();
-        const queuedSibling =
-          job?.dedupe_key != null &&
-          tx
-            .select({ id: jobTable.id })
-            .from(jobTable)
-            .where(
-              and(
-                ne(jobTable.id, params.id),
-                eq(jobTable.dedupe_key, job.dedupe_key),
-                inArray(jobTable.status, ["pending", "retrying"]),
-              ),
-            )
-            .get() != null;
-        patch = queuedSibling
-          ? dead({ ...params.result, terminal_reason: "exhausted" })
-          : {
-              status: "retrying" as const,
-              run_at: params.run_at,
-              result: params.result,
-              updated_at: params.now,
-            };
-      }
-      return tx
-        .update(jobTable)
-        .set(patch)
-        .where(and(eq(jobTable.id, params.id), eq(jobTable.status, "running")))
-        .returning()
-        .all();
-    });
+          .returning()
+          .all();
+      },
+      { behavior: "immediate" },
+    );
 
     if (updated[0]) {
       return { result: updated[0] };

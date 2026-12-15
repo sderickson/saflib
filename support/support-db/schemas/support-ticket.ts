@@ -18,6 +18,23 @@ export const supportTicketClosers = ["user", "staff", "auto"] as const;
 /** Who closed a ticket; see {@link supportTicketClosers}. */
 export type SupportTicketCloser = (typeof supportTicketClosers)[number];
 
+/**
+ * Where staff are with the work behind a ticket, separate from the
+ * conversation's {@link supportTicketStatuses}: `unassigned`, `assigned`,
+ * `in_progress` (being fixed), `deployed` (the fix is live; a deploy whose
+ * commits name the ticket sets it) and `verified` (the verifier checked it).
+ */
+export const supportTicketWorkStatuses = [
+  "unassigned",
+  "assigned",
+  "in_progress",
+  "deployed",
+  "verified",
+] as const;
+
+/** Where the work on a ticket is; see {@link supportTicketWorkStatuses}. */
+export type SupportTicketWorkStatus = (typeof supportTicketWorkStatuses)[number];
+
 /** A support request a signed-in user filed. */
 export interface SupportTicketEntity {
   id: string;
@@ -27,6 +44,16 @@ export interface SupportTicketEntity {
   status: SupportTicketStatus;
   /** Kratos identity id of the site admin it's assigned to, if any. */
   assignee_user_id: string | null;
+  /** Where the work behind it is; see {@link supportTicketWorkStatuses}. */
+  work_status: SupportTicketWorkStatus;
+  /**
+   * When `work_status` last changed. A deploy marks the ticket deployed only
+   * for a commit made after it, so a fix that was kicked back isn't marked
+   * deployed again by the commit that didn't work.
+   */
+  work_status_changed_at: Date | null;
+  /** Kratos identity id of the site admin who checks the fix once deployed. */
+  verifier_user_id: string | null;
   /** Set when closed; cleared when reopened. */
   closed_by: SupportTicketCloser | null;
   /** Whether the user gets an email when staff reply (and before auto-close). */
@@ -51,6 +78,13 @@ export const supportTicketTable = sqliteTable(
     subject: text("subject").notNull(),
     status: text("status", { enum: supportTicketStatuses }).notNull(),
     assignee_user_id: text("assignee_user_id"),
+    work_status: text("work_status", { enum: supportTicketWorkStatuses })
+      .notNull()
+      .default("unassigned"),
+    work_status_changed_at: integer("work_status_changed_at", {
+      mode: "timestamp_ms",
+    }),
+    verifier_user_id: text("verifier_user_id"),
     closed_by: text("closed_by", { enum: supportTicketClosers }),
     email_updates: integer("email_updates", { mode: "boolean" }).notNull(),
     created_at: integer("created_at", { mode: "timestamp_ms" }).notNull(),

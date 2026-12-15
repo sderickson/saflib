@@ -41,6 +41,20 @@ describe("updateSupportTicketAdmin", () => {
     expect(closed.body.ticket).toMatchObject({ status: "closed", closed_by: "staff", assignee_user_id: null });
   });
 
+  it("moves work status with assignment, and sets it and the verifier", async () => {
+    const ticket = await file(ctx);
+    const admin = makeAdminHeaders("admin-a");
+    const patch = (body: object) => request(ctx.app).patch(`/admin/support/tickets/${ticket.id}`).set(admin).send(body);
+
+    expect((await patch({ assignee_user_id: "admin-a" })).body.ticket.work_status).toBe("assigned");
+    const working = await patch({ work_status: "in_progress", verifier_user_id: "admin-b" });
+    expect(working.body.ticket).toMatchObject({ work_status: "in_progress", verifier_user_id: "admin-b" });
+    // Unassigning in-progress work leaves its status alone.
+    expect((await patch({ assignee_user_id: null })).body.ticket.work_status).toBe("in_progress");
+    await patch({ work_status: "assigned", assignee_user_id: "admin-a" });
+    expect((await patch({ assignee_user_id: null })).body.ticket.work_status).toBe("unassigned");
+  });
+
   it("returns 404 for an unknown ticket", async () => {
     const response = await request(ctx.app).patch("/admin/support/tickets/nope").set(makeAdminHeaders()).send({ status: "open" });
     expect(response.status).toBe(404);

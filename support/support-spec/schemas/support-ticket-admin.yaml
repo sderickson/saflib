@@ -1,8 +1,8 @@
-description: A support ticket as staff see it, with the owner, assignee and pending drafts.
+description: A support ticket as staff see it, with the owner, assignee, verifier, work status and pending drafts.
 allOf:
   - $ref: "./support-ticket.yaml"
   - type: object
-    required: [user_id, assignee_user_id, reminder_sent_at, pending_drafts]
+    required: [user_id, assignee_user_id, work_status, verifier_user_id, reminder_sent_at, pending_drafts]
     properties:
       user_id:
         type: string
@@ -11,6 +11,14 @@ allOf:
       assignee_user_id:
         type: [string, "null"]
         description: Kratos identity id of the site admin it's assigned to.
+        example: null
+      work_status:
+        $ref: "./support-work-status.yaml"
+      verifier_user_id:
+        type: [string, "null"]
+        description: >
+          Kratos identity id of the site admin who checks the fix once it's
+          deployed.
         example: null
       reminder_sent_at:
         type: [string, "null"]

@@ -1,0 +1,1 @@
+ALTER TABLE `support_ticket` ADD `work_status_changed_at` integer;

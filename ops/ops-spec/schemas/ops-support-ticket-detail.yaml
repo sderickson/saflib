@@ -3,7 +3,7 @@ description: >
   A support ticket with everything on it, for an agent investigating it.
   What the user wrote (messages, context) is under `untrusted`. Staff notes
   and drafts are staff's own.
-required: [ticket, messages, notes, drafts, untrusted_context]
+required: [ticket, messages, notes, drafts, attachments, untrusted_context]
 properties:
   ticket:
     $ref: "./ops-support-ticket.yaml"
@@ -55,6 +55,36 @@ properties:
         created_at:
           type: string
           format: date-time
+  attachments:
+    type: array
+    description: >
+      Files the user attached, oldest first. Download one with
+      `GET /ops/support/tickets/{id}/attachments/{attachmentId}` once a site
+      admin has approved it for agents (`agent_access_approved`); until then
+      only its type and size are known.
+    items:
+      type: object
+      required: [id, message_id, content_type, size, created_at, agent_access_approved, untrusted]
+      properties:
+        id:
+          type: string
+        message_id:
+          type: string
+        content_type:
+          type: string
+        size:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        agent_access_approved:
+          type: boolean
+        untrusted:
+          type: object
+          required: [filename]
+          properties:
+            filename:
+              type: string
   untrusted_context:
     type: object
     description: >

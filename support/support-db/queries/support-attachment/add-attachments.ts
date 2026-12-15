@@ -61,7 +61,9 @@ export const addAttachments = queryWrapper(
             filename: supportAttachmentTable.filename,
             content_type: supportAttachmentTable.content_type,
             size: supportAttachmentTable.size,
-            created_at: supportAttachmentTable.created_at,
+                created_at: supportAttachmentTable.created_at,
+            agent_access_approved_at: supportAttachmentTable.agent_access_approved_at,
+            agent_access_approved_by: supportAttachmentTable.agent_access_approved_by,
           })
           .get();
         added.push(row);

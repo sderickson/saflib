@@ -15,6 +15,27 @@
       "when": 1796795394273,
       "tag": "0001_loud_romulus",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797289021828,
+      "tag": "0002_fantastic_mojo",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797289062109,
+      "tag": "0003_many_thanos",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797289188565,
+      "tag": "0004_lush_senator_kelly",
+      "breakpoints": true
     }
   ]
 }

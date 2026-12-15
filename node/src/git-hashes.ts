@@ -54,6 +54,11 @@ export interface ReleaseInfo {
   released_at?: string;
   commits?: Partial<GitHashes>;
   assets_hash?: string;
+  /**
+   * Support tickets the product's recent commits name (`Support-Ticket: <id>`
+   * lines), each with its commit time; services mark them deployed on boot.
+   */
+  tickets?: { id: string; committed_at: string }[];
 }
 
 /** The mounted release stamp, or `undefined` when none is mounted (dev, tests). */

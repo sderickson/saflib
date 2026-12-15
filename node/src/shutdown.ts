@@ -5,6 +5,10 @@
  * stops the old color with SIGTERM, so in-flight requests and jobs finish
  * instead of being cut off.
  *
+ * Steps registered with `{ last: true }` run once the others have finished:
+ * internal listeners (the unix sockets jobs deliver to and enqueue through)
+ * stay up while in-flight jobs and requests still need them.
+ *
  * Steps get SAF_SHUTDOWN_TIMEOUT_MS (default 25s, under compose's
  * stop_grace_period) before the process exits anyway.
  */
@@ -12,6 +16,13 @@
 interface ShutdownStep {
   name: string;
   run: () => void | Promise<void>;
+  last: boolean;
+}
+
+/** Options for {@link onShutdown}. */
+export interface OnShutdownOptions {
+  /** Run after every other step has finished (default false). */
+  last?: boolean;
 }
 
 const steps: ShutdownStep[] = [];
@@ -24,8 +35,9 @@ const DEFAULT_TIMEOUT_MS = 25_000;
 export function onShutdown(
   name: string,
   run: () => void | Promise<void>,
+  options: OnShutdownOptions = {},
 ): void {
-  steps.push({ name, run });
+  steps.push({ name, run, last: options.last ?? false });
   if (installed) return;
   installed = true;
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
@@ -57,15 +69,19 @@ export function shutdown(
     console.log(
       `${reason}: stopping ${steps.map((s) => s.name).join(", ") || "(nothing registered)"}`,
     );
-    const all = Promise.all(
-      steps.map(async (step) => {
-        try {
-          await step.run();
-        } catch (error) {
-          console.error(`Shutdown step "${step.name}" failed:`, error);
-        }
-      }),
-    ).then(() => "done" as const);
+    const runAll = (group: ShutdownStep[]) =>
+      Promise.all(
+        group.map(async (step) => {
+          try {
+            await step.run();
+          } catch (error) {
+            console.error(`Shutdown step "${step.name}" failed:`, error);
+          }
+        }),
+      );
+    const all = runAll(steps.filter((s) => !s.last))
+      .then(() => runAll(steps.filter((s) => s.last)))
+      .then(() => "done" as const);
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<"timeout">((resolve) => {
       timer = setTimeout(() => resolve("timeout"), timeoutMs);

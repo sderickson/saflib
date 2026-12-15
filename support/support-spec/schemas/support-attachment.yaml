@@ -25,4 +25,11 @@ properties:
     type: string
     format: date-time
     example: "2026-12-08T17:00:00Z"
+  agent_access_approved_at:
+    type: [string, "null"]
+    format: date-time
+    description: >
+      Staff only (absent for users): when a site admin let agents download
+      it through the ops API; null when they can't.
+    example: null
 required: [id, message_id, filename, content_type, size, created_at]

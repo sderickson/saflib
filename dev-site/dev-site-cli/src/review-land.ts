@@ -10,6 +10,7 @@
  * each merge is pinned to the commit that was checked.
  */
 import { execFileSync, spawnSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
 import path from "node:path";
 import { publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
 
@@ -37,11 +38,64 @@ export interface LandOptions {
   /** Leave the checkouts where they are afterwards. */
   noCleanup?: boolean;
   log?: (line: string) => void;
+  /** The clock, in ms (tests pass a fake). */
+  now?: () => number;
 }
 
 export interface LandResult {
   /** Each repo's PR that was merged, in order. */
   merged: Array<{ repo: string; url: string; commit: string }>;
+  /** How long each step took, in order. */
+  timings: LandTiming[];
+}
+
+/** One step of a land and how long it took. */
+export interface LandTiming {
+  step: string;
+  ms: number;
+}
+
+/** `95000` → `1m 35s`. */
+export function formatDuration(ms: number): string {
+  const s = Math.round(ms / 1000);
+  return s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
+}
+
+/** Times a land's steps: `start` ends the previous step and begins the next. */
+function stepTimer(now: () => number) {
+  const timings: LandTiming[] = [];
+  let current: { step: string; at: number } | null = null;
+  const end = () => {
+    if (current) timings.push({ step: current.step, ms: now() - current.at });
+    current = null;
+  };
+  return {
+    timings,
+    start(step: string) {
+      end();
+      current = { step, at: now() };
+    },
+    end,
+  };
+}
+
+/**
+ * Prints where a land's time went, and appends it to `.git/saf-land-timings.jsonl`
+ * (one JSON line per land) so slow steps can be compared across lands.
+ */
+function reportTimings(root: string, timings: LandTiming[], outcome: string, log: (line: string) => void): void {
+  if (!timings.length) return;
+  const total = timings.reduce((sum, t) => sum + t.ms, 0);
+  log(`\nTime: ${timings.map((t) => `${t.step} ${formatDuration(t.ms)}`).join(" · ")} · total ${formatDuration(total)}`);
+  try {
+    const gitDir = git(root, ["rev-parse", "--absolute-git-dir"]);
+    appendFileSync(
+      path.join(gitDir, "saf-land-timings.jsonl"),
+      JSON.stringify({ at: new Date().toISOString(), outcome, total_ms: total, timings }) + "\n",
+    );
+  } catch {
+    // The record is a convenience; a land doesn't fail over it.
+  }
 }
 
 /** One check on a commit: a check run (Actions and other apps) or a commit status. */
@@ -162,6 +216,25 @@ const relative = (root: string, r: PublishedRepo) => path.relative(root, r.repo)
 /** Publishes, checks, waits for CI, merges submodules then this repository, and cleans up. */
 export async function landReview(options: LandOptions): Promise<LandResult> {
   const log = options.log ?? (() => {});
+  const timer = stepTimer(options.now ?? Date.now);
+  const root = git(options.repo, ["rev-parse", "--show-toplevel"]);
+  let outcome = "failed";
+  try {
+    const merged = await landSteps(options, log, timer.start, root);
+    outcome = merged.length ? "landed" : "nothing to land";
+    return { merged, timings: timer.timings };
+  } finally {
+    timer.end();
+    reportTimings(root, timer.timings, outcome, log);
+  }
+}
+
+async function landSteps(
+  options: LandOptions,
+  log: (line: string) => void,
+  step: (name: string) => void,
+  root: string,
+): Promise<LandResult["merged"]> {
   const gh = options.gh ?? defaultGh;
   const runCheck = options.runCheck ?? defaultRunCheck;
   const wait = {
@@ -170,21 +243,22 @@ export async function landReview(options: LandOptions): Promise<LandResult> {
     timeoutMs: options.timeoutMs ?? 60 * 60_000,
     log,
   };
-  const root = git(options.repo, ["rev-parse", "--show-toplevel"]);
   const publish = () =>
     publishReview({ repo: root, site: options.site, submodules: options.submodules, remote: options.remote, gh, log });
 
+  step("publish");
   log("Publishing, so each PR is its branch's current squash");
   let published = await publish();
   const open = published.filter((r): r is PublishedRepo & { pr: NonNullable<PublishedRepo["pr"]> } => r.pushed !== "merged" && !!r.pr);
   if (!open.length) {
     log("Nothing to land: every branch is already merged.");
-    return { merged: [] };
+    return [];
   }
 
   // Before the (slow) local checks: a squash that conflicts with its base
   // gets no CI, so say so now rather than after waiting for checks.
   const remote = options.remote ?? "origin";
+  step("conflict check");
   for (const r of open) {
     spawnSync("git", ["fetch", "--quiet", remote, r.base], { cwd: r.repo });
     const files = mergeConflicts(r.repo, `refs/remotes/${remote}/${r.base}`, r.tip);
@@ -197,6 +271,7 @@ export async function landReview(options: LandOptions): Promise<LandResult> {
   }
 
   const changed = new Set(open.map((r) => relative(root, r)));
+  step("local checks");
   log(`\nLocal checks (changes in ${[...changed].join(", ")})`);
   for (const check of options.checks ?? []) {
     if (check.repo !== null && !changed.has(check.repo)) {
@@ -207,11 +282,13 @@ export async function landReview(options: LandOptions): Promise<LandResult> {
     if (!runCheck(check.command, root)) throw new Error(`Local check failed: ${check.command}. Nothing was merged.`);
   }
 
+  step("CI");
   log("\nWaiting for CI on every PR before merging any");
   for (const r of open) await waitForChecks(gh, r.repo, r.pr, r.tip, wait);
 
   const merged: LandResult["merged"] = [];
   const subs = open.filter((r) => r.repo !== root);
+  if (subs.length) step("merge submodules");
   for (const r of subs) {
     log(`\nLanding ${relative(root, r)}`);
     merge(gh, r.repo, r.pr, r.tip, log);
@@ -220,20 +297,24 @@ export async function landReview(options: LandOptions): Promise<LandResult> {
 
   if (open.some((r) => r.repo === root)) {
     if (subs.length) {
+      step("republish");
       log("\nPointing this repository at the merged submodules");
       published = await publish();
     }
     const own = published[published.length - 1]!;
     if (own.pushed !== "merged" && own.pr) {
       log(`\nLanding ${path.basename(root)}`);
+      if (subs.length) step("CI again");
       await waitForChecks(gh, own.repo, own.pr, own.tip, wait);
+      step("merge");
       merge(gh, own.repo, own.pr, own.tip, log);
       merged.push({ repo: ".", url: own.pr.url, commit: own.tip });
     }
   }
 
+  step("clean up");
   if (!options.noCleanup) cleanUp(root, published, options.remote ?? "origin", log);
-  return { merged };
+  return merged;
 }
 
 /**

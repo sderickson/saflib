@@ -184,6 +184,24 @@ describe("Instance Manager", () => {
     manager.disconnect(key);
   });
 
+  it("clearAllTablesForTests empties an FTS5 index without corrupting it", () => {
+    const key = manager.connect() as DbKey;
+    const instance = manager.get(key);
+    assert(instance);
+    const sqlite = instance.$client;
+    sqlite.exec("CREATE VIRTUAL TABLE notes_fts USING fts5(body)");
+    sqlite.prepare("INSERT INTO notes_fts (body) VALUES (?)").run("before clear");
+
+    manager.clearAllTablesForTests(key);
+
+    expect(sqlite.prepare("SELECT count(*) AS n FROM notes_fts").get()).toEqual({ n: 0 });
+    sqlite.prepare("INSERT INTO notes_fts (body) VALUES (?)").run("after clear");
+    expect(
+      sqlite.prepare("SELECT body FROM notes_fts WHERE notes_fts MATCH 'after'").all(),
+    ).toEqual([{ body: "after clear" }]);
+    manager.disconnect(key);
+  });
+
   it("applies defaultPragmas on every connection", () => {
     const managerWithDefaults = new DbManager(schema, config, import.meta.url, {
       defaultPragmas: { foreign_keys: "ON" },
