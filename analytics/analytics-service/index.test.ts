@@ -228,3 +228,35 @@ describe("analytics consent", () => {
     });
   });
 });
+
+describe("site admins", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.mocked(node.getSafContext).mockRestore();
+  });
+
+  it("only logs a site admin's events, signed in or on a public page", async () => {
+    clearCapturedAnalyticsCalls();
+    vi.stubEnv("NODE_ENV", "development");
+    vi.spyOn(node, "getSafContext").mockReturnValue({
+      serviceName: "example-http",
+      subsystemName: "http",
+      operationName: "op",
+      auth: { userId: "admin-1", isAdmin: true },
+    });
+    const info = vi.fn();
+    vi.spyOn(node, "getSafReporters").mockReturnValue({ log: { info } } as unknown as ReturnType<typeof node.getSafReporters>);
+    const svc = createAnalyticsService({ type: "in-memory" });
+    svc.capture({ event: "admin.only.event" });
+    svc.captureAnonymous({ event: "admin.only.event" });
+    expect(capturedAnalyticsCalls).toEqual([]);
+    expect(info).toHaveBeenCalledTimes(2);
+    expect(info).toHaveBeenCalledWith(
+      "Product event from a site admin (not recorded elsewhere): admin.only.event",
+      { admin_product_event: "admin.only.event" },
+    );
+    vi.mocked(node.getSafReporters).mockRestore();
+    const metric = await client.register.getSingleMetricAsString("saf_product_events_total");
+    expect(metric).not.toContain("admin.only.event");
+  });
+});
