@@ -44,19 +44,44 @@ describe("endpoint stats", () => {
 
   it("turns them into rows: yellow over 1s / under 99.5%, red over 3s / under 99%", () => {
     const tiles = (slow: number, avail: number) =>
-      endpointTiles({ source: "prometheus", ...period, slowest: stat("/a", 100, slow), least_available: stat("/b", 100, null, avail) });
-    expect(tiles(400, 100).map((t) => t.tone)).toEqual(["ok", "ok"]);
-    expect(tiles(1500, 99.2).map((t) => t.tone)).toEqual(["warn", "warn"]);
-    expect(tiles(3500, 98).map((t) => t.tone)).toEqual(["bad", "bad"]);
+      endpointTiles({ source: "prometheus", ...period, slowest: stat("/a", 100, slow), least_available: stat("/b", 100, null, avail), slowest_background: null });
+    expect(tiles(400, 100).map((t) => t.tone)).toEqual(["ok", "ok", "ok"]);
+    expect(tiles(1500, 99.2).map((t) => t.tone)).toEqual(["warn", "warn", "ok"]);
+    expect(tiles(3500, 98).map((t) => t.tone)).toEqual(["bad", "bad", "ok"]);
     expect(tiles(400, 100)[0]).toMatchObject({ label: "Performance", value: "Slowest: GET /a at p95 400 ms", always_show: true, group: "traffic" });
     expect(tiles(400, 98)[1]).toMatchObject({ label: "Reliability", value: "Most errors: GET /b at 2% 5xx" });
     expect(tiles(400, 100)[1]!.value).toBe("No 5xx errors");
-    expect(endpointTiles({ source: "process", ...period, slowest: null, least_available: null })[0]!.value).toBe("Not enough traffic yet");
+    expect(endpointTiles({ source: "process", ...period, slowest: null, least_available: null, slowest_background: null })[0]!.value).toBe("Not enough traffic yet");
+  });
+
+  it("judges background work apart, against its own lines (60s, then 100s)", async () => {
+    const registry = new client.Registry();
+    const h = new client.Histogram({
+      name: "saf_background_request_duration_seconds",
+      help: "x",
+      labelNames: ["method", "path", "status_code"],
+      buckets: [1, 30, 60, 120],
+      registers: [registry],
+    });
+    for (let i = 0; i < 6; i++) h.observe({ method: "post", path: "/extract", status_code: "2xx" }, 45);
+    for (let i = 0; i < 2; i++) h.observe({ method: "post", path: "/rare", status_code: "2xx" }, 110);
+
+    const background = await processEndpointStats(registry, { background: true });
+    const picked = pickEndpoints([stat("/a", 100, 200)], "process", period, background);
+    // The slow background route doesn't make the user-facing row slow.
+    expect(picked.slowest?.path).toBe("/a");
+    expect(picked.slowest_background).toMatchObject({ method: "POST", path: "/extract", requests: 6, p95_ms: 60_000 });
+
+    const tile = (ms: number) =>
+      endpointTiles({ source: "prometheus", ...period, slowest: null, least_available: null, slowest_background: stat("/extract", 6, ms) })[2]!;
+    expect(tile(45_000)).toMatchObject({ key: "slowest-background", label: "Background work", tone: "ok", value: "Slowest: GET /extract at p95 45 s" });
+    expect(tile(70_000).tone).toBe("warn");
+    expect(tile(110_000).tone).toBe("bad");
   });
 
   it("says what period the rows cover", () => {
     const detail = (e: Partial<Parameters<typeof endpointTiles>[0]>) =>
-      endpointTiles({ source: "prometheus", ...period, slowest: stat("/a", 100, 400), least_available: null, ...e })[0]!.detail;
+      endpointTiles({ source: "prometheus", ...period, slowest: stat("/a", 100, 400), least_available: null, slowest_background: null, ...e })[0]!.detail;
     expect(detail({})).toBe("100 requests in window");
     expect(detail({ since_deploy: true })).toBe("100 requests since the last deploy");
     expect(detail({ source: "process" })).toBe("100 requests since server start");

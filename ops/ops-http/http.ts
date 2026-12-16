@@ -1,4 +1,4 @@
-import express, { type Request } from "express";
+import express, { type IRouter, type Request } from "express";
 import { createErrorMiddleware, createGlobalMiddleware } from "@saflib/express";
 import type { DbKey, DbOptions } from "@saflib/drizzle";
 import { opsDb } from "@saflib/ops-db";
@@ -120,6 +120,15 @@ export interface OpsRouterOptions {
    * one (see `test/slim-route-test.ts`).
    */
   mounts?: GroupRouterMount[];
+  /**
+   * The product's own ops routes (paths under `/ops/`), mounted after the
+   * built-in ones and served like them: the same ops token (or site-admin
+   * session), rate limits, audit and error handling. Register each route
+   * with {@link registerOpsRoute} and its spec's `security`, e.g.
+   * `ops-token: [ops:read]` with the scheme from
+   * `@saflib/ops-spec/security-schemes/ops-token.yaml`.
+   */
+  routers?: IRouter[];
 }
 
 /**
@@ -235,6 +244,9 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
   });
   for (const mount of options.mounts ?? groupRouterMounts()) {
     inner.use(mount.createRouter());
+  }
+  for (const productRouter of options.routers ?? []) {
+    inner.use(productRouter);
   }
   inner.use(createErrorMiddleware());
 

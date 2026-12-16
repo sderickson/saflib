@@ -31,7 +31,6 @@ function ticketShape(t: SupportTicketEntity, pendingDrafts: number) {
     status: t.status,
     assignee_user_id: t.assignee_user_id,
     work_status: t.work_status,
-    verifier_user_id: t.verifier_user_id,
     created_at: t.created_at.toISOString(),
     updated_at: t.updated_at.toISOString(),
     last_user_message_at: iso(t.last_user_message_at),
@@ -123,13 +122,13 @@ export function opsSupportSource(options: { getDbKey: () => DbKey }) {
     },
 
     /**
-     * Set the assignee, verifier or work status, with the same assignment
+     * Set the assignee or work status, with the same assignment
      * rule as admin (assigning an unassigned ticket makes it `assigned`;
      * unassigning an `assigned` one makes it `unassigned`).
      */
     async update(
       id: string,
-      patch: { assignee_user_id?: string | null; verifier_user_id?: string | null; work_status?: WorkStatus },
+      patch: { assignee_user_id?: string | null; work_status?: WorkStatus },
     ) {
       const dbKey = options.getDbKey();
       const { result: current } = await getTicket(dbKey, id);

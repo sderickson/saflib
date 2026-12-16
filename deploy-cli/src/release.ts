@@ -26,7 +26,7 @@ export interface ReleaseStamp {
 /** How many of the product's latest commits a release looks through for tickets. */
 const TICKET_COMMIT_WINDOW = 200;
 
-const TICKET_LINE = /^Support[- ]ticket:?\s+([A-Za-z0-9_-]{6,32})\.?\s*$/gim;
+const TICKET_LINE = /^Support[- ]ticket:?\s+([A-Za-z0-9_-]{1,32})\.?\s*$/gim;
 
 /**
  * Ticket references in `git log --format=%cI%x00%B%x1e` output: a line

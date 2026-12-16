@@ -11,10 +11,13 @@ export const ops_analytics = {
   empty_result: "No rows.",
   schema_help:
     "Tables: product_event (ts, event, user_id, request_id, context_kind, context_id, fields), log_entries (every log line; event is set on product events), log_templates. ts is milliseconds since the epoch; properties are in fields: json_extract(fields, '$.key').",
-  trends_off: "Prometheus isn't running here, so there's no long view. Explore has the last 180 days of events.",
   range: "Range",
   event_col: "Event",
   total_col: "Total",
-  trend_col: "Trend",
-  no_events: "No product events counted in this range.",
+  no_events: "No product events in this range.",
+  trends_error: "Couldn't load events: {message}",
+  cell_title: "{event} · {date}: {count}",
+  less: "Less",
+  more: "More",
+  shade_hint: "Each row is shaded against its own busiest day.",
 };

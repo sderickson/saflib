@@ -17,6 +17,7 @@ export const admin_support_tickets = {
     unassigned: "Unassigned",
   },
   columns: {
+    id: "ID",
     subject: "Subject",
     user: "From",
     status: "Status",

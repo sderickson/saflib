@@ -209,3 +209,9 @@ local `-squashed` copy). Uncommitted changes come along, since right after
 a land the landed branch's files match `main`'s; git refuses the switch if
 it would overwrite anything, and the checkout then stays put. A branch with
 commits made after the land is kept, to be moved onto `main`.
+
+When a PR's CI fails (or no checks appear, or the wait runs out), land asks
+in the terminal: retry re-runs the failed GitHub Actions jobs and waits
+again, which is what a flaky job (a registry refusing a pull) needs; skip
+goes on as if CI passed; quit stops with nothing merged. Run without a
+terminal, it quits.

@@ -907,8 +907,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Set a support ticket's assignee, verifier or work status
-         * @description For keeping a ticket's work current while fixing it: assign it (to a site admin's Kratos id), mark it `in_progress` when work starts, name who verifies it. A deploy marks it `deployed` on its own when a commit carries `Support-Ticket: <id>`. Never changes the conversation's status and never messages the user.
+         * Set a support ticket's assignee or work status
+         * @description For keeping a ticket's work current while fixing it: assign it (to a site admin's Kratos id), mark it `in_progress` when work starts, and hand it to whoever has the next step (e.g. the person who checks the fix once deployed). A deploy marks it `deployed` on its own when a commit carries `Support-Ticket: <id>`. Never changes the conversation's status and never messages the user.
          */
         patch: operations["updateOpsSupportTicket"];
         trace?: never;
@@ -1286,7 +1286,7 @@ export interface components {
             };
             /** @description Status tiles for the admin Overview: the ops API's own (health, alerts, issues, dependencies, deploys) plus any the product registers (background jobs, cron, audit log, and customer queues). A `bad` tile also appears in `summary.attention`. */
             tiles: components["schemas"]["ops-digest-tile"][];
-            /** @description The slowest and least available endpoints with enough traffic to judge (at least 20 requests), as the code running now serves them: from Prometheus since the last deploy (or the window's start, if that's later) when it's set up, else this process since it started. So a fix shows as soon as it's deployed, once the endpoint has had 20 requests. */
+            /** @description The slowest and least available endpoints with enough traffic to judge (at least 20 requests), as the code running now serves them: from Prometheus since the last deploy (or the window's start, if that's later) when it's set up, else this process since it started. So a fix shows as soon as it's deployed, once the endpoint has had 20 requests. Background work (requests on the internal listener, such as job deliveries) is judged apart, in `slowest_background`. */
             endpoints: {
                 /** @enum {string} */
                 source: "prometheus" | "process";
@@ -1299,6 +1299,8 @@ export interface components {
                 since_deploy: boolean;
                 slowest: components["schemas"]["ops-endpoint-stat"] | null;
                 least_available: components["schemas"]["ops-endpoint-stat"] | null;
+                /** @description The slowest background operation (job deliveries and other requests on the internal listener, from their own histogram) with at least 5 requests. These wait on LLMs, PDF tools and other slow I/O by design, so they have their own, higher warning lines. */
+                slowest_background: components["schemas"]["ops-endpoint-stat"] | null;
             };
             /** @description This server process since it started, from its own metrics: works without Prometheus (the Overview's fallback when metrics are off). */
             process: {
@@ -1736,12 +1738,10 @@ export interface components {
             status: "open" | "waiting_on_user" | "closed";
             assignee_user_id: string | null;
             /**
-             * @description Where the work behind the ticket is, apart from the conversation's `status`. A deploy whose commits carry `Support-Ticket: <id>` moves an assigned or in-progress ticket to `deployed`; the verifier then marks it `verified` (or back to `in_progress` if the fix didn't work).
+             * @description Where the work behind the ticket is, apart from the conversation's `status`. A deploy whose commits carry `Support-Ticket: <id>` moves an assigned or in-progress ticket to `deployed`; whoever checks the fix (the assignee by then) marks it `verified`, or back to `in_progress` if it didn't work.
              * @enum {string}
              */
             work_status: "unassigned" | "assigned" | "in_progress" | "deployed" | "verified";
-            /** @description Kratos identity id of the site admin who checks the fix once deployed. */
-            verifier_user_id: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -4039,7 +4039,6 @@ export interface operations {
             content: {
                 "application/json": {
                     assignee_user_id?: string | null;
-                    verifier_user_id?: string | null;
                     /** @enum {string} */
                     work_status?: "unassigned" | "assigned" | "in_progress" | "deployed" | "verified";
                 };

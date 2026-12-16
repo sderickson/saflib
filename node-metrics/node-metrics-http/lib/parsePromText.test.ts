@@ -57,6 +57,17 @@ http_request_duration_seconds_count{method="GET"} 10
     });
   });
 
+  it("reads a summary's quantiles as gauges, never as a summary", () => {
+    const text = [
+      "# TYPE gc_pause_seconds summary",
+      'gc_pause_seconds{quantile="0.5"} 0.002',
+      "gc_pause_seconds_count 4",
+    ].join("\n");
+    const metrics = parsePromText(text);
+    expect(metrics.map((metric) => metric.type)).not.toContain("summary");
+    expect(metrics.find((metric) => metric.labels.quantile === "0.5")?.type).toBe("gauge");
+  });
+
   it("ignores unknown lines and empty input", () => {
     expect(parsePromText("")).toEqual([]);
     expect(parsePromText("not a metric line")).toEqual([]);

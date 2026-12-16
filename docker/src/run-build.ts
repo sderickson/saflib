@@ -8,6 +8,7 @@ import {
 } from "@saflib/monorepo/workspace";
 import { buildImages, type BuildResult } from "./build-images.ts";
 import { publishManifests, resolvePlatforms } from "./manifests.ts";
+import { computeBuildInputs, type BuildInputs, type WorkingTreeHashCache } from "./inputs.ts";
 
 const resolvePlatformName = (p: string) => resolvePlatforms([p])[0];
 import { formatBuildReport } from "./build-report.ts";
@@ -165,6 +166,53 @@ export async function runImageBuild(
 }
 
 /** `amd64,arm64` → `["amd64", "arm64"]`; nothing → `["native"]`. */
+/** An image's input hash for one platform (see {@link imageInputHashes}). */
+export interface ImageInputHash {
+  /** The image name (no registry or tag). */
+  image: string;
+  /** `os/arch`. */
+  platform: string;
+  inputHash: string;
+}
+
+/**
+ * The input hash each selected image would be built under, for each of
+ * `platform`'s platforms (explicit ones, e.g. `amd64,arm64`): what its
+ * `dev.saflib.input-hash` label says once built. Builds nothing and looks
+ * nothing up, so it's quick; generates the Dockerfiles first, as a build does.
+ */
+export function imageInputHashes(
+  options: BuildSelection & { platform: string; now?: () => Date },
+): ImageInputHash[] {
+  const ctx = buildMonorepoContext(
+    findMonorepoRoot(options.cwd ?? process.cwd()),
+  );
+  const all = generateDockerfiles(ctx);
+  const selected = selectBuilds(all, options);
+  const hashCache: WorkingTreeHashCache = new Map();
+  return resolvePlatforms(parsePlatformList(options.platform)).flatMap(
+    (platform) => {
+      const memo = new Map<string, BuildInputs>();
+      return selected.map((build) => ({
+        image: build.image,
+        platform,
+        inputHash: computeBuildInputs(
+          build,
+          {
+            contextDir: ctx.rootDir,
+            builds: all,
+            platform,
+            skipAudit: true,
+            hashCache,
+            now: options.now,
+          },
+          memo,
+        ).inputHash,
+      }));
+    },
+  );
+}
+
 export function parsePlatformList(platform: string | undefined): string[] {
   const list = (platform ?? "native")
     .split(",")

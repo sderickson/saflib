@@ -3,6 +3,7 @@ import { createErrorMiddleware } from "@saflib/express";
 import type { DbKey, DbOptions } from "@saflib/drizzle";
 import { createFixedWindowLimiter, type RateLimitStore } from "@saflib/rate-limit";
 import { supportDb } from "@saflib/support-db";
+import { TICKET_ID_PREFIX } from "@saflib/support-db/queries/support-ticket/create-ticket";
 import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 import { supportServiceStorage } from "./context.ts";
 import type { SupportNotifier } from "./lib/notifier.ts";
@@ -23,6 +24,12 @@ export interface SupportRouterOptions {
   writesPerHour?: number;
   /** Tells people about ticket activity (link-only emails); omit and nobody is told. */
   notifier?: SupportNotifier;
+  /**
+   * Letters naming the product, so new tickets read `DESK-7` and people can
+   * tell which product a ticket is from. Without one, new tickets are
+   * numbered `1`, `2`, ... Tickets from before numbering keep their ids.
+   */
+  ticketIdPrefix?: string;
   /** The handler groups to mount; defaults to all of them. Route tests mount one. */
   mounts?: GroupRouterMount[];
 }
@@ -36,6 +43,9 @@ const supportPrefixes = ["/support", "/admin/support", "/maintenance/support-aut
  * Other paths fall through, so mount it beside the product's other routers.
  */
 export function createSupportRouter(options: SupportRouterOptions = {}) {
+  if (options.ticketIdPrefix !== undefined && !TICKET_ID_PREFIX.test(options.ticketIdPrefix)) {
+    throw new Error(`ticketIdPrefix "${options.ticketIdPrefix}" must be a letter, then letters and digits.`);
+  }
   const router = express.Router();
   const dbKey = options.dbKey ?? supportDb.connect(options.dbOptions);
   const writeLimiter = createFixedWindowLimiter({
@@ -43,7 +53,12 @@ export function createSupportRouter(options: SupportRouterOptions = {}) {
     windowMs: 60 * 60 * 1000,
     store: options.rateLimitStore,
   });
-  const context = { dbKey, writeLimiter, notifier: options.notifier };
+  const context = {
+    dbKey,
+    writeLimiter,
+    notifier: options.notifier,
+    ticketIdPrefix: options.ticketIdPrefix,
+  };
 
   for (const prefix of supportPrefixes) {
     router.use(prefix, (_req, _res, next) => {

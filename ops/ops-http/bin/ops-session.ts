@@ -3,7 +3,7 @@
  * Short-lived ops API sessions for agents working from a laptop.
  *
  *   ops-session.ts start --name <app> --api <url> --op-ref <op://…> [--ttl <seconds>]
- *   ops-session.ts call  --name <app> <path> [--method POST] [--data <json>]
+ *   ops-session.ts call  --name <app> <path> [--method POST] [--data <json>] [--output <file>]
  *   ops-session.ts status --name <app>
  *
  * `start` reads the long-lived token (it needs `ops:exchange`) from 1Password
@@ -13,7 +13,8 @@
  * memory and is never written or printed.
  *
  * `call` sends one request with the saved token and prints the response body,
- * so an agent can use the session without ever seeing the token. It exits 2
+ * so an agent can use the session without ever seeing the token; `--output`
+ * writes the body's bytes to a file instead (an attachment, an image). It exits 2
  * when there's no session or it has expired.
  *
  * Products wire it up as npm scripts, e.g.:
@@ -128,7 +129,7 @@ export async function loadSession(deps: OpsSessionDeps, name: string): Promise<O
 
 export async function callApi(
   deps: OpsSessionDeps,
-  options: { name: string; path: string; method?: string; data?: string },
+  options: { name: string; path: string; method?: string; data?: string; output?: string },
 ): Promise<number> {
   if (!options.path.startsWith("/ops/")) {
     throw new OpsSessionError(`Only /ops/ paths: ${options.path}`);
@@ -143,7 +144,13 @@ export async function callApi(
     },
     ...(options.data !== undefined ? { body: options.data } : {}),
   });
-  deps.out(await response.text());
+  if (options.output !== undefined && response.ok) {
+    const bytes = Buffer.from(await response.arrayBuffer());
+    await writeFile(options.output, bytes);
+    deps.out(`Wrote ${bytes.length} bytes to ${options.output}`);
+  } else {
+    deps.out(await response.text());
+  }
   if (response.status === 401) {
     throw new OpsSessionError(`HTTP 401: the session was revoked or expired. Run: npm run ops-session`, 2);
   }
@@ -202,6 +209,7 @@ export async function main(argv: string[], deps: OpsSessionDeps = defaultDeps())
         path: target,
         method: flags.method,
         data: flags.data,
+        output: flags.output,
       });
       return 0;
     }

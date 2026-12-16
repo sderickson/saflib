@@ -28,6 +28,11 @@ export interface PlanInput {
   /** Only the workspace checks: the top repo hasn't changed, but a submodule it covers has. */
   workspaceOnly?: boolean;
   full: boolean;
+  /**
+   * With `full`, run only the tests affected by the change rather than every
+   * suite (a submodule whose own CI runs every suite).
+   */
+  affectedTestsOnly?: boolean;
   /** The branch's fork point from the base branch. */
   base: string;
   /** Where tests are scoped from: the last passing state, or the fork point. */
@@ -44,11 +49,31 @@ export interface PlanInput {
   flakeRuns: number;
   /** Unchanged test files to run alongside the changed ones (their neighbors), so they share a worker with others. */
   flakeCompanions: string[];
+  /** Picks which changed test files each flake run takes when there are more than it runs (default: a seeded random sample). */
+  flakeSeed?: number;
 }
 
 const CODE = /\.(ts|tsx|mts|cts|vue|js|mjs|cjs|json|ya?ml)$/;
-/** At most this many changed test files go through the flake runs. */
+/** At most this many changed test files go through each flake run (a different random sample each run when there are more). */
 const MAX_FLAKE_FILES = 15;
+
+/** `files` in a random order from `seed` (mulberry32), so a run's sample can be reproduced. */
+export function seededShuffle<T>(files: T[], seed: number): T[] {
+  let a = seed >>> 0;
+  const next = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [...files];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
 
 const q = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;
 
@@ -102,7 +127,7 @@ export function planChecks(input: PlanInput): Check[] {
   });
 
   checks.push(
-    full
+    full && !input.affectedTestsOnly
       ? { name: at("all tests"), command: "npx vitest run --reporter=agent", cwd: root }
       : {
           name: at("tests affected by the change"),
@@ -111,12 +136,15 @@ export function planChecks(input: PlanInput): Check[] {
         },
   );
 
-  const changedTests = [...new Set(input.recentChanges.filter((f) => f.status !== "D" && isTestFile(f.path)).map((f) => f.path))]
-    .slice(0, MAX_FLAKE_FILES);
-  if (changedTests.length && input.flakeRuns > 0) {
+  const allChangedTests = [...new Set(input.recentChanges.filter((f) => f.status !== "D" && isTestFile(f.path)).map((f) => f.path))];
+  const seed = input.flakeSeed ?? 0;
+  const sampled = allChangedTests.length > MAX_FLAKE_FILES;
+  if (allChangedTests.length && input.flakeRuns > 0) {
     for (let run = 1; run <= input.flakeRuns; run++) {
+      const changedTests = sampled ? seededShuffle(allChangedTests, seed + run).slice(0, MAX_FLAKE_FILES) : allChangedTests;
+      const of = sampled ? `, ${MAX_FLAKE_FILES} of ${allChangedTests.length} files, sample ${seed + run}` : "";
       checks.push({
-        name: at(`changed tests in one worker, shuffled (${run}/${input.flakeRuns})`),
+        name: at(`changed tests in one worker, shuffled (${run}/${input.flakeRuns}${of})`),
         command: `npx vitest run ${[...changedTests, ...input.flakeCompanions].map(q).join(" ")} --no-file-parallelism --maxWorkers=1 --sequence.shuffle.files --sequence.seed=${run} --passWithNoTests --reporter=agent`,
         cwd: root,
         hint: "Passes alone but not after other files in the same worker: it depends on state another file leaves (vi.mock, timers, globals, env) or on order.",

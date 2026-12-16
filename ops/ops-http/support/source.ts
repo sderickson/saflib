@@ -8,7 +8,7 @@ export interface OpsSupportAuthor {
 
 /** Fields an agent may set on a ticket (`PATCH /ops/support/tickets/{id}`). */
 export type OpsSupportTicketPatch = Partial<
-  Pick<OpsSupportTicket, "assignee_user_id" | "verifier_user_id" | "work_status">
+  Pick<OpsSupportTicket, "assignee_user_id" | "work_status">
 >;
 
 /** An attachment's bytes, or why an agent can't have them. */

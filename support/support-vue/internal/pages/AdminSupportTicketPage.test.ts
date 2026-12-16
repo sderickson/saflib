@@ -65,6 +65,11 @@ describe("AdminSupportTicketPage", () => {
     return wrapper;
   };
 
+  it("shows the ticket's id in its details", async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.find("[data-test=support-ticket-id]").text()).toBe("t1");
+  });
+
   it("shows agent notes under the token's name and drafts with their notes", async () => {
     const wrapper = await mountPage();
     expect(wrapper.find("[data-test=support-note-n1]").text()).toContain("maintenance agent");

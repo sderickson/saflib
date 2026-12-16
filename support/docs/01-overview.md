@@ -15,8 +15,9 @@ the ops API. Email only notifies, with a link back to the site.
 
 A ticket's `status` is the conversation (waiting on staff, waiting on the
 user, closed). Separately, `work_status` tracks the fix: `unassigned`,
-`assigned`, `in_progress`, `deployed`, `verified`, with an assignee and a
-verifier (any site admin). Admins set them on the ticket page; agents set
+`assigned`, `in_progress`, `deployed`, `verified`, with an assignee (any
+site admin): whoever has the next step, so the person fixing it, then the
+person checking the fix once it's deployed. Admins set them on the ticket page; agents set
 them through the ops API. A commit whose message has a
 `Support-Ticket: <id>` line marks that ticket `deployed` when the deploy
 that ships it starts (the deploy CLI writes the ids into the release

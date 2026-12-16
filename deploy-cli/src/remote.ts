@@ -22,7 +22,8 @@ export type RemoteScript =
   | "register-sites"
   | "live"
   | "rollback"
-  | "sites";
+  | "sites"
+  | "deployed";
 
 const SCRIPTS_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -151,6 +152,26 @@ export async function runLocal(
   script: string,
 ): Promise<void> {
   await run("bash", ["-s"], { input: localPayload(config, script) });
+}
+
+/** Runs `script` on the server over ssh, like {@link runRemote}, and returns its output. */
+export async function captureRemote(
+  config: DeployConfig,
+  script: string,
+): Promise<string> {
+  const { sshHostname } = requireRemote(config);
+  return new Promise((resolve, reject) => {
+    const child = spawn("ssh", [sshHostname, "bash -s"], {
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+    let out = "";
+    child.stdout!.setEncoding("utf8").on("data", (chunk: string) => (out += chunk));
+    child.stdin!.end(remotePayload(config, script));
+    child.on("error", reject);
+    child.on("close", (code) =>
+      code === 0 ? resolve(out) : reject(new Error(`ssh exited with ${code}`)),
+    );
+  });
 }
 
 export function run(

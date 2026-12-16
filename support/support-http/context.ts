@@ -10,6 +10,8 @@ export interface SupportServiceContext {
   writeLimiter: FixedWindowLimiter;
   /** Tells people about activity; absent means nobody is told. */
   notifier?: SupportNotifier;
+  /** New tickets' ids read `<prefix>-<n>`; plain numbers without one. */
+  ticketIdPrefix?: string;
 }
 
 export const supportServiceStorage = new AsyncLocalStorage<SupportServiceContext>();

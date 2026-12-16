@@ -1,11 +1,12 @@
 updateSupportTicketAdmin:
-  summary: Change a support ticket's status, assignee, work status or verifier
+  summary: Change a support ticket's status, assignee or work status
   description: >
     `status` closes (recorded as closed by staff), reopens or sets a
     status; `assignee_user_id` assigns the ticket to a site admin (null
     unassigns; assigning an unassigned ticket makes it `assigned`, and
     unassigning an `assigned` one makes it `unassigned`); `work_status`
-    sets where the work is; `verifier_user_id` names who checks the fix.
+    sets where the work is. The assignee is whoever has the next step:
+    fixing it, then checking the fix once it's deployed.
     Site admins only.
   operationId: updateSupportTicketAdmin
   security:
@@ -36,10 +37,6 @@ updateSupportTicketAdmin:
               example: "4f1c…"
             work_status:
               $ref: "../../schemas/support-work-status.yaml"
-            verifier_user_id:
-              type: [string, "null"]
-              maxLength: 100
-              example: "4f1c…"
   responses:
     "200":
       description: The ticket as it is now.

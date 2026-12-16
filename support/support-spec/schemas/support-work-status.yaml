@@ -3,7 +3,7 @@ description: >
   Where staff are with the work behind a ticket, separate from the
   conversation's status: `unassigned`, `assigned`, `in_progress` (being
   fixed), `deployed` (the fix is live; a deploy whose commits carry a
-  `Support-Ticket: <id>` line sets it) and `verified` (the verifier checked
+  `Support-Ticket: <id>` line sets it) and `verified` (someone checked
   it).
 enum: [unassigned, assigned, in_progress, deployed, verified]
 example: in_progress

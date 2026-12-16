@@ -10,7 +10,7 @@ import { messageToResponse, ticketToUserResponse } from "./_helpers.ts";
 
 /** File a ticket for the signed-in user, with the context the dialog showed them. */
 export const createSupportTicketHandler = createHandler(async (req, res) => {
-  const { dbKey, writeLimiter, notifier } = supportServiceStorage.getStore()!;
+  const { dbKey, writeLimiter, notifier, ticketIdPrefix } = supportServiceStorage.getStore()!;
   const userId = currentUserId();
   const body: RequestBody["createSupportTicket"] = req.body;
   if (!contextFits(body.context)) throw createError(413, "The attached context is too large.");
@@ -22,6 +22,7 @@ export const createSupportTicketHandler = createHandler(async (req, res) => {
     body: body.body,
     emailUpdates: body.email_updates,
     context: { defaults: body.context.defaults, product: body.context.product },
+    idPrefix: ticketIdPrefix,
   });
   if (error) throw error satisfies never;
   await notifySafely(notifier && (() => notifier.userWrote(result.ticket, "created")));

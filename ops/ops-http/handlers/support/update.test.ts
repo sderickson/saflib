@@ -14,14 +14,14 @@ async function setup(support?: OpsSupportSource, scopes: OpsTokenScope[] = ["ops
 }
 
 describe("PATCH /ops/support/tickets/:id", () => {
-  it("sets the assignee, verifier and work status", async () => {
+  it("sets the assignee and work status", async () => {
     const { app, auth } = await setup(fakeSupportSource().source);
     const response = await request(app)
       .patch("/ops/support/tickets/t1")
       .set("Authorization", auth)
-      .send({ assignee_user_id: "admin-1", verifier_user_id: "admin-2", work_status: "in_progress" });
+      .send({ assignee_user_id: "admin-1", work_status: "in_progress" });
     expect(response.status).toBe(200);
-    expect(response.body.ticket).toMatchObject({ assignee_user_id: "admin-1", verifier_user_id: "admin-2", work_status: "in_progress" });
+    expect(response.body.ticket).toMatchObject({ assignee_user_id: "admin-1", work_status: "in_progress" });
   });
 
   it("needs ops:support", async () => {

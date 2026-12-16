@@ -19,6 +19,7 @@ import { addRegisterSitesCommand } from "./register-sites.ts";
 import { addLiveCommand } from "./live.ts";
 import { addRollbackCommand } from "./rollback.ts";
 import { addMigrateCommand } from "./migrate.ts";
+import { addDiffCommand } from "./diff.ts";
 // END WORKFLOW AREA
 
 const program = new Command()
@@ -53,6 +54,7 @@ addRegisterSitesCommand(program);
 addLiveCommand(program);
 addRollbackCommand(program);
 addMigrateCommand(program);
+addDiffCommand(program);
 // END WORKFLOW AREA
 
 setupContext({ serviceName: "saf-deploy" }, () => {

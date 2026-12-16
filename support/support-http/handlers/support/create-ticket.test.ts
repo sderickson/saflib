@@ -27,7 +27,7 @@ describe("createSupportTicket", () => {
   };
 
   beforeAll(() => {
-    ctx = acquireRouterSlimRouteTest(createSupportTicketsRouter, { writesPerHour: 2, notifier });
+    ctx = acquireRouterSlimRouteTest(createSupportTicketsRouter, { writesPerHour: 2, notifier, ticketIdPrefix: "DESK" });
   });
 
   afterAll(() => {
@@ -37,10 +37,21 @@ describe("createSupportTicket", () => {
   it("files an open ticket with its first message", async () => {
     const response = await request(ctx.app).post("/support/tickets").set(makeUserHeaders("filer-1")).send(ticket());
     expect(response.status).toBe(201);
-    expect(response.body.ticket).toMatchObject({ subject: "Can't download my form", status: "open", email_updates: true });
+    expect(response.body.ticket).toMatchObject({
+      id: "DESK-1",
+      subject: "Can't download my form",
+      status: "open",
+      email_updates: true,
+    });
     expect(response.body.ticket).not.toHaveProperty("user_id");
     expect(response.body.message).toMatchObject({ author_kind: "user", body: "The download button does nothing." });
     expect(notifier.userWrote).toHaveBeenCalledWith(expect.objectContaining({ id: response.body.ticket.id }), "created");
+  });
+
+  it("won't start with a prefix that isn't letters and digits", () => {
+    expect(() => acquireRouterSlimRouteTest(createSupportTicketsRouter, { ticketIdPrefix: "DE-SK" })).toThrow(
+      /letter, then letters and digits/,
+    );
   });
 
   it("still files the ticket when the notification fails", async () => {

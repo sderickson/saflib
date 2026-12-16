@@ -20,6 +20,9 @@
       density="comfortable"
       @click:row="(_event: unknown, row: { item: { id: string } }) => router.push(linkTo(row.item.id))"
     >
+      <template #[`item.id`]="{ item }">
+        <span class="text-medium-emphasis text-no-wrap" :data-test="`support-row-id-${item.id}`">{{ item.id }}</span>
+      </template>
       <template #[`item.subject`]="{ item }">
         <RouterLink :to="linkTo(item.id)" class="text-decoration-none text-high-emphasis font-weight-medium" :data-test="`support-row-${item.id}`">{{ item.subject }}</RouterLink>
       </template>
@@ -98,6 +101,7 @@ const tickets = computed(() => ticketsQuery.data.value?.tickets ?? []);
 const activeFilters = computed(() => (assigneeChoice.value === "anyone" ? 0 : 1));
 
 const headers = computed(() => [
+  { title: t(strings.columns.id), key: "id" },
   { title: t(strings.columns.subject), key: "subject" },
   { title: t(strings.columns.user), key: "user_id" },
   { title: t(strings.columns.status), key: "status" },

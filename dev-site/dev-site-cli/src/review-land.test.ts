@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { landReview } from "./review-land.ts";
+import { landReview, onlyRepointedToSameFiles } from "./review-land.ts";
 import { REVIEW_COMMENT_MARKER, type GhRunner, type ReviewSite } from "./review-publish.ts";
 
 const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
@@ -46,6 +46,7 @@ function setup() {
 function fakeGh(ci: Array<Array<Record<string, string>>>) {
   const prs: { number: number; url: string; head: string; sha: string }[] = [];
   const merges: string[][] = [];
+  const reruns: string[] = [];
   const comments: { id: number; body: string }[] = [];
   const valueAfter = (args: string[], flag: string) => args[args.indexOf(flag) + 1]!;
   let dir = "";
@@ -76,6 +77,10 @@ function fakeGh(ci: Array<Array<Record<string, string>>>) {
       // GitHub's rollup can come from a commit other than the head (the PR's last by date): land mustn't read it.
       return JSON.stringify({ headRefOid: sha, statusCheckRollup: [] });
     }
+    if (args[0] === "run" && args[1] === "rerun") {
+      reruns.push(args[2]!);
+      return "";
+    }
     if (args[0] === "pr" && args[1] === "merge") {
       merges.push(args);
       // Merge for real: the base moves to the PR's head (a fast-forward here).
@@ -85,7 +90,7 @@ function fakeGh(ci: Array<Array<Record<string, string>>>) {
     }
     throw new Error(`unexpected gh ${args.join(" ")}`);
   };
-  return { gh, prs, merges };
+  return { gh, prs, merges, reruns };
 }
 
 // Check runs on the head commit, as the REST API reports them.
@@ -200,5 +205,101 @@ describe("landReview", () => {
     const github = fakeGh([running, failed]);
     await expect(landReview({ repo: dir, site, gh: github.gh, sleep: noSleep })).rejects.toThrow(/CI failed on .*unit-tests/);
     expect(github.merges).toEqual([]);
+  });
+
+  const failedInRun = [
+    { name: "smoke-test", status: "completed", conclusion: "failure", details_url: "https://github.com/acme/widget/actions/runs/42/job/7" },
+  ];
+
+  it("on retry, re-runs the failed Actions jobs and merges once they pass", async () => {
+    const { dir, site } = setup();
+    // The old failure is still reported right after the re-run: it mustn't ask again.
+    const github = fakeGh([failedInRun, failedInRun, running, passed]);
+    const asked: string[] = [];
+    await landReview({
+      repo: dir,
+      site,
+      gh: github.gh,
+      sleep: noSleep,
+      onCiFailure: async (failure) => (asked.push(failure.message), "retry"),
+    });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatch(/CI failed on .*smoke-test/);
+    expect(github.reruns).toEqual(["42"]);
+    expect(github.merges).toHaveLength(1);
+  });
+
+  it("on skip, merges despite the failure", async () => {
+    const { dir, site } = setup();
+    const github = fakeGh([failed]);
+    await landReview({ repo: dir, site, gh: github.gh, sleep: noSleep, onCiFailure: async () => "skip" });
+    expect(github.merges).toHaveLength(1);
+  });
+
+  it("on quit, merges nothing", async () => {
+    const { dir, site } = setup();
+    const github = fakeGh([failed]);
+    await expect(
+      landReview({ repo: dir, site, gh: github.gh, sleep: noSleep, onCiFailure: async () => "quit" }),
+    ).rejects.toThrow(/CI failed/);
+    expect(github.merges).toEqual([]);
+  });
+});
+
+describe("onlyRepointedToSameFiles", () => {
+  /** A product with a nested submodule repo at `sub`, recorded as a gitlink. */
+  function product() {
+    const root = mkdtempSync(path.join(tmpdir(), "land-repoint-"));
+    const sub = path.join(root, "sub");
+    const run = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", env }).trim();
+    run(root, "init", "--quiet", "-b", "main");
+    execFileSync("mkdir", [sub]);
+    run(sub, "init", "--quiet", "-b", "main");
+    const subCommit = (file: string, body: string) => {
+      writeFileSync(path.join(sub, file), body);
+      run(sub, "add", file);
+      run(sub, "commit", "--quiet", "--no-verify", "-m", file);
+      return run(sub, "rev-parse", "HEAD");
+    };
+    const point = (sha: string, extra?: string) => {
+      run(root, "update-index", "--add", "--cacheinfo", `160000,${sha},sub`);
+      if (extra) {
+        writeFileSync(path.join(root, extra), extra);
+        run(root, "add", extra);
+      }
+      run(root, "commit", "--quiet", "--no-verify", "-m", `point at ${sha}`);
+      return run(root, "rev-parse", "HEAD");
+    };
+    subCommit("base.txt", "base\n");
+    run(sub, "checkout", "--quiet", "-b", "topic");
+    const tip = subCommit("feature.txt", "feature\n");
+    run(sub, "checkout", "--quiet", "main");
+    const mergeTopic = () => {
+      run(sub, "merge", "--quiet", "--no-ff", "--no-edit", "topic");
+      return run(sub, "rev-parse", "HEAD");
+    };
+    return { root, tip, point, subCommit, mergeTopic };
+  }
+
+  it("is true when the pointer moves to a merge with the files that were checked", () => {
+    const p = product();
+    const before = p.point(p.tip);
+    const after = p.point(p.mergeTopic());
+    expect(onlyRepointedToSameFiles(p.root, before, after, [{ path: "sub", checkedTip: p.tip }])).toBe(true);
+  });
+
+  it("is false when the submodule's base moved on before the merge", () => {
+    const p = product();
+    const before = p.point(p.tip);
+    p.subCommit("other.txt", "landed meanwhile\n");
+    const after = p.point(p.mergeTopic());
+    expect(onlyRepointedToSameFiles(p.root, before, after, [{ path: "sub", checkedTip: p.tip }])).toBe(false);
+  });
+
+  it("is false when other files changed too", () => {
+    const p = product();
+    const before = p.point(p.tip);
+    const after = p.point(p.mergeTopic(), "app.txt");
+    expect(onlyRepointedToSameFiles(p.root, before, after, [{ path: "sub", checkedTip: p.tip }])).toBe(false);
   });
 });

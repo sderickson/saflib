@@ -52,12 +52,14 @@ describe("parseTicketRefs", () => {
     const log = [
       "2026-12-14T15:00:00-08:00\0Fax numbers export as ten digits\n\nSupport-Ticket: aQtH0jhrUo9l\n",
       "\n2026-12-14T14:00:00-08:00\0G-28 fix\n\nSupport ticket -hQGAPmGcbYC.\nSupport-Ticket: Mz_-DSBboP81\n",
+      "\n2026-12-14T13:00:00-08:00\0Numbered\n\nSupport-Ticket: DESK-7\n",
       "\n2026-12-13T10:00:00-08:00\0Unrelated: mentions support tickets in prose\n",
     ].join("\x1e");
     expect(parseTicketRefs(log)).toEqual([
       { id: "aQtH0jhrUo9l", committed_at: "2026-12-14T23:00:00.000Z" },
       { id: "-hQGAPmGcbYC", committed_at: "2026-12-14T22:00:00.000Z" },
       { id: "Mz_-DSBboP81", committed_at: "2026-12-14T22:00:00.000Z" },
+      { id: "DESK-7", committed_at: "2026-12-14T21:00:00.000Z" },
     ]);
   });
 });

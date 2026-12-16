@@ -8,8 +8,8 @@ import { supportServiceStorage } from "../../context.ts";
 import { countPendingDrafts, ticketToAdminResponse } from "./_helpers.ts";
 
 /**
- * Change a ticket's status (closing records staff), assignee, work status or
- * verifier. Assigning an unassigned ticket makes it `assigned`; unassigning
+ * Change a ticket's status (closing records staff), assignee or work status.
+ * The assignee is whoever has the next step. Assigning an unassigned ticket makes it `assigned`; unassigning
  * an `assigned` one makes it `unassigned` (unless `work_status` says
  * otherwise).
  */
@@ -23,7 +23,6 @@ export const updateSupportTicketAdminHandler = createHandler(async (req, res) =>
     patch.reminder_sent_at = null;
   }
   if (body.assignee_user_id !== undefined) patch.assignee_user_id = body.assignee_user_id;
-  if (body.verifier_user_id !== undefined) patch.verifier_user_id = body.verifier_user_id;
   if (body.work_status) {
     patch.work_status = body.work_status;
   } else if (body.assignee_user_id !== undefined) {

@@ -25,7 +25,6 @@ export function ticketToAdminResponse(t: SupportTicketEntity, pendingDrafts: num
     user_id: t.user_id,
     assignee_user_id: t.assignee_user_id,
     work_status: t.work_status,
-    verifier_user_id: t.verifier_user_id,
     reminder_sent_at: t.reminder_sent_at ? t.reminder_sent_at.toISOString() : null,
     pending_drafts: pendingDrafts,
   };

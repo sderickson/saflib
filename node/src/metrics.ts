@@ -30,6 +30,16 @@ export const latencyBuckets = [
   0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30,
 ];
 
+/**
+ * Latency buckets (seconds) for background work: requests the job runner and
+ * other in-process callers send on the internal listener. These wait on LLMs,
+ * PDF tools and other slow I/O by design, so the buckets reach past the jobs
+ * timeout ceiling (120s) instead of stopping at 30s.
+ */
+const backgroundLatencyBuckets = [
+  0.1, 0.5, 1, 2.5, 5, 10, 30, 60, 90, 120, 300,
+];
+
 /** @deprecated Use {@link latencyBuckets}. Kept as an alias for existing imports. */
 export const metricHistogramDefaultBuckets = latencyBuckets;
 
@@ -67,4 +77,42 @@ export function observeDbQuery(seconds: number, outcome: "ok" | "error"): void {
       buckets: latencyBuckets,
     });
   dbQueryHistogram.observe({ service_name: serviceNameOrUnknown(), outcome }, seconds);
+}
+
+/** Histogram name for background work: requests on the internal listener. */
+export const BACKGROUND_REQUEST_HISTOGRAM =
+  "saf_background_request_duration_seconds";
+
+type BackgroundLabels =
+  | "service_name"
+  | "operation_id"
+  | "method"
+  | "path"
+  | "status_code";
+let backgroundHistogram: client.Histogram<BackgroundLabels> | undefined;
+
+/**
+ * Record one background request's duration
+ * (`saf_background_request_duration_seconds`, with long buckets up to 300s).
+ * `@saflib/express`'s metrics middleware calls this for requests on the
+ * internal listener, instead of counting them in `http_request_duration_seconds`.
+ */
+export function observeBackgroundRequest(
+  seconds: number,
+  labels: Omit<Record<BackgroundLabels, string>, "service_name">,
+): void {
+  backgroundHistogram ??=
+    (client.register.getSingleMetric(BACKGROUND_REQUEST_HISTOGRAM) as
+      | client.Histogram<BackgroundLabels>
+      | undefined) ??
+    new client.Histogram({
+      name: BACKGROUND_REQUEST_HISTOGRAM,
+      help: "Duration of background requests (internal listener: job deliveries and other in-process callers), in seconds.",
+      labelNames: ["service_name", "operation_id", "method", "path", "status_code"],
+      buckets: backgroundLatencyBuckets,
+    });
+  backgroundHistogram.observe(
+    { ...labels, service_name: serviceNameOrUnknown() },
+    seconds,
+  );
 }
