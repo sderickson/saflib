@@ -78,6 +78,17 @@ describe("ops-session", () => {
     expect(init.body).toBe("{}");
   });
 
+  it("writes the body's bytes to --output", async () => {
+    await start();
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
+    fetchMock.mockResolvedValueOnce(new Response(png, { status: 200 }));
+    lines.length = 0;
+    const out = path.join(dir, "shot.png");
+    await main(["call", "--name", "myapp", "/ops/support/tickets/t/attachments/a", "--output", out], deps);
+    expect(new Uint8Array(await readFile(out))).toEqual(png);
+    expect(lines).toEqual([`Wrote 6 bytes to ${out}`]);
+  });
+
   it("asks for a new session when there is none or it expired", async () => {
     await expect(main(["call", "--name", "myapp", "/ops/digest"], deps)).rejects.toMatchObject({
       exitCode: 2,
