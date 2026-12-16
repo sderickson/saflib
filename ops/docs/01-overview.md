@@ -179,6 +179,8 @@ histogram_quantile(0.95, sum by (le, path) (rate(http_request_duration_seconds_b
 sum(rate(http_request_duration_seconds_count{status_code="5xx"}[5m])) / sum(rate(http_request_duration_seconds_count[5m]))
 ```
 
+**Background work is measured apart.** Requests on the internal listener (job deliveries and other in-process callers) wait on LLMs, PDF tools and other slow I/O by design, so they aren't in `http_request_duration_seconds`: they go to `saf_background_request_duration_seconds` (same labels, `backgroundLatencyBuckets`: 100ms to 300s). The request histogram, its alerts and the Overview's Performance row are then what people wait on; the Overview's Background work row shows the slowest background operation (5+ runs), yellow over a 60s p95 and red over 100s, against the 120s jobs timeout ceiling.
+
 ### Edge and Kratos
 
 The platform's Caddy turns on HTTP metrics labelled by host (`metrics { per_host }`): `caddy_http_request_duration_seconds` (by `host`, `code`, `method`, `handler`), `caddy_http_requests_total`, request and response sizes, and `caddy_reverse_proxy_upstreams_healthy`. They count what the app never sees: 502s when no color answers, `forward_auth` rejections, and static sites. Hosts without a site are labelled `_other`, so stray `Host` headers can't add series. Caddy's `requests_total` has no status code; count statuses with the histogram's `_count`.

@@ -1,5 +1,10 @@
 import type { OpsDigest, OpsDigestTile } from "@saflib/ops-spec";
-import { ENDPOINT_MIN_REQUESTS, ENDPOINT_THRESHOLDS } from "../metrics/endpoint-stats.ts";
+import {
+  BACKGROUND_MIN_REQUESTS,
+  BACKGROUND_THRESHOLDS,
+  ENDPOINT_MIN_REQUESTS,
+  ENDPOINT_THRESHOLDS,
+} from "../metrics/endpoint-stats.ts";
 
 export type DigestTile = OpsDigestTile;
 type Attention = OpsDigest["summary"]["attention"][number];
@@ -148,7 +153,35 @@ export function endpointTiles(e: OpsDigest["endpoints"]): DigestTile[] {
           }
         : none),
     },
+    backgroundTile(e, where),
   ];
+}
+
+/**
+ * The slowest background operation (job deliveries and other internal
+ * requests), judged against its own, higher lines: these wait on LLMs and PDF
+ * tools by design, and what matters is how close they run to the jobs timeout.
+ */
+function backgroundTile(e: OpsDigest["endpoints"], where: string): DigestTile {
+  const b = BACKGROUND_THRESHOLDS;
+  const slow = e.slowest_background;
+  return {
+    key: "slowest-background",
+    group: "traffic",
+    label: "Background work",
+    always_show: true,
+    ...(slow && slow.p95_ms !== null
+      ? {
+          value: `Slowest: ${slow.method} ${slow.path} at p95 ${e.source === "process" ? "≤ " : ""}${fmtMs(slow.p95_ms)}`,
+          detail: `${slow.requests.toLocaleString()} runs ${where}`,
+          tone: slow.p95_ms > b.p95BadMs ? "bad" : slow.p95_ms > b.p95WarnMs ? "warn" : "ok",
+        }
+      : {
+          value: "Not enough background work yet",
+          detail: `Needs ${BACKGROUND_MIN_REQUESTS}+ runs per operation`,
+          tone: "ok" as const,
+        }),
+  };
 }
 
 /** Everything that needs a look, most severe first. */

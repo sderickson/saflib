@@ -259,7 +259,9 @@ properties:
       from Prometheus since the last deploy (or the window's start, if that's
       later) when it's set up, else this process since it started. So a fix
       shows as soon as it's deployed, once the endpoint has had 20 requests.
-    required: [ source, since, since_deploy, slowest, least_available ]
+      Background work (requests on the internal listener, such as job
+      deliveries) is judged apart, in `slowest_background`.
+    required: [ source, since, since_deploy, slowest, least_available, slowest_background ]
     properties:
       source:
         type: string
@@ -276,6 +278,15 @@ properties:
           - $ref: "./ops-endpoint-stat.yaml"
           - type: "null"
       least_available:
+        oneOf:
+          - $ref: "./ops-endpoint-stat.yaml"
+          - type: "null"
+      slowest_background:
+        description: >
+          The slowest background operation (job deliveries and other
+          requests on the internal listener, from their own histogram) with
+          at least 5 requests. These wait on LLMs, PDF tools and other slow
+          I/O by design, so they have their own, higher warning lines.
         oneOf:
           - $ref: "./ops-endpoint-stat.yaml"
           - type: "null"

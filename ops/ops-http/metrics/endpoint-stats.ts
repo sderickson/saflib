@@ -19,7 +19,21 @@ export const ENDPOINT_THRESHOLDS = {
   availabilityBadPct: 99,
 } as const;
 
+/** Fewer background requests than this and an operation's numbers are noise. */
+export const BACKGROUND_MIN_REQUESTS = 5;
+
+/**
+ * Background work's lines: yellow, then red. Jobs time out at 120s at most,
+ * so a p95 near that is about to start failing.
+ */
+export const BACKGROUND_THRESHOLDS = {
+  p95WarnMs: 60_000,
+  p95BadMs: 100_000,
+} as const;
+
 const HISTOGRAM = "http_request_duration_seconds";
+/** Requests on the internal listener (see `@saflib/express`'s metrics). */
+const BACKGROUND_HISTOGRAM = "saf_background_request_duration_seconds";
 /** Docker's healthcheck and the scrape itself aren't user traffic. */
 const IGNORED_PATHS = new Set(["unspecified", "/metrics", "/health"]);
 
@@ -28,16 +42,34 @@ export function pickEndpoints(
   stats: EndpointStat[],
   source: Endpoints["source"],
   period: Pick<Endpoints, "since" | "since_deploy">,
+  background: EndpointStat[] = [],
 ): Endpoints {
   const judged = stats.filter((s) => s.requests >= ENDPOINT_MIN_REQUESTS && !IGNORED_PATHS.has(s.path));
-  const slowest = [...judged].filter((s) => s.p95_ms !== null).sort((a, b) => b.p95_ms! - a.p95_ms! || b.requests - a.requests)[0] ?? null;
   const leastAvailable = [...judged].sort((a, b) => a.availability_pct - b.availability_pct || b.requests - a.requests)[0] ?? null;
-  return { source, ...period, slowest, least_available: leastAvailable };
+  const judgedBackground = background.filter((s) => s.requests >= BACKGROUND_MIN_REQUESTS && !IGNORED_PATHS.has(s.path));
+  return {
+    source,
+    ...period,
+    slowest: slowestOf(judged),
+    least_available: leastAvailable,
+    slowest_background: slowestOf(judgedBackground),
+  };
 }
 
-/** Per-route stats from this process's own histogram, since it started. */
-export async function processEndpointStats(registry: client.Registry = client.register): Promise<EndpointStat[]> {
-  const metric = registry.getSingleMetric(HISTOGRAM);
+function slowestOf(stats: EndpointStat[]): EndpointStat | null {
+  return [...stats].filter((s) => s.p95_ms !== null).sort((a, b) => b.p95_ms! - a.p95_ms! || b.requests - a.requests)[0] ?? null;
+}
+
+/**
+ * Per-route stats from this process's own histogram, since it started: the
+ * request histogram, or with `background` the internal listener's.
+ */
+export async function processEndpointStats(
+  registry: client.Registry = client.register,
+  { background = false }: { background?: boolean } = {},
+): Promise<EndpointStat[]> {
+  const name = background ? BACKGROUND_HISTOGRAM : HISTOGRAM;
+  const metric = registry.getSingleMetric(name);
   if (!metric) return [];
   const { values } = await metric.get();
   const routes = new Map<string, { method: string; path: string; count: number; errors: number; buckets: Map<number, number> }>();
@@ -50,11 +82,11 @@ export async function processEndpointStats(registry: client.Registry = client.re
       r = { method, path, count: 0, errors: 0, buckets: new Map() };
       routes.set(key, r);
     }
-    if (s.metricName === `${HISTOGRAM}_count`) {
+    if (s.metricName === `${name}_count`) {
       r.count += s.value;
       if (s.labels.status_code === "5xx") r.errors += s.value;
     }
-    if (s.metricName === `${HISTOGRAM}_bucket`) {
+    if (s.metricName === `${name}_bucket`) {
       const le = s.labels.le === "+Inf" ? Infinity : Number(s.labels.le);
       r.buckets.set(le, (r.buckets.get(le) ?? 0) + s.value);
     }
@@ -70,19 +102,32 @@ export async function processEndpointStats(registry: client.Registry = client.re
 
 type Vector = { metric: Record<string, string>; value: [number, string] }[];
 
-/** Per-route stats over the window from Prometheus. */
-export async function prometheusEndpointStats(config: OpsMetricsConfig, since: Date, now = new Date()): Promise<EndpointStat[]> {
+/**
+ * Per-route stats over the window from Prometheus: the request histogram, or
+ * with `background` the internal listener's (read raw: it has few series, and
+ * no recorded totals).
+ */
+export async function prometheusEndpointStats(
+  config: OpsMetricsConfig,
+  since: Date,
+  now = new Date(),
+  { background = false }: { background?: boolean } = {},
+): Promise<EndpointStat[]> {
   const end = Math.floor(now.getTime() / 1000);
   const seconds = Math.max(300, end - Math.floor(since.getTime() / 1000));
   const w = `${seconds}s`;
-  const series = await requestSeriesFor(config, end - seconds, end);
+  const series = background ? "raw" : await requestSeriesFor(config, end - seconds, end);
+  const increase = (metric: "count" | "bucket", matchers: string) =>
+    background
+      ? `increase(${BACKGROUND_HISTOGRAM}_${metric}{${matchers}}[${w}])`
+      : requestIncrease(series, metric, w, { matchers });
   const run = async (query: string) =>
     ((await promGet(config, "/api/v1/query", new URLSearchParams({ query, time: String(end) }))) as { result?: Vector }).result ?? [];
   const routed = 'path!="unspecified"';
   const [counts, errors, p95s] = await Promise.all([
-    run(`sum by (method, path) (${requestIncrease(series, "count", w, { matchers: routed })})`),
-    run(`sum by (method, path) (${requestIncrease(series, "count", w, { matchers: `${routed},status_code="5xx"` })})`),
-    run(`histogram_quantile(0.95, sum by (le, method, path) (${requestIncrease(series, "bucket", w, { matchers: routed })}))`),
+    run(`sum by (method, path) (${increase("count", routed)})`),
+    run(`sum by (method, path) (${increase("count", `${routed},status_code="5xx"`)})`),
+    run(`histogram_quantile(0.95, sum by (le, method, path) (${increase("bucket", routed)}))`),
   ]);
   const key = (m: Record<string, string>) => `${(m.method ?? "").toUpperCase()} ${m.path ?? ""}`;
   const errBy = new Map(errors.map((e) => [key(e.metric), Number(e.value[1])]));
@@ -114,14 +159,25 @@ export async function digestEndpoints(config: OpsMetricsConfig | null, since: Da
     const sinceDeploy = deployedAt !== null && deployedAt > since;
     const from = sinceDeploy ? deployedAt : since;
     try {
-      return pickEndpoints(await prometheusEndpointStats(config, from), "prometheus", {
-        since: from.toISOString(),
-        since_deploy: sinceDeploy,
-      });
+      const [stats, background] = await Promise.all([
+        prometheusEndpointStats(config, from),
+        prometheusEndpointStats(config, from, new Date(), { background: true }),
+      ]);
+      return pickEndpoints(
+        stats,
+        "prometheus",
+        { since: from.toISOString(), since_deploy: sinceDeploy },
+        background,
+      );
     } catch {
       // Fall through to this process's numbers.
     }
   }
   const started = new Date(Date.now() - process.uptime() * 1000);
-  return pickEndpoints(await processEndpointStats(), "process", { since: started.toISOString(), since_deploy: false });
+  return pickEndpoints(
+    await processEndpointStats(),
+    "process",
+    { since: started.toISOString(), since_deploy: false },
+    await processEndpointStats(client.register, { background: true }),
+  );
 }
