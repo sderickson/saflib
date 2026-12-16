@@ -46,6 +46,7 @@ function setup() {
 function fakeGh(ci: Array<Array<Record<string, string>>>) {
   const prs: { number: number; url: string; head: string; sha: string }[] = [];
   const merges: string[][] = [];
+  const reruns: string[] = [];
   const comments: { id: number; body: string }[] = [];
   const valueAfter = (args: string[], flag: string) => args[args.indexOf(flag) + 1]!;
   let dir = "";
@@ -76,6 +77,10 @@ function fakeGh(ci: Array<Array<Record<string, string>>>) {
       // GitHub's rollup can come from a commit other than the head (the PR's last by date): land mustn't read it.
       return JSON.stringify({ headRefOid: sha, statusCheckRollup: [] });
     }
+    if (args[0] === "run" && args[1] === "rerun") {
+      reruns.push(args[2]!);
+      return "";
+    }
     if (args[0] === "pr" && args[1] === "merge") {
       merges.push(args);
       // Merge for real: the base moves to the PR's head (a fast-forward here).
@@ -85,7 +90,7 @@ function fakeGh(ci: Array<Array<Record<string, string>>>) {
     }
     throw new Error(`unexpected gh ${args.join(" ")}`);
   };
-  return { gh, prs, merges };
+  return { gh, prs, merges, reruns };
 }
 
 // Check runs on the head commit, as the REST API reports them.
@@ -199,6 +204,44 @@ describe("landReview", () => {
     const { dir, site } = setup();
     const github = fakeGh([running, failed]);
     await expect(landReview({ repo: dir, site, gh: github.gh, sleep: noSleep })).rejects.toThrow(/CI failed on .*unit-tests/);
+    expect(github.merges).toEqual([]);
+  });
+
+  const failedInRun = [
+    { name: "smoke-test", status: "completed", conclusion: "failure", details_url: "https://github.com/acme/widget/actions/runs/42/job/7" },
+  ];
+
+  it("on retry, re-runs the failed Actions jobs and merges once they pass", async () => {
+    const { dir, site } = setup();
+    // The old failure is still reported right after the re-run: it mustn't ask again.
+    const github = fakeGh([failedInRun, failedInRun, running, passed]);
+    const asked: string[] = [];
+    await landReview({
+      repo: dir,
+      site,
+      gh: github.gh,
+      sleep: noSleep,
+      onCiFailure: async (failure) => (asked.push(failure.message), "retry"),
+    });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatch(/CI failed on .*smoke-test/);
+    expect(github.reruns).toEqual(["42"]);
+    expect(github.merges).toHaveLength(1);
+  });
+
+  it("on skip, merges despite the failure", async () => {
+    const { dir, site } = setup();
+    const github = fakeGh([failed]);
+    await landReview({ repo: dir, site, gh: github.gh, sleep: noSleep, onCiFailure: async () => "skip" });
+    expect(github.merges).toHaveLength(1);
+  });
+
+  it("on quit, merges nothing", async () => {
+    const { dir, site } = setup();
+    const github = fakeGh([failed]);
+    await expect(
+      landReview({ repo: dir, site, gh: github.gh, sleep: noSleep, onCiFailure: async () => "quit" }),
+    ).rejects.toThrow(/CI failed/);
     expect(github.merges).toEqual([]);
   });
 });

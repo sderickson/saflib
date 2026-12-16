@@ -1,5 +1,6 @@
 import type { Command } from "commander";
-import { landReview, type LandCheck } from "../../../src/review-land.ts";
+import { createInterface } from "node:readline/promises";
+import { landReview, type CiFailure, type CiFailureChoice, type LandCheck } from "../../../src/review-land.ts";
 import { siteUrl, reviewSite, submoduleSites } from "../../../src/review-site.ts";
 
 /** `review land`: check, wait for CI and merge the branch's PRs, submodules first. */
@@ -7,7 +8,7 @@ export const addReviewLandCommand = (review: Command) => {
   review
     .command("land")
     .description(
-      "Merge the branch's PRs, on this machine with your git and gh: publish (so each PR is the current squash), run the local checks for the repos with changes, wait for CI on every PR, then merge with merge commits, submodules first, repointing this repository at each submodule's merge and waiting for its CI again (unless the merge has exactly the files CI checked). Nothing merges unless every check passed; each merge is pinned to the commit checked. Then both checkouts go back to the base branch.",
+      "Merge the branch's PRs, on this machine with your git and gh: publish (so each PR is the current squash), run the local checks for the repos with changes, wait for CI on every PR, then merge with merge commits, submodules first, repointing this repository at each submodule's merge and waiting for its CI again (unless the merge has exactly the files CI checked). Nothing merges unless every check passed or you chose to skip a failure (in a terminal, a CI failure asks: retry, skip or quit); each merge is pinned to the commit checked. Then both checkouts go back to the base branch.",
     )
     .option("--url <url>", "This repo's dev site (default $DEV_SITE_URL or http://localhost:3099)")
     .option(
@@ -39,6 +40,7 @@ export const addReviewLandCommand = (review: Command) => {
         remote: options.remote,
         noCleanup: !options.cleanup,
         log: (line) => console.log(line),
+        ...(process.stdin.isTTY ? { onCiFailure: askAboutCiFailure } : {}),
       });
       if (result.merged.length) {
         console.log("\nLanded:");
@@ -46,3 +48,19 @@ export const addReviewLandCommand = (review: Command) => {
       }
     });
 };
+
+/** Asks in the terminal what to do about a CI failure: [r]etry, [s]kip or [q]uit. */
+async function askAboutCiFailure(failure: CiFailure): Promise<CiFailureChoice> {
+  const retry = failure.canRerun ? "[r]e-run the failed jobs" : "[r]etry (keep waiting)";
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    for (;;) {
+      const answer = (await rl.question(`\n${failure.message}\n${retry}, [s]kip CI and merge anyway, or [q]uit? `)).trim().toLowerCase();
+      if (answer === "r" || answer === "retry") return "retry";
+      if (answer === "s" || answer === "skip") return "skip";
+      if (answer === "q" || answer === "quit" || answer === "") return "quit";
+    }
+  } finally {
+    rl.close();
+  }
+}

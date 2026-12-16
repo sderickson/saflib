@@ -38,10 +38,32 @@ export interface LandOptions {
   timeoutMs?: number;
   /** Leave the checkouts where they are afterwards. */
   noCleanup?: boolean;
+  /**
+   * Asked when a PR's CI fails, no checks appear, or the wait runs out:
+   * `retry` re-runs the failed GitHub Actions jobs (or keeps waiting) and
+   * waits again, `skip` goes on as if CI passed, `quit` stops with nothing
+   * merged. Default: quit.
+   */
+  onCiFailure?: (failure: CiFailure) => Promise<CiFailureChoice>;
   log?: (line: string) => void;
   /** The clock, in ms (tests pass a fake). */
   now?: () => number;
 }
+
+/** What went wrong with a PR's CI, for {@link LandOptions.onCiFailure}. */
+export interface CiFailure {
+  /** The PR's URL. */
+  url: string;
+  /** What happened: `CI failed on <url>: smoke-test`, and so on. */
+  message: string;
+  /** The checks that failed (empty when none appeared or time ran out). */
+  failed: string[];
+  /** Whether retry can re-run anything (failed GitHub Actions jobs); otherwise it waits again. */
+  canRerun: boolean;
+}
+
+/** An answer to a CI failure: re-run and wait again, merge anyway, or stop. */
+export type CiFailureChoice = "retry" | "skip" | "quit";
 
 export interface LandResult {
   /** Each repo's PR that was merged, in order. */
@@ -103,6 +125,8 @@ function reportTimings(root: string, timings: LandTiming[], outcome: string, log
 interface Check {
   name: string;
   outcome: "pending" | "passed" | "failed";
+  /** The GitHub Actions run a check run belongs to, when it's one. */
+  runId?: string;
 }
 
 const PASSED = new Set(["success", "neutral", "skipped"]);
@@ -121,8 +145,11 @@ const lines = <T>(out: string): T[] =>
  * bundles' dates, so the head isn't always last.
  */
 function checksOn(gh: GhRunner, repo: string, sha: string): Check[] {
-  const runs = lines<{ name: string; status: string; conclusion: string | null }>(
-    gh(["api", "--paginate", `repos/{owner}/{repo}/commits/${sha}/check-runs`, "--jq", ".check_runs[] | {name, status, conclusion}"], repo),
+  const runs = lines<{ name: string; status: string; conclusion: string | null; details_url?: string | null }>(
+    gh(
+      ["api", "--paginate", `repos/{owner}/{repo}/commits/${sha}/check-runs`, "--jq", ".check_runs[] | {name, status, conclusion, details_url}"],
+      repo,
+    ),
   );
   const statuses = lines<{ context: string; state: string }>(
     gh(["api", "--paginate", `repos/{owner}/{repo}/commits/${sha}/statuses`, "--jq", ".[] | {context, state}"], repo),
@@ -134,6 +161,7 @@ function checksOn(gh: GhRunner, repo: string, sha: string): Check[] {
     ...runs.map((r): Check => ({
       name: r.name,
       outcome: r.status !== "completed" ? "pending" : PASSED.has(r.conclusion ?? "") ? "passed" : "failed",
+      runId: /\/actions\/runs\/(\d+)/.exec(r.details_url ?? "")?.[1],
     })),
     ...[...latest].map(([name, state]): Check => ({
       name,
@@ -152,18 +180,40 @@ function git(cwd: string, args: string[]): string {
 }
 
 /**
- * Waits until the PR's head is `sha` and every check on that commit has finished;
- * throws if any failed, none appear within a few minutes, or time runs out.
+ * Waits until the PR's head is `sha` and every check on that commit has finished.
+ * When any failed, none appear within a few minutes, or time runs out, asks
+ * `onFailure` (default: quit, which throws). Retry re-runs the failed Actions
+ * jobs and waits again; skip returns as if CI passed.
  */
 async function waitForChecks(
   gh: GhRunner,
   repo: string,
   pr: { number: number; url: string },
   sha: string,
-  opts: { sleep: (ms: number) => Promise<void>; pollMs: number; timeoutMs: number; log: (l: string) => void },
+  opts: {
+    sleep: (ms: number) => Promise<void>;
+    pollMs: number;
+    timeoutMs: number;
+    log: (l: string) => void;
+    onFailure: (failure: CiFailure) => Promise<CiFailureChoice>;
+  },
 ): Promise<void> {
-  const started = Date.now();
+  let started = Date.now();
   let said = "";
+  // Checks just re-run: GitHub may report their old failure until the new run
+  // registers, so they don't count as failed until seen running (or a while passes).
+  let rerunning = new Set<string>();
+  let rerunAt = 0;
+  /** Asks what to do; true to go on waiting, false to return as passed. Throws on quit. */
+  const ask = async (failure: CiFailure): Promise<boolean> => {
+    const choice = await opts.onFailure(failure);
+    if (choice === "quit") throw new Error(failure.message);
+    if (choice === "skip") {
+      opts.log(`  Skipping CI on ${pr.url} at your say-so`);
+      return false;
+    }
+    return true;
+  };
   for (;;) {
     const view = JSON.parse(gh(["pr", "view", String(pr.number), "--json", "headRefOid,mergeable"], repo)) as {
       headRefOid: string;
@@ -175,14 +225,34 @@ async function waitForChecks(
     }
     const checks = view.headRefOid === sha ? checksOn(gh, repo, sha) : [];
     const name = (c: Check) => c.name;
-    const failed = checks.filter((c) => c.outcome === "failed");
-    const pending = checks.filter((c) => c.outcome === "pending");
+    for (const c of checks) if (c.outcome === "pending") rerunning.delete(c.name);
+    if (Date.now() - rerunAt > 2 * 60_000) rerunning = new Set();
+    const failed = checks.filter((c) => c.outcome === "failed" && !rerunning.has(c.name));
+    const pending = checks.filter((c) => c.outcome === "pending" || (c.outcome === "failed" && rerunning.has(c.name)));
     const elapsed = Date.now() - started;
     let state: string;
     if (view.headRefOid !== sha) state = `waiting for GitHub to see ${sha.slice(0, 8)}`;
-    else if (failed.length) throw new Error(`CI failed on ${pr.url}: ${failed.map(name).join(", ")}`);
-    else if (!checks.length) {
-      if (elapsed > 5 * 60_000) throw new Error(`No CI checks appeared on ${pr.url} in 5 minutes`);
+    else if (failed.length) {
+      const runIds = [...new Set(failed.flatMap((c) => (c.runId ? [c.runId] : [])))];
+      const message = `CI failed on ${pr.url}: ${failed.map(name).join(", ")}`;
+      if (!(await ask({ url: pr.url, message, failed: failed.map(name), canRerun: runIds.length > 0 }))) return;
+      for (const id of runIds) {
+        gh(["run", "rerun", id, "--failed"], repo);
+        opts.log(`  Re-running the failed jobs of run ${id}`);
+      }
+      rerunning = new Set(failed.map(name));
+      rerunAt = Date.now();
+      started = Date.now();
+      said = "";
+      await opts.sleep(opts.pollMs);
+      continue;
+    } else if (!checks.length) {
+      if (elapsed > 5 * 60_000) {
+        const message = `No CI checks appeared on ${pr.url} in 5 minutes`;
+        if (!(await ask({ url: pr.url, message, failed: [], canRerun: false }))) return;
+        started = Date.now();
+        continue;
+      }
       state = "waiting for CI to start";
     } else if (!pending.length) {
       opts.log(`  CI passed on ${pr.url} (${checks.length} checks)`);
@@ -190,7 +260,12 @@ async function waitForChecks(
     } else state = `CI running: ${pending.map(name).join(", ")}`;
     if (state !== said) opts.log(`  ${state}`);
     said = state;
-    if (elapsed > opts.timeoutMs) throw new Error(`Gave up waiting for CI on ${pr.url}`);
+    if (elapsed > opts.timeoutMs) {
+      const message = `Gave up waiting for CI on ${pr.url}`;
+      if (!(await ask({ url: pr.url, message, failed: [], canRerun: false }))) return;
+      started = Date.now();
+      continue;
+    }
     await opts.sleep(opts.pollMs);
   }
 }
@@ -273,6 +348,7 @@ async function landSteps(
     pollMs: options.pollMs ?? 15_000,
     timeoutMs: options.timeoutMs ?? 60 * 60_000,
     log,
+    onFailure: options.onCiFailure ?? (async (): Promise<CiFailureChoice> => "quit"),
   };
   const publish = () =>
     publishReview({ repo: root, site: options.site, submodules: options.submodules, remote: options.remote, gh, log });
