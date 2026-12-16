@@ -58,6 +58,26 @@ export async function _resetEnqueueCallersForTests(): Promise<void> {
   callerBySocketPath.clear();
 }
 
+/**
+ * The error for an enqueue the jobs service refused or failed. Always a 500:
+ * whatever the jobs service answered (a trigger-map 403, a 422 for an
+ * operation that isn't background), the request that tried to enqueue did
+ * nothing wrong, so the failure is the server's and is reported as an issue.
+ * Passing the jobs service's status through would show the user, say,
+ * "Forbidden" for a bug in the trigger map. The original status and message
+ * stay in the error message for the report.
+ */
+export function enqueueFailedError(
+  status: number,
+  message?: string,
+): createError.HttpError {
+  return createError(
+    500,
+    `Enqueue failed (jobs service answered ${status}): ${message ?? "no message"}`,
+    { expose: false },
+  );
+}
+
 async function postEnqueue(
   body: JobsServiceRequestBody["enqueueJob"],
   options?: EnqueueClientOptions,
@@ -93,16 +113,14 @@ async function postEnqueue(
   });
 
   if (response.status !== 200 && response.status !== 201) {
-    let message = `Enqueue failed with status ${response.status}`;
+    let message: string | undefined;
     try {
       const errBody = (await response.json()) as { message?: string };
-      if (errBody.message) {
-        message = errBody.message;
-      }
+      message = errBody.message;
     } catch {
       // ignore parse errors
     }
-    throw createError(response.status, message);
+    throw enqueueFailedError(response.status, message);
   }
 
   const payload = (await response.json()) as { job: Job };
