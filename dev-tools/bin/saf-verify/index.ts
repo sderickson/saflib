@@ -41,6 +41,7 @@ interface Options {
   submodules: boolean;
   flakeRuns: string;
   docs?: boolean;
+  submoduleTests: string;
 }
 
 interface RepoPlan {
@@ -139,6 +140,7 @@ function planRepo(root: string, label: string, opts: Options, workspaceChecks: b
     workspaceChecks,
     boundaries: !!pkg.safImports,
     full: !!opts.full,
+    affectedTestsOnly: label !== "." && opts.submoduleTests === "affected",
     base,
     testsSince: since,
     branchChanges,
@@ -148,6 +150,7 @@ function planRepo(root: string, label: string, opts: Options, workspaceChecks: b
     // One shuffled run per turn in the hook; the full count on request (and in land).
     flakeRuns: opts.hook ? Math.min(1, Number(opts.flakeRuns)) : Number(opts.flakeRuns),
     flakeCompanions: companions(root, changedTests),
+    flakeSeed: Math.floor(Math.random() * 1_000_000),
   });
   return { root, label, checks, hygiene, docs };
 }
@@ -270,7 +273,12 @@ const program = new Command()
   .option("--hook", "Run as a Claude Code Stop hook: quiet unless something fails, exit 2 on failure")
   .option("--no-submodules", "Don't verify submodules that have changes")
   .option("--docs", "Also regenerate reference docs for changed packages: committed after committed code, staged beside uncommitted code (they're otherwise generated when the docs site publishes)")
-  .option("--flake-runs <n>", "How many shuffled single-worker runs of the changed test files", "3")
+  .option("--flake-runs <n>", "How many shuffled single-worker runs of the changed test files (each takes a random 15 when more changed)", "3")
+  .option(
+    "--submodule-tests <which>",
+    "With --full, a submodule's tests: all, or affected (when its own CI runs every suite)",
+    "all",
+  )
   .action((opts: Options) => {
     process.exitCode = main(opts);
   });
