@@ -39,7 +39,7 @@ describe("squashByBundles", () => {
     const { dir, git, commit } = repo();
     const a1 = commit("a.txt", "a1\n");
     const b1 = commit("b.txt", "b1\n");
-    const a2 = commit("a.txt", "a2\n", "more a\n\nCo-Authored-By: Someone <s@example.com>");
+    const a2 = commit("a.txt", "a2\n", "more a\n\nSupport-Ticket: T123\nBundle: a\nCo-Authored-By: Someone <s@example.com>");
     git("checkout", "--quiet", "main");
 
     const result = squashByBundles({
@@ -56,6 +56,9 @@ describe("squashByBundles", () => {
     const message = git("log", "-1", "--format=%B", result.groups[0]!.commit!);
     expect(message).toContain("Title of a\n\nWhat a does. It has parts:\n\n- one\n- two");
     expect(message).toContain("Co-Authored-By: Someone <s@example.com>");
+    // A deploy marks tickets from Support-Ticket; Bundle only steered the squash.
+    expect(message).toContain("Support-Ticket: T123");
+    expect(message).not.toContain("Bundle: a");
     expect(result.mapping[a2]).toBe(result.groups[0]!.commit);
   });
 

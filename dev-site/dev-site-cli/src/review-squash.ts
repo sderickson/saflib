@@ -187,7 +187,8 @@ function subject(bundles: SquashBundle[]): string {
   return all.length <= 72 ? all : `${bundles[0]!.title} (and ${bundles.length - 1} more)`;
 }
 
-const TRAILER = /^[A-Z][A-Za-z-]+: .+ <[^>]+>$/;
+/** Trailers that only steer the squash itself, so aren't carried onto it. */
+const SQUASH_ONLY_TRAILERS = new Set(["bundle"]);
 
 /**
  * The squashed commit's message: the bundle's title, then its whole review
@@ -203,9 +204,15 @@ function commitMessage(repo: string, group: Group): string {
     lines.push(wrapMarkdown(`Squashed together because ${group.mergedBecause.join("; ")}.`));
   }
   lines.push("", wrapMarkdown(`Squashed from ${group.commits.length} commits: ${group.commits.map(short).join(" ")}.`));
+  // Every trailer of the squashed commits (Co-Authored-By, Support-Ticket,
+  // ...), as git parses them, so what reads them after a land (a deploy
+  // marking tickets) still finds them; Bundle: only steered the squash.
   const trailers = new Set<string>();
   for (const c of group.commits) {
-    for (const l of git(repo, ["log", "-1", "--format=%B", c]).split("\n")) if (TRAILER.test(l.trim())) trailers.add(l.trim());
+    for (const l of git(repo, ["log", "-1", "--format=%(trailers:only,unfold)", c]).split("\n")) {
+      const key = l.split(":", 1)[0]!.trim().toLowerCase();
+      if (l.trim() && !SQUASH_ONLY_TRAILERS.has(key)) trailers.add(l.trim());
+    }
   }
   if (trailers.size) lines.push("", ...trailers);
   return lines.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
