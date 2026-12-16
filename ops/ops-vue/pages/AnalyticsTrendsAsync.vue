@@ -4,8 +4,8 @@
 
 <script setup lang="ts">
 /**
- * Product events over time: counts by event name, as sparklines over a chosen
- * number of days.
+ * Product events over time: a row per event name, a shaded cell per day, over
+ * a chosen number of days.
  */
 import { defineAsyncComponent, provide } from "vue";
 import AsyncPage from "@saflib/vue/components/AsyncPage.vue";
