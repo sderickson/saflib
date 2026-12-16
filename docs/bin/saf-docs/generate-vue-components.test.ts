@@ -9,14 +9,19 @@ import {
   declaredPropTypes,
 } from "./generate-vue-components.ts";
 
-const baseMeta = (): ComponentMeta => ({
-  description: "Example component description.",
-  type: 1,
-  props: [],
-  events: [],
-  slots: [],
-  exposed: [],
-});
+// `tags` is required from vue-component-meta 3.4; the assertion lets the
+// extra field through on 3.3 too, since a fresh install (the product smoke
+// test) may resolve a newer version than the lockfile.
+const baseMeta = (): ComponentMeta =>
+  ({
+    description: "Example component description.",
+    type: 1,
+    tags: [],
+    props: [],
+    events: [],
+    slots: [],
+    exposed: [],
+  }) as ComponentMeta;
 
 describe("findDefinedModels", () => {
   it("detects modelValue and matching update events", () => {
