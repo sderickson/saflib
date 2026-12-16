@@ -23,7 +23,7 @@
     "@saflib/workflows-spec": "*",
     "@saflib/utils": "*",
     "ajv": "^8.17.1",
-    "minimatch": "^11.0.0",
+    "minimatch": "^10.2.6",
     "yaml": "^2.6.1"
   },
   "devDependencies": {

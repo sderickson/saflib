@@ -285,6 +285,60 @@ export function syncSaflibOverridesIntoProductRoot(
   return applied;
 }
 
+/** One `packages` entry of a v2/v3 package-lock.json. */
+type LockPackage = Record<string, unknown> & { resolved?: string; link?: boolean };
+
+/**
+ * saflib's lockfile, re-rooted for a product that has saflib at `saflib/`:
+ * saflib's workspace folders (and their nested node_modules) move under
+ * `saflib/`, workspace links point there, and the root entry is dropped for
+ * npm to rebuild from the product's package.json. Hoisted packages keep
+ * their paths and versions.
+ */
+export function rerootSaflibLockfile(lock: {
+  lockfileVersion?: number;
+  packages?: Record<string, LockPackage>;
+  [key: string]: unknown;
+}): Record<string, unknown> {
+  const packages: Record<string, LockPackage> = {};
+  for (const [key, entry] of Object.entries(lock.packages ?? {})) {
+    if (key === "") continue;
+    const path = key.startsWith("node_modules/") ? key : `saflib/${key}`;
+    packages[path] =
+      entry.link && typeof entry.resolved === "string"
+        ? { ...entry, resolved: `saflib/${entry.resolved}` }
+        : entry;
+  }
+  const { name: _name, version: _version, packages: _packages, ...rest } = lock;
+  return { ...rest, packages };
+}
+
+/**
+ * Starts the product's package-lock.json from saflib's, before the first
+ * `npm install`, so a new product gets the versions saflib was tested with
+ * (and keeps up to date) rather than whatever is newest that day. npm then
+ * resolves only what the product adds. Leaves an existing lockfile alone.
+ *
+ * @returns whether a lockfile was written
+ */
+export function seedLockfileFromSaflib(
+  cwd: string,
+  saflibPath = join(cwd, "saflib"),
+): boolean {
+  const target = join(cwd, "package-lock.json");
+  const source = join(saflibPath, "package-lock.json");
+  if (existsSync(target) || !existsSync(source)) return false;
+  const lock = JSON.parse(readFileSync(source, "utf8")) as Parameters<
+    typeof rerootSaflibLockfile
+  >[0];
+  writeFileSync(
+    target,
+    `${JSON.stringify(rerootSaflibLockfile(lock), null, 2)}\n`,
+    "utf8",
+  );
+  return true;
+}
+
 export function addSaflibSubmodule(
   cwd: string,
   repo: string,
@@ -371,6 +425,11 @@ export function runBootstrap(options: BootstrapOptions): void {
     log(`  pinned: ${syncedOverrides.join(", ")}`);
   } else {
     log("  overrides already aligned with saflib.");
+  }
+
+  log("Starting package-lock.json from saflib's…");
+  if (!seedLockfileFromSaflib(cwd, saflibPath)) {
+    log("  kept the existing lockfile (or saflib has none).");
   }
 
   log("Installing npm dependencies (workspace link pass)…");
