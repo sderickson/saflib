@@ -5,7 +5,8 @@
  * base (GitHub runs no CI on a conflicting PR), run the local checks for the repos with
  * changes, wait for CI on every PR, then merge with merge commits,
  * submodules first, repointing the product at each submodule's merge commit
- * (and waiting for its CI again) before merging it. Finally both checkouts
+ * (and waiting for its CI again, unless the merge has exactly the files CI
+ * checked) before merging it. Finally both checkouts
  * go back to the base branch. Nothing merges unless every check passed, and
  * each merge is pinned to the commit that was checked.
  */
@@ -205,6 +206,36 @@ export function mergeConflicts(repo: string, base: string, tip: string): string[
   throw new Error(`git merge-tree ${base} ${tip} failed in ${repo}: ${out.stderr.trim()}`);
 }
 
+/**
+ * Whether this repository's `after` differs from `before` (whose CI passed)
+ * only in submodule pointers, each moved to a commit with the same files as
+ * the submodule commit that was checked (`checkedTip`): its merge, when
+ * nothing else landed on the submodule's base meanwhile. Then `after` holds
+ * exactly the files CI checked, and its CI needn't run again. False when
+ * anything else changed or can't be read.
+ */
+export function onlyRepointedToSameFiles(
+  root: string,
+  before: string,
+  after: string,
+  subs: Array<{ path: string; checkedTip: string }>,
+  remote = "origin",
+): boolean {
+  try {
+    const changed = git(root, ["diff", "--name-only", before, after]).split("\n").filter(Boolean);
+    const paths = new Set(subs.map((s) => s.path));
+    if (changed.some((f) => !paths.has(f))) return false;
+    return subs.every((s) => {
+      const subRepo = path.join(root, s.path);
+      const pointed = git(root, ["rev-parse", `${after}:${s.path}`]);
+      if (!tryGit(subRepo, ["cat-file", "-e", `${pointed}^{commit}`])) spawnSync("git", ["fetch", "--quiet", remote], { cwd: subRepo });
+      return git(subRepo, ["rev-parse", `${pointed}^{tree}`]) === git(subRepo, ["rev-parse", `${s.checkedTip}^{tree}`]);
+    });
+  } catch {
+    return false;
+  }
+}
+
 /** Merges with a merge commit, only if the PR's head is still `sha`, and deletes its branch. */
 function merge(gh: GhRunner, repo: string, pr: { number: number; url: string }, sha: string, log: (l: string) => void) {
   gh(["pr", "merge", String(pr.number), "--merge", "--match-head-commit", sha, "--delete-branch"], repo);
@@ -304,8 +335,22 @@ async function landSteps(
     const own = published[published.length - 1]!;
     if (own.pushed !== "merged" && own.pr) {
       log(`\nLanding ${path.basename(root)}`);
-      if (subs.length) step("CI again");
-      await waitForChecks(gh, own.repo, own.pr, own.tip, wait);
+      const checked = open.find((r) => r.repo === root)!;
+      const sameFiles =
+        subs.length > 0 &&
+        onlyRepointedToSameFiles(
+          root,
+          checked.tip,
+          own.tip,
+          subs.map((r) => ({ path: relative(root, r), checkedTip: r.tip })),
+          remote,
+        );
+      if (sameFiles) {
+        log("  Only the submodule pointers moved, to merges with the files CI already checked: not waiting for CI again");
+      } else {
+        if (subs.length) step("CI again");
+        await waitForChecks(gh, own.repo, own.pr, own.tip, wait);
+      }
       step("merge");
       merge(gh, own.repo, own.pr, own.tip, log);
       merged.push({ repo: ".", url: own.pr.url, commit: own.tip });

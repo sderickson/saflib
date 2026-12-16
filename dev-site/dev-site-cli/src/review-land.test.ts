@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { landReview } from "./review-land.ts";
+import { landReview, onlyRepointedToSameFiles } from "./review-land.ts";
 import { REVIEW_COMMENT_MARKER, type GhRunner, type ReviewSite } from "./review-publish.ts";
 
 const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
@@ -200,5 +200,63 @@ describe("landReview", () => {
     const github = fakeGh([running, failed]);
     await expect(landReview({ repo: dir, site, gh: github.gh, sleep: noSleep })).rejects.toThrow(/CI failed on .*unit-tests/);
     expect(github.merges).toEqual([]);
+  });
+});
+
+describe("onlyRepointedToSameFiles", () => {
+  /** A product with a nested submodule repo at `sub`, recorded as a gitlink. */
+  function product() {
+    const root = mkdtempSync(path.join(tmpdir(), "land-repoint-"));
+    const sub = path.join(root, "sub");
+    const run = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", env }).trim();
+    run(root, "init", "--quiet", "-b", "main");
+    execFileSync("mkdir", [sub]);
+    run(sub, "init", "--quiet", "-b", "main");
+    const subCommit = (file: string, body: string) => {
+      writeFileSync(path.join(sub, file), body);
+      run(sub, "add", file);
+      run(sub, "commit", "--quiet", "--no-verify", "-m", file);
+      return run(sub, "rev-parse", "HEAD");
+    };
+    const point = (sha: string, extra?: string) => {
+      run(root, "update-index", "--add", "--cacheinfo", `160000,${sha},sub`);
+      if (extra) {
+        writeFileSync(path.join(root, extra), extra);
+        run(root, "add", extra);
+      }
+      run(root, "commit", "--quiet", "--no-verify", "-m", `point at ${sha}`);
+      return run(root, "rev-parse", "HEAD");
+    };
+    subCommit("base.txt", "base\n");
+    run(sub, "checkout", "--quiet", "-b", "topic");
+    const tip = subCommit("feature.txt", "feature\n");
+    run(sub, "checkout", "--quiet", "main");
+    const mergeTopic = () => {
+      run(sub, "merge", "--quiet", "--no-ff", "--no-edit", "topic");
+      return run(sub, "rev-parse", "HEAD");
+    };
+    return { root, tip, point, subCommit, mergeTopic };
+  }
+
+  it("is true when the pointer moves to a merge with the files that were checked", () => {
+    const p = product();
+    const before = p.point(p.tip);
+    const after = p.point(p.mergeTopic());
+    expect(onlyRepointedToSameFiles(p.root, before, after, [{ path: "sub", checkedTip: p.tip }])).toBe(true);
+  });
+
+  it("is false when the submodule's base moved on before the merge", () => {
+    const p = product();
+    const before = p.point(p.tip);
+    p.subCommit("other.txt", "landed meanwhile\n");
+    const after = p.point(p.mergeTopic());
+    expect(onlyRepointedToSameFiles(p.root, before, after, [{ path: "sub", checkedTip: p.tip }])).toBe(false);
+  });
+
+  it("is false when other files changed too", () => {
+    const p = product();
+    const before = p.point(p.tip);
+    const after = p.point(p.mergeTopic(), "app.txt");
+    expect(onlyRepointedToSameFiles(p.root, before, after, [{ path: "sub", checkedTip: p.tip }])).toBe(false);
   });
 });
