@@ -10,7 +10,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /**
  * The Overview row for security scans, from each scan's latest report (pass
  * its effective status, so acknowledged findings don't count): red when one
- * failed or stopped reporting, yellow on warnings.
+ * failed or stopped reporting, otherwise green (warnings are only counted).
  */
 export function summarizeSecurityScans(
   scans: Pick<OpsSecurityScanEntity, "kind" | "target" | "status" | "ran_at">[],
@@ -28,10 +28,15 @@ export function summarizeSecurityScans(
     const detail = [...failed.map((s) => `${name(s)} failed`), ...stale.map((s) => `${name(s)} stale`)].slice(0, 3).join("; ");
     return { value: parts.join(", "), detail, tone: "bad" };
   }
+  // Warnings are findings with no fix released yet, or ones that don't fail
+  // a scan: worth a look on the Scans page, not a yellow row. Base images
+  // nearly always have some, so counting them would keep the row from ever
+  // going green.
+  const reporting = `${plural(scans.length, "scan")} reporting`;
   if (warned.length) {
-    return { value: `${plural(warned.length, "scan")} with warnings`, detail: warned.slice(0, 3).map(name).join("; "), tone: "warn" };
+    return { value: "All pass", detail: `${reporting} · ${warned.length} with warnings`, tone: "ok" };
   }
-  return { value: "All pass", detail: `${plural(scans.length, "scan")} reporting`, tone: "ok" };
+  return { value: "All pass", detail: reporting, tone: "ok" };
 }
 
 /**

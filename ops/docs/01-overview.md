@@ -255,7 +255,7 @@ Acknowledging is how to accept a risk: it's visible next to the finding, says wh
 
 **Staleness.** A scan that stops reporting looks exactly like a clean one, so silence counts as failing. Each kind has a cadence plus grace: 8 days for the weekly scans, 2 for the daily canary. Past it, the scan is `stale`. Only scans that have reported at least once can go stale (remove a retired one rather than letting it); a product with no reports at all shows a yellow row, in every environment, since every product should be scanned.
 
-- The Overview's "Security scans" row (key `security-scans`) is red when a scan's latest report failed (on findings nobody acknowledged) or it went stale, yellow on warnings.
+- The Overview's "Security scans" row (key `security-scans`) is red when a scan's latest report failed (on findings nobody acknowledged) or it went stale, and green otherwise: warnings (findings with no fix yet, or that don't fail a scan) are counted in its detail but don't color it, since base images nearly always have some.
 - `SecurityScansAsync` is the admin's Scans page (its own sidebar item, like Dependencies): each scan's latest result, worst first, with its findings, acknowledgements and history on expand.
 - `saf_security_scan_failed{kind,target}` and `saf_security_scan_stale{kind,target}` feed `SafSecurityScanFailed` (30m) and `SafSecurityScanStale` (1h) in `saf-default.rules.yml`, so the notifier hears about both. The cadence lives in the app; the rules only read the flag.
 
