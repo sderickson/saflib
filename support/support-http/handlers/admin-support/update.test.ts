@@ -41,14 +41,19 @@ describe("updateSupportTicketAdmin", () => {
     expect(closed.body.ticket).toMatchObject({ status: "closed", closed_by: "staff", assignee_user_id: null });
   });
 
-  it("moves work status with assignment, and sets it and the verifier", async () => {
+  it("moves work status with assignment, and hands the ticket to whoever is next", async () => {
     const ticket = await file(ctx);
     const admin = makeAdminHeaders("admin-a");
     const patch = (body: object) => request(ctx.app).patch(`/admin/support/tickets/${ticket.id}`).set(admin).send(body);
 
     expect((await patch({ assignee_user_id: "admin-a" })).body.ticket.work_status).toBe("assigned");
-    const working = await patch({ work_status: "in_progress", verifier_user_id: "admin-b" });
-    expect(working.body.ticket).toMatchObject({ work_status: "in_progress", verifier_user_id: "admin-b" });
+    expect((await patch({ work_status: "in_progress" })).body.ticket.work_status).toBe("in_progress");
+    // Once it's deployed, the person who checks the fix becomes the assignee.
+    const checking = await patch({ work_status: "deployed", assignee_user_id: "admin-b" });
+    expect(checking.body.ticket).toMatchObject({ work_status: "deployed", assignee_user_id: "admin-b" });
+    expect(checking.body.ticket).not.toHaveProperty("verifier_user_id");
+    expect((await patch({ verifier_user_id: "admin-b" })).status).toBe(400);
+    await patch({ work_status: "in_progress" });
     // Unassigning in-progress work leaves its status alone.
     expect((await patch({ assignee_user_id: null })).body.ticket.work_status).toBe("in_progress");
     await patch({ work_status: "assigned", assignee_user_id: "admin-a" });

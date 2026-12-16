@@ -111,8 +111,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a support ticket's status, assignee, work status or verifier
-         * @description `status` closes (recorded as closed by staff), reopens or sets a status; `assignee_user_id` assigns the ticket to a site admin (null unassigns; assigning an unassigned ticket makes it `assigned`, and unassigning an `assigned` one makes it `unassigned`); `work_status` sets where the work is; `verifier_user_id` names who checks the fix. Site admins only.
+         * Change a support ticket's status, assignee or work status
+         * @description `status` closes (recorded as closed by staff), reopens or sets a status; `assignee_user_id` assigns the ticket to a site admin (null unassigns; assigning an unassigned ticket makes it `assigned`, and unassigning an `assigned` one makes it `unassigned`); `work_status` sets where the work is. The assignee is whoever has the next step: fixing it, then checking the fix once it's deployed. Site admins only.
          */
         patch: operations["updateSupportTicketAdmin"];
         trace?: never;
@@ -437,12 +437,12 @@ export interface components {
             attachments: components["schemas"]["support-attachment"][];
         };
         /**
-         * @description Where staff are with the work behind a ticket, separate from the conversation's status: `unassigned`, `assigned`, `in_progress` (being fixed), `deployed` (the fix is live; a deploy whose commits carry a `Support-Ticket: <id>` line sets it) and `verified` (the verifier checked it).
+         * @description Where staff are with the work behind a ticket, separate from the conversation's status: `unassigned`, `assigned`, `in_progress` (being fixed), `deployed` (the fix is live; a deploy whose commits carry a `Support-Ticket: <id>` line sets it) and `verified` (someone checked it).
          * @example in_progress
          * @enum {string}
          */
         "support-work-status": "unassigned" | "assigned" | "in_progress" | "deployed" | "verified";
-        /** @description A support ticket as staff see it, with the owner, assignee, verifier, work status and pending drafts. */
+        /** @description A support ticket as staff see it, with the owner, assignee, work status and pending drafts. */
         "support-ticket-admin": components["schemas"]["support-ticket"] & {
             /**
              * @description Kratos identity id of the user who filed it.
@@ -450,16 +450,11 @@ export interface components {
              */
             user_id: string;
             /**
-             * @description Kratos identity id of the site admin it's assigned to.
+             * @description Kratos identity id of the site admin with the next step (fixing it, then checking the fix once deployed).
              * @example null
              */
             assignee_user_id: string | null;
             work_status: components["schemas"]["support-work-status"];
-            /**
-             * @description Kratos identity id of the site admin who checks the fix once it's deployed.
-             * @example null
-             */
-            verifier_user_id: string | null;
             /**
              * Format: date-time
              * @description When the auto-close reminder went out; cleared by any new message.
@@ -944,8 +939,6 @@ export interface operations {
                     /** @example 4f1c… */
                     assignee_user_id?: string | null;
                     work_status?: components["schemas"]["support-work-status"];
-                    /** @example 4f1c… */
-                    verifier_user_id?: string | null;
                 };
             };
         };

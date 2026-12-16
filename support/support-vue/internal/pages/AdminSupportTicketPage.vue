@@ -117,6 +117,8 @@
       <v-col cols="12" md="4">
         <AdminPanel :title="t(strings.details)">
           <AdminDetails center class="pa-4">
+            <dt>{{ t(strings.id) }}</dt>
+            <dd data-test="support-ticket-id">{{ ticket.id }}</dd>
             <dt>{{ t(strings.from) }}</dt>
             <dd><UserRef :id="ticket.user_id" variant="compact" /></dd>
             <dt>{{ t(strings.assignee) }}</dt>
@@ -143,19 +145,6 @@
                 :aria-label="t(strings.work_status)"
                 data-test="support-work-status"
                 @update:model-value="(work_status: WorkStatus) => updateMutation.mutate({ id: ticket.id, work_status })"
-              />
-            </dd>
-            <dt>{{ t(strings.verifier) }}</dt>
-            <dd>
-              <v-select
-                :model-value="ticket.verifier_user_id"
-                :items="verifierOptions"
-                density="compact"
-                variant="outlined"
-                hide-details
-                :aria-label="t(strings.verifier)"
-                data-test="support-verifier"
-                @update:model-value="(id: string | null) => updateMutation.mutate({ id: ticket.id, verifier_user_id: id })"
               />
             </dd>
             <dt>{{ t(strings.email_updates) }}</dt>
@@ -233,7 +222,6 @@ const adminOptions = computed(() =>
     .map((i) => ({ value: i.id, title: i.name ?? i.email ?? i.id })),
 );
 const assigneeOptions = computed(() => [{ value: null, title: t(strings.unassigned) }, ...adminOptions.value]);
-const verifierOptions = computed(() => [{ value: null, title: t(strings.no_verifier) }, ...adminOptions.value]);
 
 type WorkStatus = (typeof ticket.value)["work_status"];
 const workStatusOptions = (["unassigned", "assigned", "in_progress", "deployed", "verified"] as const).map((value) => ({

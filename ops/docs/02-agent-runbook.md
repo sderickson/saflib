@@ -190,13 +190,14 @@ happens next, and leave the promise to the person sending it.
 
 **Keeping the work current.** Besides the conversation's `status`, each
 ticket has a `work_status` (`unassigned`, `assigned`, `in_progress`,
-`deployed`, `verified`), an `assignee_user_id` and a `verifier_user_id`.
-With `ops:support`, `PATCH /ops/support/tickets/{id}` sets any of the three
-(a site admin's Kratos id for the people). Mark a ticket `in_progress` when
+`deployed`, `verified`) and an `assignee_user_id`: whoever has the next
+step. With `ops:support`, `PATCH /ops/support/tickets/{id}` sets either (a
+site admin's Kratos id for the assignee). Mark a ticket `in_progress` when
 you start the fix, and put a `Support-Ticket: <id>` line in the fix's
 commit message: the deploy that ships it marks the ticket `deployed` on its
 own (only if it's assigned or in progress, and only for a commit made after
-its work status last changed). The verifier marks it `verified`, or back to
+its work status last changed). Whoever checks the fix (assign it to them
+once it's deployed, if that's someone else) marks it `verified`, or back to
 `in_progress` if the fix didn't work.
 
 **Attachments.** The ticket's `attachments` list every file the user sent,
@@ -247,7 +248,7 @@ With `ops:triage` only:
 - acknowledge an alert, or resolve one Alertmanager will never resolve
 
 With `ops:support` only: draft replies to support tickets, post staff
-notes on them, and set their assignee, verifier and work status. Sending a
+notes on them, and set their assignee and work status. Sending a
 reply and closing are for people, and so is approving attachments.
 
 Everything else (deploys, data, users, tokens) is out of scope for the token

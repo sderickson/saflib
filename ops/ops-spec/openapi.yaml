@@ -24,7 +24,7 @@ components:
         scan runner's token), `ops:logs-ingest` (only posting platform log
         lines; the log shipper's token), `ops:support` (drafting replies to
         support tickets, posting staff notes on them, and setting their
-        assignee, verifier and work status; never sends).
+        assignee and work status; never sends).
   schemas:
     OpsHealth:
       $ref: "./schemas/ops-health.yaml"

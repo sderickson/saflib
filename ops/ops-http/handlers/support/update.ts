@@ -3,7 +3,7 @@ import type { OpsRequestBody, OpsResponseBody } from "@saflib/ops-spec";
 import createError from "http-errors";
 import { opsServiceStorage } from "../../context.ts";
 
-/** Set a ticket's assignee, verifier or work status. */
+/** Set a ticket's assignee or work status. */
 export const updateOpsSupportTicketHandler = createHandler(async function (req, res) {
   const { support } = opsServiceStorage.getStore()!;
   if (!support) throw createError(404, "This product has no support tickets");

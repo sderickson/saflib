@@ -296,7 +296,7 @@
       },
       "support-work-status": {
         "type": "string",
-        "description": "Where staff are with the work behind a ticket, separate from the conversation's status: `unassigned`, `assigned`, `in_progress` (being fixed), `deployed` (the fix is live; a deploy whose commits carry a `Support-Ticket: <id>` line sets it) and `verified` (the verifier checked it).\n",
+        "description": "Where staff are with the work behind a ticket, separate from the conversation's status: `unassigned`, `assigned`, `in_progress` (being fixed), `deployed` (the fix is live; a deploy whose commits carry a `Support-Ticket: <id>` line sets it) and `verified` (someone checked it).\n",
         "enum": [
           "unassigned",
           "assigned",
@@ -307,7 +307,7 @@
         "example": "in_progress"
       },
       "support-ticket-admin": {
-        "description": "A support ticket as staff see it, with the owner, assignee, verifier, work status and pending drafts.",
+        "description": "A support ticket as staff see it, with the owner, assignee, work status and pending drafts.",
         "allOf": [
           {
             "$ref": "#/components/schemas/support-ticket"
@@ -318,7 +318,6 @@
               "user_id",
               "assignee_user_id",
               "work_status",
-              "verifier_user_id",
               "reminder_sent_at",
               "pending_drafts"
             ],
@@ -333,19 +332,11 @@
                   "string",
                   "null"
                 ],
-                "description": "Kratos identity id of the site admin it's assigned to.",
+                "description": "Kratos identity id of the site admin with the next step (fixing it, then checking the fix once deployed).\n",
                 "example": null
               },
               "work_status": {
                 "$ref": "#/components/schemas/support-work-status"
-              },
-              "verifier_user_id": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Kratos identity id of the site admin who checks the fix once it's deployed.\n",
-                "example": null
               },
               "reminder_sent_at": {
                 "type": [
@@ -1136,8 +1127,8 @@
         }
       },
       "patch": {
-        "summary": "Change a support ticket's status, assignee, work status or verifier",
-        "description": "`status` closes (recorded as closed by staff), reopens or sets a status; `assignee_user_id` assigns the ticket to a site admin (null unassigns; assigning an unassigned ticket makes it `assigned`, and unassigning an `assigned` one makes it `unassigned`); `work_status` sets where the work is; `verifier_user_id` names who checks the fix. Site admins only.\n",
+        "summary": "Change a support ticket's status, assignee or work status",
+        "description": "`status` closes (recorded as closed by staff), reopens or sets a status; `assignee_user_id` assigns the ticket to a site admin (null unassigns; assigning an unassigned ticket makes it `assigned`, and unassigning an `assigned` one makes it `unassigned`); `work_status` sets where the work is. The assignee is whoever has the next step: fixing it, then checking the fix once it's deployed. Site admins only.\n",
         "operationId": "updateSupportTicketAdmin",
         "security": [
           {
@@ -1185,14 +1176,6 @@
                   },
                   "work_status": {
                     "$ref": "#/components/schemas/support-work-status"
-                  },
-                  "verifier_user_id": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "maxLength": 100,
-                    "example": "4f1c…"
                   }
                 }
               }

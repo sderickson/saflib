@@ -7,7 +7,6 @@ const ticket: OpsSupportTicket = {
   status: "open",
   assignee_user_id: null,
   work_status: "unassigned",
-  verifier_user_id: null,
   created_at: "2026-12-08T17:00:00.000Z",
   updated_at: "2026-12-08T17:00:00.000Z",
   last_user_message_at: "2026-12-08T17:00:00.000Z",

@@ -44,9 +44,9 @@ describe("opsSupportSource", () => {
     const { ticket } = await fileTicket(dbKey);
     const source = opsSupportSource({ getDbKey: () => dbKey });
     expect(await source.update(ticket.id, { assignee_user_id: "admin-1" })).toMatchObject({ work_status: "assigned" });
-    expect(await source.update(ticket.id, { work_status: "in_progress", verifier_user_id: "admin-2" })).toMatchObject({
+    expect(await source.update(ticket.id, { work_status: "in_progress", assignee_user_id: "admin-2" })).toMatchObject({
       work_status: "in_progress",
-      verifier_user_id: "admin-2",
+      assignee_user_id: "admin-2",
     });
     expect(await source.update("nope", { work_status: "assigned" })).toBeNull();
 

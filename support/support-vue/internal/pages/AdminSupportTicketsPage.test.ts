@@ -28,6 +28,7 @@ describe("AdminSupportTicketsPage", () => {
     const wrapper = mountTestApp(AdminSupportTicketsAsync, { props: { ticketLink: (id: string) => `/support/${id}` } });
     await vi.waitFor(() => expect(wrapper.find("[data-test=support-row-t1]").exists()).toBe(true));
     expect(wrapper.text()).toContain("2 to review");
+    expect(wrapper.find("[data-test=support-row-id-t1]").text()).toBe("t1");
     expect(requested[0]).toContain("status=open");
 
     const closedButton = wrapper.findAll("[data-test=support-status-filter] button").find((b) => b.text() === "Closed")!;

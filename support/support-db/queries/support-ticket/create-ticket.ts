@@ -1,6 +1,7 @@
 import { supportDbManager } from "#instances.ts";
 import type { ReturnsError } from "@saflib/utils";
 import { queryWrapper } from "@saflib/drizzle";
+import { sql, type SQL } from "drizzle-orm";
 import type { DbKey } from "@saflib/drizzle";
 import { supportTicketTable, type SupportTicketEntity } from "#schemas/support-ticket.ts";
 import { supportMessageTable, type SupportMessageEntity } from "#schemas/support-message.ts";
@@ -14,7 +15,15 @@ export interface CreateTicketParams {
   body: string;
   emailUpdates: boolean;
   context: { defaults: SupportContextValues; product: SupportContextValues };
+  /**
+   * Letters naming the product, so tickets read `<PREFIX>-<n>` and can be told
+   * apart across products. Without one they're numbered `1`, `2`, ...
+   */
+  idPrefix?: string;
 }
+
+/** What a ticket id prefix may be: a letter, then letters and digits. */
+export const TICKET_ID_PREFIX = /^[A-Za-z][A-Za-z0-9]*$/;
 
 /** The new ticket (`open`) and its first message. */
 export interface CreateTicketData {
@@ -22,7 +31,12 @@ export interface CreateTicketData {
   message: SupportMessageEntity;
 }
 
-/** Create a ticket with its first message and context, in one transaction. */
+/**
+ * Create a ticket with its first message and context, in one transaction.
+ * Its id is the next number after the highest numbered ticket's, with the
+ * prefix if given (`DESK-7`). Tickets from before numbering keep their
+ * random ids and don't count.
+ */
 export const createTicket = queryWrapper(
   async (
     dbKey: DbKey,
@@ -34,6 +48,7 @@ export const createTicket = queryWrapper(
       const ticket = tx
         .insert(supportTicketTable)
         .values({
+          id: nextTicketId(params.idPrefix, (query) => tx.get(query)),
           user_id: params.userId,
           subject: params.subject,
           status: "open",
@@ -67,3 +82,22 @@ export const createTicket = queryWrapper(
     });
   },
 );
+
+
+/**
+ * `<prefix>-<n>` (or `<n>`) for one more than the highest `n` already used.
+ * Runs inside the insert's transaction, which SQLite serializes.
+ */
+function nextTicketId(
+  prefix: string | undefined,
+  get: (query: SQL) => { highest: number | null } | undefined,
+): string {
+  const head = prefix ? `${prefix}-` : "";
+  const row = get(sql`
+    SELECT MAX(CAST(substr(id, ${head.length + 1}) AS INTEGER)) AS highest
+    FROM support_ticket
+    WHERE id GLOB ${head + "[0-9]*"}
+      AND substr(id, ${head.length + 1}) NOT GLOB '*[^0-9]*'
+  `);
+  return `${head}${(row?.highest ?? 0) + 1}`;
+}

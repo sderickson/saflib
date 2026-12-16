@@ -21,6 +21,11 @@ Filing and replying count against a per-user hourly limit (`writesPerHour`,
 default 20); give a SQLite `rateLimitStore` on the shared volume so both
 colors share counts. A ticket's context is capped at 16 KB as JSON (413).
 
+Tickets are numbered. Give a `ticketIdPrefix` naming the product
+(`ticketIdPrefix: "DESK"`) so ids read `DESK-7` and a ticket mentioned in a
+commit or a conversation says which product it's from; without one they're
+`1`, `2`, ... Tickets filed before numbering keep their random ids.
+
 Add `supportAuditMap` (`@saflib/support-http/lib/audit-map`) to the
 product's audit map so ticket changes are recorded.
 

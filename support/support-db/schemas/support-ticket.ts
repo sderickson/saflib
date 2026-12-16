@@ -22,7 +22,8 @@ export type SupportTicketCloser = (typeof supportTicketClosers)[number];
  * Where staff are with the work behind a ticket, separate from the
  * conversation's {@link supportTicketStatuses}: `unassigned`, `assigned`,
  * `in_progress` (being fixed), `deployed` (the fix is live; a deploy whose
- * commits name the ticket sets it) and `verified` (the verifier checked it).
+ * commits name the ticket sets it) and `verified` (someone checked the fix).
+ * Whoever has the next step is the assignee; there's no separate verifier.
  */
 export const supportTicketWorkStatuses = [
   "unassigned",
@@ -42,7 +43,10 @@ export interface SupportTicketEntity {
   user_id: string;
   subject: string;
   status: SupportTicketStatus;
-  /** Kratos identity id of the site admin it's assigned to, if any. */
+  /**
+   * Kratos identity id of the site admin with the next step (fixing it,
+   * then checking the fix once deployed), if any.
+   */
   assignee_user_id: string | null;
   /** Where the work behind it is; see {@link supportTicketWorkStatuses}. */
   work_status: SupportTicketWorkStatus;
@@ -52,7 +56,7 @@ export interface SupportTicketEntity {
    * deployed again by the commit that didn't work.
    */
   work_status_changed_at: Date | null;
-  /** Kratos identity id of the site admin who checks the fix once deployed. */
+  /** Unused (tickets no longer have a verifier); dropped in the next release. */
   verifier_user_id: string | null;
   /** Set when closed; cleared when reopened. */
   closed_by: SupportTicketCloser | null;
@@ -84,6 +88,9 @@ export const supportTicketTable = sqliteTable(
     work_status_changed_at: integer("work_status_changed_at", {
       mode: "timestamp_ms",
     }),
+    // Unused: tickets no longer have a verifier. Kept for one release so the
+    // previous release's code still finds it during a blue-green deploy; drop
+    // it in the next release with a `-- saf: contract` migration.
     verifier_user_id: text("verifier_user_id"),
     closed_by: text("closed_by", { enum: supportTicketClosers }),
     email_updates: integer("email_updates", { mode: "boolean" }).notNull(),

@@ -1,9 +1,10 @@
 updateOpsSupportTicket:
-  summary: Set a support ticket's assignee, verifier or work status
+  summary: Set a support ticket's assignee or work status
   description: >
     For keeping a ticket's work current while fixing it: assign it (to a
-    site admin's Kratos id), mark it `in_progress` when work starts, name
-    who verifies it. A deploy marks it `deployed` on its own when a commit
+    site admin's Kratos id), mark it `in_progress` when work starts, and
+    hand it to whoever has the next step (e.g. the person who checks the
+    fix once deployed). A deploy marks it `deployed` on its own when a commit
     carries `Support-Ticket: <id>`. Never changes the conversation's status
     and never messages the user.
   operationId: updateOpsSupportTicket
@@ -25,9 +26,6 @@ updateOpsSupportTicket:
           minProperties: 1
           properties:
             assignee_user_id:
-              type: [string, "null"]
-              maxLength: 100
-            verifier_user_id:
               type: [string, "null"]
               maxLength: 100
             work_status:

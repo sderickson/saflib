@@ -16,7 +16,7 @@
       "ops-token": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Machine credential for the ops API (`Authorization: Bearer safops_…`). Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest` (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL over the logs DB), `ops:report` (only posting security scan reports; a scan runner's token), `ops:logs-ingest` (only posting platform log lines; the log shipper's token), `ops:support` (drafting replies to support tickets and posting staff notes on them; never sends).\n"
+        "description": "Machine credential for the ops API (`Authorization: Bearer safops_…`). Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage` (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest` (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL over the logs DB), `ops:report` (only posting security scan reports; a scan runner's token), `ops:logs-ingest` (only posting platform log lines; the log shipper's token), `ops:support` (drafting replies to support tickets, posting staff notes on them, and setting their assignee and work status; never sends).\n"
       }
     },
     "schemas": {
@@ -2601,7 +2601,6 @@
           "status",
           "assignee_user_id",
           "work_status",
-          "verifier_user_id",
           "created_at",
           "updated_at",
           "last_user_message_at",
@@ -2641,14 +2640,7 @@
               "deployed",
               "verified"
             ],
-            "description": "Where the work behind the ticket is, apart from the conversation's `status`. A deploy whose commits carry `Support-Ticket: <id>` moves an assigned or in-progress ticket to `deployed`; the verifier then marks it `verified` (or back to `in_progress` if the fix didn't work).\n"
-          },
-          "verifier_user_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Kratos identity id of the site admin who checks the fix once deployed."
+            "description": "Where the work behind the ticket is, apart from the conversation's `status`. A deploy whose commits carry `Support-Ticket: <id>` moves an assigned or in-progress ticket to `deployed`; whoever checks the fix (the assignee by then) marks it `verified`, or back to `in_progress` if it didn't work.\n"
           },
           "created_at": {
             "type": "string",
@@ -7680,8 +7672,8 @@
         }
       },
       "patch": {
-        "summary": "Set a support ticket's assignee, verifier or work status",
-        "description": "For keeping a ticket's work current while fixing it: assign it (to a site admin's Kratos id), mark it `in_progress` when work starts, name who verifies it. A deploy marks it `deployed` on its own when a commit carries `Support-Ticket: <id>`. Never changes the conversation's status and never messages the user.\n",
+        "summary": "Set a support ticket's assignee or work status",
+        "description": "For keeping a ticket's work current while fixing it: assign it (to a site admin's Kratos id), mark it `in_progress` when work starts, and hand it to whoever has the next step (e.g. the person who checks the fix once deployed). A deploy marks it `deployed` on its own when a commit carries `Support-Ticket: <id>`. Never changes the conversation's status and never messages the user.\n",
         "operationId": "updateOpsSupportTicket",
         "security": [
           {
@@ -7710,13 +7702,6 @@
                 "minProperties": 1,
                 "properties": {
                   "assignee_user_id": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "maxLength": 100
-                  },
-                  "verifier_user_id": {
                     "type": [
                       "string",
                       "null"
