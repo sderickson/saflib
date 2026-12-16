@@ -2,6 +2,8 @@ import type { MetricSnapshot } from "@saflib/node-metrics-spec";
 
 type MetricType = MetricSnapshot["type"];
 
+const SNAPSHOT_TYPES: ReadonlySet<string> = new Set<MetricType>(["counter", "gauge", "histogram"]);
+
 interface RawSample {
   name: string;
   labels: Record<string, string>;
@@ -80,8 +82,10 @@ export function parsePromText(text: string): MetricSnapshot[] {
         helpByName.set(helpMatch[1], helpMatch[2]);
       }
       const typeMatch = trimmed.match(/^# TYPE (\S+)\s+(\S+)/);
-      if (typeMatch && typeMatch[2] !== "untyped") {
-        typeByName.set(typeMatch[1], typeMatch[2] as MetricType);
+      // Summaries and untyped metrics fall back to gauge: their samples are
+      // point values (a summary's quantiles, _sum and _count).
+      if (typeMatch && SNAPSHOT_TYPES.has(typeMatch[2]!)) {
+        typeByName.set(typeMatch[1]!, typeMatch[2] as MetricType);
       }
       continue;
     }
