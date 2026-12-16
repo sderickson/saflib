@@ -56,7 +56,10 @@ const opsTokenSecurity: SecurityResolver = {
 /**
  * Mounts one ops operation at the method and path from its spec
  * (`operationJsonSpec` from `@saflib/ops-spec/operations/<id>`), with access
- * from its OpenAPI `security` (`session` or `ops-token`).
+ * from its OpenAPI `security` (`session` or `ops-token`). Exported as
+ * `registerOpsRoute` for a product's own ops routes, which it passes to
+ * `createOpsRouter` as `routers`; their specs come from the product's spec
+ * package.
  */
 export const registerRoute = makeRegisterRoute({
   securityResolvers: { "ops-token": opsTokenSecurity },

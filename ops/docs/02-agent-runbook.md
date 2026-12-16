@@ -240,6 +240,13 @@ tagged test signal through errors, logs, jobs or the audit log, and
 never notify anyone. `POST /ops/diagnostics/clear` resolves them afterwards.
 Run this after a deploy, or when the digest looks suspiciously quiet.
 
+## Product routes
+
+A product may add its own `/ops/...` routes for things only it knows about
+(which versions of its content are live, say). They take the same token and
+scopes. The product's docs list them; look there when a question is about
+the product's own data rather than the platform's.
+
 ## What you may change
 
 With `ops:triage` only:

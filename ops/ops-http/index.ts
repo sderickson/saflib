@@ -1,4 +1,5 @@
 export { createApp, createOpsRouter, isOpsApiRequest } from "./http.ts";
+export { registerRoute as registerOpsRoute } from "./handlers/_register-route.ts";
 export {
   createOpsTokenSecurityResolver,
   opsMachineActor,

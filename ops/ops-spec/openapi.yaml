@@ -13,18 +13,7 @@ components:
     session:
       $ref: "pkg:@saflib/openapi/security-schemes/session.yaml"
     ops-token:
-      type: http
-      scheme: bearer
-      description: >
-        Machine credential for the ops API (`Authorization: Bearer safops_…`).
-        Not tied to a user. Scopes: `ops:read` (every GET), `ops:triage`
-        (issue status changes, alert acknowledgement and manual resolve), `ops:alerts-ingest`
-        (only posting alerts; Alertmanager's token), `ops:query` (read-only SQL
-        over the logs DB), `ops:report` (only posting security scan reports; a
-        scan runner's token), `ops:logs-ingest` (only posting platform log
-        lines; the log shipper's token), `ops:support` (drafting replies to
-        support tickets, posting staff notes on them, and setting their
-        assignee and work status; never sends).
+      $ref: "./security-schemes/ops-token.yaml"
   schemas:
     OpsHealth:
       $ref: "./schemas/ops-health.yaml"
