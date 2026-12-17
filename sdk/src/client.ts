@@ -7,6 +7,26 @@ import type { ClientResult } from "./types.ts";
 
 const simpleIpv4Regex = /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+$/;
 
+let apiSubdomain = "api";
+
+/**
+ * Point every library SDK (users, jobs, cron, support, audit, ops, ...) at
+ * the product's API host: `api` (`api.<domain>`) unless a product serves its
+ * API elsewhere, e.g. `hub` (`hub.<domain>`) or a satellite's
+ * `api.<name>` (`api.<name>.<owner domain>`). Call once at startup, before
+ * any page renders: library clients are made on first use and keep the host
+ * they were made with. `createSpaMain` calls it for its `apiSubdomain` option.
+ */
+export const configureApiSubdomain = (subdomain: string) => {
+  apiSubdomain = subdomain;
+};
+
+/**
+ * The product API's subdomain for library SDKs (see
+ * {@link configureApiSubdomain}); `api` unless configured.
+ */
+export const getApiSubdomain = () => apiSubdomain;
+
 export const getBaseUrl = (serviceSubdomain: string) => {
   let protocol = "http";
   let host = "localhost:3000";

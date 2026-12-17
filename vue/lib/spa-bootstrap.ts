@@ -2,6 +2,7 @@ import type { Component } from "vue";
 import type { Router } from "vue-router";
 import type { VuetifyOptions } from "vuetify";
 import { setClientName } from "@saflib/links";
+import { configureApiSubdomain } from "@saflib/sdk";
 import {
   createVueApp,
   type CreateVueAppOptions,
@@ -10,9 +11,20 @@ import { configureAppDocumentTitle } from "./document-title.ts";
 import type { I18nMessages } from "./strings.ts";
 import type { AsyncPageErrorComponent } from "#internal/async-page-error.ts";
 
-export interface CreateSpaMainOptions {
-  /** Passed to {@link setClientName} (e.g. `"app"`, `"admin"`). */
+/** What {@link createSpaMain} sets up: the client, the router, strings and the app's look. */
+interface CreateSpaMainOptions {
+  /**
+   * Passed to {@link setClientName}: the SPA's subdomain (e.g. `"app"`,
+   * `"admin"`, or a satellite's `"admin.<name>"`).
+   */
   clientName: string;
+  /**
+   * The product API's subdomain, for every library SDK (users, jobs, cron,
+   * support, ops, ...): passed to `configureApiSubdomain` from
+   * `@saflib/sdk`. Omit for `api` (`api.<domain>`); a satellite passes
+   * `"api.<name>"`, a product serving its API elsewhere its subdomain.
+   */
+  apiSubdomain?: string;
   /** When set, updates `document.title` via {@link configureAppDocumentTitle}. */
   title?: string;
   spa: Component;
@@ -33,6 +45,9 @@ export interface CreateSpaMainOptions {
 export function createSpaMain(options: CreateSpaMainOptions): () => void {
   return () => {
     setClientName(options.clientName);
+    if (options.apiSubdomain !== undefined) {
+      configureApiSubdomain(options.apiSubdomain);
+    }
     if (options.title !== undefined) {
       configureAppDocumentTitle(options.title);
     }

@@ -1,5 +1,5 @@
 import { addCustomTab } from "@vue/devtools-kit";
-import { getBaseUrl } from "@saflib/sdk";
+import { getApiSubdomain, getBaseUrl } from "@saflib/sdk";
 
 let registered = false;
 
@@ -16,7 +16,7 @@ export function registerDevLogsDevtoolsTab(): void {
 
   let apiBase: string;
   try {
-    apiBase = getBaseUrl("api");
+    apiBase = getBaseUrl(getApiSubdomain());
   } catch {
     return;
   }

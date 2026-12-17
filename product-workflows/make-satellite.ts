@@ -483,6 +483,16 @@ export function makeSatellite(options: SatelliteOptions): void {
     'createSafClient<Paths>("api")',
     `createSafClient<Paths>("api.${name}")`,
   );
+  // Each SPA's client name is its whole subdomain (it's what getHost strips
+  // to find the owner's domain, which the owner's sign-in links use), and
+  // library SDKs (users, jobs, support, ops, ...) call this product's API.
+  for (const sub of ["app", "admin"]) {
+    edit(
+      at(`clients/${sub}/main.ts`),
+      `  clientName: "${sub}",\n`,
+      `  clientName: "${sub}.${name}",\n  apiSubdomain: "api.${name}",\n`,
+    );
+  }
 
   // No Kratos courier or action callbacks: Kratos sends those to the owner.
   edit(

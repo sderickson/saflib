@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/vue-query";
 import { handleClientMethod, TanstackError } from "@saflib/sdk";
-import { getClient } from "../../client.ts";
+import { getClient } from "#internal/client.ts";
 
 /** Raise a test error on the server (`POST /admin/test-error`, site admins). */
 export async function postAdminTestError(): Promise<void> {

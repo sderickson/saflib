@@ -1,4 +1,4 @@
-import { getBaseUrl } from "@saflib/sdk";
+import { getApiSubdomain, getBaseUrl } from "@saflib/sdk";
 
 /**
  * Where the ticket's owner downloads an attachment: a plain URL for an
@@ -6,5 +6,5 @@ import { getBaseUrl } from "@saflib/sdk";
  * token).
  */
 export function supportAttachmentUrl(ticketId: string, attachmentId: string): string {
-  return `${getBaseUrl("api")}/support/tickets/${encodeURIComponent(ticketId)}/attachments/${encodeURIComponent(attachmentId)}`;
+  return `${getBaseUrl(getApiSubdomain())}/support/tickets/${encodeURIComponent(ticketId)}/attachments/${encodeURIComponent(attachmentId)}`;
 }

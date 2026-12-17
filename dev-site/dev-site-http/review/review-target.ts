@@ -27,10 +27,12 @@ export function submodulePaths(repoRoot: string): string[] {
 
 /**
  * The review target for a request: the dev site's checkout, or the
- * submodule named by `repo` (reviewed whole).
+ * submodule named by `repo`. Either is reviewed whole, not just the dev
+ * site's product: a branch can change every product in the repository, and
+ * a package outside the product would otherwise show as "not in a package".
  */
 export function reviewTarget(context: BuildReviewOptions, repo: string | undefined | null): ReviewTarget {
-  if (!repo) return { ...context, repo: null };
+  if (!repo) return { repo_root: context.repo_root, product_root: "", repo: null };
   if (!submodulePaths(context.repo_root).includes(repo)) {
     throw new UnknownRepoError(`"${repo}" isn't a submodule of this repository`);
   }

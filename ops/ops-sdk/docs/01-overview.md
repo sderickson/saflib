@@ -9,8 +9,8 @@ the three together. `@saflib/ops-vue`'s admin pages use them.
 Routes only machines call (alert and log ingest, token exchange, scan
 reports, backup maintenance, graph images) have no hook.
 
-The hooks call the product API host, `api` by default. A product whose API
-is elsewhere calls `configureOpsSdk({ apiSubdomain })` from `config/api-host`
-once at startup.
+The hooks call the product API host, the one every library SDK uses:
+`api` unless the product sets another with `configureApiSubdomain` from
+`@saflib/sdk`.
 
 Each hook's interface is in the [reference](./ref/index.md).
