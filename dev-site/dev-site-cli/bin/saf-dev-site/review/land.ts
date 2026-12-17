@@ -1,5 +1,6 @@
 import type { Command } from "commander";
 import { createInterface } from "node:readline/promises";
+import { spawnSync } from "node:child_process";
 import { landReview, type CiFailure, type CiFailureChoice, type LandCheck } from "../../../src/review-land.ts";
 import { siteUrl, reviewSite, submoduleSites } from "../../../src/review-site.ts";
 
@@ -8,7 +9,7 @@ export const addReviewLandCommand = (review: Command) => {
   review
     .command("land")
     .description(
-      "Merge the branch's PRs, on this machine with your git and gh: publish (so each PR is the current squash), run the local checks for the repos with changes, wait for CI on every PR, then merge with merge commits, submodules first, repointing this repository at each submodule's merge and waiting for its CI again (unless the merge has exactly the files CI checked). Nothing merges unless every check passed or you chose to skip a failure (in a terminal, a CI failure asks: retry, skip or quit); each merge is pinned to the commit checked. Then both checkouts go back to the base branch.",
+      "Merge the branch's PRs, on this machine with your git and gh: publish (so each PR is the current squash), run the local checks for the repos with changes, wait for CI on every PR, wait for your approval on the Review page of the head that was published (with a notification and a sound), then merge with merge commits, submodules first, repointing this repository at each submodule's merge and waiting for its CI again (unless the merge has exactly the files CI checked). Nothing merges unless every check passed or you chose to skip a failure (in a terminal, a CI failure asks: retry, skip or quit); each merge is pinned to the commit checked. Then both checkouts go back to the base branch.",
     )
     .option("--url <url>", "This repo's dev site (default $DEV_SITE_URL or http://localhost:3099)")
     .option(
@@ -25,7 +26,8 @@ export const addReviewLandCommand = (review: Command) => {
     )
     .option("--remote <name>", "Remote", "origin")
     .option("--no-cleanup", "Leave the checkouts where they are afterwards")
-    .action(async (options: { url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean }) => {
+    .option("--no-approval", "Merge without waiting for an approval on the Review page")
+    .action(async (options: { url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean; approval: boolean }) => {
       const submodules = submoduleSites(options.submodule, siteUrl(options));
       const scopes = [".", ...Object.keys(submodules)];
       const checks: LandCheck[] = options.check.map((c) => {
@@ -39,6 +41,7 @@ export const addReviewLandCommand = (review: Command) => {
         checks,
         remote: options.remote,
         noCleanup: !options.cleanup,
+        ...(options.approval ? { approval: { notify: notifyReviewer } } : {}),
         log: (line) => console.log(line),
         ...(process.stdin.isTTY ? { onCiFailure: askAboutCiFailure } : {}),
       });
@@ -48,6 +51,17 @@ export const addReviewLandCommand = (review: Command) => {
       }
     });
 };
+
+/**
+ * Gets the reviewer's attention: a terminal bell, and on macOS a
+ * notification with a sound. Best effort; a missing tool is ignored.
+ */
+function notifyReviewer(message: string): void {
+  process.stdout.write("\u0007");
+  if (process.platform !== "darwin") return;
+  const quoted = JSON.stringify(message);
+  spawnSync("osascript", ["-e", `display notification ${quoted} with title "Land waiting for your review" sound name "Glass"`], { stdio: "ignore" });
+}
 
 /** Asks in the terminal what to do about a CI failure: [r]etry, [s]kip or [q]uit. */
 async function askAboutCiFailure(failure: CiFailure): Promise<CiFailureChoice> {

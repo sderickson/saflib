@@ -1806,6 +1806,94 @@
           }
         }
       }
+    },
+    "/api/review/approval": {
+      "put": {
+        "summary": "Approve the branch to land, or withdraw the approval",
+        "operationId": "putReviewApproval",
+        "x-public": true,
+        "description": "Approve the branch at `head_sha`, the head commit the Review page showed, replacing any earlier approval; `approved: false` withdraws it. Land merges only while the branch's head is still the approved commit, so a commit made after approving needs another approval. If the branch's head has moved past `head_sha` the approval is refused, so the reviewer approves only what they saw.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "approved",
+                  "head_sha"
+                ],
+                "properties": {
+                  "approved": {
+                    "type": "boolean"
+                  },
+                  "head_sha": {
+                    "type": "string",
+                    "description": "The full sha of the head the reviewer saw."
+                  },
+                  "base": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "repo": {
+                    "type": "string",
+                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The approval, or null once withdrawn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "approval"
+                  ],
+                  "properties": {
+                    "approval": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/review-approval"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown refs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The branch's head has moved past `head_sha`; reload and review what's new.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1911,6 +1999,9 @@
       },
       "ReviewQuestion": {
         "$ref": "#/components/schemas/review-question"
+      },
+      "ReviewApproval": {
+        "$ref": "#/components/schemas/review-approval"
       },
       "ReviewComment": {
         "$ref": "#/components/schemas/review-comment"
@@ -3711,7 +3802,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Package-level doc gaps (reference docs missing or older than the last public change; written docs)."
+            "description": "Package-level doc gaps (written docs: stale mentions, missing overview or reference links)."
           },
           "symbol_doc_findings": {
             "type": "integer",
@@ -4442,6 +4533,24 @@
           "verify"
         ]
       },
+      "review-approval": {
+        "type": "object",
+        "description": "The reviewer's approval of a branch to land: the head commit they approved. Land merges only while the branch's head is still that commit.\n",
+        "properties": {
+          "head": {
+            "type": "string",
+            "description": "The full sha of the approved head."
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "head",
+          "approved_at"
+        ]
+      },
       "review-narrative": {
         "type": "object",
         "description": "The author's account of a branch for review (the PR description), and its bundles.",
@@ -4472,6 +4581,21 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "head_sha": {
+            "type": "string",
+            "description": "The full sha of the branch's head this view was built at."
+          },
+          "approval": {
+            "description": "The reviewer's approval to land, or null. It covers the branch only while `approval.head` equals `head_sha`.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/review-approval"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4481,7 +4605,9 @@
           "overview",
           "bundles",
           "markdown",
-          "updated_at"
+          "updated_at",
+          "head_sha",
+          "approval"
         ]
       },
       "review-bundle-file": {

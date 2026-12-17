@@ -25,6 +25,8 @@ export interface PublishNarrative {
   overview: string;
   markdown: string;
   bundles: SquashBundle[];
+  /** The reviewer's approval to land: the branch head they approved (see `land`). */
+  approval?: { head: string; approved_at: string } | null;
 }
 
 /** What publishing needs from a repo's dev site. */
@@ -57,7 +59,10 @@ export interface PublishOptions extends PublishTarget {
 
 export interface PublishedRepo {
   repo: string;
+  /** The squashed branch pushed for the PR (`<branch>-squashed`). */
   branch: string;
+  /** The branch's head that was squashed: what a reviewer approves. */
+  source: string;
   /** The branch the PR merges into (the narrative's base), as fetched from the remote. */
   base: string;
   tip: string;
@@ -162,6 +167,7 @@ async function publishOne(
   const narrative = await target.site.getNarrative();
   if (!narrative) throw new Error(`No narrative for ${repo}'s branch yet: write one and \`saf-dev-site review narrative put <file>\`.`);
   const branch = `${narrative.branch}-squashed`;
+  const source = git(repo, ["rev-parse", "HEAD"]);
   log(`${path.basename(repo)}: squashing ${narrative.branch} into ${branch}`);
   const squash = squashByBundles({
     repo,
@@ -179,7 +185,7 @@ async function publishOne(
   const merged = mergedInto(repo, squash.tip, `refs/remotes/${remote}/${narrative.base}`);
   if (merged) {
     log(`  Already in ${remote}/${narrative.base} (${merged.slice(0, 8)}); nothing to push`);
-    return { repo, branch, base: narrative.base, tip: squash.tip, pushed: "merged", merged, pr: null, comment: "merged", squash };
+    return { repo, branch, source, base: narrative.base, tip: squash.tip, pushed: "merged", merged, pr: null, comment: "merged", squash };
   }
 
   // The squashed branch's own review, so the comment lists its commits.
@@ -238,7 +244,7 @@ async function publishOne(
       }
       log(`  Review comment: ${commentState}`);
     } else if (dryRun) log(`  Would ${pr ? "update" : "post"} the review comment (${comment.length} characters)`);
-    return { repo, branch, base: narrative.base, tip: squash.tip, pushed, merged: null, pr, comment: commentState, squash };
+    return { repo, branch, source, base: narrative.base, tip: squash.tip, pushed, merged: null, pr, comment: commentState, squash };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

@@ -1,0 +1,8 @@
+type: object
+description: >
+  The reviewer's approval of a branch to land: the head commit they approved.
+  Land merges only while the branch's head is still that commit.
+properties:
+  head: { type: string, description: "The full sha of the approved head." }
+  approved_at: { type: string, format: date-time }
+required: [ head, approved_at ]

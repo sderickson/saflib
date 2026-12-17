@@ -50,6 +50,13 @@
       "when": 1796492998602,
       "tag": "0006_new_devos",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797466280538,
+      "tag": "0007_volatile_night_nurse",
+      "breakpoints": true
     }
   ]
 }
