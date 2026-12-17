@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { createTanstackQueryClient, SILENCE_ERROR_SNACKBAR } from "./client.ts";
+import {
+  configureApiSubdomain,
+  createTanstackQueryClient,
+  getApiSubdomain,
+  SILENCE_ERROR_SNACKBAR,
+} from "./client.ts";
 import { TanstackError } from "./errors.ts";
 
 describe("createTanstackQueryClient", () => {
@@ -27,5 +32,17 @@ describe("createTanstackQueryClient", () => {
       TanstackError,
     );
     expect(onMutationError).not.toHaveBeenCalled();
+  });
+});
+
+describe("configureApiSubdomain", () => {
+  it("is api until a product configures it", () => {
+    expect(getApiSubdomain()).toBe("api");
+    configureApiSubdomain("api.notes");
+    try {
+      expect(getApiSubdomain()).toBe("api.notes");
+    } finally {
+      configureApiSubdomain("api");
+    }
   });
 });

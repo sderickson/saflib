@@ -6,7 +6,7 @@ import type { OpsRequestBody, OpsResponseBody, OpsTokenResponse } from "@saflib/
 import OpsTokensAsync from "#pages/OpsTokensAsync.vue";
 import { router } from "./test_router.ts";
 import { mountTestApp } from "#test-app.ts";
-import { configureOpsSdk } from "@saflib/ops-sdk/config/api-host";
+import { configureApiSubdomain } from "@saflib/sdk";
 
 const API = "http://api.localhost:3000";
 
@@ -152,7 +152,7 @@ describe("OpsTokensAsync", () => {
   });
 });
 
-describe("configureOpsSdk", () => {
+describe("configureApiSubdomain", () => {
   stubGlobals();
   const seen: string[] = [];
   setupMockServer([
@@ -163,14 +163,14 @@ describe("configureOpsSdk", () => {
   ]);
 
   it("sends the pages' requests to the configured API subdomain", async () => {
-    configureOpsSdk({ apiSubdomain: "hub" });
+    configureApiSubdomain("hub");
     try {
       await router.push("/ops/tokens");
       const wrapper = mountTestApp(OpsTokensAsync, { attachTo: document.body });
       await vi.waitFor(() => expect(seen).toEqual(["http://hub.localhost:3000/admin/ops-tokens"]));
       wrapper.unmount();
     } finally {
-      configureOpsSdk({ apiSubdomain: "api" });
+      configureApiSubdomain("api");
     }
   });
 });

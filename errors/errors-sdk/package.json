@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./requests/*": "./requests/*.ts",
-    "./client": "./client.ts"
+    "./requests/*": "./requests/*.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -21,5 +20,8 @@
   "devDependencies": {
     "@saflib/vitest": "*"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "imports": {
+    "#internal/*": "./internal/*"
+  }
 }

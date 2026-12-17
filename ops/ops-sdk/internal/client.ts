@@ -1,19 +1,18 @@
-import { createSafClient } from "@saflib/sdk";
+import { createSafClient, getApiSubdomain } from "@saflib/sdk";
 import type { paths } from "@saflib/ops-spec";
 
-let apiSubdomain = "api";
 let client: ReturnType<typeof createSafClient<paths>> | null = null;
+let clientSubdomain = "";
 
-/** Point the client at another API subdomain (see config/api-host.ts). */
-export function setApiSubdomain(subdomain: string) {
-  apiSubdomain = subdomain;
-  client = null;
-}
-
-/** Shared openapi-fetch client for the product API host. */
+/**
+ * Shared openapi-fetch client for the product API host (`api` unless
+ * configured; see configureApiSubdomain in @saflib/sdk).
+ */
 export const getClient = () => {
-  if (!client) {
-    client = createSafClient<paths>(apiSubdomain);
+  const subdomain = getApiSubdomain();
+  if (!client || clientSubdomain !== subdomain) {
+    client = createSafClient<paths>(subdomain);
+    clientSubdomain = subdomain;
   }
   return client;
 };

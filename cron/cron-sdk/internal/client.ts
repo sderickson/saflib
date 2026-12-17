@@ -1,12 +1,12 @@
-import { createSafClient } from "@saflib/sdk";
+import { createSafClient, getApiSubdomain } from "@saflib/sdk";
 import type { paths } from "@saflib/cron-spec";
 
 let client: ReturnType<typeof createSafClient<paths>> | null = null;
 
-/** Shared openapi-fetch client for the product API host (`api`). */
+/** Shared openapi-fetch client for the product API host (`api` unless configured; see configureApiSubdomain in @saflib/sdk). */
 export const getClient = () => {
   if (!client) {
-    client = createSafClient<paths>("api");
+    client = createSafClient<paths>(getApiSubdomain());
   }
   return client;
 };

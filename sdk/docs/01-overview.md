@@ -19,4 +19,13 @@ Use [sdk/add-query](./workflows/add-query.md) and [sdk/add-mutation](./workflows
 | [`./components`](https://github.com/sderickson/saflib/tree/main/sdk/components)                                                                 | Cross-product shared components (e.g. [`AddressForm`](https://github.com/sderickson/saflib/blob/main/sdk/components/address-form/AddressForm.vue))       |
 | [`./workflows`](./workflows/index.md)                                                                                                           | Scaffold and extend product SDK packages                                                                                                                 |
 
+## The product API's host
+
+Library SDKs (users, jobs, cron, support, audit, ops, analytics, ...) call
+the product's API at `api.<domain>`. A product whose API is elsewhere, such
+as a satellite's `api.<name>.<owner domain>` or an API at `hub.<domain>`,
+sets it once at startup with
+[`configureApiSubdomain`](./ref/@saflib/sdk/variables/configureApiSubdomain.md),
+or with `createSpaMain`'s `apiSubdomain` option, which calls it.
+
 See also [Requests](./02-requests.md), [Testing](./03-testing.md), and [Fakes](./04-fakes.md).
