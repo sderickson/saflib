@@ -41,6 +41,11 @@ cd "${TMPDIR:-/tmp}/saf-bootstrap-test-initdoc"
 
 Bootstrap takes about one to two minutes (platform override sync, two `npm install` passes, and the full `product/init` workflow).
 
+The product's `package-lock.json` starts as saflib's, re-rooted under
+`saflib/`, so a new product installs the versions saflib was tested with
+and npm resolves only what the product adds. Keeping saflib's lockfile
+current (its regular dependency updates) is what keeps new products current.
+
 ## Verify the result
 
 From the product monorepo root (`$TEST_DIR`):

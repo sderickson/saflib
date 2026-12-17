@@ -126,6 +126,8 @@ describe("ReviewPage", () => {
 
 describe("ReviewPage narrative", () => {
   stubGlobals();
+  let approval: { head: string; approved_at: string } | null = null;
+  const approvals: unknown[] = [];
   const markdown = "# Faster digest\n\nWhy.\n\n## Feature: Recorded totals {#digest-speed}\n\nCommits: 67e8d78c\n\nWhat.\n";
   setupMockServer([
     http.get("http://test.localhost:3000/api/review", () => HttpResponse.json(review)),
@@ -150,10 +152,18 @@ describe("ReviewPage narrative", () => {
           ],
           markdown,
           updated_at: "2026-11-30T00:00:00.000Z",
+          head_sha: "bbbbbbbbbbbb",
+          approval,
         },
         unassigned: [],
       }),
     ),
+    http.put("http://test.localhost:3000/api/review/approval", async ({ request }) => {
+      const body = (await request.json()) as { approved: boolean; head_sha: string };
+      approvals.push(body);
+      approval = body.approved ? { head: body.head_sha, approved_at: "2026-12-16T00:00:00.000Z" } : null;
+      return HttpResponse.json({ approval });
+    }),
     http.get("http://test.localhost:3000/api/review/export", () => HttpResponse.json({ markdown: "# Faster digest\n\nThe PR description.\n" })),
   ]);
 
@@ -167,6 +177,20 @@ describe("ReviewPage narrative", () => {
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0]![0]).toBe("# Faster digest\n\nThe PR description.\n");
     await vi.waitFor(() => expect(wrapper.find('[data-test="copy-for-pr"]').text()).toContain("Copied"));
+  });
+
+  it("approves the head the page shows, and says when new commits came after an approval", async () => {
+    approval = { head: "aaaaaaaaaaaa", approved_at: "2026-12-15T00:00:00.000Z" };
+    await router.push("/review");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.find('[data-test="approval-chip"]').text()).toContain("New commits since your approval"));
+    await wrapper.find('[data-test="approve"]').trigger("click");
+    await vi.waitFor(() => expect(wrapper.find('[data-test="approval-chip"]').text()).toContain("Approved to land"));
+    expect(approvals).toEqual([expect.objectContaining({ approved: true, head_sha: "bbbbbbbbbbbb" })]);
+    await wrapper.find('[data-test="withdraw"]').trigger("click");
+    await vi.waitFor(() => expect(wrapper.find('[data-test="approve"]').exists()).toBe(true));
+    expect(wrapper.find('[data-test="approval-chip"]').exists()).toBe(false);
+    approval = null;
   });
 
   it("says when saf-verify failed on a bundle's last commit, and which checks", async () => {
@@ -189,6 +213,8 @@ describe("ReviewPage features: files to review, and a submodule's review", () =>
     bundles: [{ slug, kind: "feature", title: `${title} feature`, summary: "What.", commits: ["67e8d78c"], questions: [], comments: [] }],
     markdown: `# ${title}\n`,
     updated_at: "2026-11-30T00:00:00.000Z",
+    head_sha: "cccccccccccc",
+    approval: null,
   });
   const posted: Array<Record<string, unknown>> = [];
   const file = (path: string) => ({ path, status: "modified", added_lines: 2, removed_lines: 1, head_blob: `blob-${path}`, package_name: "@fixture/a", package_directory: path.split("/")[0]! });
@@ -314,6 +340,8 @@ describe("ReviewPage features: routes", () => {
           bundles: [{ slug: "things", kind: "feature", title: "Make things", summary: "What.", commits: ["67e8d78c"], questions: [], comments: [] }],
           markdown: "# Things\n",
           updated_at: "2026-11-30T00:00:00.000Z",
+          head_sha: "cccccccccccc",
+          approval: null,
         },
         unassigned: [],
         submodules: [],

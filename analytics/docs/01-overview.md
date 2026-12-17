@@ -14,6 +14,13 @@ Server code uses `analytics-service`. Client SPAs emit through `makeProductEvent
 
 [`SafContext`](../../node/docs/ref/index/interfaces/SafContext.md) fields (auth, routing metadata) feed analytics attribution; [`runWithActingUser`](../../node/docs/ref/index/functions/runWithActingUser.md) attributes anonymous operations (webhooks, jobs) to the owning user for event context.
 
+Events from site admins (`SafContext.auth.isAdmin`) only get a log line
+("not recorded elsewhere"): no vendor event, no counter, and no
+`product_event` field, so they stay out of the logs DB's `product_event`
+view and the trends built on it. They're the people building and testing
+the product, and with little traffic their use would drown out everyone
+else's.
+
 ## Vendor implementations
 
 Production backends implement `AnalyticsService` in vendor packages:

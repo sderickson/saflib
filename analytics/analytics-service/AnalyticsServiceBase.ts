@@ -55,6 +55,17 @@ export abstract class AnalyticsServiceBase implements AnalyticsService {
   }
 
   private record(ctx: SafContext, event: CommonEvent, userId: string | null): void {
+    // Site admins are the people building and testing the product; with
+    // little traffic their clicks would drown out real use. Their events get
+    // a log line, useful when testing, but no provider event or counter, and
+    // no `product_event` field, so they stay out of the product_event view.
+    if (ctx.auth?.isAdmin) {
+      getSafReporters().log.info(
+        `Product event from a site admin (not recorded elsewhere): ${event.event}`,
+        { admin_product_event: event.event },
+      );
+      return;
+    }
     // A user who hasn't agreed to analytics still counts toward product
     // events, but anonymously: a fresh id per event (nothing links events to
     // each other or to the user) and no PostHog person profile. Anonymous

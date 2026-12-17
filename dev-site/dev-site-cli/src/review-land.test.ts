@@ -246,6 +246,54 @@ describe("landReview", () => {
   });
 });
 
+describe("landReview approval", () => {
+  it("waits for the reviewer to approve the published head, notifying once, then merges", async () => {
+    const { dir, git, site } = setup();
+    const head = git("rev-parse", "HEAD");
+    let approval: { head: string; approved_at: string } | null = { head: "0000000000", approved_at: "2026-12-16T00:00:00.000Z" };
+    const approving: ReviewSite = { ...site, getNarrative: async () => ({ ...(await site.getNarrative())!, approval }) };
+    const github = fakeGh([passed]);
+    const notes: string[] = [];
+    let polls = 0;
+    const result = await landReview({
+      repo: dir,
+      site: approving,
+      gh: github.gh,
+      approval: { notify: (m) => notes.push(m) },
+      // The reviewer approves after a few polls.
+      sleep: async () => {
+        if (++polls === 3) approval = { head, approved_at: "2026-12-16T01:00:00.000Z" };
+      },
+    });
+    expect(notes).toEqual([`Ready to land: approve . at ${head.slice(0, 8)} on the Review page`]);
+    expect(result.timings.map((t) => t.step)).toContain("approval");
+    expect(github.merges).toHaveLength(1);
+  });
+
+  it("stops when the reviewer approved commits made after publishing", async () => {
+    const { dir, site, commit } = setup();
+    let later = "";
+    const approving: ReviewSite = {
+      ...site,
+      getNarrative: async () => ({ ...(await site.getNarrative())!, approval: later ? { head: later, approved_at: "2026-12-16T00:00:00.000Z" } : null }),
+    };
+    const github = fakeGh([passed]);
+    await expect(
+      landReview({
+        repo: dir,
+        site: approving,
+        gh: github.gh,
+        approval: { notify: () => {} },
+        sleep: async () => {
+          later ||= commit("b.txt", "b\n");
+        },
+        noCleanup: true,
+      }),
+    ).rejects.toThrow(/has commits the published PR .* doesn't. Land again/);
+    expect(github.merges).toEqual([]);
+  });
+});
+
 describe("onlyRepointedToSameFiles", () => {
   /** A product with a nested submodule repo at `sub`, recorded as a gitlink. */
   function product() {

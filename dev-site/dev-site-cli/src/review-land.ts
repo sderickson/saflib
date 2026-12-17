@@ -45,6 +45,14 @@ export interface LandOptions {
    * merged. Default: quit.
    */
   onCiFailure?: (failure: CiFailure) => Promise<CiFailureChoice>;
+  /**
+   * Before merging anything, wait until the reviewer has approved each
+   * repo's branch on the Review page at the head that was published (an
+   * approval from before later commits doesn't count). `notify` gets a
+   * message when the wait starts and again every `renotifyMs` (default 10
+   * min) while it goes on. Omitted: no approval needed.
+   */
+  approval?: { notify: (message: string) => void; renotifyMs?: number };
   log?: (line: string) => void;
   /** The clock, in ms (tests pass a fake). */
   now?: () => number;
@@ -311,6 +319,52 @@ export function onlyRepointedToSameFiles(
   }
 }
 
+/**
+ * Waits until each repo's narrative is approved at the head that was
+ * published (`source`), notifying the reviewer when the wait starts and
+ * every `renotifyMs` after. Throws when an approval can't come: the
+ * reviewer approved a later head (commits made after publishing, which the
+ * PR doesn't have), so land has to publish again.
+ */
+export async function waitForApproval(
+  repos: Array<{ name: string; repo: string; source: string; site: ReviewSite }>,
+  opts: {
+    notify: (message: string) => void;
+    renotifyMs?: number;
+    sleep: (ms: number) => Promise<void>;
+    pollMs: number;
+    now: () => number;
+    log: (line: string) => void;
+  },
+): Promise<void> {
+  const renotifyMs = opts.renotifyMs ?? 10 * 60_000;
+  let notifiedAt: number | null = null;
+  for (;;) {
+    const pending: string[] = [];
+    for (const r of repos) {
+      const approved = (await r.site.getNarrative())?.approval?.head ?? null;
+      if (approved === r.source) continue;
+      if (approved && approved !== r.source && git(r.repo, ["rev-parse", "HEAD"]) === approved) {
+        throw new Error(
+          `${r.name}: you approved ${approved.slice(0, 8)}, which has commits the published PR (${r.source.slice(0, 8)}) doesn't. Land again to publish them. Nothing was merged.`,
+        );
+      }
+      pending.push(`${r.name} at ${r.source.slice(0, 8)}`);
+    }
+    if (!pending.length) {
+      if (notifiedAt !== null) opts.log("  Approved");
+      return;
+    }
+    if (notifiedAt === null || opts.now() - notifiedAt >= renotifyMs) {
+      const message = `Ready to land: approve ${pending.join(" and ")} on the Review page`;
+      if (notifiedAt === null) opts.log(`\n${message}. Waiting…`);
+      opts.notify(message);
+      notifiedAt = opts.now();
+    }
+    await opts.sleep(opts.pollMs);
+  }
+}
+
 /** Merges with a merge commit, only if the PR's head is still `sha`, and deletes its branch. */
 function merge(gh: GhRunner, repo: string, pr: { number: number; url: string }, sha: string, log: (l: string) => void) {
   gh(["pr", "merge", String(pr.number), "--merge", "--match-head-commit", sha, "--delete-branch"], repo);
@@ -392,6 +446,15 @@ async function landSteps(
   step("CI");
   log("\nWaiting for CI on every PR before merging any");
   for (const r of open) await waitForChecks(gh, r.repo, r.pr, r.tip, wait);
+
+  if (options.approval) {
+    step("approval");
+    const siteOf = (r: PublishedRepo) => (r.repo === root ? options.site : options.submodules?.[relative(root, r)]);
+    await waitForApproval(
+      open.map((r) => ({ name: relative(root, r), repo: r.repo, source: r.source, site: siteOf(r) ?? options.site })),
+      { ...options.approval, sleep: wait.sleep, pollMs: wait.pollMs, now: options.now ?? Date.now, log },
+    );
+  }
 
   const merged: LandResult["merged"] = [];
   const subs = open.filter((r) => r.repo !== root);

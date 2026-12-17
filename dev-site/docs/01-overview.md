@@ -199,7 +199,8 @@ git and `gh` (the dev site never holds your credentials). A product's root
 It publishes first (so each PR is the branch's current squash), runs the
 local checks (`saf-verify --full` checks the product and each submodule
 with changes; a `<repo>: ` prefix on a check runs it only when that repo
-has changes), and waits for CI on every PR before merging any. Then it merges
+has changes), waits for CI on every PR, and then waits for the reviewer's
+approval (below) before merging any. Then it merges
 saflib's PR with a merge commit, publishes the product again so it points
 at that merge, waits for the product's CI, and merges it. Each merge is
 pinned to the commit that was checked (`--match-head-commit`), and the
@@ -215,3 +216,16 @@ in the terminal: retry re-runs the failed GitHub Actions jobs and waits
 again, which is what a flaky job (a registry refusing a pull) needs; skip
 goes on as if CI passed; quit stops with nothing merged. Run without a
 terminal, it quits.
+
+The Review page's "Approve to land" button records the head commit it
+shows for each repository (the product's and each submodule's narrative
+separately). Land merges only when each one's approval is the head it
+published: when an approval is missing, or older than later commits, it
+waits, ringing the terminal bell and (on macOS) posting a notification with
+a sound, again every ten minutes, until the reviewer approves. So an agent
+can run land, fix what fails and run it again, and the reviewer only needs
+to look at what changed since they last approved. An approval of commits
+made after land published stops it, since the PRs don't have them: land
+again. `--no-approval` merges without waiting. The approval is a guard
+against landing unreviewed work by mistake, not a security boundary:
+anything that can run land on your machine can also change it.

@@ -447,6 +447,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Approve the branch to land, or withdraw the approval
+         * @description Approve the branch at `head_sha`, the head commit the Review page showed, replacing any earlier approval; `approved: false` withdraws it. Land merges only while the branch's head is still the approved commit, so a commit made after approving needs another approval. If the branch's head has moved past `head_sha` the approval is refused, so the reviewer approves only what they saw.
+         */
+        put: operations["putReviewApproval"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -485,6 +505,7 @@ export interface components {
         ScanProgress: components["schemas"]["scan-progress"];
         ScanResult: components["schemas"]["scan-result"];
         ReviewQuestion: components["schemas"]["review-question"];
+        ReviewApproval: components["schemas"]["review-approval"];
         ReviewComment: components["schemas"]["review-comment"];
         ReviewBundleRoute: components["schemas"]["review-bundle-route"];
         /** @description A branch or tag pointer observed at scan time for a commit. */
@@ -1092,7 +1113,7 @@ export interface components {
             };
             /** @description Layer rule breaks from this package at head. */
             violations: number;
-            /** @description Package-level doc gaps (reference docs missing or older than the last public change; written docs). */
+            /** @description Package-level doc gaps (written docs: stale mentions, missing overview or reference links). */
             doc_findings: string[];
             /** @description Public symbols with doc findings. */
             symbol_doc_findings: number;
@@ -1296,6 +1317,13 @@ export interface components {
                 failed: string[];
             };
         };
+        /** @description The reviewer's approval of a branch to land: the head commit they approved. Land merges only while the branch's head is still that commit. */
+        "review-approval": {
+            /** @description The full sha of the approved head. */
+            head: string;
+            /** Format: date-time */
+            approved_at: string;
+        };
         /** @description The author's account of a branch for review (the PR description), and its bundles. */
         "review-narrative": {
             branch: string;
@@ -1308,6 +1336,10 @@ export interface components {
             markdown: string;
             /** Format: date-time */
             updated_at: string;
+            /** @description The full sha of the branch's head this view was built at. */
+            head_sha: string;
+            /** @description The reviewer's approval to land, or null. It covers the branch only while `approval.head` equals `head_sha`. */
+            approval: components["schemas"]["review-approval"] | null;
         };
         /** @description A file one bundle's commits touched: its change over those commits, and its content at head, so a "reviewed" mark can lapse when the file changes again. */
         "review-bundle-file": {
@@ -2397,6 +2429,58 @@ export interface operations {
             };
             /** @description No such comment on the branch. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    putReviewApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    approved: boolean;
+                    /** @description The full sha of the head the reviewer saw. */
+                    head_sha: string;
+                    base?: string;
+                    head?: string;
+                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    repo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The approval, or null once withdrawn. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        approval: components["schemas"]["review-approval"] | null;
+                    };
+                };
+            };
+            /** @description Unknown refs. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The branch's head has moved past `head_sha`; reload and review what's new. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -15,6 +15,8 @@ import {
   runBootstrap,
   syncSaflibOverridesIntoProductRoot,
   validateProductName,
+  rerootSaflibLockfile,
+  seedLockfileFromSaflib,
 } from "./bootstrap.ts";
 import { materializeMonorepoScaffold } from "./scaffold.ts";
 import { assertNodeVersion } from "./version.ts";
@@ -244,5 +246,43 @@ describe("runBootstrap", () => {
     ).overrides;
     expect(pkg.overrides?.vite).toBe(saflibOverrides.vite);
     expect(pkg.overrides?.vue).toBe(saflibOverrides.vue);
+  });
+});
+
+describe("seedLockfileFromSaflib", () => {
+  const saflibLock = {
+    name: "@saflib/saflib",
+    lockfileVersion: 3,
+    requires: true,
+    packages: {
+      "": { name: "@saflib/saflib", workspaces: ["jobs/*"] },
+      "jobs/jobs-http": { name: "@saflib/jobs-http", version: "0.0.1" },
+      "jobs/jobs-http/node_modules/entities": { version: "4.5.0" },
+      "node_modules/@saflib/jobs-http": { resolved: "jobs/jobs-http", link: true },
+      "node_modules/vue-component-meta": { version: "3.3.14", resolved: "https://registry.npmjs.org/x.tgz" },
+    },
+  };
+
+  it("moves saflib's workspaces under saflib/ and keeps hoisted versions", () => {
+    expect(rerootSaflibLockfile(saflibLock)).toEqual({
+      lockfileVersion: 3,
+      requires: true,
+      packages: {
+        "saflib/jobs/jobs-http": { name: "@saflib/jobs-http", version: "0.0.1" },
+        "saflib/jobs/jobs-http/node_modules/entities": { version: "4.5.0" },
+        "node_modules/@saflib/jobs-http": { resolved: "saflib/jobs/jobs-http", link: true },
+        "node_modules/vue-component-meta": { version: "3.3.14", resolved: "https://registry.npmjs.org/x.tgz" },
+      },
+    });
+  });
+
+  it("writes the product's lockfile once, and leaves an existing one", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "seed-lock-"));
+    mkdirSync(join(cwd, "saflib"));
+    writeFileSync(join(cwd, "saflib", "package-lock.json"), JSON.stringify(saflibLock));
+    expect(seedLockfileFromSaflib(cwd)).toBe(true);
+    const written = JSON.parse(readFileSync(join(cwd, "package-lock.json"), "utf8"));
+    expect(written.packages["node_modules/vue-component-meta"].version).toBe("3.3.14");
+    expect(seedLockfileFromSaflib(cwd)).toBe(false);
   });
 });

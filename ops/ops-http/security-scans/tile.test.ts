@@ -18,11 +18,11 @@ describe("summarizeSecurityScans", () => {
     });
   });
 
-  it("warns when a scan's latest report warned", () => {
+  it("stays green when scans only warned, counting them", () => {
     expect(summarizeSecurityScans([scan("trivy", "warn", 1), scan("nmap", "pass", 1, "vm-1")], now)).toEqual({
-      value: "1 scan with warnings",
-      detail: "trivy app",
-      tone: "warn",
+      value: "All pass",
+      detail: "2 scans reporting · 1 with warnings",
+      tone: "ok",
     });
   });
 

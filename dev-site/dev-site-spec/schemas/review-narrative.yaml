@@ -10,4 +10,10 @@ properties:
     items: { $ref: "./review-bundle.yaml" }
   markdown: { type: string, description: "The whole narrative in its authoring format." }
   updated_at: { type: string, format: date-time }
-required: [ branch, base, title, overview, bundles, markdown, updated_at ]
+  head_sha: { type: string, description: "The full sha of the branch's head this view was built at." }
+  approval:
+    description: The reviewer's approval to land, or null. It covers the branch only while `approval.head` equals `head_sha`.
+    oneOf:
+      - $ref: "./review-approval.yaml"
+      - type: "null"
+required: [ branch, base, title, overview, bundles, markdown, updated_at, head_sha, approval ]

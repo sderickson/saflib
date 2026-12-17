@@ -20,6 +20,12 @@
           >
             {{ copied ? "Copied" : "Copy for PR" }}
           </v-btn>
+          <v-chip v-if="approvalState === 'approved'" size="small" color="success" prepend-icon="mdi-check-decagram" data-test="approval-chip">
+            Approved to land
+          </v-chip>
+          <v-chip v-else-if="approvalState === 'stale'" size="small" color="warning" prepend-icon="mdi-alert" data-test="approval-chip">
+            New commits since your approval
+          </v-chip>
         </div>
         <ReviewMarkdown :source="narrative.overview" />
         <p v-if="questionCounts.total" class="review-repo__questions text-body-2" data-test="question-counts">
@@ -44,6 +50,37 @@
         :base="review.base.hash"
         :head="review.head.hash"
       />
+      <div v-if="narrative" class="review-repo__approve" data-test="approval">
+        <template v-if="approvalState === 'approved'">
+          <span class="text-body-2">
+            <v-icon icon="mdi-check-decagram" color="success" size="18" />
+            You approved {{ shortHead }} to land {{ approvedAt }}.
+          </span>
+          <v-btn size="small" variant="text" :loading="approve.isPending.value" data-test="withdraw" @click="setApproved(false)">
+            Withdraw
+          </v-btn>
+        </template>
+        <template v-else>
+          <span class="text-body-2">
+            <template v-if="approvalState === 'stale'">
+              You approved {{ narrative.approval?.head.slice(0, 8) }}; the branch is now at {{ shortHead }}. Land waits for you to approve
+              what's new.
+            </template>
+            <template v-else>Land waits until you approve the branch as it is now ({{ shortHead }}).</template>
+          </span>
+          <v-btn
+            size="small"
+            color="primary"
+            prepend-icon="mdi-check"
+            :loading="approve.isPending.value"
+            data-test="approve"
+            @click="setApproved(true)"
+          >
+            Approve to land
+          </v-btn>
+        </template>
+        <v-alert v-if="approveError" type="warning" variant="tonal" density="compact" class="mt-2">{{ approveError }}</v-alert>
+      </div>
     </template>
   </section>
 </template>
@@ -55,6 +92,7 @@ import ReviewMarkdown from "./ReviewMarkdown.vue";
 import { fetchReviewExport } from "@saflib/dev-site-sdk/requests/review/export";
 import { useBranchReview } from "@saflib/dev-site-sdk/requests/review/get";
 import { useReviewNarrative } from "@saflib/dev-site-sdk/requests/review/narrative";
+import { usePutReviewApproval } from "@saflib/dev-site-sdk/requests/review/approval";
 import { COMMIT_CONTEXT_KEY, REVIEW_REPO_KEY, buildCommitContext, type ReviewBundle } from "../../review-format.ts";
 
 /**
@@ -68,6 +106,36 @@ const reviewQuery = useBranchReview(props.subdomain, () => props.baseRef, () => 
 const review = computed(() => reviewQuery.data.value?.review ?? null);
 const narrativeQuery = useReviewNarrative(props.subdomain, () => props.baseRef, () => props.headRef, () => props.repo);
 const narrative = computed(() => narrativeQuery.data.value?.narrative ?? null);
+
+/** Whether the reviewer approved the branch to land: at its current head, at an earlier one, or not at all. */
+const approvalState = computed<"approved" | "stale" | "none">(() => {
+  const n = narrative.value;
+  if (!n?.approval) return "none";
+  return n.approval.head === n.head_sha ? "approved" : "stale";
+});
+const shortHead = computed(() => narrative.value?.head_sha.slice(0, 8) ?? "");
+const approvedAt = computed(() => {
+  const at = narrative.value?.approval?.approved_at;
+  return at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
+});
+const approve = usePutReviewApproval(props.subdomain);
+const approveError = ref("");
+/** Approve the head this page shows (refused if the branch moved on since it loaded), or withdraw. */
+async function setApproved(approved: boolean) {
+  if (!narrative.value) return;
+  approveError.value = "";
+  try {
+    await approve.mutateAsync({
+      approved,
+      head_sha: narrative.value.head_sha,
+      base: props.baseRef,
+      head: props.headRef,
+      ...(props.repo ? { repo: props.repo } : {}),
+    });
+  } catch (e) {
+    approveError.value = e instanceof Error ? e.message : String(e);
+  }
+}
 
 const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -127,6 +195,16 @@ provide(
 .review-repo__overview {
   margin-bottom: 16px;
   max-width: 900px;
+}
+.review-repo__approve {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  max-width: 900px;
+  padding: 12px 16px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 8px;
 }
 .review-repo__overview-head {
   display: flex;

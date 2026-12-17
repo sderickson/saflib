@@ -15,6 +15,8 @@ import { createReviewComment } from "@saflib/dev-site-db/queries/review-comment/
 import { deleteReviewComment } from "@saflib/dev-site-db/queries/review-comment/delete";
 import type { ReviewCommentEntity } from "@saflib/dev-site-db/schemas/review-comment";
 import { ReviewCommentNotFoundError } from "@saflib/dev-site-db/errors";
+import { getReviewApproval } from "@saflib/dev-site-db/queries/review-approval/get";
+import { putReviewApproval } from "@saflib/dev-site-db/queries/review-approval/put";
 import type {
   ReviewAnswerEntity,
   ReviewBundle,
@@ -71,6 +73,21 @@ export interface NarrativeView {
   bundles: BundleView[];
   markdown: string;
   updated_at: string;
+  /** The full sha of the branch's head this view was built at. */
+  head_sha: string;
+  /** The reviewer's approval to land; it covers the branch only while its `head` is `head_sha`. */
+  approval: ApprovalView | null;
+}
+
+/** The reviewer's approval of a branch to land, at one head commit. */
+export interface ApprovalView {
+  head: string;
+  approved_at: string;
+}
+
+async function approvalFor(dbKey: DbKey, key: string): Promise<ApprovalView | null> {
+  const row = (await getReviewApproval(dbKey, key)).result;
+  return row ? { head: row.head, approved_at: row.approved_at.toISOString() } : null;
 }
 
 /** Fingerprint of a question as the author wrote it, so a later edit shows against an earlier answer. */
@@ -112,7 +129,14 @@ const answerKey = (bundle: string, question: string) => `${bundle}\u0000${questi
 
 const commentView = (c: ReviewCommentEntity): CommentView => ({ id: c.id, body: c.body, created_at: c.created_at.toISOString() });
 
-function toView(row: ReviewNarrativeEntity, answers: ReviewAnswerEntity[], comments: ReviewCommentEntity[], branch: string, repoRoot: string): NarrativeView {
+function toView(
+  row: ReviewNarrativeEntity,
+  answers: ReviewAnswerEntity[],
+  comments: ReviewCommentEntity[],
+  branch: string,
+  repoRoot: string,
+  approval: { head_sha: string; approval: ApprovalView | null },
+): NarrativeView {
   const byKey = new Map(answers.map((a) => [answerKey(a.bundle, a.question), a]));
   const lastCommitVerify = (commits: string[]) => (commits.length ? verifyNote(repoRoot, commits.at(-1)!) : null);
   return {
@@ -128,6 +152,7 @@ function toView(row: ReviewNarrativeEntity, answers: ReviewAnswerEntity[], comme
     })),
     markdown: renderNarrative(row.document),
     updated_at: row.updated_at.toISOString(),
+    ...approval,
   };
 }
 
@@ -163,7 +188,10 @@ export async function readNarrative(
   const key = narrativeKey(options, branch);
   const stored = (await getReviewNarrative(dbKey, key)).result;
   const row = stored ? withTrailerClaims(stored, options, review.result).row : undefined;
-  const narrative = row ? toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root) : null;
+  const approval = { head_sha: review.result.review.head.hash, approval: await approvalFor(dbKey, key) };
+  const narrative = row
+    ? toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root, approval)
+    : null;
   return { result: { narrative, unassigned: unassignedOf(row, review.result), review: review.result } };
 }
 
@@ -186,7 +214,10 @@ export async function writeNarrative(
   const { row, stubs } = withTrailerClaims(saved, options, review.result);
   return {
     result: {
-      narrative: toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root),
+      narrative: toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root, {
+        head_sha: review.result.review.head.hash,
+        approval: await approvalFor(dbKey, key),
+      }),
       unassigned: unassignedOf(row, review.result),
       stubs,
     },
@@ -236,6 +267,34 @@ export async function answerQuestion(
   return { result: questionView(question, saved.result ?? undefined) };
 }
 
+/** The branch's head has moved past the commit the reviewer saw. */
+export class StaleApprovalError extends Error {}
+
+/**
+ * Approve the branch to land at `headSha`, the head the reviewer saw (or,
+ * with `approved` false, withdraw the approval). Refused when the branch's
+ * head is no longer `headSha`, so an approval covers only what was reviewed.
+ */
+export async function approveBranch(
+  dbKey: DbKey,
+  options: Target,
+  baseRef: string,
+  headRef: string,
+  input: { approved: boolean; headSha: string },
+): Promise<ReturnsError<ApprovalView | null, GitCommandError | StaleApprovalError>> {
+  const at = await narrativeAt(dbKey, options, baseRef, headRef);
+  if (at.error) return { error: at.error };
+  if (!input.approved) {
+    await putReviewApproval(dbKey, { branch: at.result.key, head: null });
+    return { result: null };
+  }
+  if (at.result.headSha !== input.headSha) {
+    return { error: new StaleApprovalError(`${at.result.branch} is now at ${at.result.headSha.slice(0, 8)}, not ${input.headSha.slice(0, 8)}: reload and review what's new`) };
+  }
+  const saved = (await putReviewApproval(dbKey, { branch: at.result.key, head: input.headSha })).result!;
+  return { result: { head: saved.head, approved_at: saved.approved_at.toISOString() } };
+}
+
 /** No narrative on the branch, or no such bundle in it. */
 export class BundleNotFoundError extends Error {}
 
@@ -248,7 +307,7 @@ async function narrativeAt(dbKey: DbKey, options: Target, baseRef: string, headR
   if (review.error) return { error: review.error };
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
   const key = narrativeKey(options, branch);
-  return { result: { branch, key, row: (await getReviewNarrative(dbKey, key)).result } };
+  return { result: { branch, key, headSha: review.result.review.head.hash, row: (await getReviewNarrative(dbKey, key)).result } };
 }
 
 /** Add the reviewer's comment on one bundle of the branch's narrative. */
