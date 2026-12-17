@@ -57,6 +57,7 @@ For export coverage validation, use [saf-analyze-package](../../dev-tools/docs/p
 - **missing-kind** — a package without a known `saf.kind` (see the layer table below, plus `lib` and `other`).
 - **layer** — an import that breaks the product's layers (below).
 - **unused-dependency** — a dependency between two of the product's own packages that nothing uses (`unused: A -> B`, or `(dev)` for `devDependencies`), or a `dependencies` entry only test/tooling files use (`dev-only: A -> B`; move it to `devDependencies`). A dependency counts as used by an import, a YAML `pkg:` ref, a non-relative `imports` map target, a tsconfig `extends`, or a bin it provides appearing in an npm script. Framework packages (outside the product) aren't checked. Turn it off with `"unusedDependencies": false`.
+- **missing-icons** — a product's icon map (a package, such as the clients' common package, that imports a saflib library's `mdi-icons`) leaves out the `mdi-icons` of a library that it or an SPA importing it uses, so that library's icons render blank. Import it and spread it into the map.
 
 ### Layers
 

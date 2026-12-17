@@ -27,6 +27,7 @@ type PkgSpec = {
   /** Omit the default `tsconfig.json`. */
   noTsconfig?: boolean;
   files?: Record<string, string>;
+  exports?: Record<string, string>;
 };
 
 function makeMonorepo(
@@ -60,6 +61,7 @@ function makeMonorepo(
         ...(spec.kind === null ? {} : { saf: { kind: spec.kind ?? "lib" } }),
         dependencies: asDeps(spec.deps),
         devDependencies: asDeps(spec.devDeps),
+        ...(spec.exports ? { exports: spec.exports } : {}),
       }),
     );
     if (!spec.noTsconfig)
@@ -254,6 +256,35 @@ describe("checkBoundaries", () => {
         ["packages/integrations/mail/client.ts"],
       ],
     ]);
+  });
+
+  it("flags an icon map that leaves out a library its SPAs use", () => {
+    const iconLib = (name: string) => ({
+      name,
+      exports: { "./mdi-icons": "./mdi-icons.ts", "./Page.vue": "./Page.vue" },
+      files: { "mdi-icons.ts": "export const icons = {};\n" },
+    });
+    const root = makeMonorepo({
+      "packages/ops-vue": iconLib("@x/ops-vue"),
+      "packages/jobs-vue": iconLib("@x/jobs-vue"),
+      "packages/common": {
+        name: "@x/common",
+        deps: ["@x/ops-vue"],
+        files: { "mdi-icons.ts": 'import { icons } from "@x/ops-vue/mdi-icons";\n' },
+      },
+      "packages/admin": {
+        name: "@x/admin",
+        deps: ["@x/common", "@x/ops-vue", "@x/jobs-vue"],
+        files: {
+          "main.ts": 'import "@x/common/mdi-icons";\nimport "@x/ops-vue/Page.vue";\nimport "@x/jobs-vue/Page.vue";\n',
+        },
+      },
+    });
+    const result = checkBoundaries({ root });
+    expect(result.violations.map((v) => v.key)).toEqual([
+      "missing-icons: @x/common -> @x/jobs-vue",
+    ]);
+    expect(result.violations[0]!.files).toEqual(["packages/admin/main.ts"]);
   });
 
   it("requires a known saf.kind", () => {
