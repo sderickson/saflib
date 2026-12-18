@@ -25,6 +25,12 @@ interface CreateSpaMainOptions {
    * `"api.<name>"`, a product serving its API elsewhere its subdomain.
    */
   apiSubdomain?: string;
+  /**
+   * Libraries whose requests go to another API, keyed by library: e.g.
+   * `{ support: "accounts" }` files Help tickets with the product that keeps
+   * every product's tickets. Passed to `configureApiSubdomain` too.
+   */
+  libraryApiSubdomains?: Record<string, string>;
   /** When set, updates `document.title` via {@link configureAppDocumentTitle}. */
   title?: string;
   spa: Component;
@@ -45,8 +51,8 @@ interface CreateSpaMainOptions {
 export function createSpaMain(options: CreateSpaMainOptions): () => void {
   return () => {
     setClientName(options.clientName);
-    if (options.apiSubdomain !== undefined) {
-      configureApiSubdomain(options.apiSubdomain);
+    if (options.apiSubdomain !== undefined || options.libraryApiSubdomains) {
+      configureApiSubdomain(options.apiSubdomain ?? "api", options.libraryApiSubdomains);
     }
     if (options.title !== undefined) {
       configureAppDocumentTitle(options.title);

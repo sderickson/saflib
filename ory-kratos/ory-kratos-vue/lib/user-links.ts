@@ -1,5 +1,9 @@
-/** Where a person's pages live in this admin app; each returns a router path. */
-export interface UserLinks {
+/**
+ * Where a person's pages live; each returns a router path in this admin app,
+ * or a full URL (`https://…`) for pages in another app, such as a sibling
+ * product's admin that keeps the users.
+ */
+interface UserLinks {
   user?: (id: string) => string;
   auditLog?: (id: string) => string;
   serverLogs?: (id: string) => string;

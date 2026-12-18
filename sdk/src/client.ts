@@ -8,24 +8,37 @@ import type { ClientResult } from "./types.ts";
 const simpleIpv4Regex = /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+$/;
 
 let apiSubdomain = "api";
+let libraryApiSubdomains: Record<string, string> = {};
 
 /**
  * Point every library SDK (users, jobs, cron, support, audit, ops, ...) at
  * the product's API host: `api` (`api.<domain>`) unless a product serves its
- * API elsewhere, e.g. `hub` (`hub.<domain>`) or a satellite's
+ * API elsewhere, e.g. `accounts` (`accounts.<domain>`) or a satellite's
  * `api.<name>` (`api.<name>.<owner domain>`). Call once at startup, before
  * any page renders: library clients are made on first use and keep the host
- * they were made with. `createSpaMain` calls it for its `apiSubdomain` option.
+ * they were made with. `createSpaMain` calls it for its `apiSubdomain` and
+ * `libraryApiSubdomains` options.
+ *
+ * `libraries` sends one library's requests to another API, keyed by library
+ * (e.g. `{ support: "accounts" }`, so several products that share sign-in keep
+ * one support history in the product that answers it). It replaces any
+ * earlier overrides.
  */
-export const configureApiSubdomain = (subdomain: string) => {
+export const configureApiSubdomain = (
+  subdomain: string,
+  libraries: Record<string, string> = {},
+) => {
   apiSubdomain = subdomain;
+  libraryApiSubdomains = { ...libraries };
 };
 
 /**
- * The product API's subdomain for library SDKs (see
- * {@link configureApiSubdomain}); `api` unless configured.
+ * The API subdomain a library SDK calls (see {@link configureApiSubdomain}):
+ * the library's override if it has one, else the product API's, `api`
+ * unless configured.
  */
-export const getApiSubdomain = () => apiSubdomain;
+export const getApiSubdomain = (library?: string) =>
+  (library ? libraryApiSubdomains[library] : undefined) ?? apiSubdomain;
 
 export const getBaseUrl = (serviceSubdomain: string) => {
   let protocol = "http";

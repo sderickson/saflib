@@ -65,9 +65,10 @@
       <div class="d-flex align-center ga-2 mt-3">
         <ShortId :id="id" prefix="u" />
         <v-spacer />
-        <router-link v-for="l in links" :key="l.label" :to="l.to" class="text-body-2">
-          {{ l.label }}
-        </router-link>
+        <template v-for="l in links" :key="l.label">
+          <a v-if="isAbsolute(l.to)" :href="l.to" class="text-body-2">{{ l.label }}</a>
+          <router-link v-else :to="l.to" class="text-body-2">{{ l.label }}</router-link>
+        </template>
       </div>
     </v-card>
   </v-menu>
@@ -127,6 +128,9 @@ const links = computed(() => {
     l.jobs && { label: t(strings.jobs), to: l.jobs(props.id) },
   ].filter((x): x is { label: string; to: string } => !!x);
 });
+
+/** A full URL (another app, e.g. a sibling product's admin) opens with a plain link. */
+const isAbsolute = (to: string) => /^https?:\/\//.test(to);
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });

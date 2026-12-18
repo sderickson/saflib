@@ -23,9 +23,15 @@ Use [sdk/add-query](./workflows/add-query.md) and [sdk/add-mutation](./workflows
 
 Library SDKs (users, jobs, cron, support, audit, ops, analytics, ...) call
 the product's API at `api.<domain>`. A product whose API is elsewhere, such
-as a satellite's `api.<name>.<owner domain>` or an API at `hub.<domain>`,
+as a satellite's `api.<name>.<owner domain>` or an API at `accounts.<domain>`,
 sets it once at startup with
 [`configureApiSubdomain`](./ref/@saflib/sdk/variables/configureApiSubdomain.md),
 or with `createSpaMain`'s `apiSubdomain` option, which calls it.
+
+One library can call another product's API instead: products that share
+sign-in can keep one support history in the product that answers it, with
+`libraryApiSubdomains: { support: "accounts" }` (the second argument of
+`configureApiSubdomain`). That API has to accept the SPA's origin, and the
+library SDK asks for its host with `getApiSubdomain("<library>")`.
 
 See also [Requests](./02-requests.md), [Testing](./03-testing.md), and [Fakes](./04-fakes.md).
