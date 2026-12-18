@@ -33,6 +33,7 @@
     "typecheck": "vue-tsc -b"
   },
   "dependencies": {
+    "@fontsource/roboto": "^5.3.1",
     "@saflib/audit-vue": "*",
     "@saflib/base-links": "*",
     "@saflib/base-sdk": "*",

@@ -45,4 +45,16 @@ describe("configureApiSubdomain", () => {
       configureApiSubdomain("api");
     }
   });
+
+  it("sends a library with an override to its own API", () => {
+    configureApiSubdomain("api.notes", { support: "accounts" });
+    try {
+      expect(getApiSubdomain("support")).toBe("accounts");
+      expect(getApiSubdomain("jobs")).toBe("api.notes");
+      expect(getApiSubdomain()).toBe("api.notes");
+    } finally {
+      configureApiSubdomain("api");
+    }
+    expect(getApiSubdomain("support")).toBe("api");
+  });
 });

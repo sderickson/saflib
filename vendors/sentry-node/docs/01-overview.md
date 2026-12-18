@@ -8,6 +8,8 @@
 - **`SentryErrorService`** — implements `ErrorService`; forwards reported errors to Sentry and hooks `@saflib/node` error collectors
 - **`resetErrorsForTests`** — clears the configured service in tests
 
+Each one's interface is in the [reference](./ref/index.md).
+
 ## Integration
 
 Call (and await) `configureSentry()` at process startup **before** servers start, after `setServiceName`. In development use [`configureMockErrors()`](../../../errors/docs/01-overview.md) from `@saflib/errors-service` instead.

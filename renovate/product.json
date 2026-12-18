@@ -35,6 +35,7 @@
         "@aws-sdk/lib-storage",
         "@azure/identity",
         "@azure/storage-blob",
+        "@fontsource/roboto",
         "@google-cloud/storage",
         "@grpc/grpc-js",
         "@infisical/sdk",

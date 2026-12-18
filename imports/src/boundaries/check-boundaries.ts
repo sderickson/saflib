@@ -31,7 +31,8 @@ import {
   type LayerPackage,
 } from "./layers.ts";
 
-export type BoundaryViolationKind =
+/** What a violation is about; the overview doc describes each kind. */
+type BoundaryViolationKind =
   | "undeclared"
   | "relative-escape"
   | "cycle"
@@ -39,7 +40,8 @@ export type BoundaryViolationKind =
   | "missing-tsconfig"
   | "missing-kind"
   | "layer"
-  | "unused-dependency";
+  | "unused-dependency"
+  | "missing-icons";
 
 export interface BoundaryViolation {
   kind: BoundaryViolationKind;
@@ -385,6 +387,63 @@ function ruleApplies(
   if (!rule.disallow.some((s) => matchesPackageSelector(s, to))) return false;
   if (rule.allow?.some((s) => matchesPackageSelector(s, to))) return false;
   return true;
+}
+
+/**
+ * An SVG icon set only knows the icons it's given, so a product merges each
+ * saflib Vue library's `mdi-icons` export into one map (an "icon map": a
+ * package, not itself an icon library, that imports some library's
+ * `mdi-icons`). Every icon library the map's package or a package importing
+ * it (the SPAs) uses must be merged in, or that library's icons render blank.
+ */
+function checkIconMaps(
+  allPackages: WorkspacePackage[],
+  edges: ImportEdge[],
+): Array<{ violation: BoundaryViolation; file: string }> {
+  const iconLibs = new Set(
+    allPackages
+      .filter((p) =>
+        Object.hasOwn(
+          ((p.pj as { exports?: unknown }).exports as object | undefined) ?? {},
+          "./mdi-icons",
+        ),
+      )
+      .map((p) => p.name),
+  );
+  const runtime = edges.filter((e) => !e.dev);
+  const isIconImport = (e: ImportEdge) =>
+    e.subpath === "mdi-icons" && iconLibs.has(e.to);
+  const maps = new Set(
+    runtime.filter((e) => isIconImport(e) && !iconLibs.has(e.from)).map((e) => e.from),
+  );
+  const found: Array<{ violation: BoundaryViolation; file: string }> = [];
+  for (const map of maps) {
+    const merged = new Set(
+      runtime.filter((e) => e.from === map && isIconImport(e)).map((e) => e.to),
+    );
+    const users = new Set([
+      map,
+      ...runtime.filter((e) => e.to === map).map((e) => e.from),
+    ]);
+    const missing = new Map<string, ImportEdge>();
+    for (const e of runtime) {
+      if (users.has(e.from) && iconLibs.has(e.to) && !merged.has(e.to) && !missing.has(e.to)) {
+        missing.set(e.to, e);
+      }
+    }
+    for (const [lib, e] of missing) {
+      found.push({
+        violation: {
+          kind: "missing-icons",
+          key: `missing-icons: ${map} -> ${lib}`,
+          message: `${map}'s icon map leaves out ${lib}/mdi-icons, but ${e.from} uses ${lib}: its icons would render blank. Import it and spread it into the map.`,
+          files: [],
+        },
+        file: e.file,
+      });
+    }
+  }
+  return found;
 }
 
 export function checkBoundaries(
@@ -740,6 +799,10 @@ export function checkBoundaries(
         }
       }
     }
+  }
+
+  for (const v of checkIconMaps(allPackages, edges)) {
+    pushGrouped(violations, v.violation, v.file);
   }
 
   const runtimeGraph = new Map<string, Set<string>>();

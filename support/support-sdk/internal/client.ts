@@ -2,11 +2,18 @@ import { createSafClient, getApiSubdomain } from "@saflib/sdk";
 import type { paths } from "@saflib/support-spec";
 
 let client: ReturnType<typeof createSafClient<paths>> | null = null;
+let clientSubdomain: string | null = null;
 
-/** Shared openapi-fetch client for the product API host (`api` unless configured; see configureApiSubdomain in @saflib/sdk). */
+/**
+ * Shared openapi-fetch client for the support API: the product API's host
+ * (`api` unless configured; see configureApiSubdomain in @saflib/sdk), or
+ * the `support` override there. Rebuilt when that changes.
+ */
 export const getClient = () => {
-  if (!client) {
-    client = createSafClient<paths>(getApiSubdomain());
+  const subdomain = getApiSubdomain("support");
+  if (!client || clientSubdomain !== subdomain) {
+    client = createSafClient<paths>(subdomain);
+    clientSubdomain = subdomain;
   }
   return client;
 };

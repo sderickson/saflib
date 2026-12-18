@@ -29,31 +29,6 @@ const htmlTagDescriptor: HtmlTagDescriptor[] = [
     injectTo: "head-prepend",
   },
 
-  {
-    tag: "link",
-    attrs: {
-      rel: "preconnect",
-      href: "https://fonts.googleapis.com",
-    },
-    injectTo: "head",
-  },
-  {
-    tag: "link",
-    attrs: {
-      rel: "preconnect",
-      href: "https://fonts.gstatic.com",
-      crossorigin: true,
-    },
-    injectTo: "head",
-  },
-  {
-    tag: "link",
-    attrs: {
-      rel: "stylesheet",
-      href: "https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap",
-    },
-    injectTo: "head",
-  },
 
   {
     tag: "link",
