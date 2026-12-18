@@ -1,9 +1,14 @@
 # With SAF_DATA_DIR set (env.remote), the data disk must be mounted there
 # first: otherwise the stack's bind mounts would quietly create it on the
-# boot disk.
-if [ -n "${SAF_DATA_DIR:-}" ] && ! findmnt --mountpoint "$SAF_DATA_DIR" > /dev/null; then
-  echo "SAF_DATA_DIR ($SAF_DATA_DIR) is not a mount point. Attach the data disk and mount it there first." >&2
-  exit 1
+# boot disk. SAF_DATA_ON_ROOT_DISK=1 says that's intended (no separate disk):
+# the folder is created instead.
+if [ -n "${SAF_DATA_DIR:-}" ]; then
+  if [ "${SAF_DATA_ON_ROOT_DISK:-}" = "1" ]; then
+    $SUDO mkdir -p "$SAF_DATA_DIR"
+  elif ! findmnt --mountpoint "$SAF_DATA_DIR" > /dev/null; then
+    echo "SAF_DATA_DIR ($SAF_DATA_DIR) is not a mount point. Attach the data disk and mount it there first (or set SAF_DATA_ON_ROOT_DISK=1 to keep the data on the boot disk)." >&2
+    exit 1
+  fi
 fi
 
 # Install Docker (if missing) and make sure it's running.
