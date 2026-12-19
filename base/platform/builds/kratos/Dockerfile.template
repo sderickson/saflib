@@ -2,6 +2,10 @@
 FROM oryd/kratos:v26.2.0
 
 USER root
+# Alpine's security fixes: rerun each new week, or now with `saf-docker os-patch`.
+ARG SAF_OS_PATCH_WEEK
+RUN apk upgrade --no-cache
+
 COPY ./base/platform/kratos/courier-body.jsonnet \
      ./base/platform/kratos/identity.schema.json \
      ./base/platform/kratos/kratos-action-body.jsonnet \
