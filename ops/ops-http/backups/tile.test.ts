@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import type { OpsBackup, OpsBackupStatus } from "@saflib/ops-db";
-import { summarizeBackups } from "./tile.ts";
+import { backupsTile, summarizeBackups } from "./tile.ts";
 
 const now = new Date("2026-11-27T12:00:00Z");
 const b = (database: string, hoursAgo: number, status: OpsBackupStatus, extra: Partial<OpsBackup> = {}): OpsBackup => ({
@@ -68,3 +68,16 @@ describe("summarizeBackups", () => {
   });
 });
 
+
+describe("backupsTile without a backups store", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("warns in production unless the product says what covers it", async () => {
+    vi.stubEnv("DEPLOYMENT_NAME", "production");
+    expect(await backupsTile(undefined).tiles({ since: now })).toMatchObject({ tone: "warn", value: "Not set up" });
+    expect(await backupsTile(undefined, "Daily disk snapshots").tiles({ since: now })).toMatchObject({
+      tone: "todo",
+      detail: "Daily disk snapshots",
+    });
+  });
+});

@@ -62,8 +62,11 @@ export function summarizeBackups(
   return { value, detail, tone };
 }
 
-/** Overview/Status tile. Without a backups store it warns only in production. */
-export function backupsTile(ctx: BackupContext | undefined): DigestTileProvider {
+/**
+ * Overview/Status tile. Without a backups store it warns only in production,
+ * unless the product says where its backups are (`elsewhere`).
+ */
+export function backupsTile(ctx: BackupContext | undefined, elsewhere?: string): DigestTileProvider {
   const base = { key: "backups", group: "system" as const, label: "Backups" };
   return {
     key: "backups",
@@ -71,6 +74,8 @@ export function backupsTile(ctx: BackupContext | undefined): DigestTileProvider 
     async tiles() {
       if (!ctx) {
         if (process.env.DEPLOYMENT_NAME !== "production") return null;
+        // Neutral ("todo"), not ok: nothing here has checked them.
+        if (elsewhere) return { ...base, value: "Elsewhere", detail: elsewhere, tone: "todo" };
         return { ...base, value: "Not set up", detail: "No backups store configured; only disk snapshots", tone: "warn" };
       }
       const now = ctx.now?.() ?? new Date();

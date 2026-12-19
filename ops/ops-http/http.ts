@@ -94,6 +94,13 @@ export interface OpsRouterOptions {
    */
   backups?: OpsBackupsConfig;
   /**
+   * For a product without `backups` that's backed up some other way: what
+   * covers it, e.g. "Daily disk snapshots". The Status tile shows this
+   * instead of a warning. It's a statement, not a check, so add a health
+   * check for the backups' age too.
+   */
+  backedUpElsewhere?: string;
+  /**
    * Daily dependency checks (OSV advisories, npm latest) of the image's
    * lockfile. On by default when a lockfile exists at
    * `SAF_LOCKFILE`/`/app/package-lock.json` (built images); `false` turns
@@ -208,7 +215,7 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
   };
   // Backups and security scans get a Status tile whether or not they're set
   // up (production without them says so).
-  context.digestTiles = [backupsTile(context.backups), securityScansTile(dbKey), ...(options.digestTiles ?? [])];
+  context.digestTiles = [backupsTile(context.backups, options.backedUpElsewhere), securityScansTile(dbKey), ...(options.digestTiles ?? [])];
   registerSecurityScanMetrics(dbKey);
   if (process.env.NODE_ENV !== "test") {
     void markReleasedTicketsDeployed(options.support, options.releaseInfo);
