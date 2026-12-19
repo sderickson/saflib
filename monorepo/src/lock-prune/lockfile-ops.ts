@@ -121,6 +121,86 @@ export function isTruePlatformDualInstall(
   return Boolean(rootVersion && rootVersion !== nestedVersion);
 }
 
+/** The lockfile key a package's dependency loads from, walking up `node_modules` like Node does. */
+function resolveDependencyKey(
+  packages: Record<string, LockPackageEntry | undefined>,
+  fromKey: string,
+  dependency: string,
+): string | undefined {
+  let dir = fromKey;
+  for (;;) {
+    if (dir !== "node_modules" && !dir.endsWith("/node_modules")) {
+      const key = lockfileKeyForPackage(
+        dir ? `${dir}/node_modules` : "node_modules",
+        dependency,
+      );
+      if (packages[key]) return key;
+    }
+    if (!dir) return undefined;
+    dir = dir.includes("/") ? dir.slice(0, dir.lastIndexOf("/")) : "";
+  }
+}
+
+function requiredDependencies(entry: LockPackageEntry): string[] {
+  const optionalPeers = (entry.peerDependenciesMeta ?? {}) as Record<
+    string,
+    { optional?: boolean }
+  >;
+  return [
+    ...Object.keys((entry.dependencies ?? {}) as Record<string, string>),
+    ...Object.keys(
+      (entry.peerDependencies ?? {}) as Record<string, string>,
+    ).filter((peer) => !optionalPeers[peer]?.optional),
+  ];
+}
+
+/** Which registry packages' dependencies a lockfile can resolve, as `<package key>\n<dependency>`. */
+export function resolvedDependencyKeys(
+  packages: Record<string, LockPackageEntry | undefined>,
+): Set<string> {
+  const resolved = new Set<string>();
+  for (const [key, entry] of Object.entries(packages)) {
+    if (!entry || entry.link || !key.includes("node_modules/")) continue;
+    for (const dependency of requiredDependencies(entry)) {
+      if (resolveDependencyKey(packages, key, dependency)) {
+        resolved.add(`${key}\n${dependency}`);
+      }
+    }
+  }
+  return resolved;
+}
+
+/**
+ * Drop registry packages that lost a dependency since `before`, then whatever
+ * needed those, up to the workspaces. npm trusts a locked package and doesn't
+ * look for what it's missing, so leaving one installs a tree with holes;
+ * without them, npm resolves the whole chain again from the workspaces.
+ */
+export function dropBrokenDependents(
+  packages: Record<string, LockPackageEntry | undefined>,
+  before: Set<string>,
+): string[] {
+  const dropped: string[] = [];
+  for (;;) {
+    const broken = Object.entries(packages).filter(
+      ([key, entry]) =>
+        entry &&
+        !entry.link &&
+        key.includes("node_modules/") &&
+        requiredDependencies(entry).some(
+          (dependency) =>
+            before.has(`${key}\n${dependency}`) &&
+            !resolveDependencyKey(packages, key, dependency),
+        ),
+    );
+    if (broken.length === 0) return dropped;
+    for (const [key] of broken) {
+      deleteLockfileTree(packages, key);
+      dropped.push(key);
+    }
+  }
+}
+
 export function readPackageLock(lockfilePath: string): PackageLock {
   return JSON.parse(readFileSync(lockfilePath, "utf8")) as PackageLock;
 }
