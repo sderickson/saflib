@@ -3,6 +3,7 @@ import {
   configureApiSubdomain,
   createTanstackQueryClient,
   getApiSubdomain,
+  getBaseUrl,
   SILENCE_ERROR_SNACKBAR,
 } from "./client.ts";
 import { TanstackError } from "./errors.ts";
@@ -56,5 +57,16 @@ describe("configureApiSubdomain", () => {
       configureApiSubdomain("api");
     }
     expect(getApiSubdomain("support")).toBe("api");
+  });
+});
+
+describe("getBaseUrl", () => {
+  it("is the page's own origin for an empty subdomain", () => {
+    expect(getBaseUrl("")).toBe(
+      typeof document === "undefined"
+        ? "http://localhost:3000"
+        : document.location.origin,
+    );
+    expect(getBaseUrl("api")).toContain("//api.");
   });
 });
