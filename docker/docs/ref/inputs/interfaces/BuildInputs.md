@@ -61,6 +61,7 @@ sha256 over the canonical input list.
 
 > `optional` **osPatchWeek?**: `string`
 
-The ISO week (`2026-W49`) passed as [OS\_PATCH\_ARG](../variables/OS_PATCH_ARG.md), when the
-Dockerfile declares it; also one of `inputs`, so the image is rebuilt
-weekly.
+The ISO week (`2026-W49`, or with an on-demand stamp
+`2026-W49+2026-12-02T16:20Z`; see [osPatchValue](../functions/osPatchValue.md)) passed as
+[OS\_PATCH\_ARG](../variables/OS_PATCH_ARG.md), when the Dockerfile declares it; also one of
+`inputs`, so the image is rebuilt weekly, and when asked.

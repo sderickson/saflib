@@ -9,6 +9,7 @@ import { addSyncNodeModulesCommand } from "./sync-node-modules.ts";
 import { addInputsCommand } from "./inputs.ts";
 import { addSkipRateCommand } from "./skip-rate.ts";
 import { addBuildCommand, addStatusCommand } from "./build.ts";
+import { addOsPatchCommand } from "./os-patch.ts";
 // END WORKFLOW AREA
 
 const program = new Command()
@@ -23,6 +24,7 @@ addInputsCommand(program);
 addSkipRateCommand(program);
 addBuildCommand(program);
 addStatusCommand(program);
+addOsPatchCommand(program);
 // END WORKFLOW AREA
 
 setupContext({ serviceName: "saf-docker" }, () => {

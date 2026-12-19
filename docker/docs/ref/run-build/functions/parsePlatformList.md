@@ -6,8 +6,6 @@
 
 > **parsePlatformList**(`platform`): `string`[]
 
-`amd64,arm64` → `["amd64", "arm64"]`; nothing → `["native"]`.
-
 ## Parameters
 
 | Parameter  | Type                    |

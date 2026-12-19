@@ -29,9 +29,10 @@
     "@saflib/monorepo": "*"
   },
   "devDependencies": {
+    "@saflib/docs": "*",
     "@saflib/vitest": "*",
-    "memfs": "^4.17.0",
-    "@types/node": "^26.0.0"
+    "@types/node": "^26.0.0",
+    "memfs": "^4.17.0"
   },
   "sideEffects": false
 }
