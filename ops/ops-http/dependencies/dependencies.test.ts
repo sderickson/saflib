@@ -235,6 +235,16 @@ describe("runDependencyCheckOnce", () => {
     const dayLater = new Date(now.getTime() + 25 * 3_600_000);
     await expect(runDependencyCheckOnce({ dbKey, manifest: changed, fetch: fakeFetch({ osvDown: true }), now: dayLater })).rejects.toThrow(/dependency check failed/);
   });
+  it("rechecks a recently checked lockfile when the host's OS changed", async () => {
+    const dbKey = opsDb.connect();
+    const manifest = parseLockfile(lockfile);
+    const on = (versionId: string) => async () => ({ id: "ubuntu", versionId });
+    expect(await runDependencyCheckOnce({ dbKey, manifest, fetch: fakeFetch(), now, hostOs: on("25.10") })).toBeDefined();
+    const later = new Date(now.getTime() + 3_600_000);
+    expect(await runDependencyCheckOnce({ dbKey, manifest, fetch: fakeFetch(), now: later, hostOs: on("25.10") })).toBeUndefined();
+    const report = await runDependencyCheckOnce({ dbKey, manifest, fetch: fakeFetch(), now: later, hostOs: on("26.04") });
+    expect(report?.runtime.find((r) => r.scope === "host")?.version).toBe("26.04");
+  });
 });
 
 describe("GET /ops/dependencies and the digest", () => {

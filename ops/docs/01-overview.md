@@ -265,7 +265,7 @@ Runners report with `saf-ops run-scans` or `saf-ops report-scan` from [`@saflib/
 
 ## Dependencies
 
-Built images install from a lockfile pruned to the image's own packages (`saf-docker`), left at `/app/package-lock.json`, so the server knows exactly what it runs. A couple of minutes after startup and then daily, the ops router checks it (skipping a lockfile checked in the last 20 hours):
+Built images install from a lockfile pruned to the image's own packages (`saf-docker`), left at `/app/package-lock.json`, so the server knows exactly what it runs. A couple of minutes after startup and then daily, the ops router checks it (skipping a lockfile checked in the last 20 hours, unless the server's OS has changed since, as after a host upgrade or move):
 
 - **OSV.dev** for advisories against every installed package (batched), with severity, the lowest fixed version above the deployed one, and whether the package is a direct dependency.
 - **The npm registry** for the latest release of each direct dependency, and, for the ones behind, how old that release is. Past Renovate's 3-day `minimumReleaseAge` it's `renovate_due`: a PR should be open.
