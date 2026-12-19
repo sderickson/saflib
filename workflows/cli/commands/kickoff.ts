@@ -41,7 +41,7 @@ export function addKickoffCommand(ctx: CliContext): void {
   );
   const allowDirtyOption = new Option(
     "--allow-dirty",
-    "Start even with uncommitted changes: they'll be committed with the run's work, and a step retry discards them.",
+    "Include uncommitted changes already in the tree: they're committed with the run's work, and a step retry discards them. Without it, the run leaves them alone.",
   );
 
   ctx.program
@@ -60,14 +60,8 @@ export function addKickoffCommand(ctx: CliContext): void {
         options: { run?: string; skipTodos?: boolean; allowDirty?: boolean },
       ) => {
         const cwd = cliCwd();
-        if (!options.allowDirty) {
-          const dirty = await uncommittedFiles(cwd);
-          if (dirty.length > 0) {
-            console.error(dirtyTreeMessage(dirty));
-            process.exitCode = 1;
-            return;
-          }
-        }
+        const preserved = options.allowDirty ? [] : await uncommittedFiles(cwd);
+        if (preserved.length > 0) console.log(preservedMessage(preserved));
         const definition = await loadWorkflowDefinition(
           idOrPath,
           ctx.registry,
@@ -82,6 +76,7 @@ export function addKickoffCommand(ctx: CliContext): void {
           mode: agentConfig ? "run" : "print",
           agentConfig,
           skipTodos: options.skipTodos,
+          preservedPaths: preserved.length > 0 ? preserved : null,
         });
         writeRunPointer(cwd, { runId, idOrPath });
         console.log(`Started run ${runId} for ${definition.id}`);
@@ -93,19 +88,17 @@ export function addKickoffCommand(ctx: CliContext): void {
 }
 
 /**
- * Why kickoff won't start on a dirty tree. A run stages the whole tree at
- * each step and commits it when done, and retrying a failed step discards
- * uncommitted changes, so work already in progress would be swept into the
- * run's commit or lost.
+ * What kickoff leaves alone. A run stages and commits the tree, and a step
+ * retry discards uncommitted changes; these files were there first, so the
+ * run keeps them out of both (unstaging any that were staged).
  */
-function dirtyTreeMessage(files: string[]): string {
+function preservedMessage(files: string[]): string {
   const shown = files.slice(0, 20).map((file) => `  ${file}`);
   if (files.length > shown.length)
     shown.push(`  …and ${files.length - shown.length} more`);
   return [
-    "Uncommitted changes in this repo:",
+    "Leaving these uncommitted changes alone (not in the run's commit, not reverted on retry):",
     ...shown,
-    "",
-    "A run commits everything in the tree when it finishes, and retrying a failed step discards uncommitted changes. Commit or stash these first, or pass --allow-dirty to start anyway.",
+    "Pass --allow-dirty to include them instead.",
   ].join("\n");
 }

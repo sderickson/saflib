@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { mkdtempSync, writeFileSync, existsSync, readFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { commitIfDirty, parseStagedFiles, revertUncommittedChanges, uncommittedFiles } from "./git.ts";
+import { commitIfDirty, parseStagedFiles, revertUncommittedChanges, stageCheckpoint, uncommittedFiles } from "./git.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -307,5 +307,49 @@ describe("parseStagedFiles", () => {
       "",
     ].join("\0");
     expect(parseStagedFiles(raw)).toEqual(["a.ts", "new.ts", "with space.ts"]);
+  });
+});
+
+describe("preserved paths (uncommitted before the run started)", () => {
+  async function dirtyRepo(): Promise<{ dir: string; preserved: string[] }> {
+    const dir = await initRepo();
+    writeFileSync(path.join(dir, "README.md"), "mine, in progress\n");
+    writeFileSync(path.join(dir, "notes.txt"), "untracked notes\n");
+    mkdirSync(path.join(dir, "old-tool"));
+    writeFileSync(path.join(dir, "old-tool", "status.json"), "{}\n");
+    writeFileSync(path.join(dir, "staged by me.ts"), "x\n");
+    await execFileAsync("git", ["add", "staged by me.ts"], { cwd: dir });
+    return { dir, preserved: await uncommittedFiles(dir) };
+  }
+  const committedFiles = async (dir: string) =>
+    (await execFileAsync("git", ["show", "--name-only", "--format=", "HEAD"], { cwd: dir })).stdout
+      .split("\n")
+      .filter(Boolean);
+
+  it("lists an untracked folder, a path with a space, and staged and modified files", async () => {
+    const { preserved } = await dirtyRepo();
+    expect(preserved.sort()).toEqual(["README.md", "notes.txt", "old-tool/", "staged by me.ts"]);
+  });
+
+  it("keeps them out of checkpoints and the commit, unstaging what was staged", async () => {
+    const { dir, preserved } = await dirtyRepo();
+    writeFileSync(path.join(dir, "step.ts"), "the step's work\n");
+    const staged = await stageCheckpoint(dir, undefined, preserved);
+    expect(staged?.files).toEqual(["step.ts"]);
+    expect(await commitIfDirty(dir, "run", undefined, undefined, { preserved })).toBe(true);
+    expect(await committedFiles(dir)).toEqual(["step.ts"]);
+    expect((await uncommittedFiles(dir)).sort()).toEqual(preserved.sort());
+    expect(readFileSync(path.join(dir, "README.md"), "utf8")).toBe("mine, in progress\n");
+  });
+
+  it("survives a retry's revert, which still discards the failed attempt", async () => {
+    const { dir, preserved } = await dirtyRepo();
+    writeFileSync(path.join(dir, "attempt.ts"), "half done\n");
+    await revertUncommittedChanges(dir, preserved);
+    expect(existsSync(path.join(dir, "attempt.ts"))).toBe(false);
+    expect(readFileSync(path.join(dir, "README.md"), "utf8")).toBe("mine, in progress\n");
+    expect(existsSync(path.join(dir, "notes.txt"))).toBe(true);
+    expect(existsSync(path.join(dir, "old-tool", "status.json"))).toBe(true);
+    expect(existsSync(path.join(dir, "staged by me.ts"))).toBe(true);
   });
 });

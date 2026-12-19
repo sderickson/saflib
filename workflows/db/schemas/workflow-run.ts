@@ -35,6 +35,7 @@ export type WorkflowRunStatusTest = Expect<
   Equal<(typeof workflowRunStatus)[number], WorkflowRunStatus>
 >;
 
+/** One workflow run: what it runs, where, how far it got, and how it ends. */
 export interface WorkflowRunEntity {
   id: string;
   workflow_source: WorkflowSource;
@@ -66,6 +67,14 @@ export interface WorkflowRunEntity {
    * done (or forever, for one that fails/never finishes).
    */
   completion_hash: string | null;
+  /**
+   * Repo-relative paths that were already uncommitted (changed, staged or
+   * untracked) when the run was kicked off. The run leaves them alone: they
+   * stay out of its checkpoints and commit, and a step retry doesn't revert
+   * them. Null for a run started on a clean tree or with `--allow-dirty`,
+   * and for runs from before this existed.
+   */
+  preserved_paths: string[] | null;
   /** Set when this run was spawned by a `call-workflow` step in another run. */
   parent_run_id: string | null;
   parent_step_index: number | null;
@@ -104,6 +113,7 @@ export const workflowRunTable = sqliteTable(
     >(),
     base_commit_hash: text("base_commit_hash"),
     completion_hash: text("completion_hash"),
+    preserved_paths: text("preserved_paths", { mode: "json" }).$type<string[] | null>(),
     parent_run_id: text("parent_run_id"),
     parent_step_index: integer("parent_step_index"),
     created_at: integer("created_at", { mode: "timestamp" }).notNull(),
