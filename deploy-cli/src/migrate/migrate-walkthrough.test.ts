@@ -389,6 +389,48 @@ describe("migration walkthrough", () => {
     }
   });
 
+  it("keeps the data in a folder on the boot disk with SAF_DATA_ON_ROOT_DISK", async () => {
+    const envFile = path.join(platform, "env.remote");
+    writeFileSync(
+      envFile,
+      readFileSync(envFile, "utf8").replace("SAF_DATA_DIR=/mnt/data", "SAF_DATA_DIR=/opt\nSAF_DATA_ON_ROOT_DISK=1"),
+    );
+    const seen: string[] = [];
+    const ops = {
+      sshCapture: async (_host: string, command: string) => {
+        if (command.includes("machine-id")) {
+          return command.includes("uname") ? "new-id\nx86_64\nUbuntu\n" : "old-id\n";
+        }
+        if (command.startsWith("findmnt")) throw new Error("checked a mount");
+        if (command.includes("mkdir -p")) seen.push(`mkdir ${command.split("'")[1]}`);
+        if (command.startsWith("[ -d")) return "found\n";
+        return "";
+      },
+      scanHostKeys: async () => ["ssh-ed25519 NEW"],
+    } as unknown as MigrateOps;
+    const state = freshState();
+    const io = scriptedIO(
+      (question) =>
+        question.startsWith("New machine's SSH address")
+          ? "me@temp"
+          : question.startsWith("Where is the data disk mounted")
+            ? "/srv/saf-data"
+            : "",
+      ["go", "go", "go", "quit"],
+    );
+    await runSteps(
+      migrationSteps(),
+      { deployDirs: [platform, app], to: "next", previousName: "previous", state, io, ops },
+      state,
+      io,
+      () => {},
+    );
+    expect(state.completed).toEqual(["machine", "ssh", "disk"]);
+    expect(seen).toEqual(["mkdir /srv/saf-data"]);
+    expect(io.output.join("\n")).toContain("no data disk");
+    expect(loadDeployConfig(app, "next").env.SAF_DATA_DIR).toBe("/srv/saf-data");
+  });
+
   it("won't treat the old machine as the new one", async () => {
     const ops = {
       sshCapture: async (_host: string, command: string) =>

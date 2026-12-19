@@ -75,7 +75,7 @@ services:
       - LOG_LEVEL=warn
     volumes:
       - kratos_home:/home/ory
-      - /opt/kratos/data:/var/lib/sqlite
+      - ${SAF_DATA_DIR:-/opt}/kratos/data:/var/lib/sqlite
 
   kratos:
     logging:
@@ -94,7 +94,7 @@ services:
       - ./.env.kratos.secrets
     volumes:
       - kratos_home:/home/ory
-      - /opt/kratos/data:/var/lib/sqlite
+      - ${SAF_DATA_DIR:-/opt}/kratos/data:/var/lib/sqlite
     # On the edge network so product services reach its admin API (kratos:4434).
     networks:
       - default

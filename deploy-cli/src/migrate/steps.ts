@@ -147,6 +147,17 @@ export function newDataDir(ctx: MigrateContext): string {
   return oldDataDir(ctx);
 }
 
+/**
+ * Whether the new machine keeps its data in a folder on the boot disk
+ * (`SAF_DATA_ON_ROOT_DISK=1` in the platform deploy's new target, or its
+ * env.remote): no separate disk to create, mount or check.
+ */
+export function newDataOnRootDisk(ctx: MigrateContext): boolean {
+  const dir = ctx.deployDirs[0];
+  const target = existsSync(targetEnvFile(dir, ctx.to)) ? ctx.to : ctx.from;
+  return loadDeployConfig(dir, target).env.SAF_DATA_ON_ROOT_DISK === "1";
+}
+
 /** `/data` when both machines use it, else `/old (old) to /new (new)`. */
 function describeCopy(from: string, to: string): string {
   return from === to ? from : `${from} (old) to ${to} (new)`;
@@ -227,7 +238,18 @@ export function migrationSteps(): Step<MigrateContext>[] {
       id: "machine",
       title: "Create the new machine",
       kind: "manual",
-      describe: (ctx) => [
+      describe: (ctx) => newDataOnRootDisk(ctx) ? [
+        "In your cloud console, create the VM:",
+        "  - an Ubuntu LTS image (not an interim release: those reach end of life in 9 months)",
+        `  - an architecture images are built for (SAF_DEPLOY_PLATFORMS: ${platforms(ctx)})`,
+        "  - no data disk: SAF_DATA_ON_ROOT_DISK=1 keeps the data in a folder on the",
+        "    boot disk (back it up some other way, e.g. machine snapshots)",
+        ...provider(ctx).machine,
+        "",
+        "Add your SSH key to it. The next step asks which folder holds the data",
+        "(an empty one, not shared with anything else on the machine); a later step",
+        "creates it.",
+      ] : [
         "In your cloud console, create the VM:",
         "  - an Ubuntu LTS image (not an interim release: those reach end of life in 9 months)",
         `  - an architecture images are built for (SAF_DEPLOY_PLATFORMS: ${platforms(ctx)})`,
@@ -328,13 +350,25 @@ export function migrationSteps(): Step<MigrateContext>[] {
       id: "disk",
       title: "Check the data disk",
       kind: "auto",
-      describe: (ctx) => [
+      describe: (ctx) => newDataOnRootDisk(ctx) ? [
+        `Creates ${newDataDir(ctx)} on the new machine's boot disk (SAF_DATA_ON_ROOT_DISK=1).`,
+      ] : [
         `Checks the new machine's data disk is mounted at ${newDataDir(ctx)}, from an`,
         "/etc/fstab entry so it mounts again after a reboot. If not, lists its disks",
         "and the commands from step 1.",
       ],
       run: async (ctx) => {
         const dir = newDataDir(ctx);
+        if (newDataOnRootDisk(ctx)) {
+          await ctx.ops.sshCapture(
+            newHost(ctx),
+            `S=$([ "$(id -u)" = 0 ] || echo "sudo -n"); $S mkdir -p '${dir}'`,
+          );
+          ctx.io.print(
+            `${dir} is a folder on the boot disk (SAF_DATA_ON_ROOT_DISK=1): no mount to check.`,
+          );
+          return;
+        }
         const status = await ctx.ops.sshCapture(
           newHost(ctx),
           `findmnt --mountpoint '${dir}' > /dev/null && echo mounted || echo missing; ` +
