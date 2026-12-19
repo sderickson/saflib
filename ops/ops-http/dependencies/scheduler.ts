@@ -13,8 +13,27 @@ export interface DependencyCheckOptions extends CheckOptions {
 }
 
 /**
- * Check the manifest unless the same lockfile was checked recently; store the
- * report. Returns the new report, or undefined when skipped.
+ * Whether the server's OS differs from the one in a stored report (the host
+ * was upgraded or replaced, with the app's data copied over). False when
+ * either side is unknown.
+ */
+async function hostOsChanged(storedReport: string, options: DependencyCheckOptions): Promise<boolean> {
+  if (!options.hostOs) return false;
+  let stored: string | undefined;
+  try {
+    const report = JSON.parse(storedReport) as Partial<DependencyReport>;
+    stored = report.runtime?.find((r) => r.scope === "host")?.version;
+  } catch {
+    return false;
+  }
+  if (!stored) return false;
+  const current = await options.hostOs().catch(() => null);
+  return !!current && current.versionId !== stored;
+}
+
+/**
+ * Check the manifest unless the same lockfile was checked recently on the same
+ * host OS; store the report. Returns the new report, or undefined when skipped.
  */
 export async function runDependencyCheckOnce(options: DependencyCheckOptions): Promise<DependencyReport | undefined> {
   const now = options.now ?? new Date();
@@ -22,7 +41,8 @@ export async function runDependencyCheckOnce(options: DependencyCheckOptions): P
   if (
     latest &&
     latest.lockfile_hash === options.manifest.lockfileHash &&
-    now.getTime() - latest.checked_at.getTime() < (options.recheckAfterMs ?? 20 * 3_600_000)
+    now.getTime() - latest.checked_at.getTime() < (options.recheckAfterMs ?? 20 * 3_600_000) &&
+    !(await hostOsChanged(latest.report, options))
   ) {
     return undefined;
   }
