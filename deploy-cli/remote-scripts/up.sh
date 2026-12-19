@@ -4,7 +4,7 @@
 # default 60s) routes switch to it and the old color is removed.
 cd "$REMOTE_ASSETS_FOLDER_PATH"
 
-# hand_off_ingest_tokens <color>: a container labelled `saf.ops-ingest-tokens`
+# hand_off_ingest_tokens <label> <seconds> <container id>...: a container labelled `saf.ops-ingest-tokens`
 # (the folder of ops tokens its app keeps for the platform, one per
 # consumer, `<consumer>-token`; see ops-http's ingestTokenDir) has each
 # copied into that consumer's platform volume (labelled
@@ -15,8 +15,9 @@ cd "$REMOTE_ASSETS_FOLDER_PATH"
 # get SIGHUP to reread it (the log shipper; Alertmanager reads per request).
 # Tokens never leave the server.
 hand_off_ingest_tokens() {
-  [ -n "${1:-}" ] || return 0
-  for c in $(bg_compose "$1" ps -q); do
+  local label="$1" wait_seconds="$2"
+  shift 2
+  for c in "$@"; do
     dir=$(docker_cmd inspect -f '{{index .Config.Labels "saf.ops-ingest-tokens"}}' "$c")
     [ -n "$dir" ] || continue
     volumes=$(docker_cmd volume ls --filter label=saf.ops-ingest-tokens.consumer --format '{{.Name}} {{.Label "saf.ops-ingest-tokens.consumer"}}')
@@ -28,14 +29,14 @@ hand_off_ingest_tokens() {
     while read -r volume consumer; do
       case "$consumer" in "" | *[!a-z0-9-]*) continue ;; esac
       token=""
-      # The app writes them at boot; give it a few seconds past healthy.
-      for _ in 1 2 3 4 5 6 7 8 9 10; do
+      # The app writes them at boot.
+      for _ in $(seq 1 "$wait_seconds"); do
         token=$(docker_cmd exec "$c" cat "$dir/$consumer-token" < /dev/null 2>/dev/null | tr -cd 'A-Za-z0-9_-') || true
         [ -z "$token" ] || break
         sleep 1
       done
       if [ -z "$token" ]; then
-        echo "No $consumer token at $dir in the $1 color." >&2
+        echo "No $consumer token at $dir in the $label." >&2
         failed=1
         continue
       fi
@@ -108,7 +109,21 @@ register_sites "$new"
 
 # Hand the platform the tokens its Alertmanager and log shipper post to this
 # deploy with. Never fails the deploy: without them they're refused, not down.
-hand_off_ingest_tokens "$new" || echo "Couldn't hand the platform all of this deploy's ingest tokens; what's missing is refused until the next deploy." >&2
+# A color is already healthy, so a few seconds are enough; the main stack has
+# only just been started.
+hand_off_all_ingest_tokens() {
+  local result=0
+  if [ -n "$new" ]; then
+    # shellcheck disable=SC2046
+    hand_off_ingest_tokens "$new color" 10 $(bg_compose "$new" ps -q) || result=1
+  fi
+  if [ "${SAF_DEPLOY_LOCAL:-}" != 1 ] && [ -z "${SAF_SKIP_MAIN:-}" ]; then
+    # shellcheck disable=SC2046
+    hand_off_ingest_tokens "main stack" 60 $(docker_cmd compose -f docker-compose.prod.yaml ps -q) || result=1
+  fi
+  return "$result"
+}
+hand_off_all_ingest_tokens || echo "Couldn't hand the platform all of this deploy's ingest tokens; what's missing is refused until the next deploy." >&2
 
 if [ -n "$new" ]; then
   mkdir -p "$(state_dir)"
