@@ -93,9 +93,10 @@ http://caddy:2020 {
 		}
 		respond 204
 	}
+	# Deferred (>) so it replaces the backend's own CORP header instead of adding a second.
+	header >Cross-Origin-Resource-Policy "cross-origin"
 	header {
 		Vary Origin
-		Cross-Origin-Resource-Policy "cross-origin"
 		Access-Control-Allow-Credentials "true"
 		Access-Control-Expose-Headers "Authorization"
 	}
