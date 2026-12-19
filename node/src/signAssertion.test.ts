@@ -163,4 +163,17 @@ describe("signAssertion / verifyAssertion", () => {
     expect(token.split(".")[2]).toBe("mock");
     expect(verifyAssertion(token)).toEqual(assertion);
   });
+
+  it("names what's wrong with a malformed key without echoing it", () => {
+    vi.stubEnv("SAF_INTERNAL_ASSERTION_KEYS", NEW_SECRET);
+    let message = "";
+    try {
+      signAssertion(makeAssertion());
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain("entry 1 of 1");
+    expect(message).toContain("no colon");
+    expect(message).not.toContain(NEW_SECRET);
+  });
 });

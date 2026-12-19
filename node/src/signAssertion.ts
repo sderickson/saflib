@@ -100,11 +100,13 @@ function parseAssertionKeys(raw: string | undefined): AssertionKey[] {
   const normalized = raw.trim() === "mock" ? MOCK_ASSERTION_KEYS : raw.trim();
 
   const keys: AssertionKey[] = [];
-  for (const entry of normalized.split(",")) {
+  const entries = normalized.split(",");
+  for (const [index, entry] of entries.entries()) {
     const colon = entry.indexOf(":");
     if (colon <= 0 || colon === entry.length - 1) {
+      // Never echo the entry: it is (or contains) the secret.
       throw new AssertionKeysConfigError(
-        `Invalid SAF_INTERNAL_ASSERTION_KEYS entry: expected keyId:base64secret, got ${JSON.stringify(entry)}`,
+        `Invalid SAF_INTERNAL_ASSERTION_KEYS entry ${index + 1} of ${entries.length}: expected keyId:base64secret (${entry.length} characters, ${colon < 0 ? "no colon" : colon === 0 ? "no keyId before the colon" : "nothing after the colon"})`,
       );
     }
     const keyId = entry.slice(0, colon);
