@@ -3,6 +3,7 @@ import type {
   QueryParams,
   ResponseBody,
 } from "@saflib/dev-site-spec/operations/getRepoDiff";
+import { diffCommits } from "@saflib/git/commits/diff-commits";
 import { diffRefs } from "@saflib/git/commits/diff-refs";
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
@@ -22,7 +23,14 @@ export const getRepoDiffHandler = createHandler(async (req, res) => {
     throw createError(400, "head is required", { code: "MISSING_HEAD" });
   }
 
-  const { result, error } = diffRefs(repo_root, base, head, { pathPrefix: prefix });
+  if (query.commits && !prefix) {
+    throw createError(400, "commits needs prefix", { code: "MISSING_PREFIX" });
+  }
+
+  const { result, error } =
+    query.commits && prefix
+      ? diffCommits(repo_root, base, head, query.commits.split(","), prefix)
+      : diffRefs(repo_root, base, head, { pathPrefix: prefix });
   if (error) {
     if (error instanceof GitCommandError) {
       throw createError(400, error.message, { code: "GIT_COMMAND_FAILED" });

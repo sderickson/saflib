@@ -252,7 +252,7 @@ const fileChange = (s: string) => (s === "added" ? "added" : s === "removed" ? "
 /** Package-level doc gaps (per-symbol ones show on their items). */
 const packageDocFindings = computed(() => props.row?.doc_findings ?? []);
 
-const checkoutLink = computed(() => ({ path: "/checkout", query: { package: props.packageName, compare: props.baseRef } }));
+const checkoutLink = computed(() => ({ path: "/checkout", query: { package: props.packageName, compare: props.baseRef || undefined } }));
 
 // Open and scroll to a focused item (from the URL).
 watch(

@@ -16,6 +16,7 @@ import createError from "http-errors";
 import { AuthenticatorAssuranceLevel, type Session } from "@ory/client";
 import { typedEnv } from "@saflib/node";
 import { resolveAuthFromIdentityId } from "../resolveAuthFromIdentityId.ts";
+import { getAuthProvider } from "../authProvider.ts";
 import { isInternalRequest } from "../markInternal.ts";
 
 function defaultKratosBrowserUrl(): string {
@@ -193,7 +194,8 @@ async function resolveAssertionAuth(
 }
 
 async function resolveAuth(req: Request): Promise<AuthResolution> {
-  // Order: assertion (internal only) → kratos header → test headers → anonymous.
+  // Order: assertion (internal only) → the product's auth provider, or
+  // kratos header → test headers → anonymous.
   // The assertion header is never read on non-internal requests.
   if (isInternalRequest(req)) {
     const token = req.headers["x-saf-identity-assertion"];
@@ -208,6 +210,14 @@ async function resolveAuth(req: Request): Promise<AuthResolution> {
     }
   }
 
+  const testHeaders = typedEnv.NODE_ENV === "test" && typeof req.headers["x-user-id"] === "string";
+  const provider = getAuthProvider();
+  if (provider) {
+    return {
+      auth: testHeaders ? resolveTestAuth(req) : await provider.resolveSession(req),
+    };
+  }
+
   // Look the session up when Caddy's forward_auth stamped the identity
   // header, or when the request simply carries a Kratos session cookie (routes
   // that bypass forward_auth, e.g. /ops/*). Either way only Kratos's whoami
@@ -217,7 +227,6 @@ async function resolveAuth(req: Request): Promise<AuthResolution> {
     typeof req.headers.cookie === "string" ? req.headers.cookie : undefined;
   const stamped = typeof kratosId === "string" && kratosId.length > 0;
   const hasSessionCookie = cookie !== undefined && KRATOS_SESSION_COOKIE.test(cookie);
-  const testHeaders = typedEnv.NODE_ENV === "test" && typeof req.headers["x-user-id"] === "string";
   if (stamped || (hasSessionCookie && !testHeaders)) {
     const auth = await resolveKratosAuth(cookie);
     if (auth) {

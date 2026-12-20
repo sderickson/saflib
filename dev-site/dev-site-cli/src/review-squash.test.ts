@@ -35,6 +35,15 @@ const bundle = (slug: string, commits: string[], summary = `What ${slug} does.`)
 });
 
 describe("squashByBundles", () => {
+  it("goes by origin's base when the local one is behind", () => {
+    const { dir, git, commit } = repo();
+    git("update-ref", "refs/remotes/origin/main", commit("b.txt", "merged upstream\n"));
+    const a1 = commit("a.txt", "a1\n");
+    git("checkout", "--quiet", "main");
+    const result = squashByBundles({ repo: dir, base: "main", head: "feature", branch: "squashed", bundles: [bundle("a", [a1])] });
+    expect(result.groups.map((g) => g.commits)).toEqual([[a1]]);
+  });
+
   it("makes one commit per bundle, in first-commit order, with the branch's tree", () => {
     const { dir, git, commit } = repo();
     const a1 = commit("a.txt", "a1\n");

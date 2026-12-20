@@ -25,6 +25,12 @@ export function submodulePaths(repoRoot: string): string[] {
     .filter((p): p is string => !!p);
 }
 
+/** The branch `origin` checks out by default; `main` when the clone doesn't say. */
+export function remoteDefaultBranch(repoRoot: string): string {
+  const r = spawnSync("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], { cwd: repoRoot, encoding: "utf8" });
+  return r.status === 0 ? r.stdout.trim().replace(/^origin\//, "") : "main";
+}
+
 /**
  * The review target for a request: the dev site's checkout, or the
  * submodule named by `repo`. Either is reviewed whole, not just the dev

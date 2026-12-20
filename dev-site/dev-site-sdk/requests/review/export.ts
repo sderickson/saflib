@@ -7,7 +7,7 @@ import { createDevSiteClient, repoParam } from "#internal/client.ts";
  */
 export function fetchReviewExport(subdomain: string, base: string, head: string, repo: string | null = null): Promise<string> {
   const client = createDevSiteClient(subdomain);
-  return handleClientMethod(client.GET("/api/review/export", { params: { query: { base, head, ...repoParam(repo) } } })).then(
+  return handleClientMethod(client.GET("/api/review/export", { params: { query: { base: base || undefined, head, ...repoParam(repo) } } })).then(
     (b) => b.markdown,
   );
 }

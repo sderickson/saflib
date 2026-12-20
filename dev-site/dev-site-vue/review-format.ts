@@ -194,6 +194,9 @@ export const COMMIT_CONTEXT_KEY = Symbol("reviewCommitContext");
 /** Provided by a review section: the submodule (`repo`) it reviews, as a ref of its path or null for the dev site's own repository. */
 export const REVIEW_REPO_KEY = Symbol("reviewRepo");
 
+/** Provided by a bundle's card as a ComputedRef<string[]>: its commits, which its files' diffs are limited to. */
+export const BUNDLE_COMMITS_KEY = Symbol("reviewBundleCommits");
+
 export function buildCommitContext(commits: ReviewCommit[], bundles: ReviewBundle[]): CommitContext {
   const bundlesByCommit = new Map<string, ReviewBundle[]>();
   for (const b of bundles) for (const h of b.commits) bundlesByCommit.set(h, [...(bundlesByCommit.get(h) ?? []), b]);

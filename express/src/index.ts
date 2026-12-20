@@ -87,6 +87,7 @@ export {
 } from "./kratos-admin.ts";
 
 export { resolveAuthFromIdentityId } from "./resolveAuthFromIdentityId.ts";
+export { setAuthProvider, type AuthProvider } from "./authProvider.ts";
 
 export {
   createProductHttpApp,

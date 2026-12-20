@@ -39,3 +39,7 @@ Auth assumes a reverse proxy (typically Caddy `forward_auth`) has already verifi
 ## Optional
 
 - **Change events** — `createChangeEventMiddleware` publishes `@saflib/notify` change hints after successful writes (for SSE subscribers). For job deliveries it hands the event back to the jobs runtime instead, which publishes it once the job's outcome is saved; pass the same emitter to `runJobs` as `publishChange` (see the [jobs overview](../../jobs/docs/01-overview.md#change-events)).
+
+## Products that don't use Kratos
+
+The context middleware asks Kratos who a request is from. A product with its own sign-in calls `setAuthProvider` once at startup with two lookups: the user behind a request, and a user by id (for jobs and internal calls). Everything that reads `auth`, such as `session: [site-admin]` operations, then works the same. Site-admin operations need `isAdmin`, `emailVerified` and `mfaCompleted`, so say truthfully whether the session passed a second factor.

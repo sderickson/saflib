@@ -17,8 +17,8 @@ import { parseUnifiedDiff } from "../../parse-unified-diff.ts";
 import UnifiedDiffView from "../UnifiedDiffView.vue";
 import { REVIEW_REPO_KEY } from "../../review-format.ts";
 
-/** The raw `git diff base..head` for one path: the bottom level of the review. Wrapped, or focused on a line, as {@link UnifiedDiffView} does. */
-const props = defineProps<{ subdomain: string; base: string; head: string; path: string; wrap?: boolean; focusLine?: number }>();
+/** The raw `git diff base..head` for one path, or only what `commits` did to it: the bottom level of the review. Wrapped, or focused on a line, as {@link UnifiedDiffView} does. */
+const props = defineProps<{ subdomain: string; base: string; head: string; path: string; commits?: string[]; wrap?: boolean; focusLine?: number }>();
 const repo = inject<Ref<string | null> | null>(REVIEW_REPO_KEY, null);
 const query = useRepoDiff(
   props.subdomain,
@@ -26,6 +26,7 @@ const query = useRepoDiff(
   () => props.head,
   () => props.path,
   () => repo?.value ?? null,
+  () => props.commits,
 );
 const files = computed(() => parseUnifiedDiff(query.data.value?.diff ?? ""));
 </script>

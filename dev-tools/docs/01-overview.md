@@ -5,8 +5,8 @@
 Use [the package analysis tool](./package-issues.md) to assess technical debt in a package, or everything a branch changed (`saf-analyze-package --since main`).
 
 `saf-verify` (a repo's `npm run verify`) runs what CI and land check on your
-machine, scoped to what changed since the branch forked from `main`, and
-prints each failure with its output and usual fix. From a product, it covers
+machine, scoped to what changed since the branch forked from the repo's
+main branch, and prints each failure with its output and usual fix. From a product, it covers
 the submodules that have changes; from a submodule checked out inside a
 product, it runs from the product. It remembers the last passing state (in
 the git dir), so a rerun with nothing changed is instant and tests are

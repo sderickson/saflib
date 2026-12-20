@@ -8,7 +8,7 @@ getBranchReviewPackage:
     - name: base
       in: query
       required: false
-      schema: { type: string, default: main }
+      schema: { type: string }
     - name: head
       in: query
       required: false

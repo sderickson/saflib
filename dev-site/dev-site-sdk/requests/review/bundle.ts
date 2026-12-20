@@ -21,7 +21,7 @@ export function useReviewBundleItems(
     queryFn: () =>
       handleClientMethod(
         client.GET("/api/review/bundle", {
-          params: { query: { base: toValue(base), head: toValue(head), bundle: toValue(bundle)!, ...repoParam(repo) } },
+          params: { query: { base: toValue(base) || undefined, head: toValue(head), bundle: toValue(bundle)!, ...repoParam(repo) } },
         }),
       ),
   });

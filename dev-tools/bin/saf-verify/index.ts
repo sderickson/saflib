@@ -23,7 +23,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { Command } from "commander";
-import { mergeBase } from "@saflib/git/commits/merge-base";
+import { forkPoint } from "@saflib/git/commits/fork-point";
+import { defaultBranch } from "@saflib/git/refs/default-branch";
 import { addedLines, changedFiles, isClean, workingTreeFingerprint } from "@saflib/git/working-tree/changes";
 import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import { listSubmodules, superprojectRoot } from "@saflib/git/working-tree/submodules";
@@ -36,7 +37,7 @@ import { checkTestHygiene, configSharesWorkers, isTestFile, type HygieneFinding 
 
 interface Options {
   full?: boolean;
-  base: string;
+  base?: string;
   hook?: boolean;
   submodules: boolean;
   flakeRuns: string;
@@ -88,18 +89,17 @@ function companions(root: string, changed: string[]): string[] {
   return [...out];
 }
 
-/** Where HEAD forked from `base` (tries `base`, then `origin/<base>`); null if neither exists. */
-function forkPoint(root: string, base: string): string | null {
-  return mergeBase(root, "HEAD", base).result ?? mergeBase(root, "HEAD", `origin/${base}`).result ?? null;
-}
-
 /**
  * `sessionSnapshot`: in hook mode, the repo's state at the session's last
  * stop; tests and docs are then scoped to what changed since.
  */
 function planRepo(root: string, label: string, opts: Options, workspaceChecks: boolean, workspaceOnly = false, sessionSnapshot?: string): RepoPlan | null {
-  const base = forkPoint(root, opts.base);
-  if (!base && !workspaceOnly) return null;
+  const baseBranch = opts.base ?? defaultBranch(root);
+  const base = forkPoint(root, baseBranch, "HEAD").result ?? null;
+  if (!base && !workspaceOnly) {
+    process.stderr.write(`⚠ ${label}: not verified, since it has no ${baseBranch} branch to compare with\n`);
+    return null;
+  }
   if (workspaceOnly || !base) {
     const pkg = readJson(path.join(root, "package.json"));
     const checks = planChecks({
@@ -110,7 +110,7 @@ function planRepo(root: string, label: string, opts: Options, workspaceChecks: b
     return { root, label, checks, hygiene: [], workspaceOnly: true };
   }
   const branchChanges = must(changedFiles(root, base));
-  if (!branchChanges.length && !opts.full) return null;
+  if (!branchChanges.length && (!opts.full || label !== ".")) return null;
   const last = opts.full ? null : sessionSnapshot ? ({ snapshot: sessionSnapshot } as LastPass) : readLastPass(root);
   const since = testsSince(root, last, base);
   const recentChanges = since === base ? branchChanges : must(changedFiles(root, since));
@@ -269,7 +269,7 @@ const program = new Command()
   .name("saf-verify")
   .description("Run what CI and land check, scoped to what changed since the branch forked from the base branch")
   .option("--full", "Run every test suite instead of the tests affected by the change (what land runs)")
-  .option("--base <branch>", "The branch the work forked from", "main")
+  .option("--base <branch>", "The branch the work forked from (default: each repo's main branch)")
   .option("--hook", "Run as a Claude Code Stop hook: quiet unless something fails, exit 2 on failure")
   .option("--no-submodules", "Don't verify submodules that have changes")
   .option("--docs", "Also regenerate reference docs for changed packages: committed after committed code, staged beside uncommitted code (they're otherwise generated when the docs site publishes)")

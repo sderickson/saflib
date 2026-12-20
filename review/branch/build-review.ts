@@ -5,7 +5,7 @@
  * Results are cached per (base, head, analyzer version).
  */
 import { diffNumstat } from "@saflib/git/commits/diff-numstat";
-import { mergeBase } from "@saflib/git/commits/merge-base";
+import { forkPoint } from "@saflib/git/commits/fork-point";
 import { type GitCommandError } from "@saflib/git/errors/git-command-error";
 import { type GitTreeEntry } from "@saflib/git/objects/list-tree";
 import { resolveRef } from "@saflib/git/refs/resolve-ref";
@@ -64,9 +64,10 @@ export async function getBranchReview(
 ): Promise<ReturnsError<BuiltReview, GitCommandError>> {
   const head = resolveRef(options.repo_root, headRef);
   if (head.error) return { error: head.error };
-  const fork = mergeBase(options.repo_root, baseRef, head.result);
+  const fork = forkPoint(options.repo_root, baseRef, head.result);
   if (fork.error) return { error: fork.error };
-  const key = `${fork.result}:${head.result}:${ANALYZER_VERSION}:${options.product_root ?? ""}`;
+  // The refs too: the review says what it was asked to compare.
+  const key = `${baseRef}:${headRef}:${fork.result}:${head.result}:${ANALYZER_VERSION}:${options.product_root ?? ""}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const built = buildBranchReview(store, options, { ref: baseRef, hash: fork.result }, { ref: headRef, hash: head.result });

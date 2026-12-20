@@ -1,4 +1,5 @@
 import type { Auth } from "@saflib/node";
+import { getAuthProvider } from "./authProvider.ts";
 import { kratosAdminBaseUrl } from "./kratos-admin.ts";
 
 interface KratosIdentityTraits {
@@ -19,7 +20,8 @@ interface KratosIdentity {
 }
 
 /**
- * Resolve a fresh `Auth` (from `@saflib/node`) for `userId` via the Kratos admin API.
+ * Resolve a fresh `Auth` (from `@saflib/node`) for `userId` via the Kratos admin
+ * API, or the product's own lookup (see `setAuthProvider`).
  *
  * Returns `null` only when the identity is definitively unresolvable: missing
  * (404), inactive, or unmappable to Auth (e.g. no email trait). Transient
@@ -33,6 +35,11 @@ interface KratosIdentity {
 export async function resolveAuthFromIdentityId(
   userId: string,
 ): Promise<Auth | null> {
+  const provider = getAuthProvider();
+  if (provider) {
+    return await provider.resolveIdentity(userId);
+  }
+
   const url = `${kratosAdminBaseUrl()}/admin/identities/${encodeURIComponent(userId)}`;
 
   const res = await fetch(url, {

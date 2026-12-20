@@ -13,8 +13,9 @@ export function getDomain(): string {
   return process.env.DOMAIN ?? "localhost";
 }
 
-/** API host origin, e.g. `http://api.example.docker.localhost`. */
+/** API host origin, e.g. `http://api.example.docker.localhost`; an empty subdomain is the domain itself. */
 export function apiOrigin(apiSubdomain = "api"): string {
+  if (apiSubdomain === "") return `${getProtocol()}://${getDomain()}`;
   return `${getProtocol()}://${apiSubdomain}.${getDomain()}`;
 }
 

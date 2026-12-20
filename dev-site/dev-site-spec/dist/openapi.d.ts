@@ -1859,6 +1859,8 @@ export interface operations {
                 head: string;
                 /** @description Repo-relative pathspec (package, directory, or file prefix). */
                 prefix?: string;
+                /** @description Full commit hashes, comma-separated: show only what these commits between base and head did to the file at `prefix`. */
+                commits?: string;
                 /** @description A submodule's path (e.g. saflib) to diff that repository instead; omitted, the dev site's own. */
                 repo?: string;
             };

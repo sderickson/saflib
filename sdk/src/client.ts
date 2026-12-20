@@ -14,7 +14,8 @@ let libraryApiSubdomains: Record<string, string> = {};
  * Point every library SDK (users, jobs, cron, support, audit, ops, ...) at
  * the product's API host: `api` (`api.<domain>`) unless a product serves its
  * API elsewhere, e.g. `accounts` (`accounts.<domain>`) or a satellite's
- * `api.<name>` (`api.<name>.<owner domain>`). Call once at startup, before
+ * `api.<name>` (`api.<name>.<owner domain>`), or `""` when the API is on the
+ * page's own origin. Call once at startup, before
  * any page renders: library clients are made on first use and keep the host
  * they were made with. `createSpaMain` calls it for its `apiSubdomain` and
  * `libraryApiSubdomains` options.
@@ -40,7 +41,16 @@ export const configureApiSubdomain = (
 export const getApiSubdomain = (library?: string) =>
   (library ? libraryApiSubdomains[library] : undefined) ?? apiSubdomain;
 
+/**
+ * The origin of a service on the current domain: `<subdomain>.<domain>`, or
+ * the page's own origin for an empty subdomain.
+ */
 export const getBaseUrl = (serviceSubdomain: string) => {
+  if (serviceSubdomain === "") {
+    return typeof document !== "undefined"
+      ? document.location.origin
+      : "http://localhost:3000";
+  }
   let protocol = "http";
   let host = "localhost:3000";
   if (typeof document !== "undefined") {

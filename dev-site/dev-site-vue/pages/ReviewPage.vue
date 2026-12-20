@@ -9,7 +9,7 @@
         <form class="review-page__refs" @submit.prevent="applyRefs">
           <v-text-field v-model="headInput" density="compact" variant="outlined" hide-details label="Branch" class="review-page__ref" />
           <span class="text-medium-emphasis">since its fork from</span>
-          <v-text-field v-model="baseInput" density="compact" variant="outlined" hide-details label="Base" class="review-page__ref" />
+          <v-text-field v-model="baseInput" density="compact" variant="outlined" hide-details label="Base" :placeholder="review?.base.ref" persistent-placeholder class="review-page__ref" />
           <v-btn type="submit" size="small" variant="tonal">Go</v-btn>
         </form>
       </div>
@@ -61,7 +61,7 @@
           :key="s"
           :repo="s"
           :subdomain="subdomain"
-          :base-ref="baseRef"
+          base-ref=""
           :head-ref="headRef"
         />
       </template>
@@ -113,12 +113,13 @@ import { createReviewCursor, REVIEW_CURSOR_KEY, REVIEW_KEYS } from "../review-cu
  * keyboard walks and marks the cards (see review-cursor.ts; `?` lists the
  * keys), and the hash holds the card the cursor is on.
  */
-const props = withDefaults(defineProps<{ subdomain?: string; defaultBase?: string }>(), { subdomain: "", defaultBase: "main" });
+const props = withDefaults(defineProps<{ subdomain?: string }>(), { subdomain: "" });
 
 const route = useRoute();
 const router = useRouter();
 const q = (k: string) => (typeof route.query[k] === "string" ? (route.query[k] as string) : null);
-const baseRef = computed(() => q("base") ?? props.defaultBase);
+/** Blank: the server picks (the narrative's base, or the repository's main branch). */
+const baseRef = computed(() => q("base") ?? "");
 const headRef = computed(() => q("head") ?? "HEAD");
 /** The submodule the Packages tab and package view are about (null: this repository). */
 const repo = computed(() => q("repo"));

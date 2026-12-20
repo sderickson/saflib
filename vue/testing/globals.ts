@@ -19,10 +19,24 @@ class ResizeObserverMock {
   disconnect() {}
 }
 
-const matchMediaMock = (): MediaQueryList => {
+/**
+ * Whether the window fits a query's `min-width`/`max-width` conditions, which
+ * is how Vuetify finds its breakpoint. Any other query doesn't match.
+ */
+const matchesWidth = (query: string): boolean => {
+  const widths = [...query.matchAll(/\((min|max)-width:\s*([\d.]+)px\)/g)];
+  return (
+    widths.length > 0 &&
+    widths.every(([, bound, px]) =>
+      bound === "min" ? window.innerWidth >= Number(px) : window.innerWidth <= Number(px),
+    )
+  );
+};
+
+const matchMediaMock = (query: string): MediaQueryList => {
   return {
-    matches: false,
-    media: "",
+    matches: matchesWidth(query),
+    media: query,
     onchange: () => {},
     addEventListener: () => {},
     removeEventListener: () => {},

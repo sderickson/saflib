@@ -4,14 +4,15 @@ import type { RequestBody, ResponseBody as PutBody } from "@saflib/dev-site-spec
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { requestTarget } from "./_target.ts";
+import { requestBase, requestTarget } from "./_target.ts";
 import { submodulePaths } from "../../review/review-target.ts";
 import { NarrativeProblemsError, readNarrative, writeNarrative } from "../../review/narrative.ts";
 
 export const getReviewNarrativeHandler = createHandler(async (req, res) => {
-  const { dbKey, mainRef } = getDevSiteHttpContext();
+  const { dbKey } = getDevSiteHttpContext();
   const query = (req.query ?? {}) as NonNullable<QueryParams["getReviewNarrative"]>;
-  const { result, error } = await readNarrative(dbKey, requestTarget(query.repo), query.base || mainRef, query.head || "HEAD");
+  const target = requestTarget(query.repo);
+  const { result, error } = await readNarrative(dbKey, target, await requestBase(target, query.base, query.head), query.head || "HEAD");
   if (error) {
     if (error instanceof GitCommandError) throw createError(400, error.message, { code: "GIT_COMMAND_FAILED" });
     throw error satisfies never;
@@ -22,9 +23,10 @@ export const getReviewNarrativeHandler = createHandler(async (req, res) => {
 });
 
 export const putReviewNarrativeHandler = createHandler(async (req, res) => {
-  const { dbKey, mainRef } = getDevSiteHttpContext();
+  const { dbKey } = getDevSiteHttpContext();
   const body = req.body as RequestBody["putReviewNarrative"];
-  const { result, error } = await writeNarrative(dbKey, requestTarget(body.repo), body.base || mainRef, body.head || "HEAD", body.markdown);
+  const target = requestTarget(body.repo);
+  const { result, error } = await writeNarrative(dbKey, target, await requestBase(target, body.base, body.head), body.head || "HEAD", body.markdown);
   if (error) {
     switch (true) {
       case error instanceof NarrativeProblemsError:

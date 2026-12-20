@@ -33,3 +33,10 @@ export function useReviewMarks() {
     },
   };
 }
+
+/** Forgets every mark, in memory and in localStorage. */
+export function resetReviewMarksForTests(): void {
+  for (const key of loaded) delete marks[key];
+  loaded.clear();
+  localStorage.clear();
+}

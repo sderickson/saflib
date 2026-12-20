@@ -5,7 +5,7 @@ getReviewNarrative:
   description: The overview and bundles written for the branch, plus commits no bundle claims yet.
   parameters:
     - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
-    - { name: base, in: query, required: false, schema: { type: string, default: main } }
+    - { name: base, in: query, required: false, schema: { type: string } }
     - { name: head, in: query, required: false, schema: { type: string, default: HEAD } }
   responses:
     "200":

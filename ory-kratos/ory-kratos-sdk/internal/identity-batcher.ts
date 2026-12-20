@@ -1,10 +1,13 @@
 import type { IdentitySummary } from "@saflib/ory-kratos-spec";
 
-const KRATOS_ID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const IDENTITY_ID_PATTERN =
+  /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{24})$/i;
 
-/** Kratos ids are UUIDs; anything else (`system`, `ops_token:…`) isn't a person. */
-export const isKratosId = (id: string) => KRATOS_ID_PATTERN.test(id);
+/**
+ * Kratos ids are UUIDs, and a product that keeps its users in MongoDB has
+ * ObjectIds; anything else (`system`, `ops_token:…`) isn't a person.
+ */
+export const isIdentityId = (id: string) => IDENTITY_ID_PATTERN.test(id);
 
 /** Matches the API's `maxItems`. */
 const MAX_BATCH = 200;

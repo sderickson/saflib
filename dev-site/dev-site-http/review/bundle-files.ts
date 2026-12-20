@@ -103,8 +103,8 @@ export function bundleFiles(
     const h = atHead.get(p) ?? null;
     const b = atBase.get(p) ?? null;
     if (!h && !b) continue;
-    // Back where it started over the branch (one bundle changed it, a later
-    // one undid it): the file view diffs base to head, so there's nothing to show.
+    // Back where it started over the branch: one bundle changed it and a later
+    // one undid it, so there's nothing to review.
     if (h === b) continue;
     out.push({
       path: p,

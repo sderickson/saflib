@@ -3,14 +3,15 @@ import type { RequestBody, ResponseBody } from "@saflib/dev-site-spec/operations
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { requestTarget } from "./_target.ts";
+import { requestBase, requestTarget } from "./_target.ts";
 import { answerQuestion, InvalidChoiceError, QuestionNotFoundError } from "../../review/narrative.ts";
 
 /** Save or clear the reviewer's answer to one question in the branch's narrative. */
 export const putReviewAnswerHandler = createHandler(async (req, res) => {
-  const { dbKey, mainRef } = getDevSiteHttpContext();
+  const { dbKey } = getDevSiteHttpContext();
   const body = req.body as RequestBody["putReviewAnswer"];
-  const { result, error } = await answerQuestion(dbKey, requestTarget(body.repo), body.base || mainRef, body.head || "HEAD", {
+  const target = requestTarget(body.repo);
+  const { result, error } = await answerQuestion(dbKey, target, await requestBase(target, body.base, body.head), body.head || "HEAD", {
     bundle: body.bundle,
     question: body.question,
     choice: body.choice,

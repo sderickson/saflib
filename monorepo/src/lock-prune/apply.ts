@@ -10,14 +10,21 @@ import {
   hoistUnhoistedRegistryDependencies,
 } from "./hoist.ts";
 import { pruneStaleLockfileEntries } from "./stale.ts";
-import { deleteLockfileTree, readPackageLock } from "./lockfile-ops.ts";
+import {
+  deleteLockfileTree,
+  dropBrokenDependents,
+  readPackageLock,
+  resolvedDependencyKeys,
+} from "./lockfile-ops.ts";
 
 function writePrunedLockfile(
   lockfilePath: string,
   mutate: (lockfile: PackageLock) => void,
 ): void {
   const lockfile = readPackageLock(lockfilePath);
+  const before = resolvedDependencyKeys(lockfile.packages ?? {});
   mutate(lockfile);
+  dropBrokenDependents(lockfile.packages ?? {}, before);
   writeFileSync(lockfilePath, `${JSON.stringify(lockfile, null, 2)}\n`);
 }
 

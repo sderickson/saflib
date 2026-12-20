@@ -776,6 +776,15 @@
             "description": "Repo-relative pathspec (package, directory, or file prefix)."
           },
           {
+            "name": "commits",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Full commit hashes, comma-separated: show only what these commits between base and head did to the file at `prefix`.\n"
+          },
+          {
             "name": "repo",
             "in": "query",
             "required": false,
@@ -1058,8 +1067,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
@@ -1125,8 +1133,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
@@ -1210,8 +1217,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
@@ -1382,8 +1388,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
@@ -1459,8 +1464,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
