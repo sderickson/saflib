@@ -1,5 +1,6 @@
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
+import { defaultBase } from "../../review/narrative.ts";
 import { reviewTarget, UnknownRepoError, type ReviewTarget } from "../../review/review-target.ts";
 
 /** The request's review target (`repo`: a submodule's path, or the dev site's own checkout); 400 for an unknown one. */
@@ -11,4 +12,10 @@ export function requestTarget(repo: string | undefined): ReviewTarget {
     if (error instanceof UnknownRepoError) throw createError(400, error.message, { code: "UNKNOWN_REPO" });
     throw error;
   }
+}
+
+/** The request's base: the one it names, or the branch's default (see {@link defaultBase}). */
+export async function requestBase(target: ReviewTarget, base: string | undefined, head: string | undefined): Promise<string> {
+  const { dbKey, mainRef } = getDevSiteHttpContext();
+  return base || (await defaultBase(dbKey, target, head || "HEAD", mainRef));
 }

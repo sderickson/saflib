@@ -3,14 +3,15 @@ import type { RequestBody, ResponseBody } from "@saflib/dev-site-spec/operations
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { requestTarget } from "./_target.ts";
+import { requestBase, requestTarget } from "./_target.ts";
 import { approveBranch, StaleApprovalError } from "../../review/narrative.ts";
 
 /** Approve the branch to land at the head the reviewer saw, or withdraw the approval. */
 export const putReviewApprovalHandler = createHandler(async (req, res) => {
-  const { dbKey, mainRef } = getDevSiteHttpContext();
+  const { dbKey } = getDevSiteHttpContext();
   const body = req.body as RequestBody["putReviewApproval"];
-  const { result, error } = await approveBranch(dbKey, requestTarget(body.repo), body.base || mainRef, body.head || "HEAD", {
+  const target = requestTarget(body.repo);
+  const { result, error } = await approveBranch(dbKey, target, await requestBase(target, body.base, body.head), body.head || "HEAD", {
     approved: body.approved,
     headSha: body.head_sha,
   });

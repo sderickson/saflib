@@ -55,6 +55,26 @@ describe("review routes for a submodule (?repo=)", () => {
 
   const narrative = (title: string, commit: string) => `# ${title}\n\nWhy.\n\n## Feature: Thing {#thing}\n\nCommits: ${commit.slice(0, 8)}\n\nWhat.\n`;
 
+  it("defaults to each repo's own main branch, then the base its narrative was saved with", async () => {
+    const product = join(root, "product");
+    git(product, ["branch", "-m", "main", "trunk"]);
+    const trunk = createDevSiteHttpApp({ repo_root: product, mainRef: "trunk", mounts: [{ kind: "router", createRouter: createReviewRouter }] });
+    try {
+      const base = async (query: string) => (await request(trunk.app).get(`/api/review${query}`)).body.review?.base.ref;
+      expect(await base("")).toBe("trunk");
+      expect(await base("?repo=lib")).toBe("main");
+
+      const put = await request(trunk.app)
+        .put("/api/review/narrative")
+        .send({ markdown: narrative("Product work", productCommit), base: "trunk~0" });
+      expect(put.status).toBe(200);
+      expect(await base("")).toBe("trunk~0");
+    } finally {
+      releaseSlimRouteTest(trunk);
+      git(product, ["branch", "-m", "trunk", "main"]);
+    }
+  });
+
   it("keeps each repo's narrative for the same branch name apart", async () => {
     const lib = await request(lease.app).put("/api/review/narrative").send({ markdown: narrative("Lib work", libCommit), repo: "lib" });
     expect(lib.status).toBe(200);

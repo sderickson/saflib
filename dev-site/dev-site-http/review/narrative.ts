@@ -29,7 +29,7 @@ import { dbFactStore } from "../analyze-commit.ts";
 import { claimByTrailers, parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
 import { bundleTrailers } from "./bundle-trailers.ts";
 import { verifyNote, type VerifyResult } from "./verify-notes.ts";
-import { narrativeKey } from "./review-target.ts";
+import { narrativeKey, remoteDefaultBranch } from "./review-target.ts";
 
 /** What to review: the repository, and the submodule path when it is one. */
 type Target = BuildReviewOptions & { repo?: string | null };
@@ -123,6 +123,19 @@ export function reviewBranchName(repoRoot: string, headRef: string, headHash: st
   if (headRef !== "HEAD") return headRef;
   const b = currentBranch(repoRoot);
   return b.result ?? headHash;
+}
+
+/**
+ * The base to review a branch against when none is named: the one its
+ * narrative was saved with, else the main branch. That's the dev site's
+ * `mainRef` for its own repository, and the remote's default branch for a
+ * submodule, whose main branch can have another name.
+ */
+export async function defaultBase(dbKey: DbKey, options: Target, headRef: string, mainRef: string): Promise<string> {
+  const branch = headRef === "HEAD" ? currentBranch(options.repo_root).result : headRef;
+  const stored = branch ? (await getReviewNarrative(dbKey, narrativeKey(options, branch))).result : undefined;
+  if (stored) return stored.base;
+  return options.repo ? remoteDefaultBranch(options.repo_root) : mainRef;
 }
 
 const answerKey = (bundle: string, question: string) => `${bundle}\u0000${question}`;

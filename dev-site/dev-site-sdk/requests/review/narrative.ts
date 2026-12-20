@@ -18,7 +18,7 @@ export function useReviewNarrative(
     staleTime: 30_000,
     queryFn: () =>
       handleClientMethod(
-        client.GET("/api/review/narrative", { params: { query: { base: toValue(base), head: toValue(head), ...repoParam(repo) } } }),
+        client.GET("/api/review/narrative", { params: { query: { base: toValue(base) || undefined, head: toValue(head), ...repoParam(repo) } } }),
       ),
   });
 }

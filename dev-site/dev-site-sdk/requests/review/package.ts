@@ -21,7 +21,7 @@ export function useBranchReviewPackage(
     queryFn: () =>
       handleClientMethod(
         client.GET("/api/review/package", {
-          params: { query: { base: toValue(base), head: toValue(head), package: toValue(packageName)!, ...repoParam(repo) } },
+          params: { query: { base: toValue(base) || undefined, head: toValue(head), package: toValue(packageName)!, ...repoParam(repo) } },
         }),
       ),
   });

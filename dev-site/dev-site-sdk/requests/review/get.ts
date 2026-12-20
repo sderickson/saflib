@@ -18,7 +18,7 @@ export function useBranchReview(
     staleTime: 30_000,
     queryFn: () =>
       handleClientMethod(
-        client.GET("/api/review", { params: { query: { base: toValue(base), head: toValue(head), ...repoParam(repo) } } }),
+        client.GET("/api/review", { params: { query: { base: toValue(base) || undefined, head: toValue(head), ...repoParam(repo) } } }),
       ),
   });
 }

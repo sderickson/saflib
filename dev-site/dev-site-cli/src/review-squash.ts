@@ -237,6 +237,17 @@ function identityEnv(repo: string, group: Group): NodeJS.ProcessEnv {
   };
 }
 
+/** Where `head` forked from `base`, going by `origin/<base>` when the local branch is missing or behind (as the review does). */
+function forkPoint(repo: string, base: string, head: string): string {
+  const found = [base, `refs/remotes/origin/${base}`].flatMap((ref) => {
+    const r = spawnSync("git", ["merge-base", ref, head], { cwd: repo, encoding: "utf8" });
+    return r.status === 0 ? [r.stdout.trim()] : [];
+  });
+  if (!found.length) throw new Error(`${base} isn't a branch here, or shares no history with ${short(head)}`);
+  const [first, second] = found as [string, string?];
+  return second && gitOk(repo, ["merge-base", "--is-ancestor", first, second]) ? second : first;
+}
+
 /**
  * Squashes `base..head` into one commit per bundle on `branch`. Merges of
  * `base` into the branch are skipped. Throws, writing nothing, when a commit
@@ -247,7 +258,7 @@ export function squashByBundles(options: SquashOptions): SquashResult {
   const log = options.log ?? (() => {});
   const repo = git(options.repo, ["rev-parse", "--show-toplevel"]);
   const head = git(repo, ["rev-parse", `${options.head}^{commit}`]);
-  const base = git(repo, ["merge-base", options.base, head]);
+  const base = forkPoint(repo, options.base, head);
   const current = spawnSync("git", ["symbolic-ref", "-q", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).stdout.trim();
   if (options.branch === current) throw new Error(`${options.branch} is checked out; squash to another branch`);
   // Merging the base in (updating the branch) is fine: what it brought is

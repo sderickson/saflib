@@ -1058,8 +1058,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
@@ -1125,8 +1124,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
@@ -1210,8 +1208,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
@@ -1382,8 +1379,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
@@ -1459,8 +1455,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "main"
+              "type": "string"
             }
           },
           {
