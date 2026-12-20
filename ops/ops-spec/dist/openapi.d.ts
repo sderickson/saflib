@@ -143,7 +143,7 @@ export interface paths {
         };
         /**
          * Backups, newest first
-         * @description The app's own backups of its databases (and Kratos's): daily, at each deploy, before migrations and by hand. Each is checked when made (integrity, per-table stats compared with the last good one), stored with a hash, and read back weekly. `configured` is false when the product has no backups store; the host's disk snapshots are the other layer.
+         * @description The app's own backups of its databases (and Kratos's): daily, at each deploy, before migrations and by hand. Each is checked when made (integrity, per-table stats compared with the last good one), stored with a hash, and read back weekly. `configured` is false when the product has no backups store; the host's disk snapshots are the other layer. `external` lists backups the product makes some other way (database dumps, say), when it says how to find them.
          */
         get: operations["listOpsBackups"];
         put?: never;
@@ -2155,6 +2155,19 @@ export interface operations {
                         retention_days: number | null;
                         databases: string[];
                         backups: components["schemas"]["ops-backup"][];
+                        /** @description Backups made outside the app, newest first; null when the product lists none. */
+                        external: {
+                            description: string;
+                            /** @description Why they couldn't be listed, if they couldn't. */
+                            error?: string | null;
+                            backups: {
+                                name: string;
+                                /** Format: date-time */
+                                created_at: string;
+                                size_bytes: number | null;
+                                url: string | null;
+                            }[];
+                        } | null;
                     };
                 };
             };

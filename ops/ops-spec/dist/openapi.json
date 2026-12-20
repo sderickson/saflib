@@ -3587,7 +3587,7 @@
     "/ops/backups": {
       "get": {
         "summary": "Backups, newest first",
-        "description": "The app's own backups of its databases (and Kratos's): daily, at each deploy, before migrations and by hand. Each is checked when made (integrity, per-table stats compared with the last good one), stored with a hash, and read back weekly. `configured` is false when the product has no backups store; the host's disk snapshots are the other layer.\n",
+        "description": "The app's own backups of its databases (and Kratos's): daily, at each deploy, before migrations and by hand. Each is checked when made (integrity, per-table stats compared with the last good one), stored with a hash, and read back weekly. `configured` is false when the product has no backups store; the host's disk snapshots are the other layer. `external` lists backups the product makes some other way (database dumps, say), when it says how to find them.\n",
         "operationId": "listOpsBackups",
         "security": [
           {
@@ -3625,7 +3625,8 @@
                     "configured",
                     "retention_days",
                     "databases",
-                    "backups"
+                    "backups",
+                    "external"
                   ],
                   "properties": {
                     "configured": {
@@ -3647,6 +3648,62 @@
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/ops-backup"
+                      }
+                    },
+                    "external": {
+                      "description": "Backups made outside the app, newest first; null when the product lists none.",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "required": [
+                        "description",
+                        "backups"
+                      ],
+                      "properties": {
+                        "description": {
+                          "type": "string"
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Why they couldn't be listed, if they couldn't."
+                        },
+                        "backups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "created_at",
+                              "size_bytes",
+                              "url"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "size_bytes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        }
                       }
                     }
                   }

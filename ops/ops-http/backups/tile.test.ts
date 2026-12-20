@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import type { OpsBackup, OpsBackupStatus } from "@saflib/ops-db";
-import { backupsTile, summarizeBackups } from "./tile.ts";
+import { backupsTile, summarizeBackups, summarizeExternalBackups } from "./tile.ts";
 
 const now = new Date("2026-11-27T12:00:00Z");
 const b = (database: string, hoursAgo: number, status: OpsBackupStatus, extra: Partial<OpsBackup> = {}): OpsBackup => ({
@@ -79,5 +79,25 @@ describe("backupsTile without a backups store", () => {
       tone: "todo",
       detail: "Daily disk snapshots",
     });
+  });
+});
+
+describe("summarizeExternalBackups", () => {
+  const now = new Date("2026-12-20T12:00:00Z");
+  const source = (hoursAgo: number[], extra: object = {}) => ({
+    description: "Nightly dumps",
+    list: async () => hoursAgo.map((h) => ({ name: `${h}`, createdAt: new Date(now.getTime() - h * 3_600_000), sizeBytes: 1, url: null })),
+    ...extra,
+  });
+  it("goes by the newest, late after 36h and missing after 72h", async () => {
+    expect(await summarizeExternalBackups(source([30, 8]), now)).toEqual({ value: "Last 8h ago", detail: "Nightly dumps", tone: "ok" });
+    expect((await summarizeExternalBackups(source([40]), now)).tone).toBe("warn");
+    expect((await summarizeExternalBackups(source([80]), now)).tone).toBe("bad");
+    expect((await summarizeExternalBackups(source([20], { lateAfterHours: 12 }), now)).tone).toBe("warn");
+  });
+  it("is bad when there are none or they can't be listed", async () => {
+    expect(await summarizeExternalBackups(source([]), now)).toMatchObject({ value: "None recent", tone: "bad" });
+    const failing = { description: "d", list: async () => Promise.reject(new Error("denied")) };
+    expect(await summarizeExternalBackups(failing, now)).toMatchObject({ detail: "Couldn't list them: denied", tone: "bad" });
   });
 });

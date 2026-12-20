@@ -54,6 +54,7 @@ export type {
   OpsDeployedTicketRef,
 } from "./support/source.ts";
 export type { BackupDatabase, OpsBackupsConfig } from "./backups/runner.ts";
+export type { ExternalBackup, ExternalBackupsSource } from "./backups/external.ts";
 export { enablePreMigrationBackups } from "./backups/pre-migration.ts";
 export { downloadBackup, restoreBackup } from "./backups/restore.ts";
 export { runBackupsCli } from "./backups/cli.ts";

@@ -33,6 +33,18 @@ their own. The host's disk snapshots are the second layer.
   Until then a suspicious backup keeps the tile yellow, even after newer
   backups pass, since those compare with the shrunken copy.
 
+## Backups made some other way
+
+A product that backs up outside the app (a nightly database dump to a
+bucket, say) can list them for the same page: pass `externalBackups` to
+`createOpsRouter`, with a `description` and a `list(since)` that returns each
+backup's name, time, size and a link to it. The Backups page then lists them
+under "Kept elsewhere", and without the app's own `backups` the tile goes by
+the newest: yellow after 36 hours, red after 72 (`lateAfterHours`,
+`missingAfterHours`), and red when they can't be listed. Listing them is the
+check, so a backup counts only once it's really there. The listing runs on
+every page load and every tile refresh: cache it if it's slow or costs.
+
 ## Setting it up
 
 - `BACKUPS_GCS_BUCKET`: the bucket (create it with soft delete on; the app

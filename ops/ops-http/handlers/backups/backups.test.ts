@@ -51,7 +51,29 @@ describe("GET /ops/backups", () => {
     const app = createApp({ dbKey });
     const { token } = await throwError(createToken(dbKey, { name: "t", scopes: ["ops:read"], createdBy: null }));
     const res = await request(app).get("/ops/backups").set("authorization", `Bearer ${token}`).expect(200);
-    expect(res.body).toEqual({ configured: false, retention_days: null, databases: [], backups: [] });
+    expect(res.body).toEqual({ configured: false, retention_days: null, databases: [], backups: [], external: null });
+  });
+
+  it("lists the product's backups kept elsewhere, newest first, and says when listing fails", async () => {
+    const dbKey = opsDb.connect();
+    const at = (h: number) => new Date(Date.now() - h * 3_600_000);
+    const backup = (name: string, hoursAgo: number) => ({ name, createdAt: at(hoursAgo), sizeBytes: 10, url: null });
+    let fail = false;
+    const app = createApp({
+      dbKey,
+      externalBackups: {
+        description: "Nightly dumps",
+        list: async () => {
+          if (fail) throw new Error("bucket says no");
+          return [backup("old.zip", 30), backup("new.zip", 6)];
+        },
+      },
+    });
+    const { token } = await throwError(createToken(dbKey, { name: "t", scopes: ["ops:read"], createdBy: null }));
+    const get = async () => (await request(app).get("/ops/backups").set("authorization", `Bearer ${token}`).expect(200)).body;
+    expect((await get()).external).toMatchObject({ description: "Nightly dumps", error: null, backups: [{ name: "new.zip" }, { name: "old.zip" }] });
+    fail = true;
+    expect((await get()).external).toEqual({ description: "Nightly dumps", error: "bucket says no", backups: [] });
   });
 });
 
