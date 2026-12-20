@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/vue-query";
 import type { IdentitySummary } from "@saflib/ory-kratos-spec";
 import { handleClientMethod, TanstackError } from "@saflib/sdk";
 import { getClient } from "#internal/admin-client.ts";
-import { createIdentityBatcher, isKratosId } from "#internal/identity-batcher.ts";
+import { createIdentityBatcher, isIdentityId } from "#internal/identity-batcher.ts";
 
 let loader: ReturnType<typeof createIdentityBatcher> | null = null;
 
@@ -31,14 +31,14 @@ export function useIdentity(id: MaybeRefOrGetter<string | null | undefined>) {
   const query = useQuery<IdentitySummary | null, TanstackError>({
     queryKey: ["identity", resolved],
     queryFn: () => getLoader()(resolved.value),
-    enabled: computed(() => isKratosId(resolved.value)),
+    enabled: computed(() => isIdentityId(resolved.value)),
     staleTime: 5 * 60_000,
   });
   return {
     query,
     identity: computed(() => query.data.value),
-    isPerson: computed(() => isKratosId(resolved.value)),
-    loading: computed(() => query.isPending.value && isKratosId(resolved.value)),
+    isPerson: computed(() => isIdentityId(resolved.value)),
+    loading: computed(() => query.isPending.value && isIdentityId(resolved.value)),
     notFound: computed(() => query.isSuccess.value && query.data.value === null),
   };
 }

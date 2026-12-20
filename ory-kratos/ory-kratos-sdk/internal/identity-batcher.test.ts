@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createIdentityBatcher, isKratosId } from "./identity-batcher.ts";
+import { createIdentityBatcher, isIdentityId } from "./identity-batcher.ts";
 
 const summary = (id: string) => ({
   id,
@@ -32,10 +32,11 @@ describe("createIdentityBatcher", () => {
   });
 });
 
-describe("isKratosId", () => {
+describe("isIdentityId", () => {
   it("accepts uuids only", () => {
-    expect(isKratosId("3feea557-9bc0-475f-8130-a51c35fa4c91")).toBe(true);
-    expect(isKratosId("system")).toBe(false);
-    expect(isKratosId("ops_token:abc")).toBe(false);
+    expect(isIdentityId("3feea557-9bc0-475f-8130-a51c35fa4c91")).toBe(true);
+    expect(isIdentityId("65f1c0ffee0123456789abcd")).toBe(true);
+    expect(isIdentityId("system")).toBe(false);
+    expect(isIdentityId("ops_token:abc")).toBe(false);
   });
 });

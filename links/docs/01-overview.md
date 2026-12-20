@@ -29,3 +29,5 @@ See [base](https://github.com/sderickson/saflib/tree/main/base/product/clients/l
 
 - Import link paths in the SPA router so routes and navigation stay aligned.
 - Have other SPAs, Playwright tests, and server-side code (such as emails) import and use links rather than hard-coding the urls.
+
+See the [reference](./ref/index.md) for each export.

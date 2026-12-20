@@ -98,12 +98,13 @@ export const getProtocol = () => {
 
 let clientName = "";
 /**
- * Call when the SPA starts, providing the name of the client. It should be the same as the subdomain, or "root" if it's the root domain.
+ * Call when the SPA starts, providing the name of the client. It should be the same as the subdomain, or "root" if it's the root domain (or "" for an app that has no subdomain of its own).
  */
 export const setClientName = (client: string) => {
   if (
     process.env.NODE_ENV !== "test" &&
     client !== "root" &&
+    client !== "" &&
     typeof document !== "undefined" &&
     !document.location.hostname.startsWith(`${client}.`) &&
     process.env.NODE_ENV !== "test"
