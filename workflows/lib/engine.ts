@@ -53,6 +53,17 @@ export function step<Input, C>(
   };
 }
 
+/** The paths a nested run's parent leaves alone, so the child does too. */
+async function parentPreservedPaths(dbKey: DbKey, parentRunId: string): Promise<string[] | null> {
+  const { result } = await getByIdWorkflowRun(dbKey, { id: parentRunId });
+  return result?.preserved_paths ?? null;
+}
+
+/**
+ * Records a new run of `def` (pending, at its first step) and returns its id.
+ * Notes `HEAD` as the run's base commit when `cwd` is in a git repo, and the
+ * paths the run leaves alone (`preservedPaths`, or a nested run's parent's).
+ */
 export async function createRun(
   dbKey: DbKey,
   def: WorkflowDefinition<any, any>,
@@ -65,6 +76,11 @@ export async function createRun(
     /** Set by `call-workflow` when this run is a nested child of another. */
     parentRunId?: string;
     parentStepIndex?: number;
+    /**
+     * Paths already uncommitted at kickoff, which the run leaves alone (see
+     * `preserved_paths`). A nested run inherits its parent's.
+     */
+    preservedPaths?: string[] | null;
   },
 ): Promise<string> {
   // Best-effort, not fatal: `cwd` might not be inside a git repo (a scratch
@@ -84,6 +100,11 @@ export async function createRun(
     base_commit_hash: baseCommitHash ?? null,
     parent_run_id: opts.parentRunId ?? null,
     parent_step_index: opts.parentStepIndex ?? null,
+    preserved_paths: opts.preservedPaths !== undefined
+      ? opts.preservedPaths
+      : opts.parentRunId
+        ? await parentPreservedPaths(dbKey, opts.parentRunId)
+        : null,
     now: new Date(),
   });
   if (error) throw error;
@@ -216,7 +237,7 @@ async function finishRun(
       const amend = head !== null && head.includes(`Workflow-Run: ${run.id}`);
       const timings: Array<{ command: string; ms: number }> = [];
       if (
-        await commitIfDirty(run.cwd, message, (command, ms) => timings.push({ command, ms }), undefined, { amend })
+        await commitIfDirty(run.cwd, message, (command, ms) => timings.push({ command, ms }), undefined, { amend, preserved: run.preserved_paths })
       ) {
         write({
           channel: "tool",
@@ -287,7 +308,7 @@ async function runStep(
 
   if (options?.revert) {
     try {
-      await revertUncommittedChanges(run.cwd);
+      await revertUncommittedChanges(run.cwd, run.preserved_paths);
     } catch (error) {
       return {
         status: "error",
@@ -371,7 +392,11 @@ async function runStep(
   if (stepResult.status === "success") {
     try {
       const timings: Array<{ command: string; ms: number }> = [];
-      const staged = await stageCheckpoint(run.cwd, (command, ms) => timings.push({ command, ms }));
+      const staged = await stageCheckpoint(
+        run.cwd,
+        (command, ms) => timings.push({ command, ms }),
+        run.preserved_paths,
+      );
       if (staged) {
         checkpointTree = staged.tree;
         write({

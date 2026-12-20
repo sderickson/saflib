@@ -82,7 +82,7 @@ ARG SAF_OS_PATCH_WEEK
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 ```
 
-saf-docker then passes the current ISO week (`2026-W49`) and counts it as an input, so the first build of each week rebuilds that layer and everything after it, and the images built from it. Images that don't declare it are unaffected. The template's shipped images all declare it. To pick up a fix mid-week, `saf-docker build --force` won't do (Docker's layer cache still holds the old layer); change the layer or wait for Monday.
+saf-docker then passes the current ISO week (`2026-W49`) and counts it as an input, so the first build of each week rebuilds that layer and everything after it, and the images built from it. Images that don't declare it are unaffected. The template's shipped images all declare it. To pick up a fix mid-week, run `saf-docker os-patch` and commit the `.saf-os-patch` it writes at the monorepo root. Until the week ends, the arg becomes the week plus that time (`2026-W51+2026-12-19T17:56Z`), so the next build reruns the upgrade layer; CI and deploys read the same file, so they agree on the value. The value only moves forward (a stamp from an earlier week is ignored), so a build never falls back to an older cached layer. (`saf-docker build --force` doesn't help: Docker's layer cache still holds the old layer.)
 
 ## Dev stacks
 

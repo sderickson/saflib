@@ -18,8 +18,10 @@ npm exec saf-workflow -- kickoff <workflow> --arg=value   # from the package it 
 npm exec saf-workflow next                                # after each step
 ```
 
-Start from a clean tree: `kickoff` refuses uncommitted changes, since the
-run commits the whole tree and a step retry discards them. Each step's work
+Uncommitted changes already in the tree don't block a run: `kickoff` lists
+them and leaves them alone (out of the run's commit, and not reverted when a
+step is retried). Commit your own work first anyway, so the run's commit is
+only the workflow's. Each step's work
 is staged as a checkpoint, and the run makes one commit when it finishes,
 then runs `npm run verify` on it. If verify fails, fix what it reports and
 run `next` again: the fixes are folded into the run's commit and verified,

@@ -19,6 +19,7 @@ import {
   declaresOsPatchArg,
   inputTag,
   isoWeek,
+  osPatchValue,
   parseContextSources,
   parseImageReferences,
 } from "./inputs.ts";
@@ -58,6 +59,20 @@ describe("isoWeek", () => {
     expect(isoWeek(new Date("2027-01-01T00:00:00Z"))).toBe("2026-W53");
     expect(isoWeek(new Date("2025-12-29T00:00:00Z"))).toBe("2026-W01");
     expect(isoWeek(new Date("2026-01-04T23:59:59Z"))).toBe("2026-W01");
+  });
+});
+
+describe("osPatchValue", () => {
+  const now = new Date("2026-12-19T16:30:00Z"); // 2026-W51
+  it("is the week without a stamp, or with one from another week, the future, or garbage", () => {
+    expect(osPatchValue(now)).toBe("2026-W51");
+    expect(osPatchValue(now, "2026-12-12T10:00:00Z")).toBe("2026-W51");
+    expect(osPatchValue(now, "2026-12-19T17:00:00Z")).toBe("2026-W51");
+    expect(osPatchValue(now, "soon")).toBe("2026-W51");
+  });
+  it("adds a stamp from this week, which moves past the plain week and is replaced by the next one", () => {
+    expect(osPatchValue(now, "2026-12-19T16:20:05Z\n")).toBe("2026-W51+2026-12-19T16:20Z");
+    expect(osPatchValue(new Date("2026-12-21T00:00:00Z"), "2026-12-19T16:20:05Z")).toBe("2026-W52");
   });
 });
 

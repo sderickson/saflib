@@ -4,6 +4,7 @@ import { queryWrapper } from "@saflib/drizzle";
 import type { DbKey } from "@saflib/drizzle";
 import { workflowRunTable } from "../../schemas/workflow-run.ts";
 
+/** The columns a new run is created with; it starts `pending` at step 0. */
 export type CreateWorkflowRunParams = Pick<
   typeof workflowRunTable.$inferInsert,
   | "workflow_source"
@@ -16,6 +17,7 @@ export type CreateWorkflowRunParams = Pick<
   | "base_commit_hash"
   | "parent_run_id"
   | "parent_step_index"
+  | "preserved_paths"
 > & {
   now: Date;
 };

@@ -38,9 +38,10 @@ export interface BuildInputs {
   /** `true` if any git input has uncommitted changes. */
   dirty: boolean;
   /**
-   * The ISO week (`2026-W49`) passed as {@link OS_PATCH_ARG}, when the
-   * Dockerfile declares it; also one of `inputs`, so the image is rebuilt
-   * weekly.
+   * The ISO week (`2026-W49`, or with an on-demand stamp
+   * `2026-W49+2026-12-02T16:20Z`; see {@link osPatchValue}) passed as
+   * {@link OS_PATCH_ARG}, when the Dockerfile declares it; also one of
+   * `inputs`, so the image is rebuilt weekly, and when asked.
    */
   osPatchWeek?: string;
   /**
@@ -99,6 +100,35 @@ export function isoWeek(date: Date): string {
     ((d.getTime() - Date.UTC(year, 0, 1)) / 86_400_000 + 1) / 7,
   );
   return `${year}-W${String(week).padStart(2, "0")}`;
+}
+
+/**
+ * The file at the context root (the monorepo root, committed) that requests
+ * OS security fixes now instead of next week: `saf-docker os-patch` writes
+ * the current UTC time to it.
+ */
+export const OS_PATCH_STAMP_FILE = ".saf-os-patch";
+
+/**
+ * The value passed as {@link OS_PATCH_ARG}: the ISO week, plus the stamp's
+ * time when `stamp` (from {@link OS_PATCH_STAMP_FILE}) falls in that week and
+ * isn't in the future (`2026-W51+2026-12-19T16:20Z`). It only ever moves
+ * forward, so a build never reuses an older, cached upgrade layer: a stamp
+ * from an earlier week is ignored, the plain week being newer.
+ */
+export function osPatchValue(now: Date, stamp?: string): string {
+  const week = isoWeek(now);
+  const at = stamp ? new Date(stamp.trim()) : undefined;
+  if (!at || Number.isNaN(at.getTime()) || at > now || isoWeek(at) !== week) {
+    return week;
+  }
+  return `${week}+${at.toISOString().slice(0, 16)}Z`;
+}
+
+/** The stamp in `contextDir`'s {@link OS_PATCH_STAMP_FILE}, if there is one. */
+export function readOsPatchStamp(contextDir: string): string | undefined {
+  const file = path.join(contextDir, OS_PATCH_STAMP_FILE);
+  return existsSync(file) ? readFileSync(file, "utf8").trim() : undefined;
 }
 
 /** Whether `dockerfile` declares {@link OS_PATCH_ARG}. */
@@ -394,7 +424,10 @@ export function computeBuildInputs(
     },
   ];
   const osPatchWeek = declaresOsPatchArg(dockerfile)
-    ? isoWeek((options.now ?? (() => new Date()))())
+    ? osPatchValue(
+        (options.now ?? (() => new Date()))(),
+        readOsPatchStamp(contextDir),
+      )
     : undefined;
   if (osPatchWeek) {
     inputs.push({ kind: "scalar", key: OS_PATCH_ARG, hash: osPatchWeek });

@@ -1,0 +1,1 @@
+ALTER TABLE `workflow_run` ADD `preserved_paths` text;

@@ -63,6 +63,30 @@ async function findGitRoot(cwd: string): Promise<string | undefined> {
 }
 
 /**
+ * Pathspecs for "the whole repo except `preserved`", for commands run from
+ * the repo root: files that were already uncommitted when a run started,
+ * which the run leaves alone (see `preserved_paths` on the run).
+ */
+function exceptPreserved(preserved: readonly string[] | null | undefined): string[] {
+  return ["--", ".", ...(preserved ?? []).map((p) => `:(exclude,literal)${p}`)];
+}
+
+/**
+ * Unstages `preserved` paths the user had staged before the run, so a
+ * checkpoint or commit doesn't take them. Their contents stay in the working
+ * tree; only their staging is undone.
+ */
+async function unstagePreserved(
+  git: (args: string[]) => Promise<string>,
+  preserved: readonly string[] | null | undefined,
+): Promise<void> {
+  if (!preserved?.length) return;
+  const head = await git(["rev-parse", "--verify", "-q", "HEAD"]).catch(() => "");
+  if (!head.trim()) return;
+  await git(["reset", "-q", "HEAD", "--", ...preserved.map((p) => `:(literal)${p}`)]);
+}
+
+/**
  * Commits every change (tracked + untracked) in `cwd`'s repo, if there are
  * any. No-op — not an error — when `cwd` isn't a git repo, or there's
  * nothing to commit. Returns whether a commit was actually made.
@@ -84,8 +108,12 @@ export async function commitIfDirty(
    * are shared with whatever else is running, so they aren't the step's.
    */
   onStaged?: (files: string[], repoRoot: string) => void,
-  /** Amend HEAD (keeping its message) instead of making a new commit. */
-  options?: { amend?: boolean },
+  options?: {
+    /** Amend HEAD (keeping its message) instead of making a new commit. */
+    amend?: boolean;
+    /** Paths to leave out: already uncommitted when the run started. */
+    preserved?: readonly string[] | null;
+  },
 ): Promise<boolean> {
   const root = await findGitRoot(cwd);
   if (!root) return false;
@@ -104,7 +132,8 @@ export async function commitIfDirty(
   // commit moved still shows up, and gets staged.
   const status = await git(["status", "--porcelain", "--ignore-submodules=dirty"]);
   if (!status.trim()) return false;
-  await git(["add", "-A"]);
+  await git(["add", "-A", ...exceptPreserved(options?.preserved)]);
+  await unstagePreserved(git, options?.preserved);
   // `git add -A` can leave *nothing* actually staged even though `status`
   // reported the tree as dirty — a submodule (e.g. this monorepo's own
   // `saflib`) whose own working tree has uncommitted changes, but whose
@@ -158,11 +187,16 @@ export async function headCommitMessage(cwd: string): Promise<string | null> {
 export async function uncommittedFiles(cwd: string): Promise<string[]> {
   const root = await findGitRoot(cwd);
   if (!root) return [];
-  const status = await runGit(root, ["status", "--porcelain", "--ignore-submodules=dirty"]);
-  return status
-    .split("\n")
-    .filter((line) => line.trim())
-    .map((line) => line.slice(3));
+  const status = await runGit(root, ["status", "--porcelain", "-z", "--ignore-submodules=dirty"]);
+  const tokens = status.split("\0").filter(Boolean);
+  const files: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const entry = tokens[i]!;
+    files.push(entry.slice(3));
+    // A rename or copy is followed by its original path.
+    if (/^[RC]/.test(entry)) files.push(tokens[++i]!);
+  }
+  return files;
 }
 
 /** What {@link stageCheckpoint} staged for one step. */
@@ -187,6 +221,8 @@ export async function stageCheckpoint(
   cwd: string,
   /** Called with each git command's duration, so callers can report slow staging. */
   onTiming?: (command: string, ms: number) => void,
+  /** Paths to leave unstaged: already uncommitted when the run started. */
+  preserved?: readonly string[] | null,
 ): Promise<StagedCheckpoint | null> {
   const root = await findGitRoot(cwd);
   if (!root) return null;
@@ -201,8 +237,9 @@ export async function stageCheckpoint(
   // See commitIfDirty for why submodules with dirty working trees are skipped.
   const status = await git(["status", "--porcelain", "--ignore-submodules=dirty"]);
   if (!status.trim()) return null;
+  await unstagePreserved(git, preserved);
   const before = (await git(["write-tree"])).trim();
-  await git(["add", "-A"]);
+  await git(["add", "-A", ...exceptPreserved(preserved)]);
   const tree = (await git(["write-tree"])).trim();
   if (tree === before) return null;
   const files = parseStagedFiles(await git(["diff", "--raw", "-z", before, tree]));
@@ -239,11 +276,17 @@ export function parseStagedFiles(raw: string): string[] {
  * that from any other uncommitted work sitting in the same checkout at
  * the same time (a manual edit, a different concurrently-running run).
  * Only call this right before retrying a step that just failed, on a
- * checkout you're confident nothing else is concurrently editing.
+ * checkout you're confident nothing else is concurrently editing. Paths
+ * the run was told to preserve (uncommitted before it started) are left
+ * alone.
  */
-export async function revertUncommittedChanges(cwd: string): Promise<void> {
+export async function revertUncommittedChanges(
+  cwd: string,
+  /** Paths to leave as they are: already uncommitted when the run started. */
+  preserved?: readonly string[] | null,
+): Promise<void> {
   const root = await findGitRoot(cwd);
   if (!root) return;
-  await runGit(root, ["checkout", "--", "."]);
-  await runGit(root, ["clean", "-fd"]);
+  await runGit(root, ["checkout", ...exceptPreserved(preserved)]);
+  await runGit(root, ["clean", "-fd", ...exceptPreserved(preserved)]);
 }

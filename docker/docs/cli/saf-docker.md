@@ -31,6 +31,12 @@ Commands:
                                    build.json tags.
   status [options] [builds...]     Show which images `saf-docker build` would
                                    build, pull, or skip (no changes made).
+  os-patch                         Pick up the OS's security fixes now instead
+                                   of next week: stamps .saf-os-patch at the
+                                   monorepo root, so the next build of each
+                                   image declaring ARG SAF_OS_PATCH_WEEK reruns
+                                   its apt-get/apk upgrade layer. Commit the
+                                   file.
   help [command]                   display help for command
 ```
 
@@ -43,3 +49,4 @@ Commands:
 - [skip-rate](./saf-docker/skip-rate.md)
 - [build](./saf-docker/build.md)
 - [status](./saf-docker/status.md)
+- [os-patch](./saf-docker/os-patch.md)
