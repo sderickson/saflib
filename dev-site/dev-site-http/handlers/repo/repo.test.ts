@@ -162,5 +162,12 @@ describe("repo routes", () => {
     expect(response.status).toBe(200);
     expect(response.body.truncated).toBe(false);
     expect(response.body.diff).toContain("src/a.ts");
+
+    const scoped = { base: headHash, head: head2, prefix: "src/a.ts" };
+    const only = await request(lease.app).get("/api/repo/diff").query({ ...scoped, commits: head2 }).expect(200);
+    expect(only.body.diff).toContain("+export const a = 2;");
+    const none = await request(lease.app).get("/api/repo/diff").query({ ...scoped, commits: headHash }).expect(200);
+    expect(none.body.diff).toBe("");
+    await request(lease.app).get("/api/repo/diff").query({ base: headHash, head: head2, commits: head2 }).expect(400);
   });
 });

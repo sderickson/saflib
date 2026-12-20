@@ -41,9 +41,12 @@ docs (`docs/ref`) aren't listed: what they say is in the entries
 themselves. Written docs are. Each file says what changed in it (`exports +1 ~2`,
 `tests +3`) and lists the symbols and routes inside (a test file, its whole
 spec as a tree of titles, each test marked added, removed or unchanged); open it for its
-diff, full screen with line numbers and long lines wrapped. Open a symbol
+diff, full screen with line numbers and long lines wrapped: only what the
+bundle's own commits did, in separate parts where another bundle changed
+the file in between. Open a symbol
 for everything about it, full screen: its doc and contract, its tests and
 docs, where it's used, the commits that changed it, and its file's diff
+over the whole branch
 scrolled to it. Check off each
 file as you review it, or a whole package at once from its header (which
 stays in view while its files scroll by); the mark (kept in your browser)

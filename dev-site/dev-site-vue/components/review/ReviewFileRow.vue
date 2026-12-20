@@ -49,7 +49,7 @@
           <v-btn icon="mdi-close" variant="text" aria-label="Close" data-test="close-diff" class="ms-2" @click="open = false" />
         </v-toolbar>
         <v-card-text class="review-file__dialog-body">
-          <ReviewCodeDiff :subdomain="subdomain" :base="base" :head="head" :path="entry.file.path" wrap />
+          <ReviewCodeDiff :subdomain="subdomain" :base="base" :head="head" :path="entry.file.path" :commits="commits" wrap />
         </v-card-text>
       </v-card>
     </v-dialog>
@@ -57,20 +57,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, inject, ref, type ComputedRef } from "vue";
 import ChangeChip from "../ChangeChip.vue";
 import ReviewItemRow from "./ReviewItemRow.vue";
 import ReviewTestTree from "./ReviewTestTree.vue";
 import ReviewCodeDiff from "./ReviewCodeDiff.vue";
 import ReviewCheckButton from "./ReviewCheckButton.vue";
 import { packageRelativePath, testTree, type FileEntry } from "../../review-files.ts";
-import type { RelatedItems, ReviewItem } from "../../review-format.ts";
+import { BUNDLE_COMMITS_KEY, type RelatedItems, type ReviewItem } from "../../review-format.ts";
 
 /**
  * One file a bundle touched: its change and what's in it on one line, path
  * relative to its package, with the review items (symbols, routes…) in it
  * always listed below (a test file's added and removed tests, as a tree), and its code
- * diff, full screen, when opened.
+ * diff (only what the bundle's commits did), full screen, when opened.
  */
 const props = defineProps<{
   entry: FileEntry;
@@ -84,6 +84,7 @@ const props = defineProps<{
   relatedOf?: (item: ReviewItem) => RelatedItems | undefined;
 }>();
 const emit = defineEmits<{ "toggle-reviewed": [] }>();
+const commits = inject<ComputedRef<string[]> | undefined>(BUNDLE_COMMITS_KEY, undefined);
 const open = ref(false);
 /** The page's keyboard cursor opens and closes the diff (see review-cursor.ts). */
 defineExpose({ open });

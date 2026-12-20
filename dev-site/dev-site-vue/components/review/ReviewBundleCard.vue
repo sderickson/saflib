@@ -89,14 +89,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, type ComputedRef } from "vue";
+import { computed, inject, provide, type ComputedRef } from "vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
 import ReviewQuestion from "./ReviewQuestion.vue";
 import ReviewPackageGroup from "./ReviewPackageGroup.vue";
 import ReviewComments from "./ReviewComments.vue";
 import ReviewRouteCard from "./ReviewRouteCard.vue";
 import { useReviewBundleItems } from "@saflib/dev-site-sdk/requests/review/bundle";
-import { COMMIT_CONTEXT_KEY, relatedItemsOf, type CommitContext, type ReviewBundle } from "../../review-format.ts";
+import { BUNDLE_COMMITS_KEY, COMMIT_CONTEXT_KEY, relatedItemsOf, type CommitContext, type ReviewBundle } from "../../review-format.ts";
 import {
   bundleFileEntries,
   isHiddenReference,
@@ -130,6 +130,7 @@ const props = defineProps<{
   head: string;
 }>();
 const context = inject<ComputedRef<CommitContext>>(COMMIT_CONTEXT_KEY)!;
+provide(BUNDLE_COMMITS_KEY, computed(() => props.bundle.commits));
 const items = useReviewBundleItems(
   props.subdomain,
   () => props.baseRef,

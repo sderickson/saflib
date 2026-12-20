@@ -4,8 +4,9 @@ import { setupMockServer } from "@saflib/sdk/testing/mock";
 import { http, HttpResponse } from "msw";
 import type { DevSiteResponseBody } from "@saflib/dev-site-spec";
 import ReviewPage from "./ReviewPage.vue";
+import { resetReviewMarksForTests } from "../review-marks.ts";
 import { router } from "./test_router.ts";
-import { mountTestApp } from "../test-app.ts";
+import { autoUnmountEachTest, mountTestApp } from "../test-app.ts";
 
 type Review = DevSiteResponseBody["getBranchReview"][200];
 type ReviewPackage = DevSiteResponseBody["getBranchReviewPackage"][200];
@@ -205,6 +206,8 @@ describe("ReviewPage narrative", () => {
 
 describe("ReviewPage features: files to review, and a submodule's review", () => {
   stubGlobals();
+  // A page left mounted would answer the keyboard test's keys too.
+  autoUnmountEachTest();
   const narrativeOf = (title: string, slug: string) => ({
     branch: "b",
     base: "main",
@@ -216,6 +219,7 @@ describe("ReviewPage features: files to review, and a submodule's review", () =>
     head_sha: "cccccccccccc",
     approval: null,
   });
+  const diffed: Record<string, string>[] = [];
   const posted: Array<Record<string, unknown>> = [];
   const file = (path: string) => ({ path, status: "modified", added_lines: 2, removed_lines: 1, head_blob: `blob-${path}`, package_name: "@fixture/a", package_directory: path.split("/")[0]! });
   setupMockServer([
@@ -236,10 +240,14 @@ describe("ReviewPage features: files to review, and a submodule's review", () =>
       const repo = new URL(request.url).searchParams.get("repo");
       return HttpResponse.json({ items: [], files: repo === "lib" ? [file("lib/x.ts")] : [file("a/lib.ts"), file("a/lib.test.ts")] });
     }),
+    http.get("http://test.localhost:3000/api/repo/diff", ({ request }) => {
+      diffed.push(Object.fromEntries(new URL(request.url).searchParams));
+      return HttpResponse.json({ diff: "", truncated: false });
+    }),
   ]);
 
   it("walks and marks the cards from the keyboard", async () => {
-    localStorage.clear();
+    resetReviewMarksForTests();
     await router.push("/review");
     const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
     const product = () => wrapper.find('[data-repo="."] [data-bundle="thing"]');
@@ -280,8 +288,16 @@ describe("ReviewPage features: files to review, and a submodule's review", () =>
     await vi.waitFor(() => expect(document.body.querySelector('[data-test="keys-help"]')?.textContent).toContain("Next / previous card"));
   });
 
+  it("opens a file to what the bundle's own commits did to it", async () => {
+    await router.push("/review");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.find('[data-file="lib/x.ts"]').exists()).toBe(true));
+    await wrapper.find('[data-file="lib/x.ts"] [data-test="open-diff"]').trigger("click");
+    await vi.waitFor(() => expect(diffed).toEqual([expect.objectContaining({ prefix: "lib/x.ts", commits: "67e8d78c", repo: "lib" })]));
+  });
+
   it("shows the submodule's review after this repository's, and checks off files and packages in place", async () => {
-    localStorage.clear();
+    resetReviewMarksForTests();
     await router.push("/review");
     const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
     await vi.waitFor(() => expect(wrapper.find('[data-repo="lib"]').exists()).toBe(true));
@@ -388,7 +404,7 @@ describe("ReviewPage features: routes", () => {
   ]);
 
   it("shows a route's files together under its spec's description, and leaves generated reference out", async () => {
-    localStorage.clear();
+    resetReviewMarksForTests();
     await router.push("/review");
     const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
     const bundle = () => wrapper.find('[data-bundle="things"]');
