@@ -26,6 +26,7 @@ import type { OpsAuditSource } from "./audit/source.ts";
 import type { OpsSupportSource } from "./support/source.ts";
 import type { OpsBackupsConfig } from "./backups/runner.ts";
 import { startBackups } from "./backups/scheduler.ts";
+import type { ExternalBackupsSource } from "./backups/external.ts";
 import { backupsTile } from "./backups/tile.ts";
 import { securityScansTile } from "./security-scans/tile.ts";
 import { registerSecurityScanMetrics } from "./security-scans/metrics.ts";
@@ -100,6 +101,12 @@ export interface OpsRouterOptions {
    * check for the backups' age too.
    */
   backedUpElsewhere?: string;
+  /**
+   * Backups the product makes outside the app (database dumps, say), listed
+   * on the Backups page. Without `backups`, the Status tile goes by the
+   * newest of them.
+   */
+  externalBackups?: ExternalBackupsSource;
   /**
    * Daily dependency checks (OSV advisories, npm latest) of the image's
    * lockfile. On by default when a lockfile exists at
@@ -192,6 +199,7 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
     audit: options.audit,
     support: options.support,
     backups: options.backups ? { dbKey, config: options.backups } : undefined,
+    externalBackups: options.externalBackups,
     diagnostics: {
       probes: [
         ...builtInProbes({
@@ -215,7 +223,7 @@ export function createOpsRouter(options: OpsRouterOptions = {}) {
   };
   // Backups and security scans get a Status tile whether or not they're set
   // up (production without them says so).
-  context.digestTiles = [backupsTile(context.backups, options.backedUpElsewhere), securityScansTile(dbKey), ...(options.digestTiles ?? [])];
+  context.digestTiles = [backupsTile(context.backups, options.backedUpElsewhere, options.externalBackups), securityScansTile(dbKey), ...(options.digestTiles ?? [])];
   registerSecurityScanMetrics(dbKey);
   if (process.env.NODE_ENV !== "test") {
     void markReleasedTicketsDeployed(options.support, options.releaseInfo);

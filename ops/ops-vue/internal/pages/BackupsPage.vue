@@ -1,10 +1,41 @@
 <template>
   <ContentWidth variant="full">
     <AdminPageTitle class="mb-4">{{ t(strings.page_title) }}</AdminPageTitle>
-    <v-alert v-if="data && !data.configured" type="warning" variant="tonal" density="compact" data-test="backups-off">
+    <v-alert v-if="data && !data.configured && !data.external" type="warning" variant="tonal" density="compact" data-test="backups-off">
       {{ t(strings.not_configured) }}
     </v-alert>
-    <template v-else-if="data">
+    <AdminPanel v-if="data?.external" class="mb-4" data-test="backups-external">
+      <div class="px-4 pt-3">
+        <div class="text-subtitle-1 font-weight-medium">{{ t(strings.external_title) }}</div>
+        <div class="text-body-2 text-medium-emphasis">{{ data.external.description }}</div>
+      </div>
+      <p v-if="data.external.error" class="text-error text-body-2 pa-4 ma-0" data-test="backups-external-error">
+        {{ t(strings.external_error, { error: data.external.error }) }}
+      </p>
+      <p v-else-if="!data.external.backups.length" class="saf-admin-empty pa-4 ma-0">{{ t(strings.external_none) }}</p>
+      <div v-else class="backups-external__list">
+        <v-table density="compact" hover>
+          <thead>
+            <tr>
+              <th>{{ t(strings.cols.when) }}</th>
+              <th>{{ t(strings.external_name) }}</th>
+              <th class="text-end">{{ t(strings.cols.size) }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="b in data.external.backups" :key="b.name" data-test="backups-external-row">
+              <td class="text-no-wrap">{{ formatShortDateTime(b.created_at) }}</td>
+              <td class="saf-admin-mono">
+                <a v-if="b.url" :href="b.url" target="_blank" rel="noopener noreferrer">{{ b.name }}</a>
+                <template v-else>{{ b.name }}</template>
+              </td>
+              <td class="text-end text-no-wrap">{{ bytes(b.size_bytes) }}</td>
+            </tr>
+          </tbody>
+        </v-table>
+      </div>
+    </AdminPanel>
+    <template v-if="data?.configured">
       <div class="d-flex align-center ga-3 mb-4 flex-wrap">
         <v-btn icon="mdi-chevron-left" size="small" variant="text" :aria-label="'Previous month'" @click="shiftMonth(-1)" />
         <span class="text-subtitle-1 font-weight-medium backups-month">{{ monthLabel }}</span>
@@ -322,6 +353,10 @@ const bytes = (n: number | null) => (n === null ? "—" : formatBytes(n));
   .backups-layout {
     grid-template-columns: 1fr;
   }
+}
+.backups-external__list {
+  max-height: 420px;
+  overflow-y: auto;
 }
 .backups-month {
   min-width: 140px;

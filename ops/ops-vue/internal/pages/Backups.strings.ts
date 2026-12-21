@@ -3,6 +3,10 @@ export const ops_backups = {
   not_configured:
     "This product doesn't make its own backups yet (no backups store configured). The host's disk snapshots are the only copy.",
   back_up_now: "Back up now",
+  external_title: "Kept elsewhere",
+  external_name: "Name",
+  external_none: "None in this period.",
+  external_error: "Couldn't list them: {error}",
   retention: "Kept {days} days",
   weekdays: { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" },
   legend: { ok: "Checked", suspicious: "Looks wrong", failed: "Failed", none: "None" },

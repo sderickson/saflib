@@ -1,5 +1,6 @@
 import type { OpsBackup } from "@saflib/ops-db";
 import type { DigestTile, DigestTileProvider } from "../digest/tiles.ts";
+import type { ExternalBackupsSource } from "./external.ts";
 import { recentBackups, type BackupContext } from "./runner.ts";
 
 const HOUR = 3_600_000;
@@ -62,16 +63,40 @@ export function summarizeBackups(
   return { value, detail, tone };
 }
 
+/** The Status tile for backups made outside the app, from the newest one. */
+export async function summarizeExternalBackups(
+  source: ExternalBackupsSource,
+  now: Date,
+): Promise<Pick<DigestTile, "value" | "detail" | "tone">> {
+  let newest = 0;
+  try {
+    const listed = await source.list(new Date(now.getTime() - 14 * 24 * HOUR));
+    newest = Math.max(0, ...listed.map((b) => b.createdAt.getTime()));
+  } catch (e) {
+    return { value: "Unknown", detail: `Couldn't list them: ${e instanceof Error ? e.message : String(e)}`, tone: "bad" };
+  }
+  if (!newest) return { value: "None recent", detail: `${source.description}: none in 14 days`, tone: "bad" };
+  const age = now.getTime() - newest;
+  const tone = age > (source.missingAfterHours ?? 72) * HOUR ? "bad" : age > (source.lateAfterHours ?? 36) * HOUR ? "warn" : "ok";
+  return { value: `Last ${ago(age)}`, detail: source.description, tone };
+}
+
 /**
- * Overview/Status tile. Without a backups store it warns only in production,
- * unless the product says where its backups are (`elsewhere`).
+ * Overview/Status tile. Without a backups store it goes by the product's
+ * `external` backups, or else warns only in production, unless the product
+ * says where its backups are (`elsewhere`).
  */
-export function backupsTile(ctx: BackupContext | undefined, elsewhere?: string): DigestTileProvider {
+export function backupsTile(
+  ctx: BackupContext | undefined,
+  elsewhere?: string,
+  external?: ExternalBackupsSource,
+): DigestTileProvider {
   const base = { key: "backups", group: "system" as const, label: "Backups" };
   return {
     key: "backups",
     label: "Backups",
     async tiles() {
+      if (!ctx && external) return { ...base, ...(await summarizeExternalBackups(external, new Date())) };
       if (!ctx) {
         if (process.env.DEPLOYMENT_NAME !== "production") return null;
         // Neutral ("todo"), not ok: nothing here has checked them.

@@ -6,6 +6,8 @@ listOpsBackups:
     (integrity, per-table stats compared with the last good one), stored with
     a hash, and read back weekly. `configured` is false when the product has
     no backups store; the host's disk snapshots are the other layer.
+    `external` lists backups the product makes some other way (database
+    dumps, say), when it says how to find them.
   operationId: listOpsBackups
   security:
     - ops-token: [ "ops:read" ]
@@ -26,7 +28,7 @@ listOpsBackups:
         application/json:
           schema:
             type: object
-            required: [ configured, retention_days, databases, backups ]
+            required: [ configured, retention_days, databases, backups, external ]
             properties:
               configured:
                 type: boolean
@@ -39,6 +41,26 @@ listOpsBackups:
                 type: array
                 items:
                   $ref: "../../schemas/ops-backup.yaml"
+              external:
+                description: Backups made outside the app, newest first; null when the product lists none.
+                type: [ object, "null" ]
+                required: [ description, backups ]
+                properties:
+                  description:
+                    type: string
+                  error:
+                    type: [ string, "null" ]
+                    description: Why they couldn't be listed, if they couldn't.
+                  backups:
+                    type: array
+                    items:
+                      type: object
+                      required: [ name, created_at, size_bytes, url ]
+                      properties:
+                        name: { type: string }
+                        created_at: { type: string, format: date-time }
+                        size_bytes: { type: [ integer, "null" ] }
+                        url: { type: [ string, "null" ] }
     "401": { $ref: "../../responses/token-errors.yaml#/Unauthorized" }
     "403": { $ref: "../../responses/token-errors.yaml#/Forbidden" }
     "429": { $ref: "../../responses/token-errors.yaml#/RateLimited" }
