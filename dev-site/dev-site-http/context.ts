@@ -11,6 +11,8 @@ export interface DevSiteHttpContext {
   workflow_workspace?: string;
   /** GitHub `owner/name` for UI source/commit links. */
   github_repo?: string;
+  /** Where `saf-dev-site up` puts the product list and its ops sessions; unset otherwise. */
+  ops_dir?: string;
   /** On-disk sqlite path when available; undefined for `:memory:`. */
   dbPath?: string;
   /**

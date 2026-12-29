@@ -1,0 +1,50 @@
+import { describe, expect, it, vi } from "vitest";
+import { fakeOpsProduct, opsProductsHandlers } from "@saflib/dev-site-sdk/requests/ops-products/index.fakes";
+import { setupMockServer } from "@saflib/sdk/testing/mock";
+import { stubGlobals } from "@saflib/vue/testing";
+import OpsPage from "./OpsPage.vue";
+import { mountTestApp } from "../test-app.ts";
+
+const products = [
+  fakeOpsProduct({ id: "blog", name: "Blog", state: "unreachable", message: "HTTP 502", tone: "bad", tiles: [] }),
+  fakeOpsProduct({
+    tone: "bad",
+    tiles: [{ key: "issues", group: "system", label: "Issues", value: "2 open issues", detail: "", tone: "bad" }],
+    attention: [
+      { kind: "issues", key: "issues", summary: "2 open issues: Boom", tone: "bad" },
+      { kind: "tile", key: "jobs", summary: "Jobs: 3 failed", tone: "bad" },
+    ],
+  }),
+];
+
+describe("OpsPage", () => {
+  stubGlobals();
+  const server = setupMockServer(opsProductsHandlers(products));
+
+  const mount = async (text: string) => {
+    const wrapper = mountTestApp(OpsPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.text()).toContain(text));
+    return wrapper;
+  };
+
+  it("gives each product a row, in the order the server ranked them", async () => {
+    const rows = (await mount("Shop")).findAll("[data-test=ops-row]");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.text()).toContain("Blog");
+    expect(rows[0]!.text()).toContain("Not answering");
+    expect(rows[0]!.text()).toContain("HTTP 502");
+    expect(rows[1]!.text()).toContain("2 open issues");
+  });
+
+  it("lists other trouble without repeating what a column shows", async () => {
+    const row = (await mount("Shop")).findAll("[data-test=ops-row]")[1]!;
+    expect(row.text()).toContain("Jobs: 3 failed");
+    expect(row.text()).not.toContain("Boom");
+  });
+
+  it("says how to start the dev site when it has no products", async () => {
+    server.use(...opsProductsHandlers(null));
+    const wrapper = await mount("saf-dev-site up");
+    expect(wrapper.find("table").exists()).toBe(false);
+  });
+});

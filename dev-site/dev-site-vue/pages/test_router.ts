@@ -5,6 +5,7 @@ import ComparePage from "./ComparePage.vue";
 import HubPage from "./HubPage.vue";
 import CheckoutPage from "./CheckoutPage.vue";
 import PlansPage from "./PlansPage.vue";
+import OpsPage from "./OpsPage.vue";
 import ReviewPage from "./ReviewPage.vue";
 
 export const router = createRouter({
@@ -23,6 +24,7 @@ export const router = createRouter({
       }),
     },
     { path: "/review", component: ReviewPage },
+    { path: "/ops", component: OpsPage },
     { path: "/plans", component: PlansPage },
     { path: "/plans/:planName/:fileName(.+\\.md)", component: PlansPage },
     { path: "/plans/:planName/:fileName(.+\\.ya?ml)", component: PlansPage },

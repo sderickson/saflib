@@ -1,0 +1,25 @@
+listOpsProducts:
+  summary: Every product's ops status
+  operationId: listOpsProducts
+  x-public: true
+  description: >
+    Asks each product signed in to by `saf-dev-site up` for its ops digest,
+    all at once, and lists them worst first. One that doesn't answer still
+    gets a row saying so. Empty, with `configured` false, when the dev site
+    wasn't started with `saf-dev-site up`. Not served on the shared listener.
+  responses:
+    "200":
+      description: The products, worst first.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ configured, products ]
+            properties:
+              configured:
+                type: boolean
+                description: Whether this dev site has a list of products.
+              products:
+                type: array
+                items:
+                  $ref: "../../schemas/ops-product.yaml"

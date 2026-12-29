@@ -22,6 +22,8 @@ export type PackageMetrics = components["schemas"]["PackageMetrics"];
 export type ExportEntry = components["schemas"]["ExportEntry"];
 export type TestCase = components["schemas"]["TestCase"];
 export type CommitRef = components["schemas"]["CommitRef"];
+/** One product's row in the table of every product's ops status. */
+export type OpsProduct = components["schemas"]["OpsProduct"];
 
 /** Typed response bodies for TanStack Query / Express handlers. */
 export type DevSiteResponseBody = ExtractResponseBody<operations>;

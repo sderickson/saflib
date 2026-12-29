@@ -5,6 +5,7 @@ import CommitDetailPage from "../pages/CommitDetailPage.vue";
 import ComparePage from "../pages/ComparePage.vue";
 import CheckoutPage from "../pages/CheckoutPage.vue";
 import PlansPage from "../pages/PlansPage.vue";
+import OpsPage from "../pages/OpsPage.vue";
 import ReviewPage from "../pages/ReviewPage.vue";
 import { readDevSiteRuntimeConfig } from "./runtime-config.ts";
 import { installMainScrollMemory } from "./main-scroll.ts";
@@ -101,6 +102,11 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
       {
         path: "/review",
         component: ReviewPage,
+        props: { subdomain: apiSubdomain },
+      },
+      {
+        path: "/ops",
+        component: OpsPage,
         props: { subdomain: apiSubdomain },
       },
       {

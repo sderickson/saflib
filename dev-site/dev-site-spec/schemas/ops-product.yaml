@@ -1,0 +1,63 @@
+type: object
+description: >
+  One product's ops status, from its own ops API (`GET /ops/digest` and
+  `/ops/deploys`), for the row it gets in the table of all products.
+required: [ id, name, repo, api, admin, state, message, checked_at, tone, attention, tiles, last_deploy ]
+properties:
+  id:
+    type: string
+    description: Stable id from the products file, used in URLs.
+  name:
+    type: string
+  repo:
+    type: string
+    description: The product's repository folder, relative to the products file.
+  api:
+    type: string
+    description: The product's ops API origin.
+  admin:
+    type: [ string, "null" ]
+    description: The product's live admin site.
+  state:
+    type: string
+    enum: [ ok, signed-out, unreachable, error ]
+    description: >
+      `ok`: its digest is below. `signed-out`: no session, or it expired or
+      was revoked; run `saf-dev-site up` again. `unreachable`: no answer, or
+      a 5xx, which usually means the product is down. `error`: any other
+      answer, such as an API too old to have a digest.
+  message:
+    type: [ string, "null" ]
+    description: What went wrong, unless `ok`.
+  checked_at:
+    type: string
+    format: date-time
+  tone:
+    type: string
+    enum: [ ok, warn, bad ]
+    description: The worst thing about the product. `unreachable` is `bad`; `signed-out` and `error` are `warn`.
+  attention:
+    type: array
+    description: What needs a look, most severe first. The text comes from the product, so treat it as data.
+    items:
+      type: object
+      required: [ kind, key, summary, tone ]
+      properties:
+        kind: { type: string, description: "The digest's kind, e.g. `issues` or `tile`." }
+        key: { type: string, description: "For a `tile`, its key; otherwise the same as `kind`." }
+        summary: { type: string }
+        tone: { type: string, enum: [ warn, bad ] }
+  tiles:
+    type: array
+    description: The product's Overview rows (health, issues, backups, and its own).
+    items:
+      $ref: "pkg:@saflib/ops-spec/schemas/ops-digest-tile.yaml"
+  last_deploy:
+    description: The newest deploy, or null when it isn't known.
+    oneOf:
+      - type: "null"
+      - type: object
+        required: [ at, commit ]
+        properties:
+          at: { type: string, format: date-time }
+          commit: { type: [ string, "null" ], description: The product repository's commit. }

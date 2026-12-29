@@ -8,6 +8,7 @@ import { createScanRouter } from "./handlers/scan/index.ts";
 import { createCheckoutRouter } from "./handlers/checkout/index.ts";
 import { createRepoRouter } from "./handlers/repo/index.ts";
 import { createWorkflowRunsRouter } from "./handlers/workflow-runs/index.ts";
+import { createOpsProductsRouter } from "./handlers/ops-products/index.ts";
 // END WORKFLOW AREA
 
 /** A group router the app mounts (see {@link groupRouterMounts}). */
@@ -29,6 +30,7 @@ export function groupRouterMounts(): GroupRouterMount[] {
     { kind: "router", createRouter: createCheckoutRouter },
     { kind: "router", createRouter: createRepoRouter },
     { kind: "router", createRouter: createWorkflowRunsRouter },
+    { kind: "router", createRouter: createOpsProductsRouter },
     // END WORKFLOW AREA
     // Last, outside the area so new groups land before it: it mounts the whole
     // `workflows-http` router, which ends in its own catch-all
