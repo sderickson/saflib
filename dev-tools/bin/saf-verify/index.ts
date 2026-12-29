@@ -28,6 +28,10 @@ import { defaultBranch } from "@saflib/git/refs/default-branch";
 import { addedLines, changedFiles, isClean, workingTreeFingerprint } from "@saflib/git/working-tree/changes";
 import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import { listSubmodules, superprojectRoot } from "@saflib/git/working-tree/submodules";
+import { listTree } from "@saflib/git/objects/list-tree";
+import { readBlob } from "@saflib/git/objects/read-blob";
+import { listWorkingTreeFiles } from "@saflib/git/working-tree/list-working-tree-files";
+import { affectedSources, installedChanged } from "./affected-tests.ts";
 import { must } from "./must.ts";
 import { planChecks, type Check } from "./plan.ts";
 import { readLastPass, testsSince, writeLastPass, writeNote, type LastPass } from "./state.ts";
@@ -64,6 +68,17 @@ interface Outcome {
 }
 
 const OUTPUT_TAIL_LINES = 80;
+const LOCKFILE = "package-lock.json";
+
+function readText(file: string): string | null {
+  return existsSync(file) ? readFileSync(file, "utf8") : null;
+}
+
+/** A file's text at a commit; null when it isn't there. */
+function fileAt(root: string, commit: string, file: string): string | null {
+  const entry = must(listTree(root, commit, file))[0];
+  return entry ? must(readBlob(root, entry.blobHash)) : null;
+}
 
 function readJson(file: string): Record<string, unknown> {
   try {
@@ -103,7 +118,7 @@ function planRepo(root: string, label: string, opts: Options, workspaceChecks: b
   if (workspaceOnly || !base) {
     const pkg = readJson(path.join(root, "package.json"));
     const checks = planChecks({
-      root, label, workspaceChecks: true, workspaceOnly: true, boundaries: !!pkg.safImports, full: false, base: base ?? "HEAD", testsSince: "HEAD",
+      root, label, workspaceChecks: true, workspaceOnly: true, boundaries: !!pkg.safImports, full: false, base: base ?? "HEAD", affectedSources: [],
       branchChanges: [], recentChanges: [], scripts: (pkg.scripts as Record<string, string> | undefined) ?? {},
       fitTests: [], flakeRuns: 0, flakeCompanions: [],
     });
@@ -142,7 +157,11 @@ function planRepo(root: string, label: string, opts: Options, workspaceChecks: b
     full: !!opts.full,
     affectedTestsOnly: label !== "." && opts.submoduleTests === "affected",
     base,
-    testsSince: since,
+    affectedSources: affectedSources({
+      changed: recentChanges.flatMap((f) => (f.from ? [f.from, f.path] : [f.path])),
+      tracked: must(listWorkingTreeFiles(root, [])),
+      installedChanged: recentChanges.some((f) => f.path === LOCKFILE) && installedChanged(fileAt(root, since, LOCKFILE), readText(path.join(root, LOCKFILE))),
+    }),
     branchChanges,
     recentChanges,
     scripts: (pkg.scripts as Record<string, string> | undefined) ?? {},

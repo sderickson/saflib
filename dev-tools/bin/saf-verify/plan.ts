@@ -35,11 +35,11 @@ export interface PlanInput {
   affectedTestsOnly?: boolean;
   /** The branch's fork point from the base branch. */
   base: string;
-  /** Where tests are scoped from: the last passing state, or the fork point. */
-  testsSince: string;
+  /** What to pass to `vitest related` for the affected tests; null runs every test (see `affected-tests.ts`). */
+  affectedSources: string[] | null;
   /** Files changed since the fork point. */
   branchChanges: ChangedFile[];
-  /** Files changed since `testsSince`. */
+  /** Files changed since the last passing state, or the fork point. */
   recentChanges: ChangedFile[];
   /** Root `package.json` scripts. */
   scripts: Record<string, string>;
@@ -106,7 +106,8 @@ export function planChecks(input: PlanInput): Check[] {
   }
 
   const layoutChanged = full || input.recentChanges.some((f) => f.status !== "M");
-  if (input.fitTests.length && layoutChanged && !full) {
+  // Running every test includes the fit tests.
+  if (input.fitTests.length && layoutChanged && !full && input.affectedSources !== null) {
     checks.push({
       name: at("layout (fit) tests"),
       command: `npx vitest run ${input.fitTests.map(q).join(" ")} --reporter=agent`,
@@ -126,15 +127,24 @@ export function planChecks(input: PlanInput): Check[] {
     hint: "Add the missing doc comments.",
   });
 
-  checks.push(
-    full && !input.affectedTestsOnly
-      ? { name: at("all tests"), command: "npx vitest run --reporter=agent", cwd: root }
-      : {
-          name: at("tests affected by the change"),
-          command: `npx vitest run --changed ${input.testsSince} --passWithNoTests --reporter=agent`,
-          cwd: root,
-        },
-  );
+  if (full && !input.affectedTestsOnly) {
+    checks.push({ name: at("all tests"), command: "npx vitest run --reporter=agent", cwd: root });
+  } else {
+    const sources = input.affectedSources;
+    if (sources === null) {
+      checks.push({
+        name: at("tests affected by the change (all: a shared config or an installed dependency changed)"),
+        command: `npx vitest run --reporter=agent`,
+        cwd: root,
+      });
+    } else if (sources.length) {
+      checks.push({
+        name: at("tests affected by the change"),
+        command: `npx vitest related --run ${sources.map(q).join(" ")} --passWithNoTests --reporter=agent`,
+        cwd: root,
+      });
+    }
+  }
 
   const allChangedTests = [...new Set(input.recentChanges.filter((f) => f.status !== "D" && isTestFile(f.path)).map((f) => f.path))];
   const seed = input.flakeSeed ?? 0;
