@@ -1,0 +1,11 @@
+# On top of docker-compose.saflib.yaml: every product's ops status, for
+# `saf-dev-site up`, which signs in on the host (the container can't reach
+# 1Password) and passes in the folder it saved the short-lived, read-only
+# tokens to. The site reads them on each request, so renewing them needs no
+# restart.
+services:
+  site:
+    environment:
+      DEV_SITE_OPS_DIR: /ops
+    volumes:
+      - ${SAF_DEV_SITE_OPS_DIR:?run it with saf-dev-site up, which sets SAF_DEV_SITE_OPS_DIR}:/ops:ro

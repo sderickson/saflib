@@ -18,9 +18,11 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@saflib/commander": "*"
+    "@saflib/commander": "*",
+    "@saflib/ops-http": "*"
   },
   "devDependencies": {
+    "@saflib/docs": "*",
     "@saflib/vitest": "*",
     "@types/node": "^26.0.0",
     "memfs": "^4.17.0"

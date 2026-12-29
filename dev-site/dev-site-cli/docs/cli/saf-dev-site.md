@@ -21,6 +21,14 @@ Commands:
                                stack's named volumes. Stop the stack first so
                                SQLite files are consistent.
   review                       Work with the dev site's branch review.
+  up [options]                 Start one dev site for all your products, from
+                               the folder their repositories are in: signs in to
+                               each product's ops API (saf-products.json)
+                               through 1Password, then serves
+                               http://localhost:3098. Run it again to renew the
+                               sign-ins, which last 8 hours.
+  down                         Stop the dev site that `up` started. Its data and
+                               your sign-ins are kept.
   help [command]               display help for command
 ```
 
@@ -31,3 +39,5 @@ Commands:
 - [compose](./saf-dev-site/compose.md)
 - [volume](./saf-dev-site/volume.md)
 - [review](./saf-dev-site/review.md)
+- [up](./saf-dev-site/up.md)
+- [down](./saf-dev-site/down.md)

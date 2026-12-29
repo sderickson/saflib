@@ -52,6 +52,10 @@ export interface DevSiteHttpEnvSchema extends DrizzleEnvSchema, EnvEnvSchema, Ex
    * The host port DEV_SITE_SHARE_HTTP_PORT is published on, shown in the sharing switch so you know which address to give out.
    */
   DEV_SITE_SHARE_HOST_PORT?: string;
+  /**
+   * Absolute path to the folder `saf-dev-site up` saves its product list and ops sessions in, for the table of every product's ops status. It's read on each request, so sessions can be renewed without a restart. Unset: the table says how to start the dev site with it.
+   */
+  DEV_SITE_OPS_DIR?: string;
 }
 
 /**

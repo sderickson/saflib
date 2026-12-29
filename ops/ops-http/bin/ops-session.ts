@@ -28,6 +28,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 
+/** A saved session: a short-lived token and the API it works on. */
 export interface OpsSession {
   api: string;
   token: string;
@@ -35,6 +36,7 @@ export interface OpsSession {
   scopes: string[];
 }
 
+/** What the commands use from outside, so tests can stand in for it. */
 export interface OpsSessionDeps {
   fetch: typeof fetch;
   readSecret: (ref: string) => Promise<string>;
@@ -45,6 +47,7 @@ export interface OpsSessionDeps {
 
 const execFileAsync = promisify(execFile);
 
+/** The real thing: `fetch`, `op read`, and sessions in ~/.cache/saf-ops. */
 export const defaultDeps = (): OpsSessionDeps => ({
   fetch: globalThis.fetch,
   readSecret: async (ref) => {
@@ -56,6 +59,7 @@ export const defaultDeps = (): OpsSessionDeps => ({
   out: (line) => process.stdout.write(`${line}\n`),
 });
 
+/** A failure to show as is; `exitCode` 2 means "start a new session". */
 export class OpsSessionError extends Error {
   // No parameter properties: Node runs this file with type stripping only.
   readonly exitCode: number;
@@ -72,9 +76,17 @@ function sessionFile(deps: OpsSessionDeps, name: string): string {
   return path.join(deps.sessionDir, `${name}.json`);
 }
 
+/** Reads the stored token, exchanges it for a short-lived one and saves that. */
 export async function startSession(
   deps: OpsSessionDeps,
-  options: { name: string; api: string; opRef: string; ttlSeconds?: number },
+  options: {
+    name: string;
+    api: string;
+    opRef: string;
+    ttlSeconds?: number;
+    /** Ask for only these scopes; by default the session gets all the stored token's (except `ops:exchange`). */
+    scopes?: string[];
+  },
 ): Promise<OpsSession> {
   const file = sessionFile(deps, options.name);
   const api = options.api.replace(/\/+$/, "");
@@ -82,7 +94,10 @@ export async function startSession(
   const response = await deps.fetch(`${api}/ops/tokens/exchange`, {
     method: "POST",
     headers: { authorization: `Bearer ${longLived}`, "content-type": "application/json" },
-    body: JSON.stringify(options.ttlSeconds ? { expires_in_seconds: options.ttlSeconds } : {}),
+    body: JSON.stringify({
+      ...(options.ttlSeconds ? { expires_in_seconds: options.ttlSeconds } : {}),
+      ...(options.scopes ? { scopes: options.scopes } : {}),
+    }),
   });
   if (response.status !== 201) {
     const hint =
@@ -112,6 +127,7 @@ export async function startSession(
   return session;
 }
 
+/** The saved session; throws (exit code 2) when there is none or it expired. */
 export async function loadSession(deps: OpsSessionDeps, name: string): Promise<OpsSession> {
   const file = sessionFile(deps, name);
   let session: OpsSession;
