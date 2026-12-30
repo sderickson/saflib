@@ -75,7 +75,7 @@
       </AdminPanel>
 
       <div class="overview-footer d-flex flex-wrap align-center justify-space-between ga-3">
-        <span class="text-body-2 text-medium-emphasis d-flex flex-wrap align-center ga-2">
+        <span v-if="ownProduct" class="text-body-2 text-medium-emphasis d-flex flex-wrap align-center ga-2">
           {{ t(strings.builds) }}:
           <template v-for="c in [build.root, build.saflib]" :key="c.label">
             <span>
@@ -101,6 +101,7 @@
  * `links`. Mount it as the admin's home route.
  */
 import { useReverseT } from "#i18n.ts";
+import { useProvidedOpsApi } from "@saflib/ops-sdk/lib/ops-api";
 import { computed } from "vue";
 import { useRouter, type RouteLocationRaw } from "vue-router";
 import AdminPanel from "@saflib/vue/components/admin/AdminPanel.vue";
@@ -113,6 +114,8 @@ import { getBuildCommits } from "#internal/components/build-info.ts";
 import type { BuildRepoUrls } from "#types/build-repos.ts";
 import { ops_overview as strings } from "#internal/components/OpsOverview.strings.ts";
 
+// Under another product's API the build is this site's, not the product's.
+const ownProduct = useProvidedOpsApi() === null;
 const { t } = useReverseT();
 
 const props = withDefaults(

@@ -15,7 +15,8 @@
     </td>
     <td class="log-group__who">
       <!-- Name on wide screens; just the avatar on phones. -->
-      <template v-if="group.user_id">
+      <ShortId v-if="group.user_id && readOnly" :id="group.user_id" prefix="u" />
+      <template v-else-if="group.user_id">
         <span class="saf-admin-hide-xs"><UserRef :id="group.user_id" /></span>
         <span class="saf-admin-only-xs"><UserRef :id="group.user_id" variant="avatar" /></span>
       </template>
@@ -46,7 +47,7 @@
         <div class="log-group__facts" data-test="log-group-id">
           <span class="saf-admin-only-xs">{{ groupDuration(group) }}</span>
           <v-chip v-if="group.request?.internal" size="x-small" variant="outlined" class="saf-admin-only-xs">internal</v-chip>
-          <span v-if="group.user_id" class="saf-admin-only-xs"><UserRef :id="group.user_id" variant="compact" /></span>
+          <span v-if="group.user_id && !readOnly" class="saf-admin-only-xs"><UserRef :id="group.user_id" variant="compact" /></span>
           <ShortId v-if="group.context_id" :id="group.context_id" :prefix="contextPrefix(group.kind)" />
         </div>
         <v-progress-linear v-if="lines.isPending.value" indeterminate />
@@ -70,6 +71,7 @@
 
 <script setup lang="ts">
 import { computed, ref, toRef } from "vue";
+import { useOpsReadOnly } from "@saflib/ops-sdk/lib/ops-api";
 import type { OpsLogGroupResponse } from "@saflib/ops-spec";
 import ShortId from "@saflib/vue/components/ShortId.vue";
 import { idColor } from "@saflib/vue/lib/id-color";
@@ -91,6 +93,8 @@ import {
   startsOpen,
 } from "./log-format.ts";
 
+// Naming a user takes the product's users API, which a read-only site doesn't have.
+const readOnly = useOpsReadOnly();
 const props = defineProps<{ group: OpsLogGroupResponse; live?: boolean }>();
 
 const actorKind = computed(() =>

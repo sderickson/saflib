@@ -42,3 +42,9 @@ read-only one that lasts 8 hours and passes only those to the container, so
 run it again to renew them. A product it can't sign in to is reported, and
 doesn't stop the rest. Agents running in the dev site's container could read
 these tokens, which is why they can't change anything.
+
+The Ops page (`/ops`) has a row per product, worst first. Its cells open that
+product's own admin pages for health, alerts, issues, dependencies, scans,
+backups, logs and metrics, read through the dev site's server, which holds
+the token and only passes on reads. Buttons that change something are left
+out there; the product's admin is a link away.

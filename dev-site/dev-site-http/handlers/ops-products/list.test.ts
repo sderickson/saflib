@@ -14,12 +14,20 @@ const TOKEN = "safops_test-token";
 const tile = { key: "health", group: "system", label: "Health checks", value: "All pass", detail: "", tone: "ok" };
 const digest = (attention: object[] = []) => ({ digest: { summary: { attention }, tiles: [tile] } });
 
+/** What the fake products were asked for. */
+const seen: string[] = [];
+
 /** A product's ops API that gives `body` for its digest, to the right token only. */
 async function fakeProduct(status: number, body: unknown): Promise<Server> {
   const server = createServer((req, res) => {
     const allowed = req.headers.authorization === `Bearer ${TOKEN}`;
-    res.writeHead(allowed ? status : 401, { "content-type": "application/json" });
+    seen.push(`${req.method} ${req.url}`);
+    if (req.url?.startsWith("/ops/logs")) {
+      res.writeHead(200).end();
+      return;
+    }
     const deploys = { deploys: [{ started_at: "2026-01-02T00:00:00.000Z", released_at: null, commit_root: "abc123" }] };
+    res.writeHead(allowed ? status : 401, { "content-type": "application/json" });
     res.end(JSON.stringify(req.url?.startsWith("/ops/deploys") ? deploys : body));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -102,6 +110,40 @@ describe("listOpsProducts", () => {
   it("never returns a token", async () => {
     const response = await request(lease.app).get("/api/ops/products");
     expect(response.text).not.toContain("safops_");
+  });
+
+  describe("a product's own ops routes", () => {
+    const get = (rest: string) => request(lease.app).get(`/api/ops/products/${rest}`);
+
+    it("passes a GET on, with its query, and its answer back", async () => {
+      const response = await get("healthy/ops/digest?since=yesterday");
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(digest());
+      expect(seen).toContain("GET /ops/digest?since=yesterday");
+      expect(response.text).not.toContain("safops_");
+    });
+
+    it("only reaches the ops routes its pages read, however the path is written", async () => {
+      const before = seen.length;
+      for (const rest of ["healthy/ops/access", "healthy/ops/../users", "healthy/ops/%2e%2e/users", "healthy/ops/alerts/../../users", "healthy/ops//evil.test/ops/alerts", "nobody/ops/alerts"]) {
+        expect((await get(rest)).status, rest).toBe(404);
+      }
+      expect(seen).toHaveLength(before);
+    });
+
+    it("changes nothing on a product", async () => {
+      const before = seen.length;
+      const response = await request(lease.app).post("/api/ops/products/healthy/ops/alerts/a1/ack").send({});
+      expect(response.status).toBe(404);
+      expect(seen).toHaveLength(before);
+    });
+
+    it("says what's wrong without a 401, which would read as the dev site's own", async () => {
+      expect((await get("expired/ops/alerts")).status).toBe(403);
+      expect((await get("revoked/ops/alerts")).status).toBe(403);
+      expect((await get("gone/ops/alerts")).status).toBe(504);
+      expect((await get("healthy/ops/logs")).status).toBe(502);
+    });
   });
 
   it("says so when the dev site has no product list", async () => {

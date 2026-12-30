@@ -54,9 +54,19 @@ import {
   mdiVolumeMedium,
   mdiVolumeOff,
   mdiVuejs,
+  mdiArrowRight,
+  mdiDatabaseArrowUpOutline,
 } from "@mdi/js";
+import { opsVueMdiIconPaths } from "@saflib/ops-vue/mdi-icons";
+import { oryKratosVueMdiIconPaths } from "@saflib/ory-kratos-vue/mdi-icons";
+import { vueMdiIconPaths } from "@saflib/vue/mdi-icons";
 
 export const mdiIconPaths: Record<string, string> = {
+  ...vueMdiIconPaths,
+  ...oryKratosVueMdiIconPaths,
+  ...opsVueMdiIconPaths,
+  "mdi-arrow-right": mdiArrowRight,
+  "mdi-database-arrow-up-outline": mdiDatabaseArrowUpOutline,
   "mdi-console": mdiConsole,
   "mdi-source-branch": mdiSourceBranch,
   "mdi-help-circle-outline": mdiHelpCircleOutline,

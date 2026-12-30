@@ -3,6 +3,7 @@ import { disableAutoUnmount, enableAutoUnmount, type ComponentMountingOptions } 
 import { afterAll, afterEach } from "vitest";
 import type { Component } from "vue";
 import { router } from "./pages/test_router.ts";
+import { dev_site_strings } from "./strings.ts";
 
 export const mountTestApp = <C extends Component>(
   Component: C,
@@ -10,6 +11,7 @@ export const mountTestApp = <C extends Component>(
 ) => {
   return mountWithPlugins(Component, options, {
     router,
+    i18nMessages: dev_site_strings,
   });
 };
 

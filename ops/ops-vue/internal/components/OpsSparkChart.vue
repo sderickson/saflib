@@ -37,8 +37,8 @@
       </div>
     </template>
     <!-- Several series (e.g. by route) or no data yet: the rendered graph. -->
-    <OpsGraph v-else-if="fallback" :query="query" :title="title" :hours="hours" :width="width" :height="height" />
-    <div v-else class="ops-spark__empty">{{ range.isPending.value ? "…" : "No data yet" }}</div>
+    <OpsGraph v-else-if="fallback && !readOnly" :query="query" :title="title" :hours="hours" :width="width" :height="height" />
+    <div v-else class="ops-spark__empty">{{ range.isPending.value ? "…" : fallback ? "Several series, so no graph here" : "No data yet" }}</div>
   </div>
 </template>
 
@@ -52,7 +52,11 @@
 import { computed, onBeforeUnmount, ref, toRef, watch } from "vue";
 import { useTheme } from "vuetify";
 import { useOpsMetricsRange } from "@saflib/ops-sdk/requests/metrics/query-range";
+import { useOpsReadOnly } from "@saflib/ops-sdk/lib/ops-api";
 import OpsGraph from "./OpsGraph.vue";
+
+// The graph image is made by a POST.
+const readOnly = useOpsReadOnly();
 
 export type SparkUnit = "count" | "percent" | "seconds" | "bytes" | "ratio";
 

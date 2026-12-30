@@ -6,6 +6,7 @@ import HubPage from "./HubPage.vue";
 import CheckoutPage from "./CheckoutPage.vue";
 import PlansPage from "./PlansPage.vue";
 import OpsPage from "./OpsPage.vue";
+import { OPS_PAGES } from "../ops-pages.ts";
 import ReviewPage from "./ReviewPage.vue";
 
 export const router = createRouter({
@@ -25,6 +26,8 @@ export const router = createRouter({
     },
     { path: "/review", component: ReviewPage },
     { path: "/ops", component: OpsPage },
+    // The product page is mounted by its test, so here its pages are the top level.
+    ...OPS_PAGES.map(({ path, component }) => ({ path: `/ops/:product/${path}`, component })),
     { path: "/plans", component: PlansPage },
     { path: "/plans/:planName/:fileName(.+\\.md)", component: PlansPage },
     { path: "/plans/:planName/:fileName(.+\\.ya?ml)", component: PlansPage },

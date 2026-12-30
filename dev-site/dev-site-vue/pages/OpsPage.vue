@@ -33,14 +33,13 @@
             <th scope="row">
               <span class="ops-status">
                 <v-icon :icon="TONES[product.tone].icon" :color="TONES[product.tone].color" size="18" role="img" :aria-label="TONES[product.tone].label" />
-                <a v-if="product.admin" :href="product.admin" target="_blank" rel="noopener noreferrer">{{ product.name }}</a>
-                <span v-else>{{ product.name }}</span>
+                <router-link :to="`/ops/${product.id}`">{{ product.name }}</router-link>
               </span>
             </th>
             <template v-if="product.state === 'ok'">
               <td v-for="column in OPS_COLUMNS" :key="column.key">
                 <span v-if="!columnTile(product, column.key)" class="text-disabled" title="Not reported by this product">–</span>
-                <span v-else class="ops-status" :title="columnTile(product, column.key)!.detail">
+                <router-link v-else :to="tilePage(product.id, column.key)!" class="ops-status ops-cell" :title="columnTile(product, column.key)!.detail">
                   <v-icon
                     :icon="TONES[columnTile(product, column.key)!.tone].icon"
                     :color="TONES[columnTile(product, column.key)!.tone].color"
@@ -49,10 +48,13 @@
                     :aria-label="TONES[columnTile(product, column.key)!.tone].label"
                   />
                   <span v-if="columnTile(product, column.key)!.tone !== 'ok'">{{ columnTile(product, column.key)!.value }}</span>
-                </span>
+                </router-link>
               </td>
               <td>
-                <div v-for="item in otherAttention(product)" :key="`${item.kind}-${item.key}-${item.summary}`">{{ item.summary }}</div>
+                <div v-for="item in otherAttention(product)" :key="`${item.kind}-${item.key}-${item.summary}`">
+                  <router-link v-if="tilePage(product.id, item.key)" :to="tilePage(product.id, item.key)!" class="ops-cell">{{ item.summary }}</router-link>
+                  <template v-else>{{ item.summary }}</template>
+                </div>
               </td>
             </template>
             <td v-else :colspan="OPS_COLUMNS.length + 1">
@@ -73,7 +75,7 @@
 /** Every product's ops status, a row each and worst first, for a dev site started with `saf-dev-site up`. */
 import { computed, onUnmounted, ref } from "vue";
 import { useOpsProducts } from "@saflib/dev-site-sdk/requests/ops-products/list";
-import { columnTile, OPS_COLUMNS, otherAttention, timeAgo } from "../ops-table.ts";
+import { columnTile, OPS_COLUMNS, otherAttention, tilePage, timeAgo } from "../ops-table.ts";
 
 const props = defineProps<{ subdomain: string }>();
 
@@ -121,6 +123,14 @@ onUnmounted(() => clearInterval(timer));
   display: inline-flex;
   align-items: flex-start;
   gap: 6px;
+}
+.ops-cell {
+  color: inherit;
+  text-decoration: none;
+}
+.ops-cell:hover,
+.ops-cell:focus-visible {
+  text-decoration: underline;
 }
 .ops-status .v-icon {
   margin-top: 1px;

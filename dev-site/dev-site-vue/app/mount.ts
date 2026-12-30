@@ -4,6 +4,7 @@ import { setClientName } from "@saflib/links";
 import type { VuetifyOptions } from "vuetify";
 import DevSiteApp from "./DevSiteApp.vue";
 import "vuetify/styles";
+import { dev_site_strings } from "../strings.ts";
 import { createDevSiteRouter } from "./router.ts";
 import { devSiteVuetifyConfig } from "./vuetify-config.ts";
 
@@ -20,6 +21,7 @@ export function mountDevSiteApp(options: MountDevSiteAppOptions = {}): void {
   const router = createDevSiteRouter();
   createVueApp(DevSiteApp, {
     router,
+    i18nMessages: dev_site_strings,
     vuetifyConfig: options.vuetifyConfig ?? devSiteVuetifyConfig,
     callback: (app) => {
       app.provide("devSiteTitle", title);

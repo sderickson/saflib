@@ -38,7 +38,7 @@
       </template>
       <template #filters>
         <v-select v-model="level" :items="levelOptions" :label="t(strings.levelLabel)" />
-        <UserPicker :model-value="draft.user || null" :label="t(strings.userLabel)" @update:model-value="(id) => (draft.user = id ?? '')" />
+        <UserPicker v-if="!readOnly" :model-value="draft.user || null" :label="t(strings.userLabel)" @update:model-value="(id) => (draft.user = id ?? '')" />
         <v-text-field v-model="draft.id" :label="t(strings.idLabel)" clearable data-test="logs-id" />
       </template>
     </AdminToolbar>
@@ -134,6 +134,7 @@
 
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
+import { useOpsReadOnly } from "@saflib/ops-sdk/lib/ops-api";
 import { computed, reactive, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import UserPicker from "@saflib/ory-kratos-vue/components/UserPicker.vue";
@@ -150,6 +151,7 @@ import { contextPrefix, formatTime, levelColor, formatClock } from "./log-format
 import type { AdminLogFilters } from "@saflib/ops-sdk/requests/logs/list";
 
 const { t } = useReverseT();
+const readOnly = useOpsReadOnly();
 
 const route = useRoute();
 const router = useRouter();

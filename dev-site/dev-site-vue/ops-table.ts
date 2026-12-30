@@ -40,3 +40,30 @@ export function timeAgo(iso: string, now: number): string {
   }
   return "just now";
 }
+
+export type OpsPagePath = "health" | "alerts" | "issues" | "dependencies" | "scans" | "backups" | "logs" | "metrics";
+
+/** The detail page for each digest tile that has one. A product's own tiles only have pages in its admin. */
+const TILE_PAGES: Partial<Record<string, OpsPagePath>> = {
+  health: "health",
+  alerts: "alerts",
+  issues: "issues",
+  dependencies: "dependencies",
+  "security-scans": "scans",
+  backups: "backups",
+  logs: "logs",
+  metrics: "metrics",
+  "slowest-endpoint": "metrics",
+  "least-available-endpoint": "metrics",
+};
+
+/** Where a tile leads in the dev site; undefined when it has no page here. */
+export function tilePage(productId: string, key: string): string | undefined {
+  const page = TILE_PAGES[key];
+  return page && `/ops/${productId}/${page}`;
+}
+
+/** Every tile's page, for a product's overview. */
+export function tileLinks(productId: string): Partial<Record<string, string>> {
+  return Object.fromEntries(Object.keys(TILE_PAGES).map((key) => [key, tilePage(productId, key)]));
+}
