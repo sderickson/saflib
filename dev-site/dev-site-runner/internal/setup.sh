@@ -29,9 +29,6 @@ git ls-files --stage | awk '$1 == "160000" { print $2, $4 }' | while read -r com
   git -C "$sub" branch --quiet --force main "$commit"
 done
 
-git config user.name "Claude (agent job)"
-git config user.email "noreply@anthropic.com"
-
 mkdir -p /work/claude
 chown -R node:node /work
 # The image is a production one, where npm leaves out what tests need.

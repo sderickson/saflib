@@ -4,12 +4,14 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { copyBranch } from "./copy-branch.ts";
+import { describeSaflib, fetchSaflib, mainBranch, SAFLIB_MAIN, type SaflibVersion } from "./saflib-version.ts";
 import {
   agentArgs,
   containersArgs,
   gatewayArgs,
   gitArgs,
   jobNames,
+  importArgs,
   joinArgs,
   networkArgs,
   notesArgs,
@@ -33,6 +35,8 @@ export interface Job extends JobSpec {
   session_id: string | null;
   /** The commit last copied out of each of its repositories, by path. */
   copied?: Record<string, string>;
+  /** The saflib it was last given, and which of its repositories that is. */
+  saflib?: { sub: string; commit: string };
 }
 
 /** Where jobs are saved, a file each. */
@@ -75,14 +79,6 @@ function megabytes(usage: string): number {
   const [, amount, unit] = /^([\d.]+)([KMG]?i?B)/.exec(usage) ?? [];
   const scale = { B: 1 / 1024 / 1024, KiB: 1 / 1024, MiB: 1, GiB: 1024 }[unit ?? ""] ?? 0;
   return Math.round(Number(amount ?? 0) * scale);
-}
-
-/** A checkout's main branch: `main`, or `master` where there isn't one. */
-async function mainBranch(repo: string): Promise<string> {
-  for (const name of ["main", "master"]) {
-    if (await git(repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${name}`]).catch(() => null)) return name;
-  }
-  throw new Error(`${repo} has no main or master branch.`);
 }
 
 function checkId(id: string): void {
@@ -221,7 +217,10 @@ async function changedRepos(job: Job): Promise<JobRepo[]> {
   for (const { sub, base } of repos.reverse()) {
     // Fails for a submodule that wasn't checked out on the host, so isn't in the job.
     const commit = await inJob(["-C", sub, "rev-parse", "--verify", `refs/heads/${job.branch}`]).catch(() => null);
-    if (commit && commit !== base) changed.push({ sub, base, commit });
+    if (!commit || commit === base) continue;
+    // Only brought up to date with saflib's main, so there's nothing of the agent's to copy.
+    if (job.saflib?.sub === sub && !(await inJob(["-C", sub, "rev-list", "--max-count=1", commit, `^${job.saflib.commit}`]))) continue;
+    changed.push({ sub, base, commit });
   }
   return changed;
 }
@@ -255,6 +254,33 @@ export async function fetchJobBranch(id: string): Promise<{ repo: string; branch
     }
   }
   return copied;
+}
+
+/**
+ * Puts the latest of saflib's main branch in a job's clone, as the `main`
+ * branch of its saflib (the clone itself, when that's what it works on). The
+ * agent's own branch is left for it to update. `sub` is where that is.
+ */
+export async function giveSaflib(id: string): Promise<SaflibVersion & { sub: string }> {
+  const job = await readJob(id);
+  const pinned = /^160000 commit ([0-9a-f]+)/.exec(await git(job.repo, ["ls-tree", job.base, "saflib"]))?.[1];
+  const [sub, base] = pinned ? ["saflib", pinned] : [".", job.base];
+  const saflib = path.join(job.repo, sub);
+  await fetchSaflib(saflib);
+  const latest = await describeSaflib(saflib, SAFLIB_MAIN);
+  const has = await docker(gitArgs(id, ["-C", sub, "merge-base", "--is-ancestor", latest.commit, `refs/heads/${job.branch}`])).then(() => true, () => false);
+  if (has) throw new Error(`It already has the latest saflib (${latest.commit.slice(0, 9)}).`);
+  const dir = await mkdtemp(path.join(tmpdir(), "saf-job-"));
+  try {
+    const file = path.join(dir, "saflib.bundle");
+    await git(saflib, ["bundle", "create", "--quiet", file, SAFLIB_MAIN, `^${base}`]);
+    await docker(importArgs(id, file, sub, `+${SAFLIB_MAIN}:refs/heads/main`));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+  job.saflib = { sub, commit: latest.commit };
+  await save(job);
+  return { ...latest, sub };
 }
 
 /** The review notes the agent has written; null when there are none. */

@@ -1,5 +1,6 @@
 import { appendFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { SaflibVersion } from "./saflib-version.ts";
 import { turnEvents, type TurnEvent } from "./turn-events.ts";
 
 /** Somewhere an agent can work: a product, or saflib itself. */
@@ -58,6 +59,8 @@ export interface JobOperations {
     options: { token: string; opsDir: string; model?: string; onEvent: (event: Record<string, unknown>) => void },
   ): Promise<{ ok: boolean }>;
   fetchJobBranch(id: string): Promise<{ repo: string; branch: string; commit: string }[]>;
+  /** Puts the latest saflib in its clone; `sub` is where that is. */
+  giveSaflib(id: string): Promise<SaflibVersion & { sub: string }>;
   readNotes(id: string): Promise<string | null>;
   unsavedWork(id: string): Promise<string[]>;
   stopJob(id: string): Promise<void>;
@@ -77,6 +80,8 @@ export class RunnerError extends Error {
 const TITLE_LENGTH = 100;
 /** Asking Docker takes a second or two, so answers are kept this long. */
 const MEMORY_MS = 10_000;
+/** This one asks GitHub. */
+const SAFLIB_MS = 10 * 60_000;
 
 /**
  * Keeps agent jobs going in the background: a turn runs to its end whoever
@@ -89,6 +94,8 @@ export class Runner {
   private readonly stopping = new Set<string>();
   private memory = new Map<string, number>();
   private memoryAsked = 0;
+  private saflib = new Map<string, SaflibVersion>();
+  private saflibAsked = 0;
   private readonly options: {
     /** Saves a branch's review notes on the dev site; what's wrong with them when it won't take them. */
     publish: (job: JobSummary, notes: string) => Promise<string | null>;
@@ -97,6 +104,8 @@ export class Runner {
     token: string;
     targets: () => JobTarget[];
     operations: JobOperations;
+    /** The saflib each target has. */
+    saflibVersions: (targets: JobTarget[]) => Promise<Map<string, SaflibVersion>>;
   };
   /** Appends in order, a job at a time. */
   private writes: Promise<void> = Promise.resolve();
@@ -127,6 +136,18 @@ export class Runner {
 
   targets(): JobTarget[] {
     return this.options.targets();
+  }
+
+  /** What a job can work on, with the saflib each has; null until that's been looked up. */
+  listTargets(): { id: string; name: string; saflib: SaflibVersion | null }[] {
+    if (Date.now() - this.saflibAsked >= SAFLIB_MS) {
+      this.saflibAsked = Date.now();
+      this.options.saflibVersions(this.targets()).then(
+        (versions) => (this.saflib = versions),
+        () => {},
+      );
+    }
+    return this.targets().map(({ id, name }) => ({ id, name, saflib: this.saflib.get(id) ?? null }));
   }
 
   /** Every job, newest first. Memory is from the last time Docker was asked. */
@@ -233,6 +254,35 @@ export class Runner {
     return { ...job };
   }
 
+  /** Gives the agent the latest saflib and asks it to update its branch. Returns at once. */
+  async updateSaflib(id: string): Promise<JobSummary> {
+    const job = this.find(id);
+    if (job.status !== "idle") throw new RunnerError(409, "It can be updated once it's idle.");
+    job.status = "working";
+    void this.giveSaflib(job);
+    return { ...job };
+  }
+
+  private async giveSaflib(job: JobSummary): Promise<void> {
+    let message: string;
+    try {
+      await this.update(job, "working");
+      message = saflibMessage(await this.options.operations.giveSaflib(job.id));
+    } catch (error) {
+      this.record(job.id, { kind: "failed", text: `Couldn't update saflib: ${reason(error)}` });
+      this.stopping.delete(job.id);
+      await this.update(job, "idle");
+      return;
+    }
+    if (this.stopping.delete(job.id)) {
+      this.record(job.id, { kind: "failed", text: "Stopped." });
+      await this.update(job, "idle");
+      return;
+    }
+    this.record(job.id, { kind: "you", text: message });
+    await this.turn(job, message);
+  }
+
   /** Runs a turn; `correcting` when it's the runner asking for better notes, which it does once. */
   private async turn(job: JobSummary, message: string, correcting = false): Promise<void> {
     const { operations, token, opsDir } = this.options;
@@ -319,6 +369,19 @@ export class Runner {
 
   private readonly eventsFile = (id: string) => path.join(this.options.dir, `${id}.events.jsonl`);
   private readonly summaryFile = (id: string) => path.join(this.options.dir, `${id}.summary.json`);
+}
+
+/** Asks the agent to take the saflib it's been given. */
+function saflibMessage({ commit, date, subject, sub }: SaflibVersion & { sub: string }): string {
+  const where = sub === "." ? "this repository" : `\`${sub}/\``;
+  const steps = [
+    `In ${where}, on your own branch, merge \`main\`. With no commits of your own there, that only moves the branch forward.`,
+    ...(sub === "." ? [] : [`Read what changed there since the commit this repository had, and make the changes here that it calls for.`]),
+    "Run `npm install`, then `npm run verify`, and fix what they turn up.",
+    ...(sub === "." ? [] : [`Commit the new \`${sub}\` commit here, with the lockfile and those changes.`]),
+    "Bring your review notes up to date.",
+  ];
+  return `Update saflib to the latest: ${commit.slice(0, 9)}, "${subject}" (${date.slice(0, 10)}). It's in ${where} as the branch \`main\`, so there's nothing to fetch.\n\n${steps.map((step) => `- ${step}`).join("\n")}`;
 }
 
 const reason = (error: unknown): string => {

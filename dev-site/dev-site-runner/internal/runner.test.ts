@@ -8,6 +8,7 @@ import { createRunnerServer } from "./runner-server.ts";
 import { Runner, type JobOperations, type JobSummary } from "./runner.ts";
 
 const TOKEN = "claude-token";
+const saflib = { commit: "fedcba9876543", date: "2026-01-02T00:00:00Z", subject: "Mask codes", behind: 2 };
 let dir: string;
 let endTurn: () => void;
 let publish: ReturnType<typeof vi.fn<(job: JobSummary, notes: string) => Promise<string | null>>>;
@@ -21,6 +22,7 @@ const makeRunner = async () => {
     targets: () => [{ id: "shop", name: "Shop", repo: "/src/shop", ops: true }],
     operations,
     publish,
+    saflibVersions: async () => new Map([["shop", saflib]]),
   });
   await runner.load();
   return runner;
@@ -32,6 +34,7 @@ beforeEach(async () => {
   publish = vi.fn(async () => null);
   operations = {
     readNotes: vi.fn(async () => null),
+    giveSaflib: vi.fn(async () => ({ ...saflib, behind: 0, sub: "saflib" })),
     createJob: vi.fn(async () => ({})),
     sendToJob: vi.fn(async (_id, message, { onEvent }) => {
       onEvent({ type: "assistant", message: { content: [{ type: "text", text: `on it: ${message} ${TOKEN}` }] } });
@@ -97,6 +100,24 @@ describe("Runner", () => {
     await finished(runner);
   });
 
+  it("gives the agent the latest saflib, then asks it to update", async () => {
+    const runner = await makeRunner();
+    await started(runner);
+    await expect(runner.updateSaflib("shop-1")).rejects.toMatchObject({ status: 409 });
+    await finished(runner);
+    await runner.updateSaflib("shop-1");
+    await vi.waitFor(() => expect(operations.sendToJob).toHaveBeenCalledTimes(2));
+    expect(operations.giveSaflib).toHaveBeenCalledWith("shop-1");
+    expect(operations.sendToJob.mock.calls[1]![1]).toContain('fedcba987, "Mask codes" (2026-01-02)');
+    await finished(runner);
+
+    operations.giveSaflib.mockRejectedValue(new Error("It already has the latest."));
+    await runner.updateSaflib("shop-1");
+    await vi.waitFor(() => expect(runner.get("shop-1").status).toBe("idle"));
+    expect((await runner.events("shop-1", 0)).at(-1)).toMatchObject({ kind: "failed", text: "Couldn't update saflib: It already has the latest." });
+    expect(operations.sendToJob).toHaveBeenCalledTimes(2);
+  });
+
   it("says why a job couldn't be set up", async () => {
     operations.createJob.mockRejectedValue(Object.assign(new Error("x"), { stderr: "no space left" }));
     const runner = await makeRunner();
@@ -145,7 +166,8 @@ describe("createRunnerServer", () => {
     const ask = (route: string, authorization: string, init: RequestInit = {}) => fetch(url + route, { ...init, headers: { authorization } });
     expect((await ask("/jobs", "Bearer wrong!")).status).toBe(401);
     const listed = await (await ask("/jobs", "Bearer s3cret")).json();
-    expect(listed).toEqual({ targets: [{ id: "shop", name: "Shop" }], jobs: [] });
+    expect(listed).toEqual({ targets: [{ id: "shop", name: "Shop", saflib: null }], jobs: [] });
+    expect((await (await ask("/jobs", "Bearer s3cret")).json()).targets[0].saflib).toEqual(saflib);
     expect((await ask("/exec", "Bearer s3cret", { method: "POST", body: "{}" })).status).toBe(404);
     const unknown = await ask("/jobs", "Bearer s3cret", { method: "POST", body: JSON.stringify({ target: "../etc", message: "x", model: "m", base: "main" }) });
     expect(unknown.status).toBe(400);

@@ -10,6 +10,15 @@
         <v-spacer />
         <span v-if="job.memory_mb !== null" class="text-caption text-medium-emphasis" title="Memory its containers use">{{ job.memory_mb }} MB</span>
         <v-btn v-if="job.status === 'working' || job.memory_mb !== null" size="x-small" variant="text" :loading="stop.isPending.value" @click="stop.mutate({ id: job.id })">Stop</v-btn>
+        <v-btn
+          v-if="job.status === 'idle'"
+          size="x-small"
+          variant="text"
+          title="Give it the latest saflib, and have it update its branch"
+          :loading="saflib.isPending.value"
+          @click="saflib.mutate({ id: job.id })"
+          >Update saflib</v-btn
+        >
         <v-btn v-if="!busy" size="x-small" variant="text" :loading="remove.isPending.value" @click="remove.mutate({ id: job.id })">Delete</v-btn>
       </div>
       <div class="text-caption text-medium-emphasis job__branch">
@@ -66,6 +75,7 @@ import { useDeleteAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/dele
 import { useAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/get";
 import { useSendAgentJobMessage } from "@saflib/dev-site-sdk/requests/agent-jobs/send-message";
 import { useStopAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/stop";
+import { useUpdateAgentJobSaflib } from "@saflib/dev-site-sdk/requests/agent-jobs/update-saflib";
 import { reviewLink } from "../agent-jobs.ts";
 import { renderAgentMarkdown as renderMarkdown } from "../agent-markdown.ts";
 
@@ -82,6 +92,7 @@ const STATUSES = {
 const query = useAgentJob(props.subdomain, props.listed);
 const send = useSendAgentJobMessage(props.subdomain);
 const stop = useStopAgentJob(props.subdomain);
+const saflib = useUpdateAgentJobSaflib(props.subdomain);
 const remove = useDeleteAgentJob(props.subdomain);
 
 // Memory comes from the list, which asks for it.
@@ -89,7 +100,7 @@ const job = computed(() => ({ ...(query.data.value?.job ?? props.listed), memory
 const events = computed(() => query.data.value?.events ?? []);
 const busy = computed(() => job.value.status === "preparing" || job.value.status === "working");
 const refused = computed(() => (remove.error.value?.status === 409 && !busy.value ? remove.error.value.message : null));
-const problem = computed(() => (send.error.value ?? stop.error.value ?? remove.error.value)?.message);
+const problem = computed(() => (send.error.value ?? saflib.error.value ?? stop.error.value ?? remove.error.value)?.message);
 
 const message = ref("");
 const reply = () => {

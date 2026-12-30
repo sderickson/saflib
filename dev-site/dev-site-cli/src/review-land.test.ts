@@ -390,6 +390,56 @@ describe("landBranch", () => {
     expect(github.prs).toEqual([]);
   });
 
+  /** `topic` also moves a submodule, from `from` to `to`: `new` is the newer of two commits on its main, `own` isn't on it. */
+  function movesSubmodule(from: "old" | "new", to: "old" | "new" | "own") {
+    const { dir, git, site } = setup();
+    const sub = path.join(dir, "sub");
+    const run = (...args: string[]) => execFileSync("git", args, { cwd: sub, encoding: "utf8", env }).trim();
+    execFileSync("git", ["init", "--quiet", "--bare", "-b", "main", `${dir}-sub.git`]);
+    execFileSync("git", ["init", "--quiet", "-b", "main", sub]);
+    const make = (name: string) => (run("commit", "--quiet", "--allow-empty", "-m", name), run("rev-parse", "HEAD"));
+    const commits = { old: make("old"), new: make("new"), own: "" };
+    run("remote", "add", "origin", `${dir}-sub.git`);
+    run("push", "--quiet", "origin", "main");
+    commits.own = make("own");
+    const point = (at: keyof typeof commits) => {
+      git("update-index", "--add", "--cacheinfo", `160000,${commits[at]},sub`);
+      git("commit", "--quiet", "--no-verify", "-m", `sub at ${at}`);
+      return git("rev-parse", "HEAD");
+    };
+    git("checkout", "--quiet", "main");
+    point(from);
+    git("push", "--quiet", "origin", "main");
+    git("checkout", "--quiet", "topic");
+    git("rebase", "--quiet", "main");
+    const code = git("rev-parse", "HEAD");
+    const head = point(to);
+    git("checkout", "--quiet", "main");
+    const moving: ReviewSite = {
+      ...site,
+      getNarrative: async () => {
+        const narrative = (await site.getNarrative())!;
+        return { ...narrative, bundles: [{ ...narrative.bundles[0]!, commits: [code, head] }], approval: { head, approved_at: "" } };
+      },
+    };
+    const github = fakeGh([running, passed]);
+    const land = () => landBranch({ repo: dir, branch: "topic", site: moving, gh: github.gh, sleep: noSleep, log: () => {} });
+    return { git, land, commits, github };
+  }
+
+  it("lands a submodule moving forward on its main branch", async () => {
+    const { git, land, commits } = movesSubmodule("old", "new");
+    await land();
+    expect(git("rev-parse", "origin/main:sub")).toBe(commits.new);
+    expect(git("show", "origin/main:a.txt")).toBe("a1");
+  });
+
+  it.each([["old", "own"], ["new", "old"]] as const)("won't move a submodule from %s to %s", async (from, to) => {
+    const { land, github } = movesSubmodule(from, to);
+    await expect(land()).rejects.toThrow("isn't further along its main branch");
+    expect(github.prs).toEqual([]);
+  });
+
   it("merges nothing, and tidies up, when CI fails", async () => {
     const { git, land, github } = approvedSetup({ ci: [failed] });
     const main = git("rev-parse", "origin/main");

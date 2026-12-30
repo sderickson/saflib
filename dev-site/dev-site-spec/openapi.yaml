@@ -101,6 +101,9 @@ paths:
       $ref: "./routes/landings/list.yaml#/listLandings"
     post:
       $ref: "./routes/landings/start.yaml#/startLanding"
+  /api/agent-jobs/{id}/saflib:
+    post:
+      $ref: "./routes/agent-jobs/update-saflib.yaml#/updateAgentJobSaflib"
   # END WORKFLOW AREA
 
 components:
@@ -190,4 +193,6 @@ components:
       $ref: "./schemas/agent-job-event.yaml"
     Landing:
       $ref: "./schemas/landing.yaml"
+    SaflibVersion:
+      $ref: "./schemas/saflib-version.yaml"
     # END WORKFLOW AREA

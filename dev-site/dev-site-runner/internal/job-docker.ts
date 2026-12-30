@@ -125,7 +125,11 @@ export const gitArgs = (id: string, args: string[]) => inVolumeArgs(id, "git", a
 /** `docker` arguments that print the job's review notes, with the same precautions as {@link gitArgs}. */
 export const notesArgs = (id: string) => inVolumeArgs(id, "head", ["-c", String(MAX_NOTES), NOTES_FILE]);
 
-const inVolumeArgs = (id: string, command: string, args: string[]) => [
+/** `docker` arguments that fetch `refspec` from a bundle on the host into one of the job's repositories. */
+export const importArgs = (id: string, bundle: string, sub: string, refspec: string) =>
+  inVolumeArgs(id, "git", ["-C", sub, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "/in.bundle", refspec], ["-v", `${bundle}:/in.bundle:ro`]);
+
+const inVolumeArgs = (id: string, command: string, args: string[], mounts: string[] = []) => [
   "run",
   "--rm",
   ...locked(id),
@@ -135,6 +139,7 @@ const inVolumeArgs = (id: string, command: string, args: string[]) => [
   "node",
   "-v",
   `${jobNames(id).volume}:/work`,
+  ...mounts,
   "-w",
   "/work/repo",
   "--entrypoint",
@@ -172,6 +177,8 @@ export function agentArgs(spec: JobSpec): string[] {
     `${volume}:/work`,
     "-w",
     "/work/repo",
+    // Who commits, in its submodules as well.
+    ...["AUTHOR", "COMMITTER"].flatMap((who) => ["-e", `GIT_${who}_NAME=Claude (agent job)`, "-e", `GIT_${who}_EMAIL=noreply@anthropic.com`]),
     // The conversation is on the volume too, so it outlives the container.
     "-e",
     "CLAUDE_CONFIG_DIR=/work/claude",

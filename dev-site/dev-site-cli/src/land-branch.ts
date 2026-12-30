@@ -7,6 +7,16 @@ import { landReview, type LandOptions } from "./review-land.ts";
 const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const tryGit = (cwd: string, args: string[]) => spawnSync("git", args, { cwd, stdio: "ignore" }).status === 0;
 
+/** Whether a submodule goes from one commit to a later one, both already on its remote's main branch. */
+function movesForwardOnMain(sub: string, remote: string, from: string, to: string): boolean {
+  const main = `refs/remotes/${remote}/main`;
+  return (
+    tryGit(sub, ["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", remote, `+refs/heads/main:${main}`]) &&
+    tryGit(sub, ["merge-base", "--is-ancestor", to, main]) &&
+    tryGit(sub, ["merge-base", "--is-ancestor", from, to])
+  );
+}
+
 /**
  * Lands an approved branch without checking it out where the developer is
  * working: from a temporary worktree of its own. That has nothing installed
@@ -26,10 +36,13 @@ export async function landBranch(
 
   const { base } = narrative;
   git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
-  const changed = git(root, ["diff", "--raw", "--no-renames", `refs/remotes/${remote}/${base}...${head}`]).split("\n");
-  const submodules = changed.filter((line) => / 160000 /.test(` ${line.slice(1)}`)).map((line) => line.split("\t")[1]);
-  if (submodules.length) {
-    throw new Error(`${branch} moves ${submodules.join(", ")}, which has to land with it. Check the branch out and use \`npm run land\`.`);
+  const changed = git(root, ["diff", "--raw", "--no-abbrev", "--no-renames", `refs/remotes/${remote}/${base}...${head}`]).split("\n");
+  for (const line of changed.filter((line) => / 160000 /.test(` ${line.slice(1)}`))) {
+    const [, , from, to] = line.split(/\s/);
+    const sub = line.split("\t")[1]!;
+    if (!movesForwardOnMain(path.join(root, sub), remote, from!, to!)) {
+      throw new Error(`${branch} moves ${sub} to a commit that isn't further along its main branch, so that has to land with it. Check the branch out and use \`npm run land\`.`);
+    }
   }
 
   const scratch = mkdtempSync(path.join(tmpdir(), "saf-land-"));

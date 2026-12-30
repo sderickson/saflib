@@ -58,16 +58,18 @@ describe("agent jobs", () => {
     const responses = [
       await request(lease.app).post("/api/agent-jobs").send(create),
       await request(lease.app).post("/api/agent-jobs/shop-1/messages").send({ message }),
+      await request(lease.app).post("/api/agent-jobs/shop-1/saflib"),
       await request(lease.app).put("/api/agent-jobs/shop-1/stop"),
       await request(lease.app).delete("/api/agent-jobs/shop-1?force=true"),
     ];
-    expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 204]);
+    expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 200, 204]);
     expect(responses[0]!.body).toEqual({ job });
     answer = { status: 200, body: { job, events: [] } };
     expect((await request(lease.app).get("/api/agent-jobs/shop-1?after=7")).body).toEqual({ job, events: [] });
     expect(asked).toEqual([
       { route: "Bearer s POST /jobs", body: create },
       { route: "Bearer s POST /jobs/shop-1/messages", body: { message } },
+      { route: "Bearer s POST /jobs/shop-1/saflib", body: null },
       { route: "Bearer s POST /jobs/shop-1/stop", body: null },
       { route: "Bearer s DELETE /jobs/shop-1?force=true", body: null },
       { route: "Bearer s GET /jobs/shop-1?after=7", body: null },

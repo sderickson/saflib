@@ -12,6 +12,7 @@ import { createRunnerServer } from "#internal/runner-server.ts";
 import { Landings } from "#internal/landings.ts";
 import { publishNotes } from "#internal/publish-notes.ts";
 import { Runner, type JobTarget } from "#internal/runner.ts";
+import { saflibVersions } from "#internal/saflib-version.ts";
 
 /** What the runner is told when it starts. */
 export interface RunnerSettings {
@@ -30,7 +31,7 @@ export interface RunnerSettings {
 }
 
 const settings: RunnerSettings = JSON.parse(await text(process.stdin));
-const runner = new Runner({ ...settings, targets: () => settings.targets, operations, publish: publishNotes(settings.siteUrl) });
+const runner = new Runner({ ...settings, targets: () => settings.targets, operations, saflibVersions, publish: publishNotes(settings.siteUrl) });
 await runner.load();
 
 const secret = randomBytes(32).toString("base64url");

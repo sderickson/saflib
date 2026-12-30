@@ -1968,7 +1968,8 @@
                         "type": "object",
                         "required": [
                           "id",
-                          "name"
+                          "name",
+                          "saflib"
                         ],
                         "properties": {
                           "id": {
@@ -1976,6 +1977,17 @@
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "saflib": {
+                            "description": "The saflib its main branch has (the latest one, for saflib itself); null when that isn't known yet, or can't be.",
+                            "oneOf": [
+                              {
+                                "$ref": "#/components/schemas/saflib-version"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         }
                       }
@@ -2491,6 +2503,74 @@
           }
         }
       }
+    },
+    "/api/agent-jobs/{id}/saflib": {
+      "post": {
+        "summary": "Give an agent job the latest saflib",
+        "operationId": "updateAgentJobSaflib",
+        "x-public": true,
+        "description": "Fetches saflib's main branch, puts it in the job's clone, and asks the agent to update its branch to it: moving its saflib submodule there, or merging when it has saflib commits of its own. Answers at once; how it goes is in the job's conversation.\n",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/agent-job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It isn't idle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2617,6 +2697,9 @@
       },
       "Landing": {
         "$ref": "#/components/schemas/landing"
+      },
+      "SaflibVersion": {
+        "$ref": "#/components/schemas/saflib-version"
       },
       "commit-ref": {
         "type": "object",
@@ -5594,6 +5677,33 @@
             ]
           }
         }
+      },
+      "saflib-version": {
+        "type": "object",
+        "description": "A commit of saflib's, and how far it is from the latest.",
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string",
+            "description": "The first line of its message."
+          },
+          "behind": {
+            "type": "integer",
+            "description": "How many commits saflib's main branch has that it doesn't."
+          }
+        },
+        "required": [
+          "commit",
+          "date",
+          "subject",
+          "behind"
+        ]
       },
       "agent-job": {
         "type": "object",

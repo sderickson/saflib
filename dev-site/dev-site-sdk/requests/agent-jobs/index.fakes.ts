@@ -17,6 +17,8 @@ export function fakeAgentJob(over: Partial<AgentJob> = {}): AgentJob {
   };
 }
 
+const latest = { commit: "0123456789abc", date: "2026-01-02T12:00:00.000Z", subject: "Bump the image", behind: 0 };
+
 /** MSW handlers for agent jobs on a shop and a blog, and what they were asked to do. */
 export function agentJobsHandlers(
   state: { problem?: string; jobs: AgentJob[]; events?: AgentJobEvent[] },
@@ -24,13 +26,14 @@ export function agentJobsHandlers(
 ) {
   const created: DevSiteRequestBody["createAgentJob"][] = [];
   const sent: string[] = [];
+  const updated: string[] = [];
   const url = `${origin}/api/agent-jobs`;
   const find = (id: unknown) => state.jobs.find((job) => job.id === id)!;
   const handlers = [
     http.get(url, () => {
       const targets = [
-        { id: "shop", name: "Shop" },
-        { id: "blog", name: "Blog" },
+        { id: "shop", name: "Shop", saflib: { ...latest, commit: "fedcba9876543", subject: "Mask codes", behind: 2 } },
+        { id: "blog", name: "Blog", saflib: latest },
       ];
       return HttpResponse.json<DevSiteResponseBody["listAgentJobs"][200]>({ problem: state.problem ?? null, targets, jobs: state.jobs });
     }),
@@ -48,6 +51,10 @@ export function agentJobsHandlers(
       sent.push(((await request.json()) as { message: string }).message);
       return HttpResponse.json({ job: find(params.id) });
     }),
+    http.post(`${url}/:id/saflib`, ({ params }) => {
+      updated.push(String(params.id));
+      return HttpResponse.json({ job: find(params.id) });
+    }),
   ];
-  return { handlers, created, sent };
+  return { handlers, created, sent, updated };
 }

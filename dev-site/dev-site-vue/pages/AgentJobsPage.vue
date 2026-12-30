@@ -40,6 +40,30 @@
       </form>
     </v-card>
 
+    <section v-if="versions.length" class="mb-4" aria-labelledby="saflib-versions">
+      <h2 id="saflib-versions" class="text-subtitle-1 mb-1">saflib in each product</h2>
+      <v-table density="compact" data-test="saflib-versions">
+        <thead>
+          <tr>
+            <th scope="col">On its main branch</th>
+            <th scope="col">Behind</th>
+            <th scope="col">Date</th>
+            <th scope="col">Commit</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="{ id, name, saflib } in versions" :key="id">
+            <td>{{ id === "saflib" ? "Latest" : name }}</td>
+            <td>{{ id === "saflib" ? "" : saflib.behind ? `${saflib.behind} commit${saflib.behind === 1 ? "" : "s"}` : "Up to date" }}</td>
+            <td class="text-no-wrap">{{ new Date(saflib.date).toLocaleDateString() }}</td>
+            <td>
+              <code>{{ saflib.commit.slice(0, 9) }}</code> {{ saflib.subject }}
+            </td>
+          </tr>
+        </tbody>
+      </v-table>
+    </section>
+
     <div v-if="data?.jobs.length" class="jobs">
       <AgentJobPanel v-for="job in data.jobs" :key="`${job.id} ${job.created_at}`" :subdomain="subdomain" :listed="job" />
     </div>
@@ -74,6 +98,7 @@ const BASES = [
 const query = useAgentJobs(props.subdomain);
 const create = useCreateAgentJob(props.subdomain);
 const data = computed(() => query.data.value);
+const versions = computed(() => (data.value?.targets ?? []).flatMap(({ id, name, saflib }) => (saflib ? [{ id, name, saflib }] : [])));
 const memory = computed(() => data.value?.jobs.reduce((sum, job) => sum + (job.memory_mb ?? 0), 0));
 
 const message = ref("");

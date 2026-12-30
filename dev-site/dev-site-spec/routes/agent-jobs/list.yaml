@@ -23,10 +23,15 @@ listAgentJobs:
                 description: What a job can work on.
                 items:
                   type: object
-                  required: [ id, name ]
+                  required: [ id, name, saflib ]
                   properties:
                     id: { type: string }
                     name: { type: string }
+                    saflib:
+                      description: The saflib its main branch has (the latest one, for saflib itself); null when that isn't known yet, or can't be.
+                      oneOf:
+                        - { $ref: "../../schemas/saflib-version.yaml" }
+                        - { type: "null" }
               jobs:
                 type: array
                 items: { $ref: "../../schemas/agent-job.yaml" }

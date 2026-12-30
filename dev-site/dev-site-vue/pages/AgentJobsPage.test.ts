@@ -50,6 +50,17 @@ describe("AgentJobsPage", () => {
     await vi.waitFor(() => expect(sent).toEqual(["Add a test"]));
   });
 
+  it("shows how far behind each product's saflib is, and has an agent update", async () => {
+    const { handlers, updated } = agentJobsHandlers(idle);
+    server.use(...handlers);
+    const wrapper = await mount("fixed");
+    const rows = wrapper.findAll("[data-test=saflib-versions] tbody tr").map((row) => row.text());
+    expect(rows[0]).toMatch(/Shop.*2 commits.*fedcba987.*Mask codes/);
+    expect(rows[1]).toMatch(/Blog.*Up to date.*Bump the image/);
+    await wrapper.findAll("button").find((button) => button.text() === "Update saflib")!.trigger("click");
+    await vi.waitFor(() => expect(updated).toEqual(["shop-1"]));
+  });
+
   it("says what to do when there's no runner", async () => {
     server.use(...agentJobsHandlers({ problem: "Start it with saf-dev-site up.", jobs: [] }).handlers);
     const wrapper = await mount("saf-dev-site up");

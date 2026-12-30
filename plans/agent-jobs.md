@@ -3,7 +3,8 @@
 Status: **started** (2026-12-29). Phase 1 is done.
 Phase 2 has the Jobs page: starting jobs, live conversations, replies, stop,
 delete, each job's memory. Of phase 3, any repository's job branches can be
-reviewed, the review sent to the agent, and the branch landed. Left in phase 2: `ops:ack`, stopping idle jobs by
+reviewed, the review sent to the agent, and the branch landed. A job can be
+brought up to the latest saflib. Left in phase 2: `ops:ack`, stopping idle jobs by
 itself, and starting a job from an ops item.
 
 ## Goal
@@ -80,9 +81,13 @@ stops containers it didn't start.
 
 ## Preview
 
-A product's dev stack run from the job's clone, one at a time, in place of
-that product's usual stack and on a copy of its data, so a branch's
-migrations don't reach the normal dev data.
+A product's dev stack run from the job's clone, shared by the agent and the
+developer, in place of that product's usual stack. The stack's setup comes
+from the main branch and only the app's code from the agent, it gets none of
+the developer's secrets, and its data starts empty or seeded. Each repository's
+stack has its own port and names, so different ones run side by side. The
+agent sees the product with a headless browser in its own network; the dev
+site itself stays out of its reach.
 
 ## Phases
 
@@ -119,7 +124,10 @@ migrations don't reach the normal dev data.
   them, so the agent needs no access to the dev site.
 - 2026-12-29: the runner lands approved branches from a temporary worktree and
   leaves testing to CI, so an agent's code never runs on the host and nothing
-  has to be installed. Landing with a submodule still takes `npm run land`.
+  has to be installed. Landing changes made in a submodule still takes
+  `npm run land`; moving one forward along its main branch doesn't.
+- 2026-12-30: the runner hands a job saflib's main branch and the agent does
+  the update, since that can mean a merge and changes in the product.
 - 2026-12-29: `saf-typecheck` checks in batches of 25 projects. A cold
   product typecheck fits in 2 GB, where one process was killed at 3 GB.
   Products use it by setting their `typecheck` script to it.
@@ -128,5 +136,7 @@ migrations don't reach the normal dev data.
 
 ## Snags in the workflows
 
+- `sdk/add-mutation` can't add to a package whose fakes aren't laid out as the
+  template's are.
 - `openapi/route` can't finish on its own: verify wants a handler for every
   route. One workflow for a route with its handler and request would fix it.
