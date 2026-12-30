@@ -11,10 +11,23 @@ http://caddy:2020 {
 # each product's ops logs, which keep 4xx, 5xx and slow requests. request_id
 # is the uuid the edge sends upstream as X-Request-ID, so a line joins the
 # app's request group. Import in every site block.
+# Anyone who can read logs must not be able to act as a user from them: the
+# filter masks one-time codes and tokens in URLs (account verification,
+# recovery and logout links) and drops Kratos's session token header. Caddy
+# itself redacts Cookie, Set-Cookie and Authorization. Keep it the same as the
+# default logger's in the Caddyfile.
 (access-log) {
 	log {
 		output stderr
-		format json
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp `(?i)((?:[?&]|%3F|%26)(?:code|token|session_token|logout_token|init_code|return_to_code|session_token_exchange_code)(?:=|%3D))[^&#]*` ${1}REDACTED
+				request>headers>Referer regexp `(?i)((?:[?&]|%3F|%26)(?:code|token|session_token|logout_token|init_code|return_to_code|session_token_exchange_code)(?:=|%3D))[^&#]*` ${1}REDACTED
+				resp_headers>Location regexp `(?i)((?:[?&]|%3F|%26)(?:code|token|session_token|logout_token|init_code|return_to_code|session_token_exchange_code)(?:=|%3D))[^&#]*` ${1}REDACTED
+				request>headers>X-Session-Token delete
+			}
+		}
 	}
 	log_append request_id {http.request.uuid}
 }

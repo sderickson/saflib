@@ -6,6 +6,20 @@
 	metrics {
 		per_host
 	}
+	# Caddy's own lines (a proxy error, say) carry the request too, so they
+	# get the same masking as access lines: see (access-log) in
+	# common.Caddyfile.
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp `(?i)((?:[?&]|%3F|%26)(?:code|token|session_token|logout_token|init_code|return_to_code|session_token_exchange_code)(?:=|%3D))[^&#]*` ${1}REDACTED
+				request>headers>Referer regexp `(?i)((?:[?&]|%3F|%26)(?:code|token|session_token|logout_token|init_code|return_to_code|session_token_exchange_code)(?:=|%3D))[^&#]*` ${1}REDACTED
+				resp_headers>Location regexp `(?i)((?:[?&]|%3F|%26)(?:code|token|session_token|logout_token|init_code|return_to_code|session_token_exchange_code)(?:=|%3D))[^&#]*` ${1}REDACTED
+				request>headers>X-Session-Token delete
+			}
+		}
+	}
 }
 
 import common.Caddyfile
