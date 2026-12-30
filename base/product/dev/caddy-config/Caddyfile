@@ -1,35 +1,37 @@
 import common.Caddyfile
 import /etc/caddy-sites/*.Caddyfile
 
+# DEV_DOMAIN is set in env.caddy.
+
 # Client subdomains → vite dev server
 
-http://docker.localhost {
+http://{$DEV_DOMAIN} {
 	import security-headers
 	import spa /base-static-root /index.html
 }
 
-http://auth.docker.localhost {
+http://auth.{$DEV_DOMAIN} {
 	import security-headers
 	reverse_proxy clients:5173 {
 		import reverse_proxy_common
 	}
 }
 
-http://app.docker.localhost {
+http://app.{$DEV_DOMAIN} {
 	import security-headers
 	reverse_proxy clients:5173 {
 		import reverse_proxy_common
 	}
 }
 
-http://admin.docker.localhost {
+http://admin.{$DEV_DOMAIN} {
 	import security-headers
 	reverse_proxy clients:5173 {
 		import reverse_proxy_common
 	}
 }
 
-http://account.docker.localhost {
+http://account.{$DEV_DOMAIN} {
 	import security-headers
 	reverse_proxy clients:5173 {
 		import reverse_proxy_common
@@ -38,7 +40,7 @@ http://account.docker.localhost {
 
 # Built (static) saflib dev-site: Express API + SPA on one port. Runs as its
 # own stack (`npm run dev-site`), published on the host's port 3099.
-http://dev.docker.localhost {
+http://dev.{$DEV_DOMAIN} {
 	import security-headers
 	reverse_proxy host.docker.internal:3099 {
 		import reverse_proxy_common
@@ -46,7 +48,7 @@ http://dev.docker.localhost {
 }
 
 # BEGIN WORKFLOW AREA client-subdomains FOR vue/add-spa
-http://__subdomain-name__.docker.localhost {
+http://__subdomain-name__.{$DEV_DOMAIN:docker.localhost} {
 	import security-headers
 	reverse_proxy clients:5173 {
 		import reverse_proxy_common
@@ -55,7 +57,7 @@ http://__subdomain-name__.docker.localhost {
 # END WORKFLOW AREA
 
 # BEGIN WORKFLOW AREA static-subdomains FOR vue/add-static-site
-http://__static-subdomain-name__.docker.localhost {
+http://__static-subdomain-name__.{$DEV_DOMAIN:docker.localhost} {
 	import security-headers
 	import static-site /base-static-__static-subdomain-name__
 }
@@ -66,7 +68,7 @@ http://__static-subdomain-name__.docker.localhost {
 # hit the monolith directly (skip forward_auth). CSP reports and marketing
 # unsubscribe are intentionally public; /dev/logs* is development-only.
 
-http://api.docker.localhost {
+http://api.{$DEV_DOMAIN} {
 	import transport-security
 	import cors {$DOMAIN}
 	@public_monolith path /health /ops/* /csp-violations /user-configs/unsubscribe-marketing /product-events /dev/logs /dev/logs/stream
@@ -80,7 +82,7 @@ http://api.docker.localhost {
 
 # Kratos public API
 
-http://kratos.docker.localhost {
+http://kratos.{$DEV_DOMAIN} {
 	import transport-security
 	import cors {$DOMAIN}
 	reverse_proxy kratos:4433 {

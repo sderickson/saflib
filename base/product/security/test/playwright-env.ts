@@ -1,3 +1,3 @@
 import { applyLocalDevSecurityEnv } from "@saflib/security/playwright/env";
 
-applyLocalDevSecurityEnv("docker.localhost");
+applyLocalDevSecurityEnv("base.docker.localhost");

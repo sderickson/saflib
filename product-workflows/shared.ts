@@ -5,7 +5,7 @@
  * product, and the post-copy scripts in this directory.
  */
 import path from "node:path";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {
   makeLineReplace,
   type ParsePackageNameOutput,
@@ -60,6 +60,7 @@ export function findOutermostWorkspaceRoot(start: string): string {
   return found;
 }
 
+/** What turning the golden templates into a product needs to know about it. */
 export interface InitProductWorkflowContext extends ParsePackageNameOutput {
   productName: string;
   domainName: string;
@@ -70,12 +71,52 @@ export interface InitProductWorkflowContext extends ParsePackageNameOutput {
   embeddedProductMonorepo: boolean;
   /** The repo already has a platform deploy (edge + Kratos); only add the product. */
   platformExists: boolean;
+  /** The port the repo's dev stacks are published on; the template's when unset. */
+  devPort?: string;
 }
 
 /** Frozen golden-product name under saflib (`saflib/base`). */
 const SOURCE_PRODUCT_NAME = "base";
 const SOURCE_PACKAGE_PREFIX = `@saflib/${SOURCE_PRODUCT_NAME}`;
 const SOURCE_DOMAIN = "example.com";
+/** The port base's dev stack is published on. */
+const SOURCE_DEV_PORT = "8100";
+
+/** The folders in `dir`, or none if it can't be read. */
+function foldersIn(dir: string): string[] {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => path.join(dir, entry.name));
+  } catch {
+    return [];
+  }
+}
+
+/** The port the repo's products publish their dev stacks on, if any of them says. */
+export function repoDevPort(repoRoot: string): string | undefined {
+  for (const product of foldersIn(repoRoot)) {
+    const env = path.join(product, "dev", "env.dev");
+    if (!existsSync(env)) continue;
+    const port = /^PUBLIC_HTTP_PORT=(\d+)$/m.exec(readFileSync(env, "utf8"))?.[1];
+    if (port) return port;
+  }
+  return undefined;
+}
+
+/**
+ * The port for a new product's dev stack: the one its repo already uses, or
+ * for a repo's first product, the next (8100, 8110, ...) that no repo beside
+ * it uses, so their stacks can run at the same time.
+ */
+export function pickDevPort(repoRoot: string): string {
+  const own = repoDevPort(repoRoot);
+  if (own) return own;
+  const taken = new Set(foldersIn(path.dirname(path.resolve(repoRoot))).map(repoDevPort));
+  let port = Number(SOURCE_DEV_PORT);
+  while (taken.has(String(port))) port += 10;
+  return String(port);
+}
 
 /**
  * Adapt the golden dev compose files from the saflib-root layout to the
@@ -297,6 +338,9 @@ function finishProductInitLineReplace(
   );
   result = result.split(dockerFrom).join(dockerTo);
   result = result.split(SOURCE_DOMAIN).join(context.domainName);
+  if (context.devPort) {
+    result = result.replace(new RegExp(`\\b${SOURCE_DEV_PORT}\\b`, "g"), context.devPort);
+  }
 
   // Golden templates: base/platform → the repo's platform deploy dir, and
   // base/product → the product.

@@ -83,6 +83,24 @@ if grep -q "kratos.{\$DOMAIN}" "${SECOND}/deploy/remote-assets/caddy/${SECOND}.C
   exit 1
 fi
 
+step "Dev addresses"
+# Both products are on the repo's port, and ${SECOND} is under ${FIRST}'s name.
+# Which port depends on the repos beside this one.
+port=$(sed -n 's/^PUBLIC_HTTP_PORT=//p' "${FIRST}/dev/env.dev")
+[ -n "${port}" ] || { echo "${FIRST}'s dev/env.dev has no PUBLIC_HTTP_PORT" >&2; exit 1; }
+for product in "${FIRST}" "${SECOND}"; do
+  for line in "DOMAIN=${FIRST}.docker.localhost" "PUBLIC_HTTP_PORT=${port}"; do
+    grep -qx "${line}" "${product}/dev/env.dev" \
+      || { echo "${product}'s dev/env.dev should have ${line}" >&2; exit 1; }
+  done
+done
+grep -qF "http://app.${SECOND}.${FIRST}.docker.localhost:${port}/" "${FIRST}/dev/kratos/kratos.yml" \
+  || { echo "${FIRST}'s dev Kratos doesn't allow ${SECOND}'s hosts" >&2; exit 1; }
+if grep -rn "base\.docker\.localhost" "${FIRST}" "${SECOND}" deploy .github --exclude-dir=node_modules --exclude-dir=dist; then
+  echo "the template's own dev domain is left in the products (above)" >&2
+  exit 1
+fi
+
 step "Dependency alignment"
 # product/init runs this too; repeated here so CI reports it by name.
 node --experimental-strip-types --disable-warning=ExperimentalWarning saflib/docker/dev/check-dependency-alignment.ts

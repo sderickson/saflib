@@ -45,4 +45,4 @@ A settings flow lists only the methods enabled when it was created, so after cha
 
 Each flow uses `*Async.vue` (lazy load), a page `*.vue` (fetch flow, error panels), and `*FlowForm.vue` (submit). Shared rendering goes through `common/KratosFlowUi.vue`.
 
-For file conventions, slots, WebAuthn/passkey integration, and extension patterns, see [Auth SPA architecture](./02-auth-spa-architecture.md).
+For file conventions, slots, WebAuthn/passkey integration, and extension patterns, see [Auth SPA architecture](./02-auth-spa-architecture.md). For props and exports, see the [reference](./ref/index.md).

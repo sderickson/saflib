@@ -1,23 +1,18 @@
 import cors from "cors";
 import { Router } from "express";
-import { typedEnv } from "@saflib/env";
+import { publicHost, typedEnv } from "@saflib/env";
 
 // TODO: See about moving CORS handling to Caddy.
 
-const domains = [typedEnv.DOMAIN];
+/** The origins of the deployment's own clients, which may call its API. */
+export function clientOrigins(): string[] {
+  const subdomains = typedEnv.CLIENT_SUBDOMAINS?.split(",") ?? [];
+  return subdomains.map(
+    (subdomain) => `${typedEnv.PROTOCOL}://${subdomain === "" ? "" : subdomain + "."}${publicHost()}`,
+  );
+}
 
-const subdomains = typedEnv.CLIENT_SUBDOMAINS?.split(",") ?? [];
-
-const protocol = typedEnv.PROTOCOL;
-
-const whitelist = new Set(
-  domains.flatMap((domain) =>
-    subdomains.map(
-      (subdomain) =>
-        `${protocol}://${subdomain === "" ? "" : subdomain + "."}${domain}`,
-    ),
-  ),
-);
+const whitelist = new Set(clientOrigins());
 
 const corsMiddleware = cors({
   origin: (origin, callback) => {

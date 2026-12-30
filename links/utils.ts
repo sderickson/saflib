@@ -1,5 +1,5 @@
 import { type Link, type LinkOptions } from "./types.ts";
-import { typedEnv } from "@saflib/env";
+import { publicHost, typedEnv } from "@saflib/env";
 
 export const constructPath = (link: Link, options?: LinkOptions): string => {
   let path = link.path;
@@ -40,7 +40,7 @@ export const linkToHref = (link: Link, options?: LinkOptions): string => {
     domain = options.domain;
     protocol = document.location.protocol;
   } else if (typedEnv.DOMAIN) {
-    domain = typedEnv.DOMAIN;
+    domain = publicHost();
     protocol = typedEnv.PROTOCOL + ":";
   } else {
     // SSG / prerender: domain unknown at build time, return path only.

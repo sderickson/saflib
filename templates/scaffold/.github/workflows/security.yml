@@ -35,7 +35,7 @@ jobs:
 
       - name: Map prod-local hostnames to loopback
         run: |
-          echo "127.0.0.1 docker.localhost api.docker.localhost app.docker.localhost auth.docker.localhost admin.docker.localhost account.docker.localhost kratos.docker.localhost evil.localhost" | sudo tee -a /etc/hosts
+          echo "127.0.0.1 base.docker.localhost api.base.docker.localhost app.base.docker.localhost auth.base.docker.localhost admin.base.docker.localhost account.base.docker.localhost kratos.base.docker.localhost evil.localhost" | sudo tee -a /etc/hosts
 
       - uses: ./.github/actions/setup-node-deps
 

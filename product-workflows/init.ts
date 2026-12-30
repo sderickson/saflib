@@ -28,6 +28,7 @@ import {
 import {
   findOutermostWorkspaceRoot,
   makeProductInitLineReplace,
+  pickDevPort,
   productScriptsDir,
   skipGoldenStubPath,
   toProductMonorepoDevCompose,
@@ -47,6 +48,12 @@ interface InitProductInput {
    * product's sign-in, under its domain.
    */
   identity?: string;
+  /**
+   * The port on this machine the dev stack is published on. Defaults to the
+   * one the repo's other products use, or for its first, the next from 8100
+   * that no repo beside it uses.
+   */
+  devPort?: string;
 }
 
 interface InitProductContext extends InitProductWorkflowContext {
@@ -155,6 +162,11 @@ export const InitProductWorkflowDefinition = defineWorkflow<
         description:
           "own (default): the product has its own sign-in and account sites. Another product's name: a satellite that uses that product's sign-in, under its domain.",
       },
+      devPort: {
+        type: "string",
+        description:
+          "The port on this machine the dev stack is published on, e.g. 8140. Defaults to the one the repo's other products use, or for its first, the next (8100, 8110, ...) that no repo beside it uses.",
+      },
     },
     required: ["name"],
   },
@@ -173,8 +185,12 @@ export const InitProductWorkflowDefinition = defineWorkflow<
         "product/init needs --domain for a product with its own sign-in.",
       );
     }
+    if (input.devPort !== undefined && !/^[1-9]\d{3,4}$/.test(input.devPort)) {
+      throw new Error(`--devPort should be a port number, not "${input.devPort}".`);
+    }
     return {
       cwd,
+      devPort: input.devPort ?? pickDevPort(cwd),
       installRoot: findOutermostWorkspaceRoot(cwd),
       productName: input.name,
       sharedPackagePrefix: `@${packageInfo.organizationName}/${input.name}`,

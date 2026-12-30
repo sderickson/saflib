@@ -27,4 +27,6 @@ Environment (see `env.schema.json` / product Vite `define`):
 
 `identifyToPostHog` / `usePostHogFeatureFlag` need optional peers `@saflib/ory-kratos-sdk` and `vue` (already present in SAF SPAs). `init` / `html` do not — so static sites can depend on this package without pulling Kratos/Vue into their Docker images.
 
+See the [reference docs](./ref/index.md) for each export.
+
 Server-side analytics lives in [`@saflib/vendors-posthog`](../../posthog/docs/01-overview.md).

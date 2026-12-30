@@ -24,6 +24,10 @@ export interface EnvEnvSchema {
    */
   PROTOCOL: "https" | "http";
   /**
+   * Optional. The port in the deployment's public addresses when it isn't the protocol's default, e.g. '8140' for a dev stack published there. `publicHost()` adds it to addresses built from DOMAIN; cookies and host matching use DOMAIN alone.
+   */
+  PUBLIC_HTTP_PORT?: string;
+  /**
    * The timezone of the deployment, e.g. 'America/New_York'. Must be UTC.
    */
   TZ: "UTC";
@@ -32,6 +36,4 @@ export interface EnvEnvSchema {
 /**
  * `process.env` casted to the `EnvEnvSchema` type.
  */
-export const typedEnv = (globalThis.process
-  ? process.env
-  : {}) as unknown as EnvEnvSchema;
+export const typedEnv = (globalThis.process ? process.env : {}) as unknown as EnvEnvSchema;

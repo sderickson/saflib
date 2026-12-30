@@ -27,7 +27,7 @@ export async function registerWithoutVerifying(
   await registrationPage.completeRegistration(unique, TEST_PASSWORD);
 
   // Registration may land on verify-wall, app, or a 404 after default return_to;
-  // the session cookie on `.docker.localhost` is what API probes need.
+  // the session cookie on `.base.docker.localhost` is what API probes need.
   await expect
     .poll(
       async () => {

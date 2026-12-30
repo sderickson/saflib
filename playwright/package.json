@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@playwright/test": "^1.53.2",
+    "@saflib/env": "*",
     "@saflib/utils": "*"
   },
   "devDependencies": {

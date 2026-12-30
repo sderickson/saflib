@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Demo home for the literal template SPA at __subdomain-name__.docker.localhost.
+ * Demo home for the literal template SPA at __subdomain-name__.base.docker.localhost.
  * Extended via vue/add-view when this package is the add-spa source.
  */
 import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
@@ -15,7 +15,7 @@ import ContentWidth from "@saflib/vue/components/ContentWidth.vue";
     </p>
     <p class="text-body-2 text-medium-emphasis">
       Host:
-      <code>__subdomain-name__.docker.localhost</code>
+      <code>__subdomain-name__.base.docker.localhost</code>
     </p>
   </ContentWidth>
 </template>
