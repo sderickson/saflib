@@ -77,7 +77,7 @@ export interface JobOperations {
     id: string,
     message: string,
     options: { token: string; opsDir: string; model?: string; onEvent: (event: Record<string, unknown>) => void },
-  ): Promise<{ ok: boolean }>;
+  ): Promise<{ ok: boolean; outOfMemory: boolean }>;
   fetchJobBranch(id: string): Promise<{ repo: string; branch: string; commit: string }[]>;
   /** Puts the latest saflib in its clone; `sub` is where that is. Null when it already has it. */
   giveSaflib(id: string): Promise<(SaflibVersion & { sub: string }) | null>;
@@ -108,6 +108,7 @@ const MEMORY_MS = 10_000;
 const SAFLIB_MS = 10 * 60_000;
 /** How long a deleted job can be restored. */
 const RESTORABLE_MS = 24 * 60 * 60_000;
+const OUT_OF_MEMORY = "The agent was stopped because its container ran out of memory. Its files are as it left them: send a message to go on, and have it run less at once.";
 const MAX_RUN_LOG = 20_000;
 
 /**
@@ -379,7 +380,7 @@ export class Runner {
     let ended: "done" | "failed" = "failed";
     try {
       await this.update(job, "working");
-      await operations.sendToJob(job.id, message, {
+      const { outOfMemory } = await operations.sendToJob(job.id, message, {
         token,
         opsDir,
         model: job.model,
@@ -393,7 +394,7 @@ export class Runner {
           }
         },
       });
-      if (!finished) this.record(job.id, { kind: "failed", text: this.stopping.has(job.id) ? "Stopped." : "The agent ended without finishing." });
+      if (!finished) this.record(job.id, { kind: "failed", text: this.stopping.has(job.id) ? "Stopped." : outOfMemory ? OUT_OF_MEMORY : "The agent ended without finishing." });
       const copied = await operations.fetchJobBranch(job.id);
       const commit = copied.at(-1)?.commit;
       if (commit && commit !== job.fetched_commit) {
@@ -515,6 +516,7 @@ function saflibMessage({ commit, date, subject, sub }: SaflibVersion & { sub: st
   const steps = [
     `In ${where}, on your own branch, merge \`main\`. With no commits of your own there, that only moves the branch forward.`,
     ...(sub === "." ? [] : ["Read what changed there since the commit this repository had, and make the changes here that it calls for."]),
+    ...(sub === "." ? [] : ["If the `typecheck` script in `package.json` still runs `vue-tsc` over everything at once, have it use `saf-typecheck`, which needs far less memory."]),
     "Run `npm install`, then `npm run verify`, and fix what they turn up.",
     ...(sub === "." ? [] : [`Commit the new \`${sub}\` commit here, with the lockfile and those changes, apart from the work below. It gets a section of its own in your review notes.`]),
   ];

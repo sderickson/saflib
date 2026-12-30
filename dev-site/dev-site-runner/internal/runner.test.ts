@@ -44,7 +44,7 @@ beforeEach(async () => {
       onEvent({ type: "assistant", message: { content: [{ type: "text", text: `on it: ${message} ${TOKEN}` }] } });
       await new Promise<void>((resolve) => (endTurn = resolve));
       onEvent({ type: "result", is_error: false });
-      return { ok: true };
+      return { ok: true, outOfMemory: false };
     }),
     fetchJobBranch: vi.fn(async () => [{ repo: "/src/shop", branch: "b", commit: "abcdef1234567" }]),
     unsavedWork: vi.fn(async () => [] as string[]),
@@ -215,6 +215,15 @@ describe("Runner", () => {
     const saved = { id: "store-1", target: "store", title: "Old", branch: "b", model: "m", status: "idle", created_at: "2026-01-01T00:00:00Z", fetched_commit: null, memory_mb: null };
     await writeFile(path.join(dir, "store-1.summary.json"), JSON.stringify(saved));
     expect((await makeRunner()).get("store-1")).toMatchObject({ target: "shop", turn_failed: false });
+  });
+
+  it("says when the agent was stopped because its memory ran out", async () => {
+    operations.sendToJob.mockResolvedValue({ ok: false, outOfMemory: true });
+    const runner = await makeRunner();
+    await runner.create({ target: "shop", message: "fix it", model: "m", base: "main" });
+    await vi.waitFor(() => expect(runner.get("shop-1").status).toBe("idle"));
+    expect((await runner.events("shop-1", 0)).some(({ kind, text }) => kind === "failed" && text.includes("ran out of memory"))).toBe(true);
+    expect(runner.get("shop-1").turn_failed).toBe(true);
   });
 
   it("says why a job couldn't be set up", async () => {
