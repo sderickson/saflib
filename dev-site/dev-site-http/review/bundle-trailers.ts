@@ -3,6 +3,7 @@
  * commit claims for itself (see `claimByTrailers` in narrative-format.ts).
  */
 import { execFileSync } from "node:child_process";
+import { gitDirEnv } from "@saflib/git/refs/git-dir-env";
 
 /** Commit hash → the bundle slug its `Bundle:` trailer names, for commits in `base..head` that have one. */
 export function bundleTrailers(repoRoot: string, base: string, head: string): Map<string, string> {
@@ -10,6 +11,7 @@ export function bundleTrailers(repoRoot: string, base: string, head: string): Ma
   try {
     out = execFileSync("git", ["log", "--no-merges", "--format=%H%x1f%(trailers:key=Bundle,valueonly,separator=%x1e)", `${base}..${head}`], {
       cwd: repoRoot,
+      env: { ...process.env, ...gitDirEnv(repoRoot) },
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     });

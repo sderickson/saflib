@@ -23,6 +23,8 @@
       </div>
     </header>
 
+    <ReviewJobBar :subdomain="subdomain" :repo="product" :head-ref="headRef" :narrative="ownNarrative.data.value?.narrative ?? null" />
+
     <div v-if="query.isPending.value" class="review-page__loading">
       <v-progress-linear indeterminate />
       <p class="text-body-2 text-medium-emphasis">Building the review (the first build for a branch parses changed files; later ones are cached)…</p>
@@ -35,7 +37,7 @@
         <v-tab value="packages">Packages <span class="text-caption ms-1">{{ review.packages.length }}</span></v-tab>
       </v-tabs>
       <div v-if="submodules.length && (tab === 'packages' || packageName)" class="review-page__repos">
-        <v-btn-toggle :model-value="repo ?? '.'" density="compact" variant="outlined" divided mandatory @update:model-value="setRepo">
+        <v-btn-toggle :model-value="repo === product ? '.' : repo" density="compact" variant="outlined" divided mandatory @update:model-value="setRepo">
           <v-btn value="." size="small">This repository</v-btn>
           <v-btn v-for="s in submodules" :key="s" :value="s" size="small">{{ s }}</v-btn>
         </v-btn-toggle>
@@ -55,7 +57,7 @@
         @back="selectPackage(null)"
       />
       <template v-else-if="tab === 'features'">
-        <ReviewRepoSection :repo="null" :subdomain="subdomain" :base-ref="baseRef" :head-ref="headRef" />
+        <ReviewRepoSection :repo="product" main :subdomain="subdomain" :base-ref="baseRef" :head-ref="headRef" />
         <ReviewRepoSection
           v-for="s in submodules"
           :key="s"
@@ -98,6 +100,7 @@ import ReviewCounts from "../components/review/ReviewCounts.vue";
 import ReviewSummaryTable from "../components/review/ReviewSummaryTable.vue";
 import ReviewDistribution from "../components/review/ReviewDistribution.vue";
 import ReviewPackageView from "../components/review/ReviewPackageView.vue";
+import ReviewJobBar from "../components/review/ReviewJobBar.vue";
 import ReviewRepoSection from "../components/review/ReviewRepoSection.vue";
 import { useBranchReview } from "@saflib/dev-site-sdk/requests/review/get";
 import { useReviewNarrative } from "@saflib/dev-site-sdk/requests/review/narrative";
@@ -108,7 +111,8 @@ import { createReviewCursor, REVIEW_CURSOR_KEY, REVIEW_KEYS } from "../review-cu
  * Branch review: what a branch changed since its fork point, from packages
  * down to public interfaces, data models, internals and raw code, for this
  * repository and any submodule whose branch has a narrative (a product and
- * its saflib, side by side). State lives in the URL (`base`, `head`,
+ * its saflib, side by side). `repo=@shop` is about a product instead of the
+ * dev site's own repository. State lives in the URL (`base`, `head`,
  * `repo`, `package`, `item`) so any level links. On the Features tab the
  * keyboard walks and marks the cards (see review-cursor.ts; `?` lists the
  * keys), and the hash holds the card the cursor is on.
@@ -121,8 +125,10 @@ const q = (k: string) => (typeof route.query[k] === "string" ? (route.query[k] a
 /** Blank: the server picks (the narrative's base, or the repository's main branch). */
 const baseRef = computed(() => q("base") ?? "");
 const headRef = computed(() => q("head") ?? "HEAD");
-/** The submodule the Packages tab and package view are about (null: this repository). */
+/** The repository the Packages tab and package view are about: a submodule, a product (`@shop`) or its submodule (null: the dev site's own). */
 const repo = computed(() => q("repo"));
+/** The product the page is about, when it isn't the dev site's own repository. */
+const product = computed(() => (repo.value?.startsWith("@") ? repo.value.split("/")[0]! : null));
 const packageName = computed(() => q("package"));
 const focusItem = computed(() => q("item"));
 
@@ -134,7 +140,7 @@ watch(headRef, (v) => (headInput.value = v));
 const query = useBranchReview(props.subdomain, baseRef, headRef, repo);
 const review = computed(() => query.data.value?.review ?? null);
 // This repository's narrative says which submodules there are; the package view needs its commit subjects.
-const ownNarrative = useReviewNarrative(props.subdomain, baseRef, headRef);
+const ownNarrative = useReviewNarrative(props.subdomain, baseRef, headRef, product);
 const submodules = computed(() => ownNarrative.data.value?.submodules ?? []);
 const repoNarrative = useReviewNarrative(props.subdomain, baseRef, headRef, repo);
 provide(REVIEW_REPO_KEY, repo);
@@ -156,8 +162,8 @@ function onKeydown(e: KeyboardEvent) {
 }
 onMounted(() => window.addEventListener("keydown", onKeydown));
 onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
-function setRepo(v: string) {
-  void setQuery({ repo: v === "." ? null : v, package: null, item: null });
+function setRepo(v: string | null) {
+  void setQuery({ repo: v === "." ? product.value : v, package: null, item: null });
 }
 
 const totals = computed(() => {

@@ -25,6 +25,10 @@ const ALLOWED_HOSTS = ["api.anthropic.com", "registry.npmjs.org"];
 
 const MEMORY = "3g";
 
+/** Where the agent leaves its review notes, outside the clone so they aren't committed. */
+const NOTES_FILE = "/work/review.md";
+const MAX_NOTES = 200_000;
+
 /** The model a job uses unless told otherwise. */
 const DEFAULT_MODEL = "claude-opus-5-6";
 
@@ -116,7 +120,12 @@ export function gatewayArgs(spec: JobSpec, libDir: string, opsDir: string): stri
  * is running. The clone is the agent's to change, its git config included,
  * so this gets no network and nothing of the host's either.
  */
-export const gitArgs = (id: string, args: string[]) => [
+export const gitArgs = (id: string, args: string[]) => inVolumeArgs(id, "git", args);
+
+/** `docker` arguments that print the job's review notes, with the same precautions as {@link gitArgs}. */
+export const notesArgs = (id: string) => inVolumeArgs(id, "head", ["-c", String(MAX_NOTES), NOTES_FILE]);
+
+const inVolumeArgs = (id: string, command: string, args: string[]) => [
   "run",
   "--rm",
   ...locked(id),
@@ -129,7 +138,7 @@ export const gitArgs = (id: string, args: string[]) => [
   "-w",
   "/work/repo",
   "--entrypoint",
-  "git",
+  command,
   JOB_IMAGE,
   ...args,
 ];
@@ -212,7 +221,21 @@ export function turnArgs(id: string, options: { sessionId?: string; model?: stri
   ];
 }
 
-const STANDING_INSTRUCTIONS = `You are working on one branch of one repository, in a container of your own. Commit your work to the branch you're on; you can't push, and a person reviews it before it lands. The dev site can't be reached from here either, so if the repository's instructions say to publish a review narrative, leave that out and put what a reviewer needs in your final message: what changed and why, how you checked it, and anything they should decide.
+const STANDING_INSTRUCTIONS = `You are working on one branch of one repository, in a container of your own. Commit your work to the branch you're on; you can't push, and a person reviews it before it lands.
+
+Whenever you've committed something, write your review notes to ${NOTES_FILE}, and bring them up to date whenever the commits change. They're published to the dev site's Review page when your turn ends. The dev site can't be reached from here, so don't run any command that publishes a review, whatever the repository's instructions say. The format, whose first line has to be a "# " title:
+
+# A title for the whole branch
+
+A paragraph or two of overview.
+
+## Fix: One change a reviewer can judge by itself
+
+Commits: 1a2b3c4d 5e6f7a8b
+
+Why, what changed, how you checked it, and where to start reading.
+
+Each "##" heading starts with Feature, Fix, Refactor or Chore, and every commit belongs to one of them. Describe things as they are now. Put anything the reviewer should decide at the end of its section, as "### Question: ..." followed by its options as a list, with "- [x]" for the one the branch does now and "- [ ]" for the others.
 
 If this job is for a product, its ops API is at $SAF_OPS_URL (for example: curl -s "$SAF_OPS_URL/ops/issues?status=open"). It is read-only, and has: ops/digest, ops/issues (and ops/issues/<id>/occurrences), ops/alerts, ops/logs, ops/metrics/query, ops/dependencies, ops/security-scans, ops/backups, ops/health, and ops/deploys, which says what's running. Look items up there by id.
 

@@ -58,6 +58,7 @@ export interface JobOperations {
     options: { token: string; opsDir: string; model?: string; onEvent: (event: Record<string, unknown>) => void },
   ): Promise<{ ok: boolean }>;
   fetchJobBranch(id: string): Promise<{ repo: string; branch: string; commit: string }[]>;
+  readNotes(id: string): Promise<string | null>;
   unsavedWork(id: string): Promise<string[]>;
   stopJob(id: string): Promise<void>;
   deleteJob(id: string): Promise<void>;
@@ -89,6 +90,8 @@ export class Runner {
   private memory = new Map<string, number>();
   private memoryAsked = 0;
   private readonly options: {
+    /** Saves a branch's review notes on the dev site; what's wrong with them when it won't take them. */
+    publish: (job: JobSummary, notes: string) => Promise<string | null>;
     dir: string;
     opsDir: string;
     token: string;
@@ -230,8 +233,10 @@ export class Runner {
     return { ...job };
   }
 
-  private async turn(job: JobSummary, message: string): Promise<void> {
+  /** Runs a turn; `correcting` when it's the runner asking for better notes, which it does once. */
+  private async turn(job: JobSummary, message: string, correcting = false): Promise<void> {
     const { operations, token, opsDir } = this.options;
+    let problem: string | null = null;
     try {
       await this.update(job, "working");
       let finished = false;
@@ -253,12 +258,27 @@ export class Runner {
         job.fetched_commit = commit;
         this.record(job.id, { kind: "copied", text: `${job.branch} is in your checkout, at ${commit.slice(0, 9)}.` });
       }
+      if (job.fetched_commit) problem = await this.publishNotes(job);
     } catch (error) {
       this.record(job.id, { kind: "failed", text: reason(error).replaceAll(token, "[token]") });
-    } finally {
-      this.stopping.delete(job.id);
-      await this.update(job, "idle");
     }
+    const stopped = this.stopping.delete(job.id);
+    if (problem && !correcting && !stopped) {
+      const correction = `The dev site couldn't take your review notes. Fix the file; nothing else needs to change.\n\n${problem}`;
+      this.record(job.id, { kind: "you", text: correction });
+      await this.turn(job, correction, true);
+      return;
+    }
+    await this.update(job, "idle");
+  }
+
+  /** Publishes the agent's review notes, if it wrote any. Returns what the agent should fix in them. */
+  private async publishNotes(job: JobSummary): Promise<string | null> {
+    const notes = await this.options.operations.readNotes(job.id);
+    if (!notes) return null;
+    const problem = await this.options.publish(job, notes);
+    this.record(job.id, problem ? { kind: "failed", text: problem } : { kind: "copied", text: "Its review notes are on the Review page." });
+    return problem;
   }
 
   /** Stops a job's containers, and the turn it's in. Its work and conversation stay. */

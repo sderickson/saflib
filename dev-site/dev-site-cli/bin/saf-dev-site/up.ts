@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { Command } from "commander";
 import { defaultDeps } from "@saflib/ops-http/ops-session";
-import { FLEET_SITE_URL, fleetComposeArgs, fleetRunner } from "../../src/fleet-compose.ts";
+import { FLEET_SITE_URL, fleetComposeArgs, fleetRunner, writeProductsCompose } from "../../src/fleet-compose.ts";
 import { connectProducts, opsConnectDir } from "../../src/ops-connect.ts";
 import { PRODUCTS_FILE, readClaudeTokenRef, readProducts } from "../../src/products.ts";
 import { runnerDir, startRunner } from "../../src/runner-process.ts";
@@ -35,7 +35,11 @@ export const addUpCommand = (program: Command) => {
       mkdirSync(runnerDir(), { recursive: true, mode: 0o700 });
       const run = fleetRunner({ opsDir, runnerDir: runnerDir() });
       if (options.build) run("npm", ["exec", "saf-docker", "--", "build", "@saflib/dev-site-docker"]);
-      run("docker", fleetComposeArgs("up"));
+      const productsCompose = writeProductsCompose(
+        path.join(path.dirname(runnerDir()), "products.compose.json"),
+        products.map(({ id, repo }) => ({ id, repo: path.resolve(path.dirname(productsFile), repo) })),
+      );
+      run("docker", fleetComposeArgs("up", productsCompose));
       console.log(`Dev site: ${FLEET_SITE_URL} (ops: ${FLEET_SITE_URL}/ops, jobs: ${FLEET_SITE_URL}/jobs)`);
     });
 };

@@ -60,6 +60,10 @@ export interface DevSiteHttpEnvSchema extends DrizzleEnvSchema, EnvEnvSchema, Ex
    * Absolute path to the folder the agent job runner on the host saves its address and secret in, set by `saf-dev-site up`. Unset: the Jobs page says how to start the dev site with it.
    */
   DEV_SITE_RUNNER_DIR?: string;
+  /**
+   * Absolute path to a folder with each product's git directory, by product id, mounted by `saf-dev-site up` so their branches can be reviewed. Unset: only the dev site's own repository.
+   */
+  DEV_SITE_PRODUCTS_DIR?: string;
 }
 
 /**

@@ -5,7 +5,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { RunnerSettings } from "@saflib/dev-site-runner/lib/runner-main";
 import { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
-import { saflibRoot } from "./fleet-compose.ts";
+import { FLEET_SITE_URL, saflibRoot } from "./fleet-compose.ts";
 import { opsConnectDir } from "./ops-connect.ts";
 import type { ProductEntry } from "./products.ts";
 
@@ -37,6 +37,7 @@ export async function startRunner(options: { products: ProductEntry[]; productsF
     addressDir: runnerDir(),
     opsDir: opsConnectDir(),
     token,
+    siteUrl: FLEET_SITE_URL,
     targets: [
       { id: "saflib", name: "saflib", repo: saflibRoot(), ops: false },
       ...options.products.map(({ id, name, repo }) => ({

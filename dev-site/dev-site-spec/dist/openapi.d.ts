@@ -2239,7 +2239,7 @@ export interface operations {
     getBranchReview: {
         parameters: {
             query?: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2275,7 +2275,7 @@ export interface operations {
     getBranchReviewPackage: {
         parameters: {
             query: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2321,7 +2321,7 @@ export interface operations {
     getReviewNarrative: {
         parameters: {
             query?: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2342,7 +2342,7 @@ export interface operations {
                         narrative: components["schemas"]["review-narrative"] | null;
                         /** @description Hashes of branch commits in no bundle. */
                         unassigned: string[];
-                        /** @description The repository's submodule paths, each reviewable with `repo` (e.g. a product's saflib). Empty for a submodule's own narrative. */
+                        /** @description The repository's submodules, each what to pass as `repo` to review it (e.g. a product's saflib). Empty for a submodule's own narrative. */
                         submodules: string[];
                     };
                 };
@@ -2371,7 +2371,7 @@ export interface operations {
                     markdown: string;
                     base?: string;
                     head?: string;
-                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                     repo?: string;
                 };
             };
@@ -2405,7 +2405,7 @@ export interface operations {
     getReviewExport: {
         parameters: {
             query?: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2450,7 +2450,7 @@ export interface operations {
     getReviewBundleItems: {
         parameters: {
             query: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2516,7 +2516,7 @@ export interface operations {
                     text: string | null;
                     base?: string;
                     head?: string;
-                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                     repo?: string;
                 };
             };
@@ -2568,7 +2568,7 @@ export interface operations {
                     body: string;
                     base?: string;
                     head?: string;
-                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                     repo?: string;
                 };
             };
@@ -2610,7 +2610,7 @@ export interface operations {
             query?: {
                 /** @description The branch's ref (default HEAD). */
                 head?: string;
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
             };
             header?: never;
@@ -2667,7 +2667,7 @@ export interface operations {
                     head_sha: string;
                     base?: string;
                     head?: string;
-                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                     repo?: string;
                 };
             };

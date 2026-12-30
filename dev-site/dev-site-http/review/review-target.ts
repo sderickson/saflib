@@ -1,54 +1,83 @@
 /**
  * Which repository a review request is about: the dev site's own checkout,
- * or one of its submodules (`?repo=saflib`), so one dev site reviews a
- * product and its framework side by side.
+ * one of its submodules (`?repo=saflib`), or, for a dev site of several
+ * products, a product (`?repo=@shop`) or its submodule (`?repo=@shop/saflib`).
  */
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
+import { gitDirEnv } from "@saflib/git/refs/git-dir-env";
 import type { BuildReviewOptions } from "@saflib/review/branch/build-review";
 
-/** The repository to review, and the submodule path when it's one (null for the dev site's own). */
+/** The repository to review, and its name in requests (null for the dev site's own). */
 export interface ReviewTarget extends BuildReviewOptions {
   repo: string | null;
 }
 
-/** `repo` isn't a submodule of the dev site's checkout. */
+/** Where to look for repositories. */
+export interface ReviewRepos extends BuildReviewOptions {
+  /** A folder with each product's git directory, by product id. */
+  products_dir?: string;
+}
+
+/** `repo` isn't one this dev site has. */
 export class UnknownRepoError extends Error {}
 
-/** The submodule paths in `.gitmodules`. */
-export function submodulePaths(repoRoot: string): string[] {
-  const r = spawnSync("git", ["config", "--file", ".gitmodules", "--get-regexp", "\\.path$"], { cwd: repoRoot, encoding: "utf8" });
+/** A repository's submodules, by name in `.gitmodules` (from its checkout, or `HEAD` when all there is is its git directory). */
+function submodules(repoRoot: string): { name: string; path: string }[] {
+  const env = gitDirEnv(repoRoot);
+  const source = env ? ["--blob", "HEAD:.gitmodules"] : ["--file", ".gitmodules"];
+  const r = spawnSync("git", ["config", ...source, "--get-regexp", "\\.path$"], { cwd: repoRoot, encoding: "utf8", env: { ...process.env, ...env } });
   if (r.status !== 0) return [];
-  return r.stdout
-    .split("\n")
-    .map((l) => l.split(" ")[1]?.trim())
-    .filter((p): p is string => !!p);
+  return [...r.stdout.matchAll(/^submodule\.(.+)\.path (.+)$/gm)].map(([, name, p]) => ({ name: name!, path: p!.trim() }));
+}
+
+/** What to pass as `repo` for each submodule of the dev site's checkout, or of the product `repo` names. */
+export function submoduleRepos(repos: ReviewRepos, repo?: string | null): string[] {
+  if (!repo) return submodules(repos.repo_root).map((s) => s.path);
+  if (!repo.startsWith("@") || repo.includes("/")) return [];
+  return submodules(reviewTarget(repos, repo).repo_root).map((s) => `${repo}/${s.path}`);
 }
 
 /** The branch `origin` checks out by default; `main` when the clone doesn't say. */
 export function remoteDefaultBranch(repoRoot: string): string {
-  const r = spawnSync("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], { cwd: repoRoot, encoding: "utf8" });
+  const r = spawnSync("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { ...process.env, ...gitDirEnv(repoRoot) },
+  });
   return r.status === 0 ? r.stdout.trim().replace(/^origin\//, "") : "main";
 }
 
 /**
- * The review target for a request: the dev site's checkout, or the
- * submodule named by `repo`. Either is reviewed whole, not just the dev
- * site's product: a branch can change every product in the repository, and
- * a package outside the product would otherwise show as "not in a package".
+ * The review target for a request. A repository is reviewed whole, not just
+ * the dev site's product: a branch can change every product in it, and a
+ * package outside the product would otherwise show as "not in a package".
  */
-export function reviewTarget(context: BuildReviewOptions, repo: string | undefined | null): ReviewTarget {
-  if (!repo) return { repo_root: context.repo_root, product_root: "", repo: null };
-  if (!submodulePaths(context.repo_root).includes(repo)) {
+export function reviewTarget(repos: ReviewRepos, repo: string | undefined | null): ReviewTarget {
+  if (!repo) return { repo_root: repos.repo_root, product_root: "", repo: null };
+  if (repo.startsWith("@")) return productTarget(repos, repo);
+  if (!submodules(repos.repo_root).some((s) => s.path === repo)) {
     throw new UnknownRepoError(`"${repo}" isn't a submodule of this repository`);
   }
-  return { repo_root: path.join(context.repo_root, repo), product_root: "", repo };
+  return { repo_root: path.join(repos.repo_root, repo), product_root: "", repo };
+}
+
+function productTarget(repos: ReviewRepos, repo: string): ReviewTarget {
+  const [, id, sub] = /^@([a-z0-9][a-z0-9-]*)(?:\/(.+))?$/.exec(repo) ?? [];
+  const root = id && repos.products_dir ? path.join(repos.products_dir, id) : null;
+  if (!root || !existsSync(root)) throw new UnknownRepoError(`This dev site has no product "${repo}"`);
+  if (!sub) return { repo_root: root, product_root: "", repo };
+  const submodule = submodules(root).find((s) => s.path === sub);
+  // Names come from the repository, so not one that leads elsewhere.
+  if (!submodule || submodule.name.split("/").includes("..")) throw new UnknownRepoError(`"${sub}" isn't a submodule of ${id}`);
+  return { repo_root: path.join(root, "modules", submodule.name), product_root: "", repo };
 }
 
 /**
  * Where a branch's narrative and answers are kept: the branch name for the
- * dev site's own repository, `<submodule>:<branch>` for a submodule (both
- * often share a branch name).
+ * dev site's own repository, `<repo>:<branch>` for any other (they often
+ * share a branch name).
  */
 export function narrativeKey(target: { repo?: string | null }, branch: string): string {
   return target.repo ? `${target.repo}:${branch}` : branch;

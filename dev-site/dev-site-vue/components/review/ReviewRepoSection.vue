@@ -1,6 +1,6 @@
 <template>
-  <section v-if="narrative || !repo" class="review-repo" :data-repo="repo ?? '.'">
-    <div v-if="repo" class="review-repo__label">
+  <section v-if="narrative || main" class="review-repo" :data-repo="repo ?? '.'">
+    <div v-if="!main" class="review-repo__label">
       <v-icon icon="mdi-source-branch" size="16" />
       {{ repo }}
       <span class="text-medium-emphasis">· submodule, its own branch and PR</span>
@@ -97,10 +97,10 @@ import { COMMIT_CONTEXT_KEY, REVIEW_REPO_KEY, buildCommitContext, type ReviewBun
 
 /**
  * One repository's review: its narrative's overview, then each bundle. The
- * dev site's own repository always shows; a submodule (`repo`) shows only
- * when its branch has a narrative.
+ * repository the page is about (`main`) always shows; its submodules only
+ * when their branch has a narrative.
  */
-const props = defineProps<{ repo: string | null; subdomain: string; baseRef: string; headRef: string }>();
+const props = defineProps<{ repo: string | null; main?: boolean; subdomain: string; baseRef: string; headRef: string }>();
 
 const reviewQuery = useBranchReview(props.subdomain, () => props.baseRef, () => props.headRef, () => props.repo);
 const review = computed(() => reviewQuery.data.value?.review ?? null);

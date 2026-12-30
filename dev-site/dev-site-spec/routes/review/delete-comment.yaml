@@ -6,7 +6,7 @@ deleteReviewComment:
   parameters:
     - { name: id, in: path, required: true, schema: { type: string } }
     - { name: head, in: query, required: false, schema: { type: string }, description: "The branch's ref (default HEAD)." }
-    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
+    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own." }
   responses:
     "200":
       description: The deleted comment.

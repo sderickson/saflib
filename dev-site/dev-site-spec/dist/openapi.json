@@ -1060,7 +1060,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1126,7 +1126,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1210,7 +1210,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1265,7 +1265,7 @@
                       "items": {
                         "type": "string"
                       },
-                      "description": "The repository's submodule paths, each reviewable with `repo` (e.g. a product's saflib). Empty for a submodule's own narrative."
+                      "description": "The repository's submodules, each what to pass as `repo` to review it (e.g. a product's saflib). Empty for a submodule's own narrative."
                     }
                   }
                 }
@@ -1313,7 +1313,7 @@
                   },
                   "repo": {
                     "type": "string",
-                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                    "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }
@@ -1381,7 +1381,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1457,7 +1457,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1598,7 +1598,7 @@
                   },
                   "repo": {
                     "type": "string",
-                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                    "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }
@@ -1684,7 +1684,7 @@
                   },
                   "repo": {
                     "type": "string",
-                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                    "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }
@@ -1766,7 +1766,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           }
         ],
         "responses": {
@@ -1843,7 +1843,7 @@
                   },
                   "repo": {
                     "type": "string",
-                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                    "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }

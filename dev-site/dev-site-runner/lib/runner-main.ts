@@ -9,6 +9,7 @@ import { text } from "node:stream/consumers";
 import * as operations from "#internal/jobs.ts";
 import { saveRunnerAddress } from "./runner-client.ts";
 import { createRunnerServer } from "#internal/runner-server.ts";
+import { publishNotes } from "#internal/publish-notes.ts";
 import { Runner, type JobTarget } from "#internal/runner.ts";
 
 /** What the runner is told when it starts. */
@@ -21,10 +22,12 @@ export interface RunnerSettings {
   /** The Claude token. */
   token: string;
   targets: JobTarget[];
+  /** The dev site, to publish review notes to. */
+  siteUrl: string;
 }
 
 const settings: RunnerSettings = JSON.parse(await text(process.stdin));
-const runner = new Runner({ ...settings, targets: () => settings.targets, operations });
+const runner = new Runner({ ...settings, targets: () => settings.targets, operations, publish: publishNotes(settings.siteUrl) });
 await runner.load();
 
 const secret = randomBytes(32).toString("base64url");

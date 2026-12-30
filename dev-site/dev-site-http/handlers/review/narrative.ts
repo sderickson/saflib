@@ -5,7 +5,7 @@ import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestBase, requestTarget } from "./_target.ts";
-import { submodulePaths } from "../../review/review-target.ts";
+import { submoduleRepos } from "../../review/review-target.ts";
 import { NarrativeProblemsError, readNarrative, writeNarrative } from "../../review/narrative.ts";
 
 export const getReviewNarrativeHandler = createHandler(async (req, res) => {
@@ -17,7 +17,7 @@ export const getReviewNarrativeHandler = createHandler(async (req, res) => {
     if (error instanceof GitCommandError) throw createError(400, error.message, { code: "GIT_COMMAND_FAILED" });
     throw error satisfies never;
   }
-  const submodules = query.repo ? [] : submodulePaths(getDevSiteHttpContext().repo_root);
+  const submodules = submoduleRepos(getDevSiteHttpContext(), query.repo);
   const response: GetBody["getReviewNarrative"][200] = { narrative: result.narrative, unassigned: result.unassigned, submodules };
   res.status(200).json(response);
 });

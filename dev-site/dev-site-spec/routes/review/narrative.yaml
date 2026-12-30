@@ -4,7 +4,7 @@ getReviewNarrative:
   x-public: true
   description: The overview and bundles written for the branch, plus commits no bundle claims yet.
   parameters:
-    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
+    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own." }
     - { name: base, in: query, required: false, schema: { type: string } }
     - { name: head, in: query, required: false, schema: { type: string, default: HEAD } }
   responses:
@@ -27,7 +27,7 @@ getReviewNarrative:
               submodules:
                 type: array
                 items: { type: string }
-                description: The repository's submodule paths, each reviewable with `repo` (e.g. a product's saflib). Empty for a submodule's own narrative.
+                description: The repository's submodules, each what to pass as `repo` to review it (e.g. a product's saflib). Empty for a submodule's own narrative.
     "400":
       description: Unknown refs.
       content:
@@ -55,7 +55,7 @@ putReviewNarrative:
             markdown: { type: string }
             base: { type: string }
             head: { type: string }
-            repo: { type: string, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
+            repo: { type: string, description: "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own." }
   responses:
     "200":
       description: Saved.

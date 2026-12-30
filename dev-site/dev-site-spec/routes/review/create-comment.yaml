@@ -20,7 +20,7 @@ createReviewComment:
             body: { type: string, minLength: 1, maxLength: 20000 }
             base: { type: string }
             head: { type: string }
-            repo: { type: string, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
+            repo: { type: string, description: "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own." }
   responses:
     "200":
       description: The saved comment.

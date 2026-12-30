@@ -13,7 +13,7 @@
         <v-btn v-if="!busy" size="x-small" variant="text" :loading="remove.isPending.value" @click="remove.mutate({ id: job.id })">Delete</v-btn>
       </div>
       <div class="text-caption text-medium-emphasis job__branch">
-        {{ job.branch }}<template v-if="job.fetched_commit"> · {{ job.fetched_commit.slice(0, 9) }} in your checkout</template>
+        {{ job.branch }}<template v-if="job.fetched_commit"> · <router-link :to="reviewLink(job)">Review {{ job.fetched_commit.slice(0, 9) }}</router-link></template>
       </div>
     </header>
 
@@ -66,6 +66,7 @@ import { useDeleteAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/dele
 import { useAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/get";
 import { useSendAgentJobMessage } from "@saflib/dev-site-sdk/requests/agent-jobs/send-message";
 import { useStopAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/stop";
+import { reviewLink } from "../agent-jobs.ts";
 import { renderAgentMarkdown as renderMarkdown } from "../agent-markdown.ts";
 
 /** `listed`: the job as the list has it; its own request is fresher. */

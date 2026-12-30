@@ -64,6 +64,13 @@ Each job has its own container, with a clone of the repository on a new
 branch. It reads that product's ops API and reaches Claude and npm, all
 through a gateway that holds the ops token. It has none of your folders and
 no way to push; its commits are copied to its branch in your checkout after
-each turn. `up` starts the runner behind all this, on your machine, and
+each turn.
+
+A job's Review link opens its branch on the Review page, with the review
+notes its agent wrote. Comment on them and answer their questions there, then
+"Send my review to the agent". For this, the dev site has each product's git
+directory, read-only, and none of the files that aren't in git.
+
+`up` starts the runner behind all this, on your machine, and
 `down` stops it and the agents. It needs a token from `claude setup-token`, saved in 1Password and
 named in `saf-products.json` as `"claude_token_ref": "op://…"`.

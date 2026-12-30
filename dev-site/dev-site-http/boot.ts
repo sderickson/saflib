@@ -77,6 +77,7 @@ export async function startDevSiteService(
       github_repo: typedEnv.DEV_SITE_GITHUB_REPO || undefined,
       workflow_workspace: typedEnv.DEV_SITE_WORKFLOW_WORKSPACE || undefined,
       ops_dir: typedEnv.DEV_SITE_OPS_DIR || undefined,
+      products_dir: typedEnv.DEV_SITE_PRODUCTS_DIR || undefined,
       // The site is in a container, and the runner on its host.
       runner: typedEnv.DEV_SITE_RUNNER_DIR ? new RunnerClient(typedEnv.DEV_SITE_RUNNER_DIR, "host.docker.internal") : undefined,
     });

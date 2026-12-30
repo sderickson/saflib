@@ -12,6 +12,7 @@ import {
   jobNames,
   joinArgs,
   networkArgs,
+  notesArgs,
   setupArgs,
   turnArgs,
   volumeArgs,
@@ -254,6 +255,12 @@ export async function fetchJobBranch(id: string): Promise<{ repo: string; branch
     }
   }
   return copied;
+}
+
+/** The review notes the agent has written; null when there are none. */
+export async function readNotes(id: string): Promise<string | null> {
+  const notes = await docker(notesArgs(id)).catch(() => "");
+  return notes || null;
 }
 
 /** What deleting a job would lose: uncommitted changes, and branches the host doesn't have the latest of. */

@@ -73,6 +73,25 @@ describe("diffCommits", () => {
     expect(shown(upstream, [base])).toEqual({ changes: [], diffs: 0 });
   });
 
+  it("follows a file that was added, then moved by someone else", () => {
+    writeFileSync(path.join(dir, "g"), "other\n");
+    git("add", "g");
+    git("commit", "-q", "--no-verify", "-m", "base");
+    const base = git("rev-parse", "HEAD");
+    writeFileSync(path.join(dir, "old"), `${lines.join("\n")}\n`);
+    git("add", "old");
+    git("commit", "-q", "--no-verify", "-m", "add");
+    const added = git("rev-parse", "HEAD");
+    git("mv", "old", "f");
+    git("commit", "-q", "--no-verify", "-m", "move");
+    const moved = git("rev-parse", "HEAD");
+    const later = change(1, "later");
+    expect(shown(base, [added]).changes).toHaveLength(30);
+    expect(shown(base, [moved]).changes).toEqual([]);
+    expect(shown(base, [added, moved, later])).toMatchObject({ diffs: 1 });
+    expect(shown(base, [later]).changes).toEqual(["-line 1", "+later"]);
+  });
+
   it("truncates a huge diff", () => {
     const base = change(0, "start");
     const big = change(1, "x".repeat(500));

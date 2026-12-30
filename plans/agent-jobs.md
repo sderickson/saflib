@@ -2,7 +2,8 @@
 
 Status: **started** (2026-12-29). Phase 1 is done.
 Phase 2 has the Jobs page: starting jobs, live conversations, replies, stop,
-delete, each job's memory. Left in it: `ops:ack`, stopping idle jobs by
+delete, each job's memory. Of phase 3, any repository's job branches can be
+reviewed, and the review sent to the agent. Left in phase 2: `ops:ack`, stopping idle jobs by
 itself, and starting a job from an ops item.
 
 ## Goal
@@ -105,6 +106,13 @@ migrations don't reach the normal dev data.
 - 2026-12-29: a gateway per job, so the job needs no key of its own.
 - 2026-12-29: Opus 5.6 unless the job says otherwise. Branches start at the
   main branch unless told to use what's checked out.
+- 2026-12-29: the dev site gets each product's git directory, read-only, not
+  its checkout, which holds local secrets. `repo=@<product>` reviews it.
+- 2026-12-29: agents write review notes to a file and the runner publishes
+  them, so the agent needs no access to the dev site.
+- 2026-12-29: `saf-typecheck` checks in batches of 25 projects. A cold
+  product typecheck fits in 2 GB, where one process was killed at 3 GB.
+  Products use it by setting their `typecheck` script to it.
 - 2026-12-29: when Docker runs out of memory, agents are killed first. Five
   jobs installing at once peaked 2.4 GB above the rest.
 

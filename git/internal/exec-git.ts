@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import type { ReturnsError } from "@saflib/utils";
 import { GitCommandError } from "../errors/git-command-error.ts";
+import { gitDirEnv } from "../refs/git-dir-env.ts";
 
 export interface ExecGitOptions {
   /** Data written to the git process stdin (e.g. for `cat-file --batch`). */
@@ -61,7 +62,7 @@ export function execGit(
       input: options.input,
       stdio: ["pipe", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024,
-      env: options.env ? { ...process.env, ...options.env } : undefined,
+      env: { ...process.env, ...gitDirEnv(repoRoot), ...options.env },
     });
     return { result: stdout };
   } catch (cause) {
@@ -85,7 +86,7 @@ export function execGitBuffer(
       input: options.input,
       stdio: ["pipe", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024,
-      env: options.env ? { ...process.env, ...options.env } : undefined,
+      env: { ...process.env, ...gitDirEnv(repoRoot), ...options.env },
     });
     return { result: stdout as Buffer };
   } catch (cause) {

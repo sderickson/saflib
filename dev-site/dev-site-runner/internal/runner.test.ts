@@ -4,11 +4,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRunnerServer } from "./runner-server.ts";
-import { Runner, type JobOperations } from "./runner.ts";
+import { Runner, type JobOperations, type JobSummary } from "./runner.ts";
 
 const TOKEN = "claude-token";
 let dir: string;
 let endTurn: () => void;
+let publish: ReturnType<typeof vi.fn<(job: JobSummary, notes: string) => Promise<string | null>>>;
 let operations: { [K in keyof JobOperations]: ReturnType<typeof vi.fn<JobOperations[K]>> };
 
 const makeRunner = async () => {
@@ -18,6 +19,7 @@ const makeRunner = async () => {
     token: TOKEN,
     targets: () => [{ id: "shop", name: "Shop", repo: "/src/shop", ops: true }],
     operations,
+    publish,
   });
   await runner.load();
   return runner;
@@ -26,7 +28,9 @@ const kinds = async (runner: Runner, id = "shop-1") => (await runner.events(id, 
 
 beforeEach(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "runner-"));
+  publish = vi.fn(async () => null);
   operations = {
+    readNotes: vi.fn(async () => null),
     createJob: vi.fn(async () => ({})),
     sendToJob: vi.fn(async (_id, message, { onEvent }) => {
       onEvent({ type: "assistant", message: { content: [{ type: "text", text: `on it: ${message} ${TOKEN}` }] } });
@@ -66,6 +70,20 @@ describe("Runner", () => {
     await runner.send("shop-1", "also");
     await vi.waitFor(async () => expect((await runner.events("shop-1", 4)).map((e) => e.kind)).toEqual(["you", "agent"]));
     await finished(runner);
+  });
+
+  it("publishes the agent's notes, asking it once to fix ones the dev site won't take", async () => {
+    operations.readNotes.mockResolvedValue("# Notes");
+    publish.mockResolvedValue("Check one option.");
+    const runner = await makeRunner();
+    await started(runner);
+    endTurn();
+    await vi.waitFor(() => expect(operations.sendToJob).toHaveBeenCalledTimes(2));
+    expect(operations.sendToJob.mock.calls[1]![1]).toContain("Check one option.");
+    await vi.waitFor(async () => expect((await kinds(runner)).at(-1)).toBe("agent"));
+    await finished(runner);
+    expect(operations.sendToJob).toHaveBeenCalledTimes(2);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({ id: "shop-1" }), "# Notes");
   });
 
   it("only starts one turn when two messages arrive together", async () => {

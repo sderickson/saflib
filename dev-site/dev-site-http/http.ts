@@ -32,6 +32,8 @@ export type CreateDevSiteHttpAppOptions = {
   workflow_workspace?: string;
   /** The folder with the product list and ops sessions from `saf-dev-site up`, for the ops table. */
   ops_dir?: string;
+  /** The folder with each product's git directory, by product id, for reviewing their branches. */
+  products_dir?: string;
   /** The agent job runner on the host, for the Jobs page. */
   runner?: RunnerClient;
   /**
@@ -153,6 +155,7 @@ export function createDevSiteHttpApp(
   const github_repo = options.github_repo;
   const workflow_workspace = options.workflow_workspace;
   const ops_dir = options.ops_dir;
+  const products_dir = options.products_dir;
   const runner = options.runner;
   const dbPath = devSiteDb.getDbPath(dbKey!);
   const jobTriggerMap = options.jobTriggerMap;
@@ -176,6 +179,7 @@ export function createDevSiteHttpApp(
         github_repo,
         workflow_workspace,
         ops_dir,
+        products_dir,
         runner,
         dbPath,
         jobTriggerMap,
