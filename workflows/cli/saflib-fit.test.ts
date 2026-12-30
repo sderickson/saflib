@@ -4,8 +4,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import type { DbKey } from "@saflib/drizzle";
 import { workflowsDbManager } from "@saflib/workflows-db/instances";
-import { resolveRef } from "@saflib/git/refs/resolve-ref";
-import { previewRun, isMechanicalPreviewFailure } from "@saflib/workflows";
+import { checkRun } from "@saflib/workflows";
 import { registry } from "./registry.ts";
 
 /**
@@ -77,13 +76,9 @@ const checks: Check[] = [
 
 describe("saflib packages take the standard workflows", () => {
   let dbKey: DbKey;
-  let baseHash: string;
 
   beforeAll(() => {
     dbKey = workflowsDbManager.connect();
-    const { result, error } = resolveRef(repoRoot, "HEAD");
-    if (error) throw error;
-    baseHash = result!;
   });
 
   afterAll(() => {
@@ -100,11 +95,8 @@ describe("saflib packages take the standard workflows", () => {
       const cwd = path.join(repoRoot, dir);
       expect(existsSync(path.join(cwd, "package.json"))).toBe(true);
 
-      const result = await previewRun(dbKey, definition!, check.input, { repoRoot, baseHash, cwd });
-      const failures = result.entries
-        .filter(isMechanicalPreviewFailure)
-        .map((e) => `${e.kind} (${e.workflowId}, step ${e.stepIndex}): ${e.reason}`);
-      expect(failures).toEqual([]);
+      const failures = await checkRun(dbKey, definition!, check.input, { repoRoot, cwd });
+      expect(failures.map((e) => `${e.kind} (${e.workflowId}, step ${e.stepIndex}): ${e.reason}`)).toEqual([]);
     });
   }
 

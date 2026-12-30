@@ -35,8 +35,8 @@ export interface PlanInput {
   affectedTestsOnly?: boolean;
   /** The branch's fork point from the base branch. */
   base: string;
-  /** What to pass to `vitest related` for the affected tests; null runs every test (see `affected-tests.ts`). */
-  affectedSources: string[] | null;
+  /** What to pass to `vitest related` for the affected tests (see `affected-tests.ts`). */
+  affectedSources: string[];
   /** Files changed since the fork point. */
   branchChanges: ChangedFile[];
   /** Files changed since the last passing state, or the fork point. */
@@ -107,7 +107,7 @@ export function planChecks(input: PlanInput): Check[] {
 
   const layoutChanged = full || input.recentChanges.some((f) => f.status !== "M");
   // Running every test includes the fit tests.
-  if (input.fitTests.length && layoutChanged && !full && input.affectedSources !== null) {
+  if (input.fitTests.length && layoutChanged && !full) {
     checks.push({
       name: at("layout (fit) tests"),
       command: `npx vitest run ${input.fitTests.map(q).join(" ")} --reporter=agent`,
@@ -131,13 +131,7 @@ export function planChecks(input: PlanInput): Check[] {
     checks.push({ name: at("all tests"), command: "npx vitest run --reporter=agent", cwd: root });
   } else {
     const sources = input.affectedSources;
-    if (sources === null) {
-      checks.push({
-        name: at("tests affected by the change (all: a shared config or an installed dependency changed)"),
-        command: `npx vitest run --reporter=agent`,
-        cwd: root,
-      });
-    } else if (sources.length) {
+    if (sources.length) {
       checks.push({
         name: at("tests affected by the change"),
         command: `npx vitest related --run ${sources.map(q).join(" ")} --passWithNoTests --reporter=agent`,

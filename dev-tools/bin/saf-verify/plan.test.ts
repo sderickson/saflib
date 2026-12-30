@@ -29,12 +29,6 @@ describe("planChecks", () => {
     expect(names({ recentChanges: [{ path: "pkg/b.ts", status: "A" }] })).toContain("layout (fit) tests");
   });
 
-  it("runs every test, and so not the fit tests separately, when a shared file changed", () => {
-    const checks = planChecks({ ...base, affectedSources: null, recentChanges: [{ path: "vitest.config.ts", status: "A" }] });
-    expect(checks.map((c) => c.name)).not.toContain("layout (fit) tests");
-    expect(checks.at(-1)!.command).toBe("npx vitest run --reporter=agent");
-  });
-
   it("runs changed test files together in one shuffled worker, with their neighbors", () => {
     const checks = planChecks({ ...base, recentChanges: [{ path: "pkg/a.test.ts", status: "M" }], flakeCompanions: ["pkg/b.test.ts"] });
     const flake = checks.filter((c) => c.name.startsWith("changed tests"));
