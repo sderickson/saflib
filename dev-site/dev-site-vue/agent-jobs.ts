@@ -25,10 +25,10 @@ export const STAGES: Record<AgentJobStage["name"], StageLook> = {
 };
 
 /** What a review request calls the repository a job works on (null: the dev site's own, which is saflib). */
-export const jobRepo = (job: Pick<AgentJob, "target">) => (job.target === "saflib" ? null : `@${job.target}`);
+export const jobRepo = (job: { target: string }) => (job.target === "saflib" ? null : `@${job.target}`);
 
 /** The Review page for a job's branch. */
-export const reviewLink = (job: Pick<AgentJob, "target" | "branch">) => {
+export const reviewLink = (job: { target: string; branch: string }) => {
   const repo = jobRepo(job);
   return { path: "/review", query: { ...(repo ? { repo } : {}), head: job.branch } };
 };

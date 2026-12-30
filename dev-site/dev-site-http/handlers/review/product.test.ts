@@ -59,7 +59,9 @@ describe("review routes for a product (?repo=@shop)", () => {
     expect(saved.status).toBe(200);
     const { body } = await get("/narrative", { repo: "@shop", head: branch });
     expect(body.narrative.title).toBe("Shop work");
-    expect(body.submodules).toEqual(["@shop/lib"]);
+    // Only what has the branch: there'd be nothing to ask of the others.
+    expect(body.submodules).toEqual([]);
+    expect((await get("/narrative", { repo: "@shop", head: "main" })).body.submodules).toEqual(["@shop/lib"]);
     const items = await get("/bundle", { repo: "@shop", head: branch, bundle: "thing" });
     expect(items.status).toBe(200);
     expect(JSON.stringify(items.body.files)).toContain("app.md");

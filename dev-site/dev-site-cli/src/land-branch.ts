@@ -18,6 +18,19 @@ function movesForwardOnMain(sub: string, remote: string, from: string, to: strin
 }
 
 /**
+ * Moves a submodule's checkout along with the pointer to it, which pulling
+ * doesn't. One that isn't at the old commit, on `main` or no branch, has work
+ * of the developer's own in it, and is left alone.
+ */
+function moveCheckout(sub: string, from: string, to: string): boolean {
+  const head = git(sub, ["rev-parse", "HEAD"]);
+  if (head === to) return true;
+  const branch = git(sub, ["branch", "--show-current"]);
+  if (head !== from || (branch && branch !== "main")) return false;
+  return tryGit(sub, branch ? ["merge", "--quiet", "--ff-only", to] : ["checkout", "--quiet", "--detach", to]);
+}
+
+/**
  * Lands an approved branch without checking it out where the developer is
  * working: from a temporary worktree of its own. That has nothing installed
  * and none of the branch's code runs here, which may be an agent's: the
@@ -37,12 +50,14 @@ export async function landBranch(
   const { base } = narrative;
   git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
   const changed = git(root, ["diff", "--raw", "--no-abbrev", "--no-renames", `refs/remotes/${remote}/${base}...${head}`]).split("\n");
+  const moved: { sub: string; from: string; to: string }[] = [];
   for (const line of changed.filter((line) => / 160000 /.test(` ${line.slice(1)}`))) {
     const [, , from, to] = line.split(/\s/);
     const sub = line.split("\t")[1]!;
     if (!movesForwardOnMain(path.join(root, sub), remote, from!, to!)) {
       throw new Error(`${branch} moves ${sub} to a commit that isn't further along its main branch, so that has to land with it. Check the branch out and use \`npm run land\`.`);
     }
+    moved.push({ sub, from: from!, to: to! });
   }
 
   const scratch = mkdtempSync(path.join(tmpdir(), "saf-land-"));
@@ -67,9 +82,12 @@ export async function landBranch(
 
   const upstream = `refs/remotes/${remote}/${base}`;
   git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
-  const updated =
-    git(root, ["branch", "--show-current"]) === base
-      ? tryGit(root, ["merge", "--quiet", "--ff-only", upstream])
-      : tryGit(root, ["merge-base", "--is-ancestor", base, upstream]) && tryGit(root, ["branch", "--quiet", "--force", base, upstream]);
+  const onBase = git(root, ["branch", "--show-current"]) === base;
+  const updated = onBase
+    ? tryGit(root, ["merge", "--quiet", "--ff-only", upstream])
+    : tryGit(root, ["merge-base", "--is-ancestor", base, upstream]) && tryGit(root, ["branch", "--quiet", "--force", base, upstream]);
   log(updated ? `Landed. Your ${base} has it too.` : `Landed. Your own ${base} couldn't be updated; pull it when you're ready.`);
+  if (!updated || !onBase) return;
+  const behind = moved.filter(({ sub, from, to }) => !moveCheckout(path.join(root, sub), from, to)).map(({ sub }) => sub);
+  if (behind.length) log(`Your ${behind.join(" and ")} has work of its own, so it isn't at the commit ${base} has now. Move it there before you deploy.`);
 }

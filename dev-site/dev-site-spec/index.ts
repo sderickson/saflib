@@ -32,6 +32,8 @@ export type Landing = components["schemas"]["Landing"];
 export type AgentJob = components["schemas"]["AgentJob"];
 /** One line of an agent job's conversation. */
 export type AgentJobStage = components["schemas"]["AgentJobStage"];
+/** A branch with review notes that isn't an agent job's. */
+export type ReviewedBranch = components["schemas"]["ReviewedBranch"];
 export type AgentJobEvent = components["schemas"]["AgentJobEvent"];
 
 /** Typed response bodies for TanStack Query / Express handlers. */

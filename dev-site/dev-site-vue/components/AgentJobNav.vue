@@ -2,16 +2,19 @@
   <nav class="jobs-nav" aria-label="Jobs">
     <v-btn to="/jobs" exact prepend-icon="mdi-plus" variant="tonal" block class="mb-2">New job</v-btn>
     <router-link
-      v-for="job in jobs"
+      v-for="job in work"
       :key="job.id"
-      :to="`/jobs/${job.id}`"
+      :to="`/jobs/${encodeURIComponent(job.id)}`"
       class="jobs-nav__job"
       :class="[`jobs-nav__job--${STAGES[job.stage.name].kind}`, { 'jobs-nav__job--selected': job.id === selected }]"
       :style="{ '--stage': `var(--v-theme-${STAGES[job.stage.name].color})`, '--on-stage': STAGES[job.stage.name].color === 'warning' ? '0, 0, 0' : '255, 255, 255' }"
       :aria-current="job.id === selected ? 'page' : undefined"
       data-test="job-nav"
     >
-      <span class="jobs-nav__repo">{{ job.id }}</span>
+      <span class="jobs-nav__repo">
+        <span class="jobs-nav__id">{{ job.name }}</span>
+        <span v-if="job.corner" class="jobs-nav__memory" :title="job.cornerTitle">{{ job.corner }}</span>
+      </span>
       <span class="jobs-nav__title">{{ job.title }}</span>
       <span class="jobs-nav__stage">
         <v-progress-circular v-if="STAGES[job.stage.name].kind === 'busy'" indeterminate size="12" width="2" />
@@ -23,10 +26,17 @@
 </template>
 
 <script setup lang="ts">
-/** Every job, with what it needs or what it's doing on a colored bar. */
+/** Every job, then the other branches under review, with what each needs or what it's doing on a colored bar. */
+import { computed } from "vue";
+import type { ReviewedBranch } from "@saflib/dev-site-spec";
 import { STAGES, type ListedJob } from "../agent-jobs.ts";
 
-defineProps<{ jobs: ListedJob[]; selected?: string }>();
+const props = defineProps<{ jobs: ListedJob[]; branches: ReviewedBranch[]; selected?: string }>();
+
+const work = computed(() => [
+  ...props.jobs.map((job) => ({ ...job, name: job.id, corner: job.memory_mb === null ? null : `${job.memory_mb} MB`, cornerTitle: "Memory its containers use" })),
+  ...props.branches.map((branch) => ({ ...branch, name: branch.branch, corner: branch.target, cornerTitle: "A branch in your checkout of this repository, with no agent job" })),
+]);
 </script>
 
 <style scoped>
@@ -49,8 +59,24 @@ defineProps<{ jobs: ListedJob[]; selected?: string }>();
   box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
 }
 .jobs-nav__repo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   padding: 6px 10px 0;
   font-weight: 500;
+}
+.jobs-nav__id {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jobs-nav__memory {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 .jobs-nav__title {
   padding: 0 10px 6px;

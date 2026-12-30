@@ -572,6 +572,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent-jobs/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Run the product from an agent job's clone
+         * @description Starts one of the repository's dev stacks, set up as on its main branch but running the job's code, for you and the agent both. It has no internet and none of your secrets, and its data starts empty. Answers at once; follow the job's `run`.
+         */
+        put: operations["runAgentJob"];
+        post?: never;
+        /**
+         * Stop an agent job's product
+         * @description Stops what `runAgentJob` started. The agent and its work stay, and so does the product's data.
+         */
+        delete: operations["stopAgentJobRun"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/landings": {
         parameters: {
             query?: never;
@@ -637,6 +661,7 @@ export interface components {
         ReviewBundleRoute: components["schemas"]["review-bundle-route"];
         AgentJob: components["schemas"]["agent-job"];
         AgentJobStage: components["schemas"]["agent-job-stage"];
+        ReviewedBranch: components["schemas"]["reviewed-branch"];
         AgentJobEvent: components["schemas"]["agent-job-event"];
         Landing: components["schemas"]["landing"];
         SaflibVersion: components["schemas"]["saflib-version"];
@@ -1609,6 +1634,29 @@ export interface components {
             /** @description The saflib on its repository's main branch; null when that isn't known, such as without the job runner. */
             saflib: components["schemas"]["saflib-version"] | null;
         };
+        /** @description Where a job's branch is on its way to production, and so what's next. */
+        "agent-job-stage": {
+            /**
+             * @description Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).
+             * @enum {string}
+             */
+            name: "setting-up" | "working" | "reply" | "review" | "land" | "landing" | "land-failed" | "deploy" | "done" | "failed";
+            /** @description More about it, such as what a landing is waiting for, or which products run it. */
+            detail: string | null;
+        };
+        /** @description A branch with review notes that isn't an agent job's: the developer's own, or that of an agent working in their checkout. */
+        "reviewed-branch": {
+            /** @description Its repository's id and its name, e.g. `shop:new-cart`. */
+            id: string;
+            /** @description The repository it's in, by its id in the list's `targets`. */
+            target: string;
+            branch: string;
+            /** @description Its review notes' title. */
+            title: string;
+            /** @description The commit it's at. */
+            head: string;
+            stage: components["schemas"]["agent-job-stage"];
+        };
         /** @description Work handed to a Claude agent: a container with a clone of one repository on its own branch, and a conversation about it. */
         "agent-job": {
             /** @description The repository's id and a number, e.g. `shop-1`. */
@@ -1632,16 +1680,17 @@ export interface components {
             fetched_commit: string | null;
             /** @description What its containers use; null when they're stopped. */
             memory_mb: number | null;
-        };
-        /** @description Where a job's branch is on its way to production, and so what's next. */
-        "agent-job-stage": {
-            /**
-             * @description Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).
-             * @enum {string}
-             */
-            name: "setting-up" | "working" | "reply" | "review" | "land" | "landing" | "land-failed" | "deploy" | "done" | "failed";
-            /** @description More about it, such as what a landing is waiting for, or which products run it. */
-            detail: string | null;
+            /** @description The product, running from the job's clone; null when it isn't. */
+            run: null | {
+                /** @description The dev stack it runs, by its folder. */
+                stack: string;
+                /** @enum {string} */
+                status: "starting" | "running" | "failed";
+                /** @description Where it answers, on your machine and for the agent alike; null until it does. */
+                url: string | null;
+                /** @description Why it failed. */
+                problem: string | null;
+            };
         };
         /** @description One line of an agent job's conversation. */
         "agent-job-event": {
@@ -2808,12 +2857,16 @@ export interface operations {
                         targets: {
                             id: string;
                             name: string;
+                            /** @description The dev stacks on its main branch, by folder (`shop/dev`). */
+                            stacks: string[];
                             /** @description The products in it. */
                             products: {
                                 id: string;
                                 name: string;
                             }[];
                         }[];
+                        /** @description Branches with review notes that aren't a job's and aren't done, the latest notes first. */
+                        branches: components["schemas"]["reviewed-branch"][];
                         jobs: (components["schemas"]["agent-job"] & {
                             stage: components["schemas"]["agent-job-stage"];
                         })[];
@@ -2841,6 +2894,8 @@ export interface operations {
                      * @enum {string}
                      */
                     base: "main" | "current";
+                    /** @description Run this dev stack for the agent from the start: one of the target's `stacks`. */
+                    stack?: string | null;
                 };
             };
         };
@@ -2899,6 +2954,8 @@ export interface operations {
                     "application/json": {
                         job: components["schemas"]["agent-job"];
                         events: components["schemas"]["agent-job-event"][];
+                        /** @description The end of what the running product has logged. */
+                        run_log: string;
                     };
                 };
             };
@@ -3062,6 +3119,106 @@ export interface operations {
             };
             /** @description It's still being set up. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    runAgentJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description One of the target's `stacks`. */
+                    stack: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        job: components["schemas"]["agent-job"];
+                    };
+                };
+            };
+            /** @description There's no such job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Its agent is busy, or it's already running. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    stopAgentJobRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        job: components["schemas"]["agent-job"];
+                    };
+                };
+            };
+            /** @description There's no such job. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

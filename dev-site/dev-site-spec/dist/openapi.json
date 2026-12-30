@@ -1951,7 +1951,8 @@
                   "required": [
                     "problem",
                     "targets",
-                    "jobs"
+                    "jobs",
+                    "branches"
                   ],
                   "properties": {
                     "problem": {
@@ -1969,7 +1970,8 @@
                         "required": [
                           "id",
                           "name",
-                          "products"
+                          "products",
+                          "stacks"
                         ],
                         "properties": {
                           "id": {
@@ -1977,6 +1979,13 @@
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "stacks": {
+                            "type": "array",
+                            "description": "The dev stacks on its main branch, by folder (`shop/dev`).",
+                            "items": {
+                              "type": "string"
+                            }
                           },
                           "products": {
                             "type": "array",
@@ -1998,6 +2007,13 @@
                             }
                           }
                         }
+                      }
+                    },
+                    "branches": {
+                      "type": "array",
+                      "description": "Branches with review notes that aren't a job's and aren't done, the latest notes first.\n",
+                      "items": {
+                        "$ref": "#/components/schemas/reviewed-branch"
                       }
                     },
                     "jobs": {
@@ -2069,6 +2085,13 @@
                       "current"
                     ],
                     "description": "Where its branch starts, the repository's main branch or what's checked out. Uncommitted changes aren't included."
+                  },
+                  "stack": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Run this dev stack for the agent from the start: one of the target's `stacks`."
                   }
                 }
               }
@@ -2150,7 +2173,8 @@
                   "type": "object",
                   "required": [
                     "job",
-                    "events"
+                    "events",
+                    "run_log"
                   ],
                   "properties": {
                     "job": {
@@ -2161,6 +2185,10 @@
                       "items": {
                         "$ref": "#/components/schemas/agent-job-event"
                       }
+                    },
+                    "run_log": {
+                      "type": "string",
+                      "description": "The end of what the running product has logged."
                     }
                   }
                 }
@@ -2387,6 +2415,150 @@
           },
           "409": {
             "description": "It's still being set up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-jobs/{id}/run": {
+      "put": {
+        "summary": "Run the product from an agent job's clone",
+        "operationId": "runAgentJob",
+        "x-public": true,
+        "description": "Starts one of the repository's dev stacks, set up as on its main branch but running the job's code, for you and the agent both. It has no internet and none of your secrets, and its data starts empty. Answers at once; follow the job's `run`.\n",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "stack"
+                ],
+                "properties": {
+                  "stack": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "One of the target's `stacks`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/agent-job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Its agent is busy, or it's already running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Stop an agent job's product",
+        "operationId": "stopAgentJobRun",
+        "x-public": true,
+        "description": "Stops what `runAgentJob` started. The agent and its work stay, and so does the product's data.\n",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/agent-job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such job.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2649,6 +2821,9 @@
       },
       "AgentJobStage": {
         "$ref": "#/components/schemas/agent-job-stage"
+      },
+      "ReviewedBranch": {
+        "$ref": "#/components/schemas/reviewed-branch"
       },
       "AgentJobEvent": {
         "$ref": "#/components/schemas/agent-job-event"
@@ -5680,6 +5855,75 @@
           }
         }
       },
+      "agent-job-stage": {
+        "type": "object",
+        "description": "Where a job's branch is on its way to production, and so what's next.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "setting-up",
+              "working",
+              "reply",
+              "review",
+              "land",
+              "landing",
+              "land-failed",
+              "deploy",
+              "done",
+              "failed"
+            ],
+            "description": "Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).\n"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "More about it, such as what a landing is waiting for, or which products run it."
+          }
+        },
+        "required": [
+          "name",
+          "detail"
+        ]
+      },
+      "reviewed-branch": {
+        "type": "object",
+        "description": "A branch with review notes that isn't an agent job's: the developer's own, or that of an agent working in their checkout.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its repository's id and its name, e.g. `shop:new-cart`."
+          },
+          "target": {
+            "type": "string",
+            "description": "The repository it's in, by its id in the list's `targets`."
+          },
+          "branch": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "Its review notes' title."
+          },
+          "head": {
+            "type": "string",
+            "description": "The commit it's at."
+          },
+          "stage": {
+            "$ref": "#/components/schemas/agent-job-stage"
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "branch",
+          "title",
+          "head",
+          "stage"
+        ]
+      },
       "agent-job": {
         "type": "object",
         "description": "Work handed to a Claude agent: a container with a clone of one repository on its own branch, and a conversation about it.\n",
@@ -5731,9 +5975,55 @@
               "null"
             ],
             "description": "What its containers use; null when they're stopped."
+          },
+          "run": {
+            "description": "The product, running from the job's clone; null when it isn't.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "stack",
+                  "status",
+                  "url",
+                  "problem"
+                ],
+                "properties": {
+                  "stack": {
+                    "type": "string",
+                    "description": "The dev stack it runs, by its folder."
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "starting",
+                      "running",
+                      "failed"
+                    ]
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Where it answers, on your machine and for the agent alike; null until it does."
+                  },
+                  "problem": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Why it failed."
+                  }
+                }
+              }
+            ]
           }
         },
         "required": [
+          "run",
           "id",
           "target",
           "title",
@@ -5743,39 +6033,6 @@
           "created_at",
           "fetched_commit",
           "memory_mb"
-        ]
-      },
-      "agent-job-stage": {
-        "type": "object",
-        "description": "Where a job's branch is on its way to production, and so what's next.",
-        "properties": {
-          "name": {
-            "type": "string",
-            "enum": [
-              "setting-up",
-              "working",
-              "reply",
-              "review",
-              "land",
-              "landing",
-              "land-failed",
-              "deploy",
-              "done",
-              "failed"
-            ],
-            "description": "Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).\n"
-          },
-          "detail": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "More about it, such as what a landing is waiting for, or which products run it."
-          }
-        },
-        "required": [
-          "name",
-          "detail"
         ]
       },
       "agent-job-event": {

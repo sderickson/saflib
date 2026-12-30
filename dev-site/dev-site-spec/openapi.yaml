@@ -96,6 +96,11 @@ paths:
   /api/agent-jobs/{id}/stop:
     put:
       $ref: "./routes/agent-jobs/stop.yaml#/stopAgentJob"
+  /api/agent-jobs/{id}/run:
+    put:
+      $ref: "./routes/agent-jobs/run.yaml#/runAgentJob"
+    delete:
+      $ref: "./routes/agent-jobs/stop-run.yaml#/stopAgentJobRun"
   /api/landings:
     get:
       $ref: "./routes/landings/list.yaml#/listLandings"
@@ -188,6 +193,8 @@ components:
       $ref: "./schemas/agent-job.yaml"
     AgentJobStage:
       $ref: "./schemas/agent-job-stage.yaml"
+    ReviewedBranch:
+      $ref: "./schemas/reviewed-branch.yaml"
     AgentJobEvent:
       $ref: "./schemas/agent-job-event.yaml"
     Landing:

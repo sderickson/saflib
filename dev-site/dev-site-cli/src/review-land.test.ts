@@ -434,8 +434,9 @@ describe("landBranch", () => {
       },
     };
     const github = fakeGh([running, passed]);
-    const land = () => landBranch({ repo: dir, branch: "topic", site: moving, gh: github.gh, sleep: noSleep, log: () => {} });
-    return { git, land, commits, github };
+    const lines: string[] = [];
+    const land = () => landBranch({ repo: dir, branch: "topic", site: moving, gh: github.gh, sleep: noSleep, log: (line) => lines.push(line) });
+    return { git, land, commits, github, run, lines };
   }
 
   it("lands a submodule moving forward on its main branch", async () => {
@@ -443,6 +444,24 @@ describe("landBranch", () => {
     await land();
     expect(git("rev-parse", "origin/main:sub")).toBe(commits.new);
     expect(git("show", "origin/main:a.txt")).toBe("a1");
+  });
+
+  it.each(["main", ""])("moves the submodule's checkout too, on branch %j", async (branch) => {
+    const { git, land, commits, run, lines } = movesSubmodule("old", "new");
+    run("reset", "--quiet", "--hard", commits.old);
+    if (!branch) run("checkout", "--quiet", "--detach");
+    await land();
+    expect(run("rev-parse", "HEAD")).toBe(commits.new);
+    expect(run("branch", "--show-current")).toBe(branch);
+    expect(git("status", "--porcelain")).toBe("");
+    expect(lines.at(-1)).toBe("Landed. Your main has it too.");
+  });
+
+  it("leaves a submodule with work of its own where it is, and says so", async () => {
+    const { land, commits, run, lines } = movesSubmodule("old", "new");
+    await land();
+    expect(run("rev-parse", "HEAD")).toBe(commits.own);
+    expect(lines.at(-1)).toContain("Your sub has work of its own");
   });
 
   it.each([["old", "own"], ["new", "old"]] as const)("won't move a submodule from %s to %s", async (from, to) => {

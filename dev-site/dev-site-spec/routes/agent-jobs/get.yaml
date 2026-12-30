@@ -15,12 +15,13 @@ getAgentJob:
         application/json:
           schema:
             type: object
-            required: [ job, events ]
+            required: [ job, events, run_log ]
             properties:
               job: { $ref: "../../schemas/agent-job.yaml" }
               events:
                 type: array
                 items: { $ref: "../../schemas/agent-job-event.yaml" }
+              run_log: { type: string, description: "The end of what the running product has logged." }
     "404":
       description: There's no such job.
       content:

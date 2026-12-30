@@ -40,6 +40,17 @@ const LOCAL_NAME = /^(localhost|.+\.localhost|127\.0\.0\.1|\[::1\])$/i;
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 /**
+ * Whether a browser sent this for a page of another site. Browsers say so
+ * themselves and pages can't change it; the command line sends neither header.
+ */
+function fromAnotherPage(req: express.Request): boolean {
+  const site = req.get("sec-fetch-site");
+  if (site) return site !== "same-origin" && site !== "none";
+  const origin = req.get("origin");
+  return origin !== undefined && (!URL.canParse(origin) || new URL(origin).host !== req.get("host"));
+}
+
+/**
  * Wraps the dev site's app for its two listeners. `GET /api/sharing` says
  * how things stand on either; `PUT /api/sharing` (`{"on": true}`) flips the
  * switch, only on the main listener, and only from a script (a JSON body
@@ -58,6 +69,13 @@ export function createSharing(app: express.Express, options: { hostPort?: number
   main.use((req, res, next) => {
     if (LOCAL_NAME.test(req.hostname ?? "")) return next();
     res.status(403).json({ message: "The dev site only answers to localhost." });
+  });
+  // Another page open in the same browser can still send requests here, even
+  // though it can't read the answers. It may be a product an agent is working
+  // on, so nothing that changes something is taken from one.
+  main.use((req, res, next) => {
+    if (READ_METHODS.has(req.method) || req.method === "OPTIONS" || !fromAnotherPage(req)) return next();
+    res.status(403).json({ message: "The dev site only takes changes from its own pages." });
   });
   main.get("/api/sharing", (_req, res) => {
     res.json(state(false));

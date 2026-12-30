@@ -4,7 +4,6 @@
       <div class="d-flex align-center ga-2">
         <h2 class="job__name">{{ job.title }}</h2>
         <v-spacer />
-        <span v-if="job.memory_mb !== null" class="text-caption text-medium-emphasis text-no-wrap" title="Memory its containers use">{{ job.memory_mb }} MB</span>
         <v-btn v-if="job.status === 'working' || job.memory_mb !== null" size="x-small" variant="text" :loading="stop.isPending.value" @click="stop.mutate({ id: job.id })">Stop</v-btn>
         <v-btn v-if="!busy && look.kind !== 'over'" size="x-small" variant="text" :loading="remove.isPending.value" @click="deleteJob()">Delete</v-btn>
       </div>
@@ -13,18 +12,11 @@
       </div>
     </header>
 
-    <v-alert :color="look.color" variant="tonal" density="compact" rounded="0" class="job__stage" data-test="job-stage">
-      <div class="d-flex flex-wrap align-center ga-3">
-        <v-progress-circular v-if="look.kind === 'busy' && !landable" indeterminate size="16" width="2" />
-        <ReviewLand v-if="landable" :subdomain="subdomain" :repo="jobRepo(job)" :branch="job.branch" />
-        <template v-else>
-          <span class="job__next">{{ NEXT[stage.name] }} {{ stage.detail }}</span>
-          <v-spacer />
-          <v-btn v-if="stage.name === 'review'" :to="reviewLink(job)" size="small" variant="flat" color="primary">Review</v-btn>
-          <v-btn v-if="look.kind === 'over'" size="small" variant="flat" color="primary" :loading="remove.isPending.value" @click="deleteJob()">Delete</v-btn>
-        </template>
-      </div>
-    </v-alert>
+    <JobStageBar :subdomain="subdomain" :work="job" :stage="stage">
+      <v-btn v-if="look.kind === 'over'" size="small" variant="flat" color="primary" :loading="remove.isPending.value" @click="deleteJob()">Delete</v-btn>
+    </JobStageBar>
+
+    <AgentJobRun v-if="job.status !== 'preparing' && job.status !== 'failed'" :subdomain="subdomain" :job="job" :log="query.data.value?.run_log ?? ''" />
 
     <div ref="scroller" class="job__log" tabindex="0" role="log" :aria-label="`${job.id}'s conversation`" @scroll="onScroll">
       <v-alert v-if="query.error.value" type="error" variant="tonal" density="compact">{{ query.error.value.message }}</v-alert>
@@ -51,7 +43,7 @@
     <form v-if="job.status !== 'failed'" class="job__reply" @submit.prevent="reply">
       <v-textarea
         v-model="message"
-        :label="busy ? 'You can reply once it\'s done' : 'Reply'"
+        :label="busy ? 'You can reply once it\'s done' : starting ? 'You can reply once the product has started' : 'Reply'"
         :disabled="busy"
         rows="1"
         max-rows="8"
@@ -62,7 +54,7 @@
         @keydown.enter.meta.prevent="reply"
         @keydown.enter.ctrl.prevent="reply"
       />
-      <v-btn type="submit" color="primary" variant="tonal" :disabled="busy || !message.trim()" :loading="send.isPending.value">Send</v-btn>
+      <v-btn type="submit" color="primary" variant="tonal" :disabled="busy || starting || !message.trim()" :loading="send.isPending.value">Send</v-btn>
     </form>
   </v-card>
 </template>
@@ -75,26 +67,13 @@ import { useAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/get";
 import { useSendAgentJobMessage } from "@saflib/dev-site-sdk/requests/agent-jobs/send-message";
 import { useStopAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/stop";
 import type { AgentJobStage } from "@saflib/dev-site-spec";
-import { jobRepo, reviewLink, STAGES, type ListedJob } from "../agent-jobs.ts";
+import { reviewLink, STAGES, type ListedJob } from "../agent-jobs.ts";
 import { renderAgentMarkdown as renderMarkdown } from "../agent-markdown.ts";
-import ReviewLand from "./review/ReviewLand.vue";
+import AgentJobRun from "./AgentJobRun.vue";
+import JobStageBar from "./JobStageBar.vue";
 
 /** `listed`: the job as the list has it; its own request is fresher. */
 const props = defineProps<{ subdomain: string; listed: ListedJob }>();
-
-/** What each stage asks for, or says is going on. */
-const NEXT: Record<AgentJobStage["name"], string> = {
-  "setting-up": "Cloning the repository and installing its dependencies.",
-  working: "The agent is working.",
-  reply: "It's waiting for you.",
-  review: "Ready for you to review.",
-  land: "Approved.",
-  landing: "Landing.",
-  "land-failed": "Landing failed.",
-  deploy: "Landed, and not in production yet. Deploy it from a terminal; this notices within a minute or so.",
-  done: "Nothing left to do here.",
-  failed: "It couldn't be set up; what went wrong is below.",
-};
 
 const query = useAgentJob(props.subdomain, props.listed);
 const send = useSendAgentJobMessage(props.subdomain);
@@ -105,20 +84,20 @@ const remove = useDeleteAgentJob(props.subdomain);
 const job = computed(() => ({ ...(query.data.value?.job ?? props.listed), memory_mb: props.listed.memory_mb }));
 const events = computed(() => query.data.value?.events ?? []);
 const busy = computed(() => job.value.status === "preparing" || job.value.status === "working");
+const starting = computed(() => job.value.run?.status === "starting");
 // Its own request notices a turn starting or ending before the list does.
 const stage = computed<AgentJobStage>(() => {
   if (job.value.status === "working" && props.listed.stage.name !== "working") return { name: "working", detail: null };
   return props.listed.stage;
 });
 const look = computed(() => STAGES[stage.value.name]);
-const landable = computed(() => ["land", "landing", "land-failed"].includes(stage.value.name));
 const deleteJob = (force?: boolean) => remove.mutate({ id: job.value.id, force });
 const refused = computed(() => (remove.error.value?.status === 409 && !busy.value ? remove.error.value.message : null));
 const problem = computed(() => (send.error.value ?? stop.error.value ?? remove.error.value)?.message);
 
 const message = ref("");
 const reply = () => {
-  if (busy.value || !message.value.trim()) return;
+  if (busy.value || starting.value || !message.value.trim()) return;
   send.mutate({ id: job.value.id, message: message.value }, { onSuccess: () => (message.value = "") });
 };
 
@@ -154,13 +133,6 @@ watch(
   margin: 0;
   font-size: 1rem;
   font-weight: 500;
-}
-.job__stage {
-  flex: none;
-}
-.job__next,
-.job__stage :deep(.review-land) {
-  color: rgb(var(--v-theme-on-surface));
 }
 .job__branch {
   overflow-wrap: anywhere;

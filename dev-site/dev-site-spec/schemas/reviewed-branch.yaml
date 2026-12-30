@@ -1,0 +1,12 @@
+type: object
+description: >
+  A branch with review notes that isn't an agent job's: the developer's own,
+  or that of an agent working in their checkout.
+properties:
+  id: { type: string, description: "Its repository's id and its name, e.g. `shop:new-cart`." }
+  target: { type: string, description: "The repository it's in, by its id in the list's `targets`." }
+  branch: { type: string }
+  title: { type: string, description: "Its review notes' title." }
+  head: { type: string, description: "The commit it's at." }
+  stage: { $ref: "./agent-job-stage.yaml" }
+required: [ id, target, branch, title, head, stage ]

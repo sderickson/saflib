@@ -28,6 +28,7 @@ const commitFile = (name: string) => {
   git("commit", "-q", "-m", name);
   return git("rev-parse", "HEAD");
 };
+const listed = async () => (await request(lease.app).get("/api/agent-jobs")).body;
 const stage = async () => (await request(lease.app).get("/api/agent-jobs")).body.jobs[0].stage;
 
 beforeAll(async () => {
@@ -46,8 +47,8 @@ beforeAll(async () => {
   mkdirSync(opsDir);
   writeFileSync(path.join(opsDir, "products.json"), JSON.stringify({ products: [{ id: "shop", name: "Shop", repo: "store", api, admin: null }] }));
   writeFileSync(path.join(opsDir, "shop.json"), JSON.stringify({ api, token: "t", expires_at: "2999-01-01T00:00:00.000Z" }));
-  const job = { id: "store-1", target: "store", title: "Fix it", branch, model: "claude-opus-5-6", status: "idle" as const, created_at: "2026-01-02T00:00:00.000Z", fetched_commit: null, memory_mb: null, turn_failed: false };
-  runner.list = async () => ({ jobs: [job], targets: [{ id: "store", name: "store", products: [{ id: "shop", name: "Shop" }], saflib: null }] });
+  const job = { id: "store-1", target: "store", title: "Fix it", branch, model: "claude-opus-5-6", status: "idle" as const, created_at: "2026-01-02T00:00:00.000Z", fetched_commit: null, memory_mb: null, turn_failed: false, run: null };
+  runner.list = async () => ({ jobs: [job], targets: [{ id: "store", name: "store", products: [{ id: "shop", name: "Shop" }], stacks: [], saflib: null }] });
   runner.landings = async () => ({ landings: [] });
   lease = createDevSiteHttpApp({
     repo_root: repo,
@@ -100,4 +101,23 @@ it("follows a branch from nothing to production, however it's merged", async () 
   git("checkout", "-q", branch);
   commitFile("three");
   expect((await stage()).name).toBe("review");
+});
+
+it("lists branches under review that aren't a job's, until they're done", async () => {
+  const branches = async () => (await listed()).branches;
+  expect(await branches()).toEqual([]); // The job's own has notes.
+  git("checkout", "-q", "-b", "mine", "main");
+  const head = commitFile("mine");
+  expect(await branches()).toEqual([]);
+  const markdown = `# My work\n\nWhy.\n\n## Fix: Thing\n\nCommits: ${head.slice(0, 8)}\n\nWhat.\n`;
+  await request(lease.app).put("/api/review/narrative").send({ repo: "@store", head: "mine", markdown });
+  expect(await branches()).toEqual([{ id: "store:mine", target: "store", branch: "mine", title: "My work", head, stage: { name: "review", detail: null } }]);
+
+  git("update-ref", "refs/remotes/origin/main", head);
+  git("update-ref", "refs/heads/main", head);
+  expect((await branches())[0].stage.name).toBe("deploy");
+  running = { current: { started_at: "2026-01-04", release_commit_root: head }, deploys: [] };
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 200_000 });
+  expect(await branches()).toEqual([]);
+  vi.useRealTimers();
 });

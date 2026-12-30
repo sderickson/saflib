@@ -34,7 +34,7 @@ describe("AgentJobsPage", () => {
   it("lists every job with what's next for it", async () => {
     const items = (await mount("Add tags")).findAll("[data-test=job-nav]");
     expect(items.map((item) => item.attributes("href"))).toEqual(["/jobs/shop-1", "/jobs/blog-1", "/jobs/blog-2"]);
-    expect(items[0]!.text()).toMatch(/shop-1.*Fix it.*Review/s);
+    expect(items[0]!.text()).toMatch(/shop-1.*75 MB.*Fix it.*Review/s);
     expect(items[1]!.text()).toMatch(/Add tags.*Landing.*CI running: unit-tests/s);
     expect(items[2]!.text()).toContain("Done: delete");
   });
@@ -45,7 +45,7 @@ describe("AgentJobsPage", () => {
     const wrapper = await mount("Start agent", { initialTarget: "shop" });
     await wrapper.find("textarea").setValue("Bump the image");
     await wrapper.find("form").trigger("submit");
-    await vi.waitFor(() => expect(created).toEqual([{ target: "shop", message: "Bump the image", model: "claude-opus-5-6", base: "main" }]));
+    await vi.waitFor(() => expect(created).toEqual([{ target: "shop", message: "Bump the image", model: "claude-opus-5-6", base: "main", stack: null }]));
   });
 
   it("shows the job that's open, what's next, and sends it a reply", async () => {
@@ -54,12 +54,28 @@ describe("AgentJobsPage", () => {
     const panel = (await mount("fixed", { selected: "shop-1" })).find("[data-test=agent-job]");
     expect(panel.find("[data-test=job-stage]").text()).toContain("Ready for you to review.");
     expect(panel.find("[data-test=job-stage] a").attributes("href")).toBe("/review?repo=@shop&head=agent/shop-1");
-    expect(panel.text()).toContain("75 MB");
     expect(panel.text()).toContain("ls -la");
     expect(panel.find("strong").text()).toBe("fixed");
     await panel.find("textarea").setValue("Add a test");
     await panel.find("form").trigger("submit");
     await vi.waitFor(() => expect(sent).toEqual(["Add a test"]));
+  });
+
+  it("runs a product from a job, and says where it is", async () => {
+    const { handlers, ran } = agentJobsHandlers({ jobs });
+    server.use(...handlers);
+    const buttons = (await mount("Run store", { selected: "shop-1" })).findAll("[data-test=job-run] button");
+    expect(buttons.map((button) => button.text())).toEqual(["Run store", "Run checkout"]);
+    await buttons[1]!.trigger("click");
+    await vi.waitFor(() => expect(ran).toEqual(["checkout/dev"]));
+
+    const run = { stack: "store/dev", status: "running" as const, url: "http://store.docker.localhost:8110", problem: null };
+    const running = agentJobsHandlers({ jobs: [fakeAgentJob({ id: "shop-9", run })] });
+    server.use(...running.handlers);
+    const bar = (await mount("Running at", { selected: "shop-9" })).find("[data-test=job-run]");
+    expect(bar.find("a").attributes("href")).toBe(run.url);
+    await bar.findAll("button").at(-1)!.trigger("click");
+    await vi.waitFor(() => expect(running.ran).toEqual(["stopped"]));
   });
 
   it("shows how landing is going, and offers to delete a job that's done", async () => {
@@ -72,7 +88,7 @@ describe("AgentJobsPage", () => {
   it("goes to a new job once the open one is deleted", async () => {
     let left = jobs;
     server.use(
-      http.get("*/api/agent-jobs", () => HttpResponse.json({ problem: null, targets: [], jobs: left })),
+      http.get("*/api/agent-jobs", () => HttpResponse.json({ problem: null, targets: [], jobs: left, branches: [] })),
       http.delete("*/api/agent-jobs/:id", ({ params }) => {
         left = left.filter(({ id }) => id !== params.id);
         return new HttpResponse(null, { status: 204 });
@@ -84,6 +100,28 @@ describe("AgentJobsPage", () => {
     await wrapper.find("[data-test=job-stage] button").trigger("click");
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/jobs"));
     replace.mockRestore();
+  });
+
+  it("has the branches under review that no agent works on, until they're hidden", async () => {
+    const branch = { id: "shop:new-cart/2", target: "shop", branch: "new-cart/2", title: "A new cart", head: "abcdef1234567", stage: { name: "review" as const, detail: null } };
+    const document = { branch: branch.branch, title: branch.title, overview: "Why it's **new**.", bundles: [] };
+    server.use(
+      ...agentJobsHandlers({ jobs, branches: [branch] }).handlers,
+      http.get("*/api/review/narrative", () => HttpResponse.json({ narrative: document, unassigned: [], submodules: [] })),
+    );
+    const replace = vi.spyOn(router, "replace");
+    const wrapper = await mount("Why it's new.", { selected: branch.id });
+    const items = () => wrapper.findAll("[data-test=job-nav]");
+    expect(items()).toHaveLength(4);
+    expect(items()[3]!.text()).toMatch(/new-cart\/2.*shop.*A new cart.*Review/s);
+    expect(items()[3]!.attributes("href")).toBe("/jobs/shop%3Anew-cart%2F2");
+    const panel = wrapper.find("[data-test=reviewed-branch]");
+    expect(panel.find("[data-test=job-stage] a").attributes("href")).toBe("/review?repo=@shop&head=new-cart/2");
+    await panel.find("button").trigger("click");
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/jobs"));
+    expect(items()).toHaveLength(3);
+    replace.mockRestore();
+    localStorage.clear();
   });
 
   it("says what to do when there's no runner", async () => {

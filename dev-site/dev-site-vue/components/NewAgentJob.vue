@@ -16,6 +16,7 @@
       />
       <v-select v-model="model" :items="MODELS" label="Model" density="compact" variant="outlined" hide-details class="new-job__choice" />
       <v-select v-model="base" :items="BASES" label="Branch from" density="compact" variant="outlined" hide-details class="new-job__choice" />
+      <v-select v-if="stacks.length > 1" v-model="stack" :items="stacks" label="Run the product for it" density="compact" variant="outlined" hide-details class="new-job__choice" />
     </div>
     <v-textarea v-model="message" label="What should be done?" rows="6" max-rows="20" auto-grow variant="outlined" density="comfortable" hide-details class="mb-3" />
     <div class="d-flex align-start ga-3">
@@ -32,7 +33,7 @@
 
 <script setup lang="ts">
 /** Hands a piece of work on one repository to an agent. */
-import { ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import type { DevSiteRequestBody, DevSiteResponseBody } from "@saflib/dev-site-spec";
 import { useCreateAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/create";
@@ -57,10 +58,18 @@ const message = ref("");
 const model = ref(MODELS[0]!.value);
 const base = ref<DevSiteRequestBody["createAgentJob"]["base"]>("main");
 
+// It takes memory, so it's only for work that needs looking at.
+const stack = ref<string | null>(null);
+const stacks = computed(() => [
+  { title: "No", value: null },
+  ...(props.targets.find(({ id }) => id === target.value)?.stacks ?? []).map((value) => ({ title: `Yes, ${value.replace(/\/dev$/, "")} (about 2 GB)`, value })),
+]);
+watch(target, () => (stack.value = null));
+
 const start = () => {
   if (!target.value || !message.value.trim() || create.isPending.value) return;
   create.mutate(
-    { target: target.value, message: message.value, model: model.value, base: base.value },
+    { target: target.value, message: message.value, model: model.value, base: base.value, stack: stack.value },
     { onSuccess: ({ job }) => router.push(`/jobs/${job.id}`) },
   );
 };

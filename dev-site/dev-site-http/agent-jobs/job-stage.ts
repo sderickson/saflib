@@ -10,13 +10,16 @@ export interface BranchFacts {
   landing: { status: "running" | "landed" | "failed"; log: string } | null;
   /** Whether the main branch has it. */
   landed: boolean;
-  /** Whether the checkout's own main branch has it, which is what a deploy from a terminal takes. */
-  pulled: boolean;
+  /** What the checkout lacks that a deploy from it would then leave out: the branch itself (`main`), or a submodule, by its path. */
+  behind: string | null;
   /** Which of the repository's products run it, by name, and which don't. */
   products: { running: string[]; others: string[] };
 }
 
-const NOT_PULLED = "Pull first: your checkout's main doesn't have it yet.";
+const pullFirst = (behind: string) =>
+  behind === "main"
+    ? "Pull first: your checkout's main doesn't have it yet."
+    : `Run \`git submodule update ${behind}\` first: your checkout's ${behind} isn't at the commit main has.`;
 const MAX_DETAIL = 160;
 
 /** Where a job's branch is, and so what's next. See the spec's `agent-job-stage`. */
@@ -27,7 +30,7 @@ export function jobStage(job: Pick<AgentJob, "status"> & { turn_failed: boolean 
   if (job.status === "working") return stage("working");
   if (facts.landed) {
     const { running, others } = facts.products;
-    if (!running.length) return others.length ? stage("deploy", facts.pulled ? null : NOT_PULLED) : stage("done", "Landed.");
+    if (!running.length) return others.length ? stage("deploy", facts.behind && pullFirst(facts.behind)) : stage("done", "Landed.");
     return stage("done", `Running in ${list(running)}${others.length ? `, not in ${list(others)}` : ""}.`);
   }
   if (facts.landing?.status === "running") return stage("landing", lastLine(facts.landing.log));

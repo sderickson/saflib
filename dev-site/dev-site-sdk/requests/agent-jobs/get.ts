@@ -22,7 +22,7 @@ export function useAgentJob(subdomain: string, job: Pick<AgentJob, "id" | "creat
       const latest = await handleClientMethod(
         client.GET("/api/agent-jobs/{id}", { params: { path: { id: job.id }, query: { after } } }),
       );
-      return { job: latest.job, events: [...known, ...latest.events] };
+      return { job: latest.job, events: [...known, ...latest.events], run_log: latest.run_log };
     },
     refetchInterval: (query) => (query.state.data?.job.status === "idle" ? 5000 : 1000),
   });

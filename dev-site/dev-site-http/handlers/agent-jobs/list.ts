@@ -1,7 +1,7 @@
 import { createHandler } from "@saflib/express";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/listAgentJobs";
 import createError from "http-errors";
-import { jobStages } from "../../agent-jobs/job-stages.ts";
+import { jobStages, reviewedBranches } from "../../agent-jobs/job-stages.ts";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { askRunner } from "./_runner.ts";
 
@@ -9,14 +9,16 @@ import { askRunner } from "./_runner.ts";
 export const listAgentJobsHandler = createHandler(async (_req, res) => {
   const response: ResponseBody["listAgentJobs"][200] = await askRunner(async (runner) => {
     const [{ targets, jobs }, { landings }] = await Promise.all([runner.list(), runner.landings()]);
-    const stages = await jobStages(getDevSiteHttpContext(), { targets, jobs, landings });
+    const context = getDevSiteHttpContext();
+    const [stages, branches] = await Promise.all([jobStages(context, { targets, jobs, landings }), reviewedBranches(context, { targets, jobs, landings })]);
     return {
       problem: null,
-      targets: targets.map(({ id, name, products }) => ({ id, name, products })),
+      targets: targets.map(({ id, name, products, stacks }) => ({ id, name, products, stacks })),
       jobs: jobs.map((job) => ({ ...job, stage: stages.get(job.id)! })),
+      branches,
     };
   }).catch((error: unknown) => {
-    if (createError.isHttpError(error) && error.status === 503) return { problem: error.message, targets: [], jobs: [] };
+    if (createError.isHttpError(error) && error.status === 503) return { problem: error.message, targets: [], jobs: [], branches: [] };
     throw error;
   });
   res.status(200).json(response);

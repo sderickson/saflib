@@ -1,0 +1,45 @@
+runAgentJob:
+  summary: Run the product from an agent job's clone
+  operationId: runAgentJob
+  x-public: true
+  description: >
+    Starts one of the repository's dev stacks, set up as on its main branch but
+    running the job's code, for you and the agent both. It has no internet and
+    none of your secrets, and its data starts empty. Answers at once; follow
+    the job's `run`.
+  parameters:
+    - { name: id, in: path, required: true, schema: { type: string } }
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [ stack ]
+          properties:
+            stack: { type: string, minLength: 1, description: "One of the target's `stacks`." }
+  responses:
+    "200":
+      description: The job.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ job ]
+            properties:
+              job: { $ref: "../../schemas/agent-job.yaml" }
+    "404":
+      description: There's no such job.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "409":
+      description: Its agent is busy, or it's already running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "503":
+      description: The job runner isn't running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

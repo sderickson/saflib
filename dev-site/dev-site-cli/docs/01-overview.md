@@ -58,7 +58,9 @@ saflib on its repository's main branch is behind.
 
 The dev site's Jobs page hands work on a repository to Claude agents. Its
 sidebar says what each one is doing or needs from you: a reply, a review,
-landing, deploying, or deleting when it's all done. From the command line,
+landing, deploying, or deleting when it's all done. Branches with review notes
+that no agent job works on are there too, until they're landed and deployed,
+so work in your own checkout is followed the same way. From the command line,
 `saf-dev-site job` does the same, with the name of the repository's folder:
 
 ```bash
@@ -73,6 +75,17 @@ the ops APIs of that repository's products and reaches Claude and npm, all
 through a gateway that holds the ops tokens. It has none of your folders and
 no way to push; its commits are copied to its branch in your checkout after
 each turn.
+
+A job can also run a product, for you and its agent to look at together: pick
+one when you start the job, or press "Run" once the agent is idle. It's the
+repository's dev stack, set up as on the main branch, running the job's code
+at the address and port your own would have, so stop yours first. It takes
+about 2 GB more, starts with no data and none of the settings in your `.env`
+files, and can't reach the internet. Its log is on the job's page, sign-in
+codes included. The agent gets the same address, the log, and Playwright with
+Chromium. The images have to be on your machine already: start the dev stack
+yourself once if they aren't. The first run for a version of Playwright
+downloads its Chromium.
 
 A job's Review link opens its branch on the Review page, with the review
 notes its agent wrote. Comment on them and answer their questions there, then
