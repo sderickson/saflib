@@ -103,6 +103,15 @@ worktree, so whatever you have checked out stays as it is, and none of the
 branch's code runs on your machine. The branch checked out in your folder can
 land this way too. One that moves a submodule can't yet: use `npm run land`.
 
+To land with a token only you can release, make a classic GitHub token with the
+`repo` and `workflow` scopes, save it in 1Password and name it in
+`saf-products.json` as `"github_token_ref": "op://…"`. (GitHub's fine-grained
+tokens can't read CI checks.) 1Password asks you each time something lands,
+from the button or with `npm run land`, and nothing keeps the token afterwards.
+It only locks landing once no other sign-in on your machine can push: run
+`gh auth logout`, sign `gh` in again with a token that can only read, and keep
+your SSH key in 1Password too.
+
 `run` or `up` starts the runner behind all this, on your machine;
 Ctrl-C or `down` stops it and the agents. It needs a token from `claude setup-token`, saved in 1Password and
 named in `saf-products.json` as `"claude_token_ref": "op://…"`.

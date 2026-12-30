@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -378,9 +378,10 @@ describe("landBranch", () => {
     };
     const lines: string[] = [];
     const github = fakeGh(ci);
+    const signIn = vi.fn();
     const land = () =>
-      landBranch({ repo: dir, branch: "topic", site: approvedSite, gh: github.gh, sleep: noSleep, log: (line) => lines.push(line) });
-    return { dir, git, land, lines, github };
+      landBranch({ signIn, repo: dir, branch: "topic", site: approvedSite, gh: github.gh, sleep: noSleep, log: (line) => lines.push(line) });
+    return { dir, git, land, lines, github, signIn };
   }
 
   it("lands a branch that isn't checked out, leaving the checkout as it was", async () => {
@@ -396,8 +397,18 @@ describe("landBranch", () => {
   });
 
   it("pushes nothing until the branch is approved as it is now", async () => {
-    const { land, github } = approvedSetup({ approved: "0123456789" });
+    const { land, github, signIn } = approvedSetup({ approved: "0123456789" });
     await expect(land()).rejects.toThrow("Approve topic as it is now");
+    expect(github.prs).toEqual([]);
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it("pushes nothing when it can't sign in", async () => {
+    const { land, github, signIn } = approvedSetup();
+    signIn.mockImplementation(() => {
+      throw new Error("denied");
+    });
+    await expect(land()).rejects.toThrow("denied");
     expect(github.prs).toEqual([]);
   });
 

@@ -38,7 +38,12 @@ function moveCheckout(sub: string, from: string, to: string): boolean {
  * copy of an agent's work.
  */
 export async function landBranch(
-  options: Pick<LandOptions, "repo" | "site" | "remote" | "gh" | "sleep"> & { branch: string; log: (line: string) => void },
+  options: Pick<LandOptions, "repo" | "site" | "remote" | "gh" | "sleep"> & {
+    branch: string;
+    log: (line: string) => void;
+    /** Signs in to GitHub, once the branch is known to be approved. */
+    signIn?: () => void;
+  },
 ): Promise<void> {
   const { branch, site, log, remote = "origin" } = options;
   const root = git(options.repo, ["rev-parse", "--show-toplevel"]);
@@ -46,6 +51,7 @@ export async function landBranch(
   if (!narrative) throw new Error(`${branch} has no review notes yet, and they're what its PR and commits are made from.`);
   const head = git(root, ["rev-parse", "--verify", `refs/heads/${branch}`]);
   if (narrative.approval?.head !== head) throw new Error(`Approve ${branch} as it is now (${head.slice(0, 8)}) first.`);
+  options.signIn?.();
 
   const { base } = narrative;
   git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);

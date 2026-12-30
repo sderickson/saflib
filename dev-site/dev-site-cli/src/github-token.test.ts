@@ -1,0 +1,29 @@
+import { execFileSync } from "node:child_process";
+import { describe, expect, it } from "vitest";
+import { githubEnv, withoutGithubToken } from "./github-token.ts";
+
+const env = { ...process.env, ...githubEnv("t0ken") };
+const git = (args: string[], input = "") => execFileSync("git", args, { env, input, encoding: "utf8" }).trim();
+
+describe("githubEnv", () => {
+  it.each(["git@github.com:shop/shop.git", "ssh://git@github.com/shop/shop.git"])("reaches %s over HTTPS", (url) => {
+    expect(git(["ls-remote", "--get-url", url])).toBe("https://github.com/shop/shop.git");
+  });
+
+  it("gives git the token for GitHub, and nothing else", () => {
+    expect(git(["credential", "fill"], "protocol=https\nhost=github.com\n\n")).toContain("password=t0ken");
+    const elsewhere = () =>
+      execFileSync("git", ["credential", "fill"], {
+        env: { ...env, GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "", SSH_ASKPASS: "" },
+        input: "protocol=https\nhost=elsewhere.example\n\n",
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+    expect(elsewhere).toThrow();
+  });
+
+  it("can be taken away again", () => {
+    const left = withoutGithubToken({ PATH: "/bin", ...githubEnv("t0ken") });
+    expect(left).toEqual({ PATH: "/bin" });
+  });
+});
