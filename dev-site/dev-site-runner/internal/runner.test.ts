@@ -14,7 +14,7 @@ let endTurn: () => void;
 let publish: ReturnType<typeof vi.fn<(job: JobSummary, notes: string) => Promise<string | null>>>;
 let operations: { [K in keyof JobOperations]: ReturnType<typeof vi.fn<JobOperations[K]>> };
 
-const makeRunner = async () => {
+const makeRunner = async (log?: (line: string) => void) => {
   const runner = new Runner({
     dir,
     opsDir: "/ops",
@@ -22,6 +22,7 @@ const makeRunner = async () => {
     targets: () => [{ id: "shop", name: "Shop", repo: "/src/shop", products: [{ id: "store", name: "Store" }] }],
     operations,
     publish,
+    log,
     saflibVersions: async () => new Map([["shop", saflib]]),
   });
   await runner.load();
@@ -123,6 +124,15 @@ describe("Runner", () => {
     expect(operations.sendToJob.mock.calls[0]![1]).toBe("fix it");
     await finished(runner);
     expect(runner.get("shop-1").turn_failed).toBe(false);
+  });
+
+  it("logs what jobs do, and what goes wrong", async () => {
+    operations.sendToJob.mockRejectedValue(new Error("no space left"));
+    const lines: string[] = [];
+    const runner = await makeRunner((line) => lines.push(line));
+    await runner.create({ target: "shop", message: "fix it", model: "m", base: "main" });
+    await vi.waitFor(() => expect(lines.at(-1)).toBe("shop-1: idle, its turn didn't finish"));
+    expect(lines).toEqual(["shop-1: preparing", "shop-1: working", "shop-1: ERROR no space left", "shop-1: idle, its turn didn't finish"]);
   });
 
   it("gives a job the ops data of every product in its repository", async () => {

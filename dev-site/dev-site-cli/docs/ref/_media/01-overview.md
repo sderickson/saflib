@@ -15,11 +15,15 @@ With your repositories side by side in one folder, saflib among them, run
 this from that folder:
 
 ```bash
-npx --prefix saflib saf-dev-site up     # http://localhost:3098
-npx --prefix saflib saf-dev-site down
+npx --prefix saflib saf-dev-site run    # http://localhost:3098, until Ctrl-C
 ```
 
-`up` reads `saf-products.json` there:
+That stays in the foreground and shows what the site and the agents' runner
+log, with errors in red and without every page load. To restart, press Ctrl-C and run it again. If an agent is at work or a
+branch is landing, it says so and waits for a second Ctrl-C. `up` starts the
+same in the background, and `down` stops it.
+
+`run` and `up` read `saf-products.json` there:
 
 ```json
 {
@@ -47,22 +51,40 @@ The Ops page (`/ops`) has a row per product, worst first. Its cells open that
 product's own admin pages for health, alerts, issues, dependencies, scans,
 backups, logs and metrics, read through the dev site's server, which holds
 the token and only passes on reads. Buttons that change something are left
-out there; the product's admin is a link away.
+out there; the product's admin is a link away. The last column says how far the
+saflib on its repository's main branch is behind.
 
 ## Agent jobs
 
-`saf-dev-site job` hands work to a Claude agent, from the same folder:
+The dev site's Jobs page hands work on a repository to Claude agents. Its
+sidebar says what each one is doing or needs from you: a reply, a review,
+landing, deploying, or deleting when it's all done. From the command line,
+`saf-dev-site job` does the same, with the name of the repository's folder:
 
 ```bash
-npx --prefix saflib saf-dev-site job start shop "Fix the open issue about timeouts"
-npx --prefix saflib saf-dev-site job send shop-1 "Add a test for that"
-npx --prefix saflib saf-dev-site job fetch shop-1   # its branch, into your checkout
-npx --prefix saflib saf-dev-site job delete shop-1
+npx --prefix saflib saf-dev-site job start shop-2026 "Fix the open issue about timeouts"
+npx --prefix saflib saf-dev-site job send shop-2026-1 "Add a test for that"
+npx --prefix saflib saf-dev-site job delete shop-2026-1
 ```
 
 Each job has its own container, with a clone of the repository on a new
-branch. It reads that product's ops API and reaches Claude and npm, all
-through a gateway that holds the ops token. It has none of your folders and
-no way to push. Jobs need the dev site's image and the ops sign-ins, both
-from `up`, and a token from `claude setup-token`, saved in 1Password and
+branch, which it updates to the latest saflib before anything else. It reads
+the ops APIs of that repository's products and reaches Claude and npm, all
+through a gateway that holds the ops tokens. It has none of your folders and
+no way to push; its commits are copied to its branch in your checkout after
+each turn.
+
+A job's Review link opens its branch on the Review page, with the review
+notes its agent wrote. Comment on them and answer their questions there, then
+"Send my review to the agent". For this, the dev site has each product's git
+directory, read-only, and none of the files that aren't in git.
+
+Once you approve a branch, "Land" on its Review page pushes it, opens its PR,
+waits for CI and merges it, with your git and `gh`. It works from a temporary
+worktree, so whatever you have checked out stays as it is, and none of the
+branch's code runs on your machine. The branch checked out in your folder can
+land this way too. One that moves a submodule can't yet: use `npm run land`.
+
+`run` or `up` starts the runner behind all this, on your machine;
+Ctrl-C or `down` stops it and the agents. It needs a token from `claude setup-token`, saved in 1Password and
 named in `saf-products.json` as `"claude_token_ref": "op://…"`.

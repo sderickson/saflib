@@ -15,11 +15,15 @@ With your repositories side by side in one folder, saflib among them, run
 this from that folder:
 
 ```bash
-npx --prefix saflib saf-dev-site up     # http://localhost:3098
-npx --prefix saflib saf-dev-site down
+npx --prefix saflib saf-dev-site run    # http://localhost:3098, until Ctrl-C
 ```
 
-`up` reads `saf-products.json` there:
+That stays in the foreground and shows what the site and the agents' runner
+log, with errors in red and without every page load. To restart, press Ctrl-C and run it again. If an agent is at work or a
+branch is landing, it says so and waits for a second Ctrl-C. `up` starts the
+same in the background, and `down` stops it.
+
+`run` and `up` read `saf-products.json` there:
 
 ```json
 {
@@ -81,6 +85,6 @@ worktree, so whatever you have checked out stays as it is, and none of the
 branch's code runs on your machine. The branch checked out in your folder can
 land this way too. One that moves a submodule can't yet: use `npm run land`.
 
-`up` starts the runner behind all this, on your machine, and
-`down` stops it and the agents. It needs a token from `claude setup-token`, saved in 1Password and
+`run` or `up` starts the runner behind all this, on your machine;
+Ctrl-C or `down` stops it and the agents. It needs a token from `claude setup-token`, saved in 1Password and
 named in `saf-products.json` as `"claude_token_ref": "op://…"`.

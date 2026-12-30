@@ -108,6 +108,8 @@ export class Runner {
     operations: JobOperations;
     /** The saflib each target has. */
     saflibVersions: (targets: JobTarget[]) => Promise<Map<string, SaflibVersion>>;
+    /** Says what jobs start and finish doing, and what goes wrong. */
+    log?: (line: string) => void;
   };
   /** Appends in order, a job at a time. */
   private writes: Promise<void> = Promise.resolve();
@@ -150,7 +152,7 @@ export class Runner {
       this.saflibAsked = Date.now();
       this.options.saflibVersions(this.targets()).then(
         (versions) => (this.saflib = versions),
-        () => {},
+        (error) => console.error(error),
       );
     }
     return this.targets().map(({ id, name, products }) => ({ id, name, products, saflib: this.saflib.get(id) ?? null }));
@@ -356,12 +358,14 @@ export class Runner {
   private record(id: string, event: TurnEvent): void {
     const n = (this.lengths.get(id) ?? 0) + 1;
     this.lengths.set(id, n);
+    if (event.kind === "failed") this.options.log?.(`${id}: ERROR ${event.text}`);
     const line = JSON.stringify({ n, at: new Date().toISOString(), ...event } satisfies JobEvent);
     this.writes = this.writes.then(() => appendFile(this.eventsFile(id), `${line}\n`, { mode: 0o600 })).catch((error) => console.error(error));
   }
 
   private async update(job: JobSummary, status: JobStatus): Promise<void> {
     job.status = status;
+    this.options.log?.(`${job.id}: ${status}${status === "idle" && job.turn_failed ? ", its turn didn't finish" : ""}`);
     await writeFile(this.summaryFile(job.id), JSON.stringify(job), { mode: 0o600 });
   }
 
