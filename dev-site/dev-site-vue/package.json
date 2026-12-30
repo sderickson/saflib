@@ -21,6 +21,8 @@
     "@saflib/dev-site-spec": "*",
     "@saflib/imports": "*",
     "@saflib/links": "*",
+    "@saflib/ops-vue": "*",
+    "@saflib/ory-kratos-vue": "*",
     "@saflib/sdk": "*",
     "@saflib/vite": "*",
     "@saflib/vue": "*",

@@ -40,10 +40,15 @@ Commands:
   land [options]       Merge the branch's PRs, on this machine with your git and
                        gh: publish (so each PR is the current squash), run the
                        local checks for the repos with changes, wait for CI on
-                       every PR, then merge with merge commits, submodules
-                       first, repointing this repository at each submodule's
-                       merge and waiting for its CI again. Nothing merges unless
-                       every check passed; each merge is pinned to the commit
-                       checked. Then both checkouts go back to the base branch.
+                       every PR, wait for your approval on the Review page of
+                       the head that was published (with a notification and a
+                       sound), then merge with merge commits, submodules first,
+                       repointing this repository at each submodule's merge and
+                       waiting for its CI again (unless the merge has exactly
+                       the files CI checked). Nothing merges unless every check
+                       passed or you chose to skip a failure (in a terminal, a
+                       CI failure asks: retry, skip or quit); each merge is
+                       pinned to the commit checked. Then both checkouts go back
+                       to the base branch.
   help [command]       display help for command
 ```

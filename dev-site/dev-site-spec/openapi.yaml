@@ -77,6 +77,9 @@ paths:
   /api/review/approval:
     put:
       $ref: "./routes/review/approval.yaml#/putReviewApproval"
+  /api/ops/products:
+    get:
+      $ref: "./routes/ops-products/list.yaml#/listOpsProducts"
   # END WORKFLOW AREA
 
 components:
@@ -90,6 +93,8 @@ components:
 
     Commit:
       $ref: "./schemas/commit.yaml"
+    OpsProduct:
+      $ref: "./schemas/ops-product.yaml"
     BranchReview:
       $ref: "./schemas/branch-review.yaml"
     BranchReviewPackage:

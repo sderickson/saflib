@@ -7,6 +7,9 @@
  * refusing everything until sharing is switched on from the main listener.
  * The switch isn't saved: every start is unshared.
  *
+ * The products' ops data (`/api/ops/`) isn't served there even then: it comes
+ * from production, using the developer's own access.
+ *
  * The listener, not the caller's address, decides: behind Docker Desktop's
  * port forwarding every request comes from the same gateway address.
  */
@@ -74,6 +77,11 @@ export function createSharing(app: express.Express, options: { hostPort?: number
     }
     if (!READ_METHODS.has(req.method)) {
       res.status(403).json({ message: "Read-only: this is the dev site's shared view. Make changes on the owner's machine." });
+      return;
+    }
+    // Express matches paths without regard to case, so this must too.
+    if (/^\/api\/ops(\/|$)/i.test(req.path)) {
+      res.status(403).json({ message: "Production ops data isn't shared. It's only served on the owner's machine." });
       return;
     }
     next();

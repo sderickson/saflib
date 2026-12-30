@@ -29,6 +29,8 @@ export type CreateDevSiteHttpAppOptions = {
   github_repo?: string;
   /** Run workflow steps in a clone at this path; see `DEV_SITE_WORKFLOW_WORKSPACE`. */
   workflow_workspace?: string;
+  /** The folder with the product list and ops sessions from `saf-dev-site up`, for the ops table. */
+  ops_dir?: string;
   /**
    * Directory of built SPA assets (Vite `dist`). When set, Express serves them
    * and falls back to `index.html` for client-side routes. API routes live under
@@ -147,6 +149,7 @@ export function createDevSiteHttpApp(
   const mainRef = options.mainRef ?? "main";
   const github_repo = options.github_repo;
   const workflow_workspace = options.workflow_workspace;
+  const ops_dir = options.ops_dir;
   const dbPath = devSiteDb.getDbPath(dbKey!);
   const jobTriggerMap = options.jobTriggerMap;
 
@@ -168,6 +171,7 @@ export function createDevSiteHttpApp(
         mainRef,
         github_repo,
         workflow_workspace,
+        ops_dir,
         dbPath,
         jobTriggerMap,
       },

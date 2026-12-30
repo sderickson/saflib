@@ -35,7 +35,7 @@
               {{ t(strings.acked) }} ({{ a.acked_by }})
             </div>
             <!-- Fixed slots: acknowledge, resolve. -->
-            <div v-if="a.status === 'firing'" class="saf-admin-actions">
+            <div v-if="a.status === 'firing' && !readOnly" class="saf-admin-actions">
               <v-btn
                 icon="mdi-bell-check-outline"
                 size="small"
@@ -70,6 +70,7 @@
 
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
+import { useOpsReadOnly } from "@saflib/ops-sdk/lib/ops-api";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
@@ -81,6 +82,7 @@ import { useAckOpsAlert } from "@saflib/ops-sdk/requests/alerts/ack";
 import { useResolveOpsAlert } from "@saflib/ops-sdk/requests/alerts/resolve";
 
 const { t } = useReverseT();
+const readOnly = useOpsReadOnly();
 
 const { tab, alertsQuery } = useAlertsPageLoader();
 const alerts = computed(() => alertsQuery.data.value?.alerts ?? []);

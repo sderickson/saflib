@@ -7,6 +7,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./lib/*": "./lib/*.ts",
     "./requests/*": "./requests/*.ts"
   },
   "scripts": {

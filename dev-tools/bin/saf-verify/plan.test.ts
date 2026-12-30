@@ -8,7 +8,7 @@ const base: PlanInput = {
   boundaries: true,
   full: false,
   base: "abc",
-  testsSince: "def",
+  affectedSources: ["pkg/a.ts"],
   branchChanges: [{ path: "pkg/a.ts", status: "M" }],
   recentChanges: [{ path: "pkg/a.ts", status: "M" }],
   scripts: { typecheck: "tsc" },
@@ -25,8 +25,14 @@ describe("planChecks", () => {
 
   it("scopes tests to what changed since the last pass, and runs fit tests only when files were added or moved", () => {
     expect(names({})).toEqual(["tsconfig references", "package boundaries", "typecheck", "branch review (saf-analyze-package)", "tests affected by the change"]);
-    expect(planChecks(base).at(-1)!.command).toContain("--changed def");
+    expect(planChecks(base).at(-1)!.command).toContain("vitest related --run 'pkg/a.ts'");
     expect(names({ recentChanges: [{ path: "pkg/b.ts", status: "A" }] })).toContain("layout (fit) tests");
+  });
+
+  it("runs every test, and so not the fit tests separately, when a shared file changed", () => {
+    const checks = planChecks({ ...base, affectedSources: null, recentChanges: [{ path: "vitest.config.ts", status: "A" }] });
+    expect(checks.map((c) => c.name)).not.toContain("layout (fit) tests");
+    expect(checks.at(-1)!.command).toBe("npx vitest run --reporter=agent");
   });
 
   it("runs changed test files together in one shuffled worker, with their neighbors", () => {

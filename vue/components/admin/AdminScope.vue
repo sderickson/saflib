@@ -211,6 +211,10 @@ import { adminDefaults } from "#internal/components/admin/admin-defaults.ts";
 }
 
 /* Secondary buttons: soft grey-blue outline, as in the design. */
+/* Vuetify makes a compact icon button in a group narrower than its icon needs. */
+.saf-admin .v-btn-group .v-btn--icon {
+  width: 36px;
+}
 .saf-admin .v-btn--variant-outlined:not(.v-btn--icon):not(.text-error):not(.text-warning):not(.text-success) {
   background-color: var(--saf-admin-surface);
   border: 1px solid var(--saf-admin-button-border);

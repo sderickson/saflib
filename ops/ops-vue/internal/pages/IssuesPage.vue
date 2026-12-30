@@ -11,7 +11,7 @@
     </AdminSubTabs>
 
     <!-- Always there while the list has issues, so checking one doesn't push the table down. -->
-    <div v-if="issues.length > 0" class="d-flex flex-wrap align-center ga-2 mb-2" data-test="issues-bulk">
+    <div v-if="issues.length > 0 && !readOnly" class="d-flex flex-wrap align-center ga-2 mb-2" data-test="issues-bulk">
       <span class="text-body-2" :class="{ 'text-medium-emphasis': !selected.length }">
         {{ selected.length ? t(strings.selected, { count: selected.length }) : t(strings.selectHint) }}
       </span>
@@ -31,7 +31,7 @@
     <v-table v-if="issues.length > 0" class="issues-table">
       <thead>
         <tr>
-          <th class="issues-table__check">
+          <th v-if="!readOnly" class="issues-table__check">
             <v-checkbox-btn
               :model-value="allSelected"
               :indeterminate="selected.length > 0 && !allSelected"
@@ -49,7 +49,7 @@
       <tbody>
         <template v-for="issue in issues" :key="issue.id">
           <tr class="issues-row" :class="{ 'issues-row--open': openId === issue.id }" data-test="issue-row">
-            <td class="issues-table__check">
+            <td v-if="!readOnly" class="issues-table__check">
               <v-checkbox-btn v-model="selected" :value="issue.id" :aria-label="t(strings.select)" density="compact" />
             </td>
             <td>
@@ -90,8 +90,8 @@
                       </span>
                     </dd>
                   </AdminDetails>
-                  <v-text-field v-model="note" :placeholder="t(strings.noteLabel)" class="mt-3 mb-2" />
-                  <div class="d-flex flex-wrap ga-2">
+                  <v-text-field v-if="!readOnly" v-model="note" :placeholder="t(strings.noteLabel)" class="mt-3 mb-2" />
+                  <div v-if="!readOnly" class="d-flex flex-wrap ga-2">
                     <template v-if="issue.status === 'open' || issue.status === 'regressed'">
                       <v-btn color="primary" variant="flat" :loading="triage.isPending.value" data-test="issue-resolve" @click="act('resolve', issue.id)">
                         {{ t(strings.resolve) }}
@@ -140,6 +140,7 @@
 <script setup lang="ts">
 import AdminDetails from "@saflib/vue/components/admin/AdminDetails.vue";
 import { useReverseT } from "#i18n.ts";
+import { useOpsReadOnly } from "@saflib/ops-sdk/lib/ops-api";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
@@ -154,6 +155,7 @@ import { useIgnoreOpsIssue } from "@saflib/ops-sdk/requests/issues/ignore";
 import { useReopenOpsIssue } from "@saflib/ops-sdk/requests/issues/reopen";
 
 const { t } = useReverseT();
+const readOnly = useOpsReadOnly();
 
 const { tab, issuesQuery } = useIssuesPageLoader();
 const issues = computed(() => issuesQuery.data.value?.issues ?? []);

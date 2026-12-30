@@ -6,6 +6,7 @@ import { createSharing } from "./sharing.ts";
 function app() {
   const inner = express();
   inner.get("/api/thing", (_req, res) => res.json({ ok: true }));
+  inner.get("/api/ops/products", (_req, res) => res.json({ products: [] }));
   inner.post("/api/thing", (_req, res) => res.json({ changed: true }));
   return createSharing(inner, { hostPort: 4098 });
 }
@@ -40,6 +41,15 @@ describe("createSharing", () => {
     expect((await request(shared).post("/api/thing")).status).toBe(403);
     expect((await flip(shared, false)).status).toBe(403);
     expect(isOn()).toBe(true);
+  });
+
+  it("never serves the products' ops data on the shared listener", async () => {
+    const { main, shared } = app();
+    await flip(main, true);
+    expect((await request(main).get("/api/ops/products")).status).toBe(200);
+    for (const path of ["/api/ops/products", "/API/Ops/products", "/api/ops/"]) {
+      expect((await request(shared).get(path)).status).toBe(403);
+    }
   });
 
   it("only flips from a script, so another site's form can't turn it on", async () => {

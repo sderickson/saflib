@@ -28,6 +28,7 @@
     "@saflib/imports": "*",
     "@saflib/monorepo": "*",
     "@saflib/node": "*",
+    "@saflib/ops-spec": "*",
     "@saflib/parser": "*",
     "@saflib/review": "*",
     "@saflib/utils": "*",

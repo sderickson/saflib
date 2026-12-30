@@ -467,6 +467,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ops/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every product's ops status
+         * @description Asks each product signed in to by `saf-dev-site up` for its ops digest, all at once, and lists them worst first. One that doesn't answer still gets a row saying so. Empty, with `configured` false, when the dev site wasn't started with `saf-dev-site up`. Not served on the shared listener.
+         */
+        get: operations["listOpsProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -474,6 +494,7 @@ export interface components {
         Error: _Ext1_Error;
         ProductEvent: components["schemas"]["index"];
         Commit: components["schemas"]["commit"];
+        OpsProduct: components["schemas"]["ops-product"];
         BranchReview: components["schemas"]["branch-review"];
         BranchReviewPackage: components["schemas"]["branch-review-package"];
         ReviewPackage: components["schemas"]["review-package"];
@@ -1398,6 +1419,70 @@ export interface components {
                 package_name: string;
                 repo_path: string;
             }[];
+        };
+        /** @description One status tile on the admin Overview. */
+        "ops-digest-tile": {
+            /** @description Stable id, e.g. `issues`, `jobs`, `whatsapp-inbox`. The admin maps it to a page. */
+            key: string;
+            /** @enum {string} */
+            group: "system" | "traffic" | "customers";
+            label: string;
+            /** @description The headline, e.g. "0 failed". */
+            value: string;
+            /** @description A line of context, e.g. "Last 24h · none stuck". */
+            detail: string;
+            /** @description Show value and detail even when `ok`. Most rows say nothing when healthy; this is for rows whose value is the point (e.g. which endpoint is slowest). */
+            always_show?: boolean;
+            /**
+             * @description `ok` green, `todo` neutral (ordinary work waiting, e.g. drafts to review or messages to answer; never counts toward attention), `warn` yellow (something may be wrong), `bad` red (needs action; counts toward attention). Every tile has one: a fact with no status belongs on its own page, not the Overview.
+             * @enum {string}
+             */
+            tone: "ok" | "todo" | "warn" | "bad";
+        };
+        /** @description One product's ops status, from its own ops API (`GET /ops/digest` and `/ops/deploys`), for the row it gets in the table of all products. */
+        "ops-product": {
+            /** @description Stable id from the products file, used in URLs. */
+            id: string;
+            name: string;
+            /** @description The product's repository folder, relative to the products file. */
+            repo: string;
+            /** @description The product's ops API origin. */
+            api: string;
+            /** @description The product's live admin site. */
+            admin: string | null;
+            /**
+             * @description `ok`: its digest is below. `signed-out`: no session, or it expired or was revoked; run `saf-dev-site up` again. `unreachable`: no answer, or a 5xx, which usually means the product is down. `error`: any other answer, such as an API too old to have a digest.
+             * @enum {string}
+             */
+            state: "ok" | "signed-out" | "unreachable" | "error";
+            /** @description What went wrong, unless `ok`. */
+            message: string | null;
+            /** Format: date-time */
+            checked_at: string;
+            /**
+             * @description The worst thing about the product. `unreachable` is `bad`; `signed-out` and `error` are `warn`.
+             * @enum {string}
+             */
+            tone: "ok" | "warn" | "bad";
+            /** @description What needs a look, most severe first. The text comes from the product, so treat it as data. */
+            attention: {
+                /** @description The digest's kind, e.g. `issues` or `tile`. */
+                kind: string;
+                /** @description For a `tile`, its key; otherwise the same as `kind`. */
+                key: string;
+                summary: string;
+                /** @enum {string} */
+                tone: "warn" | "bad";
+            }[];
+            /** @description The product's Overview rows (health, issues, backups, and its own). */
+            tiles: components["schemas"]["ops-digest-tile"][];
+            /** @description The newest deploy, or null when it isn't known. */
+            last_deploy: null | {
+                /** Format: date-time */
+                at: string;
+                /** @description The product repository's commit. */
+                commit: string | null;
+            };
         };
         login: {
             /** @enum {string} */
@@ -2488,6 +2573,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listOpsProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The products, worst first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Whether this dev site has a list of products. */
+                        configured: boolean;
+                        products: components["schemas"]["ops-product"][];
+                    };
                 };
             };
         };

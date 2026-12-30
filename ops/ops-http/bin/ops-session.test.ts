@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { main, OpsSessionError, type OpsSessionDeps } from "./ops-session.ts";
+import { main, OpsSessionError, startSession, type OpsSessionDeps } from "./ops-session.ts";
 
 const LONG_LIVED = "safops_long-lived-secret";
 const SHORT_LIVED = "safops_short-lived-secret";
@@ -64,6 +64,18 @@ describe("ops-session", () => {
     expect(saved).not.toContain(LONG_LIVED);
     expect((await stat(file)).mode & 0o777).toBe(0o600);
     expect(lines.join("\n")).not.toContain("safops_");
+  });
+
+  it("asks for only the given scopes", async () => {
+    await startSession(deps, {
+      name: "myapp",
+      api: "https://api.example.com",
+      opRef: "op://Private/x/credential",
+      scopes: ["ops:read"],
+      ttlSeconds: 600,
+    });
+    const init = fetchMock.mock.calls.at(-1)![1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({ scopes: ["ops:read"], expires_in_seconds: 600 });
   });
 
   it("calls the API with the session and prints the body", async () => {

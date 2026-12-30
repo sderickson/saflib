@@ -75,6 +75,7 @@ export async function startDevSiteService(
       staticDir: typedEnv.DEV_SITE_STATIC_DIR || undefined,
       github_repo: typedEnv.DEV_SITE_GITHUB_REPO || undefined,
       workflow_workspace: typedEnv.DEV_SITE_WORKFLOW_WORKSPACE || undefined,
+      ops_dir: typedEnv.DEV_SITE_OPS_DIR || undefined,
     });
 
     // The main listener does everything; publish it on loopback only. The

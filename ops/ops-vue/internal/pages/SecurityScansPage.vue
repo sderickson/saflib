@@ -113,7 +113,7 @@
                         <span class="scan-text">{{
                           t(strings.ackedUntil, { until: formatDate(ackFor(s, f)!.until), who: ackedBy(ackFor(s, f)!.acked_by), note: ackFor(s, f)!.note })
                         }}</span>
-                        <v-btn size="x-small" variant="text" data-test="scan-ack-withdraw" @click="withdraw(ackFor(s, f)!.id)">{{ t(strings.withdraw) }}</v-btn>
+                        <v-btn v-if="!readOnly" size="x-small" variant="text" data-test="scan-ack-withdraw" @click="withdraw(ackFor(s, f)!.id)">{{ t(strings.withdraw) }}</v-btn>
                       </div>
                     </div>
                   </template>
@@ -126,7 +126,7 @@
                     <span class="text-medium-emphasis">{{ counts(h.summary) }}</span>
                   </div>
 
-                  <div class="mt-3 d-flex align-center flex-wrap ga-2" data-test="scan-remove">
+                  <div v-if="!readOnly" class="mt-3 d-flex align-center flex-wrap ga-2" data-test="scan-remove">
                     <template v-if="confirmingRemove">
                       <span class="text-caption">{{ t(strings.removeConfirm) }}</span>
                       <v-btn size="x-small" color="error" variant="tonal" :loading="removeScan.isPending.value" data-test="scan-remove-confirm" @click="removeIt(s)">
@@ -150,6 +150,7 @@
 
 <script setup lang="ts">
 import { useReverseT } from "#i18n.ts";
+import { useOpsReadOnly } from "@saflib/ops-sdk/lib/ops-api";
 import { computed, ref } from "vue";
 import type { OpsSecurityScanResponse } from "@saflib/ops-spec";
 import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
@@ -163,6 +164,7 @@ import { useSecurityScansPageLoader } from "./SecurityScans.loader.ts";
 import { ops_security_scans as strings } from "./SecurityScans.strings.ts";
 
 const { t } = useReverseT();
+const readOnly = useOpsReadOnly();
 
 const { scansQuery } = useSecurityScansPageLoader();
 // The status once acknowledged findings are set aside.
@@ -185,7 +187,7 @@ const acks = computed(() => scansQuery.data.value?.acks ?? []);
 const ackFor = (s: OpsSecurityScanResponse, f: Finding) =>
   f.rule ? acks.value.find((a) => a.kind === s.kind && a.target === s.target && a.rule === f.rule) : undefined;
 // Only findings that count toward the status are worth acknowledging.
-const ackable = (s: OpsSecurityScanResponse, f: Finding) => Boolean(f.rule && f.effect && !ackFor(s, f));
+const ackable = (s: OpsSecurityScanResponse, f: Finding) => !readOnly && Boolean(f.rule && f.effect && !ackFor(s, f));
 const hasAckable = (s: OpsSecurityScanResponse) => s.untrusted.findings.some((f) => ackable(s, f));
 const ackedCount = (s: OpsSecurityScanResponse) => new Set(s.untrusted.findings.filter((f) => ackFor(s, f)).map((f) => f.rule)).size;
 const ackedBy = (by: string) => t(by.startsWith("ops_token:") ? strings.acked_by_token : strings.acked_by_admin);

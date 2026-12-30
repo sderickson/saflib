@@ -43,6 +43,7 @@
         <v-spacer />
         <span class="text-caption text-medium-emphasis">{{ data.retention_days ? t(strings.retention, { days: data.retention_days }) : "" }}</span>
         <v-btn
+          v-if="!readOnly"
           color="primary"
           variant="flat"
           size="small"
@@ -135,7 +136,7 @@
             <v-icon icon="mdi-check-circle-outline" size="16" class="me-1" />
             {{ t(strings.acked, { when: formatShortDateTime(openBackup.acked_at), who: ackedBy(openBackup.acked_by) }) }}<template v-if="openBackup.ack_note">: {{ openBackup.ack_note }}</template>
           </p>
-          <div v-else-if="canAck(openBackup)" class="backups-ack" data-test="backups-ack">
+          <div v-else-if="!readOnly && canAck(openBackup)" class="backups-ack" data-test="backups-ack">
             <p class="text-body-2 text-medium-emphasis mb-2">{{ t(strings.ack_hint) }}</p>
             <div class="d-flex flex-wrap align-center ga-2">
               <v-text-field
@@ -219,6 +220,7 @@
 <script setup lang="ts">
 import AdminDetails from "@saflib/vue/components/admin/AdminDetails.vue";
 import { useReverseT } from "#i18n.ts";
+import { useOpsReadOnly } from "@saflib/ops-sdk/lib/ops-api";
 import { useBackupsPageLoader } from "./Backups.loader.ts";
 import { computed, ref, watch } from "vue";
 import AdminPageTitle from "@saflib/vue/components/admin/AdminPageTitle.vue";
@@ -235,6 +237,7 @@ import { dayTone, effectiveStatus, groupBackupRuns, tableDateRange, type BackupR
 import { ops_backups as strings } from "./Backups.strings.ts";
 
 const { t } = useReverseT();
+const readOnly = useOpsReadOnly();
 
 const { backupsQuery: query } = useBackupsPageLoader();
 const run = useRunOpsBackups();

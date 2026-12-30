@@ -8,7 +8,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./env": "./env.ts"
+    "./env": "./env.ts",
+    "./ops-session": "./bin/ops-session.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -30,6 +30,12 @@
       "path": "../../links"
     },
     {
+      "path": "../../ops/ops-vue"
+    },
+    {
+      "path": "../../ory-kratos/ory-kratos-vue"
+    },
+    {
       "path": "../../sdk"
     },
     {

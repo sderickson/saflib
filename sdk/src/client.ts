@@ -115,9 +115,10 @@ export const createSafClient = <Q extends {}>(
  * site). Uses the literal origin, not a bare relative path: `openapi-fetch`
  * builds a `new Request()`, which can't resolve one under Node/undici
  * (tests). Handles CSRF token injection like {@link createSafClient}.
+ * `basePath` (e.g. `/api/shop`) is where the API is mounted, if not the root.
  */
-export const createSameOriginClient = <Q extends {}>(): ReturnType<typeof createClient<Q>> =>
-  createCsrfClient<Q>(typeof document !== "undefined" ? document.location.origin : "");
+export const createSameOriginClient = <Q extends {}>(basePath = ""): ReturnType<typeof createClient<Q>> =>
+  createCsrfClient<Q>((typeof document !== "undefined" ? document.location.origin : "") + basePath);
 
 /**
  * Set `meta: { [SILENCE_ERROR_SNACKBAR]: true }` on a mutation that renders its
