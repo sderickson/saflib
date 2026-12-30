@@ -13,7 +13,7 @@ listAgentJobs:
         application/json:
           schema:
             type: object
-            required: [ problem, targets, jobs ]
+            required: [ problem, targets, jobs, branches ]
             properties:
               problem:
                 type: [ string, "null" ]
@@ -40,6 +40,12 @@ listAgentJobs:
                         properties:
                           id: { type: string }
                           name: { type: string }
+              branches:
+                type: array
+                description: >
+                  Branches with review notes that aren't a job's and aren't
+                  done, the latest notes first.
+                items: { $ref: "../../schemas/reviewed-branch.yaml" }
               jobs:
                 type: array
                 items:

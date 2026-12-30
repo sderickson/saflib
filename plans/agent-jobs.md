@@ -142,6 +142,14 @@ terminal count too. Failures stay until they're dealt with.
 5. Where each branch is, on the Jobs page. Done, except for deploying.
 6. Deploy.
 
+## Work outside containers
+
+Branches with review notes and no job, such as an agent's in the developer's
+own checkout, are on the Jobs page beside the jobs. Next, "Continue in a
+container": a job that takes up an existing branch, given its commits, review
+notes and a handover note, not the conversation. Until then a job always
+starts a branch of its own.
+
 ## To do
 
 - Landing from the dev site leaves testing to CI, so every repository's CI has

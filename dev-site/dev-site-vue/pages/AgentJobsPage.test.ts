@@ -88,7 +88,7 @@ describe("AgentJobsPage", () => {
   it("goes to a new job once the open one is deleted", async () => {
     let left = jobs;
     server.use(
-      http.get("*/api/agent-jobs", () => HttpResponse.json({ problem: null, targets: [], jobs: left })),
+      http.get("*/api/agent-jobs", () => HttpResponse.json({ problem: null, targets: [], jobs: left, branches: [] })),
       http.delete("*/api/agent-jobs/:id", ({ params }) => {
         left = left.filter(({ id }) => id !== params.id);
         return new HttpResponse(null, { status: 204 });
@@ -100,6 +100,28 @@ describe("AgentJobsPage", () => {
     await wrapper.find("[data-test=job-stage] button").trigger("click");
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/jobs"));
     replace.mockRestore();
+  });
+
+  it("has the branches under review that no agent works on, until they're hidden", async () => {
+    const branch = { id: "shop:new-cart/2", target: "shop", branch: "new-cart/2", title: "A new cart", head: "abcdef1234567", stage: { name: "review" as const, detail: null } };
+    const document = { branch: branch.branch, title: branch.title, overview: "Why it's **new**.", bundles: [] };
+    server.use(
+      ...agentJobsHandlers({ jobs, branches: [branch] }).handlers,
+      http.get("*/api/review/narrative", () => HttpResponse.json({ narrative: document, unassigned: [], submodules: [] })),
+    );
+    const replace = vi.spyOn(router, "replace");
+    const wrapper = await mount("Why it's new.", { selected: branch.id });
+    const items = () => wrapper.findAll("[data-test=job-nav]");
+    expect(items()).toHaveLength(4);
+    expect(items()[3]!.text()).toMatch(/new-cart\/2.*shop.*A new cart.*Review/s);
+    expect(items()[3]!.attributes("href")).toBe("/jobs/shop%3Anew-cart%2F2");
+    const panel = wrapper.find("[data-test=reviewed-branch]");
+    expect(panel.find("[data-test=job-stage] a").attributes("href")).toBe("/review?repo=@shop&head=new-cart/2");
+    await panel.find("button").trigger("click");
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/jobs"));
+    expect(items()).toHaveLength(3);
+    replace.mockRestore();
+    localStorage.clear();
   });
 
   it("says what to do when there's no runner", async () => {

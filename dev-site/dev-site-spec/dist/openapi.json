@@ -1951,7 +1951,8 @@
                   "required": [
                     "problem",
                     "targets",
-                    "jobs"
+                    "jobs",
+                    "branches"
                   ],
                   "properties": {
                     "problem": {
@@ -2006,6 +2007,13 @@
                             }
                           }
                         }
+                      }
+                    },
+                    "branches": {
+                      "type": "array",
+                      "description": "Branches with review notes that aren't a job's and aren't done, the latest notes first.\n",
+                      "items": {
+                        "$ref": "#/components/schemas/reviewed-branch"
                       }
                     },
                     "jobs": {
@@ -2813,6 +2821,9 @@
       },
       "AgentJobStage": {
         "$ref": "#/components/schemas/agent-job-stage"
+      },
+      "ReviewedBranch": {
+        "$ref": "#/components/schemas/reviewed-branch"
       },
       "AgentJobEvent": {
         "$ref": "#/components/schemas/agent-job-event"
@@ -5844,6 +5855,75 @@
           }
         }
       },
+      "agent-job-stage": {
+        "type": "object",
+        "description": "Where a job's branch is on its way to production, and so what's next.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "setting-up",
+              "working",
+              "reply",
+              "review",
+              "land",
+              "landing",
+              "land-failed",
+              "deploy",
+              "done",
+              "failed"
+            ],
+            "description": "Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).\n"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "More about it, such as what a landing is waiting for, or which products run it."
+          }
+        },
+        "required": [
+          "name",
+          "detail"
+        ]
+      },
+      "reviewed-branch": {
+        "type": "object",
+        "description": "A branch with review notes that isn't an agent job's: the developer's own, or that of an agent working in their checkout.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its repository's id and its name, e.g. `shop:new-cart`."
+          },
+          "target": {
+            "type": "string",
+            "description": "The repository it's in, by its id in the list's `targets`."
+          },
+          "branch": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "Its review notes' title."
+          },
+          "head": {
+            "type": "string",
+            "description": "The commit it's at."
+          },
+          "stage": {
+            "$ref": "#/components/schemas/agent-job-stage"
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "branch",
+          "title",
+          "head",
+          "stage"
+        ]
+      },
       "agent-job": {
         "type": "object",
         "description": "Work handed to a Claude agent: a container with a clone of one repository on its own branch, and a conversation about it.\n",
@@ -5953,39 +6033,6 @@
           "created_at",
           "fetched_commit",
           "memory_mb"
-        ]
-      },
-      "agent-job-stage": {
-        "type": "object",
-        "description": "Where a job's branch is on its way to production, and so what's next.",
-        "properties": {
-          "name": {
-            "type": "string",
-            "enum": [
-              "setting-up",
-              "working",
-              "reply",
-              "review",
-              "land",
-              "landing",
-              "land-failed",
-              "deploy",
-              "done",
-              "failed"
-            ],
-            "description": "Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).\n"
-          },
-          "detail": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "More about it, such as what a landing is waiting for, or which products run it."
-          }
-        },
-        "required": [
-          "name",
-          "detail"
         ]
       },
       "agent-job-event": {

@@ -1,7 +1,7 @@
 <template>
   <div class="jobs-page">
     <aside class="jobs-page__side">
-      <AgentJobNav :jobs="jobs" :selected="selected" />
+      <AgentJobNav :jobs="jobs" :branches="branches" :selected="selected" />
     </aside>
     <main class="jobs-page__main">
       <v-alert v-if="query.error.value" type="error" variant="tonal" class="mb-3">Couldn't load the jobs: {{ query.error.value.message }}</v-alert>
@@ -9,7 +9,8 @@
       <v-progress-linear v-if="query.isLoading.value" indeterminate aria-label="Loading jobs" />
       <template v-if="data && !data.problem">
         <AgentJobPanel v-if="job" :key="`${job.id} ${job.created_at}`" :subdomain="subdomain" :listed="job" />
-        <p v-else-if="selected" class="text-body-2">{{ query.isFetching.value ? "Loading…" : `There's no job ${selected}.` }}</p>
+        <ReviewedBranchPanel v-else-if="branch" :key="branch.id" :subdomain="subdomain" :branch="branch" @hide="hide(branch)" />
+        <p v-else-if="selected" class="text-body-2">{{ query.isFetching.value ? "Loading…" : `There's nothing here called ${selected}.` }}</p>
         <NewAgentJob v-else :subdomain="subdomain" :targets="data.targets" :initial-target="initialTarget" />
       </template>
     </main>
@@ -17,12 +18,14 @@
 </template>
 
 <script setup lang="ts">
-/** Hand work to agents and follow it to production: every job beside the one that's open, or a new one. */
+/** Hand work to agents and follow it to production: every job and branch under review beside the one that's open, or a new one. */
 import { computed, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useAgentJobs } from "@saflib/dev-site-sdk/requests/agent-jobs/list";
 import AgentJobNav from "../components/AgentJobNav.vue";
 import AgentJobPanel from "../components/AgentJobPanel.vue";
+import ReviewedBranchPanel from "../components/ReviewedBranchPanel.vue";
+import { useHiddenBranches } from "../hidden-branches.ts";
 import NewAgentJob from "../components/NewAgentJob.vue";
 
 const props = defineProps<{ subdomain: string; selected?: string; initialTarget?: string }>();
@@ -32,9 +35,13 @@ const data = computed(() => query.data.value);
 const jobs = computed(() => data.value?.jobs ?? []);
 const job = computed(() => jobs.value.find(({ id }) => id === props.selected));
 
-// The open job was deleted, here or somewhere else. With a problem, there's no telling.
+const { isHidden, hide } = useHiddenBranches();
+const branches = computed(() => (data.value?.branches ?? []).filter((listed) => !isHidden(listed)));
+const branch = computed(() => branches.value.find(({ id }) => id === props.selected));
+
+// The open job was deleted, here or somewhere else, or the open branch hidden or done. With a problem, there's no telling.
 const router = useRouter();
-watch(job, (now, before) => {
+watch(() => job.value ?? branch.value, (now, before) => {
   if (!now && before?.id === props.selected && data.value && !data.value.problem) void router.replace("/jobs");
 });
 </script>

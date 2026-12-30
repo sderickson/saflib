@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { jobStage, type BranchFacts } from "./job-stage.ts";
 
-const none: BranchFacts = { head: null, approved: null, landing: null, landed: false, pulled: true, products: { running: [], others: [] } };
+const none: BranchFacts = { head: null, approved: null, landing: null, landed: false, behind: null, products: { running: [], others: [] } };
 const idle = { status: "idle" as const, turn_failed: false };
 const approved = { ...none, head: "a", approved: "a" };
 const landed = { ...approved, landed: true };
@@ -20,7 +20,8 @@ it.each<[string, Parameters<typeof jobStage>[0], BranchFacts, string, string | n
   ["changed since it didn't land", idle, { ...approved, head: "b", landing: { status: "failed", log: "x" } }, "review", null],
   ["merged by hand while it was being landed", idle, { ...landed, landing: { status: "running", log: "" } }, "done", "Landed."],
   ["landed, in no product yet", idle, { ...landed, products: { running: [], others: ["Shop"] } }, "deploy", null],
-  ["landed, but not pulled", idle, { ...landed, pulled: false, products: { running: [], others: ["Shop"] } }, "deploy", "Pull first: your checkout's main doesn't have it yet."],
+  ["landed, with a submodule left behind", idle, { ...landed, behind: "lib", products: { running: [], others: ["Shop"] } }, "deploy", "Run `git submodule update lib` first: your checkout's lib isn't at the commit main has."],
+  ["landed, but not pulled", idle, { ...landed, behind: "main", products: { running: [], others: ["Shop"] } }, "deploy", "Pull first: your checkout's main doesn't have it yet."],
   ["running in some", idle, { ...landed, products: { running: ["Shop", "Blog"], others: ["Wiki"] } }, "done", "Running in Shop and Blog, not in Wiki."],
 ])("knows what's next for one %s", (_, job, facts, name, detail) => {
   expect(jobStage(job, facts)).toEqual({ name, detail });

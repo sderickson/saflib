@@ -661,6 +661,7 @@ export interface components {
         ReviewBundleRoute: components["schemas"]["review-bundle-route"];
         AgentJob: components["schemas"]["agent-job"];
         AgentJobStage: components["schemas"]["agent-job-stage"];
+        ReviewedBranch: components["schemas"]["reviewed-branch"];
         AgentJobEvent: components["schemas"]["agent-job-event"];
         Landing: components["schemas"]["landing"];
         SaflibVersion: components["schemas"]["saflib-version"];
@@ -1633,6 +1634,29 @@ export interface components {
             /** @description The saflib on its repository's main branch; null when that isn't known, such as without the job runner. */
             saflib: components["schemas"]["saflib-version"] | null;
         };
+        /** @description Where a job's branch is on its way to production, and so what's next. */
+        "agent-job-stage": {
+            /**
+             * @description Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).
+             * @enum {string}
+             */
+            name: "setting-up" | "working" | "reply" | "review" | "land" | "landing" | "land-failed" | "deploy" | "done" | "failed";
+            /** @description More about it, such as what a landing is waiting for, or which products run it. */
+            detail: string | null;
+        };
+        /** @description A branch with review notes that isn't an agent job's: the developer's own, or that of an agent working in their checkout. */
+        "reviewed-branch": {
+            /** @description Its repository's id and its name, e.g. `shop:new-cart`. */
+            id: string;
+            /** @description The repository it's in, by its id in the list's `targets`. */
+            target: string;
+            branch: string;
+            /** @description Its review notes' title. */
+            title: string;
+            /** @description The commit it's at. */
+            head: string;
+            stage: components["schemas"]["agent-job-stage"];
+        };
         /** @description Work handed to a Claude agent: a container with a clone of one repository on its own branch, and a conversation about it. */
         "agent-job": {
             /** @description The repository's id and a number, e.g. `shop-1`. */
@@ -1667,16 +1691,6 @@ export interface components {
                 /** @description Why it failed. */
                 problem: string | null;
             };
-        };
-        /** @description Where a job's branch is on its way to production, and so what's next. */
-        "agent-job-stage": {
-            /**
-             * @description Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).
-             * @enum {string}
-             */
-            name: "setting-up" | "working" | "reply" | "review" | "land" | "landing" | "land-failed" | "deploy" | "done" | "failed";
-            /** @description More about it, such as what a landing is waiting for, or which products run it. */
-            detail: string | null;
         };
         /** @description One line of an agent job's conversation. */
         "agent-job-event": {
@@ -2851,6 +2865,8 @@ export interface operations {
                                 name: string;
                             }[];
                         }[];
+                        /** @description Branches with review notes that aren't a job's and aren't done, the latest notes first. */
+                        branches: components["schemas"]["reviewed-branch"][];
                         jobs: (components["schemas"]["agent-job"] & {
                             stage: components["schemas"]["agent-job-stage"];
                         })[];

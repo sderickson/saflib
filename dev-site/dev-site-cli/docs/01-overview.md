@@ -58,7 +58,9 @@ saflib on its repository's main branch is behind.
 
 The dev site's Jobs page hands work on a repository to Claude agents. Its
 sidebar says what each one is doing or needs from you: a reply, a review,
-landing, deploying, or deleting when it's all done. From the command line,
+landing, deploying, or deleting when it's all done. Branches with review notes
+that no agent job works on are there too, until they're landed and deployed,
+so work in your own checkout is followed the same way. From the command line,
 `saf-dev-site job` does the same, with the name of the repository's folder:
 
 ```bash

@@ -193,6 +193,8 @@ components:
       $ref: "./schemas/agent-job.yaml"
     AgentJobStage:
       $ref: "./schemas/agent-job-stage.yaml"
+    ReviewedBranch:
+      $ref: "./schemas/reviewed-branch.yaml"
     AgentJobEvent:
       $ref: "./schemas/agent-job-event.yaml"
     Landing:
