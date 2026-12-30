@@ -22,7 +22,10 @@ export class Landings {
   private readonly command: string[];
   private readonly landings = new Map<string, Landing>();
 
-  constructor(targets: Pick<JobTarget, "id" | "repo">[], command: string[]) {
+  private readonly log: (line: string) => void;
+
+  constructor(targets: Pick<JobTarget, "id" | "repo">[], command: string[], log: (line: string) => void = () => {}) {
+    this.log = log;
     this.targets = targets;
     this.command = command;
   }
@@ -44,6 +47,7 @@ export class Landings {
     const child = spawn(program!, [...args, `--branch=${branch}`, ...repo], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe"] });
     const add = (chunk: string) => {
       landing.log = (landing.log + chunk).slice(-MAX_LOG);
+      for (const line of chunk.split("\n").filter((text) => text.trim())) this.log(`${branch}: ${line.trim()}`);
     };
     child.stdout.setEncoding("utf8").on("data", add);
     child.stderr.setEncoding("utf8").on("data", add);
@@ -53,6 +57,7 @@ export class Landings {
     });
     child.on("close", (code) => {
       landing.status = code === 0 ? "landed" : "failed";
+      this.log(`${branch}: ${landing.status === "landed" ? "landed" : "landing failed"}`);
     });
     return landing;
   }

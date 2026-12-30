@@ -31,15 +31,16 @@ export interface RunnerSettings {
 }
 
 const settings: RunnerSettings = JSON.parse(await text(process.stdin));
-const runner = new Runner({ ...settings, targets: () => settings.targets, operations, saflibVersions, publish: publishNotes(settings.siteUrl) });
+const log = (line: string) => console.log(`${new Date().toLocaleTimeString("en-GB")} [jobs] ${line}`);
+const runner = new Runner({ ...settings, log, targets: () => settings.targets, operations, saflibVersions, publish: publishNotes(settings.siteUrl) });
 await runner.load();
 
 const secret = randomBytes(32).toString("base64url");
-const server = createRunnerServer(runner, new Landings(settings.targets, settings.landCommand), secret);
+const server = createRunnerServer(runner, new Landings(settings.targets, settings.landCommand, log), secret);
 // Loopback: Docker Desktop passes the dev site's container through to it, and nothing else on the network gets here.
 server.listen(0, "127.0.0.1", async () => {
   await saveRunnerAddress(settings.addressDir, { port: (server.address() as AddressInfo).port, secret, pid: process.pid });
-  console.log(`Runner ${process.pid} is ready.`);
+  log(`runner ${process.pid} is ready`);
 });
 
 process.on("SIGTERM", () => {

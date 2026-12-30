@@ -9,12 +9,12 @@
         :loading="start.isPending.value || landing?.status === 'running'"
         @click="start.mutate({ branch, ...(repo ? { repo } : {}) })"
       >
-        {{ landing?.status === "failed" ? "Try again" : `Land into ${base}` }}
+        {{ landing?.status === "failed" ? "Try again" : `Land${base ? ` into ${base}` : ""}` }}
       </v-btn>
       <span class="text-body-2">
         <template v-if="landing?.status === 'running'">Landing. CI takes a few minutes; you can leave this page.</template>
         <template v-else-if="landing?.status === 'landed'">
-          <v-icon icon="mdi-source-merge" color="success" size="18" /> Landed in {{ base }}.
+          <v-icon icon="mdi-source-merge" color="success" size="18" /> Landed{{ base ? ` in ${base}` : "" }}.
         </template>
         <template v-else-if="landing">It didn't finish. What happened is below.</template>
         <template v-else>Pushes the branch, opens its PR, and merges it once CI passes. Your checkout stays as it is.</template>
@@ -32,7 +32,7 @@ import { computed } from "vue";
 import { useLandings } from "@saflib/dev-site-sdk/requests/landings/list";
 import { useStartLanding } from "@saflib/dev-site-sdk/requests/landings/start";
 
-const props = defineProps<{ subdomain: string; repo: string | null; branch: string; base: string }>();
+const props = defineProps<{ subdomain: string; repo: string | null; branch: string; base?: string }>();
 
 const query = useLandings(props.subdomain);
 const start = useStartLanding(props.subdomain);

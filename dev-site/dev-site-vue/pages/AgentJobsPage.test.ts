@@ -1,47 +1,59 @@
 import { describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
 import { agentJobsHandlers, fakeAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/index.fakes";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
 import { stubGlobals } from "@saflib/vue/testing";
 import AgentJobsPage from "./AgentJobsPage.vue";
 import { mountTestApp } from "../test-app.ts";
+import { router } from "./test_router.ts";
 
 const at = "2026-01-02T00:00:00.000Z";
-const idle = {
-  jobs: [fakeAgentJob({ memory_mb: 75 })],
-  events: [
-    { n: 1, at, kind: "you" as const, text: "Fix it" },
-    { n: 2, at, kind: "tool" as const, text: "Bash: List files", detail: "ls -la" },
-    { n: 3, at, kind: "agent" as const, text: "It's **fixed**." },
-  ],
-};
+const jobs = [
+  fakeAgentJob({ memory_mb: 75, stage: { name: "review", detail: null }, fetched_commit: "abcdef1234567" }),
+  fakeAgentJob({ id: "blog-1", target: "blog", title: "Add tags", stage: { name: "landing", detail: "CI running: unit-tests" } }),
+  fakeAgentJob({ id: "blog-2", target: "blog", title: "Old one", stage: { name: "done", detail: "Running in Blog." } }),
+];
+const events = [
+  { n: 1, at, kind: "you" as const, text: "Fix it" },
+  { n: 2, at, kind: "tool" as const, text: "Bash: List files", detail: "ls -la" },
+  { n: 3, at, kind: "agent" as const, text: "It's **fixed**." },
+];
 
 describe("AgentJobsPage", () => {
   stubGlobals();
-  const server = setupMockServer(agentJobsHandlers(idle).handlers);
+  const landing = { repo: "@blog", branch: "agent/shop-1", status: "running", log: "waiting for CI to start" };
+  const landings = http.get("*/api/landings", () => HttpResponse.json({ problem: null, landings: [landing] }));
+  const server = setupMockServer([...agentJobsHandlers({ jobs, events }).handlers, landings]);
 
-  const mount = async (text: string) => {
-    const wrapper = mountTestApp(AgentJobsPage, { propsData: { subdomain: "test", initialTarget: "shop" } });
+  const mount = async (text: string, props: object = {}) => {
+    const wrapper = mountTestApp(AgentJobsPage, { propsData: { subdomain: "test", ...props } });
     await vi.waitFor(() => expect(wrapper.text()).toContain(text));
     return wrapper;
   };
 
-  it("starts the same work on each product chosen", async () => {
-    const { handlers, created } = agentJobsHandlers({ jobs: [] });
-    server.use(...handlers);
-    const wrapper = await mount("No jobs yet");
-    await wrapper.find("textarea").setValue("Bump the image");
-    await wrapper.findAll("input[type=checkbox]")[1]!.setValue(true);
-    expect(wrapper.text()).toContain("Start 2 agents");
-    await wrapper.find("form").trigger("submit");
-    const same = { message: "Bump the image", model: "claude-opus-5-6", base: "main" };
-    await vi.waitFor(() => expect(created).toEqual([{ target: "shop", ...same }, { target: "blog", ...same }]));
+  it("lists every job with what's next for it", async () => {
+    const items = (await mount("Add tags")).findAll("[data-test=job-nav]");
+    expect(items.map((item) => item.attributes("href"))).toEqual(["/jobs/shop-1", "/jobs/blog-1", "/jobs/blog-2"]);
+    expect(items[0]!.text()).toMatch(/shop-1.*Fix it.*Review/s);
+    expect(items[1]!.text()).toMatch(/Add tags.*Landing.*CI running: unit-tests/s);
+    expect(items[2]!.text()).toContain("Done: delete");
   });
 
-  it("shows a job's conversation, and sends a reply", async () => {
-    const { handlers, sent } = agentJobsHandlers(idle);
+  it("starts one agent on one repository", async () => {
+    const { handlers, created } = agentJobsHandlers({ jobs: [] });
     server.use(...handlers);
-    const panel = (await mount("fixed")).find("[data-test=agent-job]");
-    expect(panel.text()).toContain("Your turn");
+    const wrapper = await mount("Start agent", { initialTarget: "shop" });
+    await wrapper.find("textarea").setValue("Bump the image");
+    await wrapper.find("form").trigger("submit");
+    await vi.waitFor(() => expect(created).toEqual([{ target: "shop", message: "Bump the image", model: "claude-opus-5-6", base: "main" }]));
+  });
+
+  it("shows the job that's open, what's next, and sends it a reply", async () => {
+    const { handlers, sent } = agentJobsHandlers({ jobs, events });
+    server.use(...handlers);
+    const panel = (await mount("fixed", { selected: "shop-1" })).find("[data-test=agent-job]");
+    expect(panel.find("[data-test=job-stage]").text()).toContain("Ready for you to review.");
+    expect(panel.find("[data-test=job-stage] a").attributes("href")).toBe("/review?repo=@shop&head=agent/shop-1");
     expect(panel.text()).toContain("75 MB");
     expect(panel.text()).toContain("ls -la");
     expect(panel.find("strong").text()).toBe("fixed");
@@ -50,15 +62,28 @@ describe("AgentJobsPage", () => {
     await vi.waitFor(() => expect(sent).toEqual(["Add a test"]));
   });
 
-  it("shows how far behind each product's saflib is, and has an agent update", async () => {
-    const { handlers, updated } = agentJobsHandlers(idle);
-    server.use(...handlers);
-    const wrapper = await mount("fixed");
-    const rows = wrapper.findAll("[data-test=saflib-versions] tbody tr").map((row) => row.text());
-    expect(rows[0]).toMatch(/Shop.*2 commits.*fedcba987.*Mask codes/);
-    expect(rows[1]).toMatch(/Blog.*Up to date.*Bump the image/);
-    await wrapper.findAll("button").find((button) => button.text() === "Update saflib")!.trigger("click");
-    await vi.waitFor(() => expect(updated).toEqual(["shop-1"]));
+  it("shows how landing is going, and offers to delete a job that's done", async () => {
+    const busy = await mount("waiting for CI to start", { selected: "blog-1" });
+    expect(busy.find("[data-test=job-stage] [data-test=land]").exists()).toBe(true);
+    const done = await mount("Running in Blog.", { selected: "blog-2" });
+    expect(done.find("[data-test=job-stage] button").text()).toBe("Delete");
+  });
+
+  it("goes to a new job once the open one is deleted", async () => {
+    let left = jobs;
+    server.use(
+      http.get("*/api/agent-jobs", () => HttpResponse.json({ problem: null, targets: [], jobs: left })),
+      http.delete("*/api/agent-jobs/:id", ({ params }) => {
+        left = left.filter(({ id }) => id !== params.id);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const replace = vi.spyOn(router, "replace");
+    const wrapper = await mount("Running in Blog.", { selected: "blog-2" });
+    expect(replace).not.toHaveBeenCalled();
+    await wrapper.find("[data-test=job-stage] button").trigger("click");
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/jobs"));
+    replace.mockRestore();
   });
 
   it("says what to do when there's no runner", async () => {

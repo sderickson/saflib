@@ -9,6 +9,7 @@ const products = [
   fakeOpsProduct({ id: "blog", name: "Blog", state: "unreachable", message: "HTTP 502", tone: "bad", tiles: [] }),
   fakeOpsProduct({
     tone: "bad",
+    saflib: { commit: "fedcba9876543", date: "2026-01-02T00:00:00.000Z", subject: "Mask codes", behind: 22, days_behind: 12 },
     tiles: [{ key: "issues", group: "system", label: "Issues", value: "2 open issues", detail: "", tone: "bad" }],
     attention: [
       { kind: "issues", key: "issues", summary: "2 open issues: Boom", tone: "bad" },
@@ -34,6 +35,11 @@ describe("OpsPage", () => {
     expect(rows[0]!.text()).toContain("Not answering");
     expect(rows[0]!.text()).toContain("HTTP 502");
     expect(rows[1]!.text()).toContain("2 open issues");
+  });
+
+  it("says how far behind each product's saflib is", async () => {
+    const cells = (await mount("Shop")).findAll("[data-test=ops-saflib]").map((cell) => cell.text());
+    expect(cells).toEqual(["–", "22 commits, 12 days"]);
   });
 
   it("lists other trouble without repeating what a column shows", async () => {

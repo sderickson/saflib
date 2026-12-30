@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -8,20 +8,21 @@ import { createRunnerServer } from "./runner-server.ts";
 import { Runner, type JobOperations, type JobSummary } from "./runner.ts";
 
 const TOKEN = "claude-token";
-const saflib = { commit: "fedcba9876543", date: "2026-01-02T00:00:00Z", subject: "Mask codes", behind: 2 };
+const saflib = { commit: "fedcba9876543", date: "2026-01-02T00:00:00Z", subject: "Mask codes", behind: 2, days_behind: 3 };
 let dir: string;
 let endTurn: () => void;
 let publish: ReturnType<typeof vi.fn<(job: JobSummary, notes: string) => Promise<string | null>>>;
 let operations: { [K in keyof JobOperations]: ReturnType<typeof vi.fn<JobOperations[K]>> };
 
-const makeRunner = async () => {
+const makeRunner = async (log?: (line: string) => void) => {
   const runner = new Runner({
     dir,
     opsDir: "/ops",
     token: TOKEN,
-    targets: () => [{ id: "shop", name: "Shop", repo: "/src/shop", ops: true }],
+    targets: () => [{ id: "shop", name: "Shop", repo: "/src/shop", products: [{ id: "store", name: "Store" }] }],
     operations,
     publish,
+    log,
     saflibVersions: async () => new Map([["shop", saflib]]),
   });
   await runner.load();
@@ -34,7 +35,7 @@ beforeEach(async () => {
   publish = vi.fn(async () => null);
   operations = {
     readNotes: vi.fn(async () => null),
-    giveSaflib: vi.fn(async () => ({ ...saflib, behind: 0, sub: "saflib" })),
+    giveSaflib: vi.fn<JobOperations["giveSaflib"]>(async () => null),
     createJob: vi.fn(async () => ({})),
     sendToJob: vi.fn(async (_id, message, { onEvent }) => {
       onEvent({ type: "assistant", message: { content: [{ type: "text", text: `on it: ${message} ${TOKEN}` }] } });
@@ -100,22 +101,51 @@ describe("Runner", () => {
     await finished(runner);
   });
 
-  it("gives the agent the latest saflib, then asks it to update", async () => {
+  it("has the agent update to the latest saflib before its first message", async () => {
+    operations.giveSaflib.mockResolvedValue({ ...saflib, sub: "saflib" });
+    const runner = await makeRunner();
+    await runner.create({ target: "shop", message: "fix it", model: "m", base: "main" });
+    await vi.waitFor(async () => expect(await kinds(runner)).toEqual(["you", "tool", "agent"]));
+    const sent = operations.sendToJob.mock.calls[0]![1];
+    expect(sent).toContain('fedcba987, "Mask codes" (2026-01-02)');
+    expect(sent.endsWith("Then:\n\nfix it")).toBe(true);
+    await finished(runner);
+    await runner.send("shop-1", "also");
+    await vi.waitFor(() => expect(operations.sendToJob).toHaveBeenCalledTimes(2));
+    expect(operations.sendToJob.mock.calls[1]![1]).toBe("also");
+    await finished(runner);
+  });
+
+  it("goes on with the saflib it has when it can't get the latest", async () => {
+    operations.giveSaflib.mockRejectedValue(new Error("offline"));
+    const runner = await makeRunner();
+    await runner.create({ target: "shop", message: "fix it", model: "m", base: "main" });
+    await vi.waitFor(async () => expect(await kinds(runner)).toEqual(["you", "failed", "agent"]));
+    expect(operations.sendToJob.mock.calls[0]![1]).toBe("fix it");
+    await finished(runner);
+    expect(runner.get("shop-1").turn_failed).toBe(false);
+  });
+
+  it("logs what jobs do, and what goes wrong", async () => {
+    operations.sendToJob.mockRejectedValue(new Error("no space left"));
+    const lines: string[] = [];
+    const runner = await makeRunner((line) => lines.push(line));
+    await runner.create({ target: "shop", message: "fix it", model: "m", base: "main" });
+    await vi.waitFor(() => expect(lines.at(-1)).toBe("shop-1: idle, its turn didn't finish"));
+    expect(lines).toEqual(["shop-1: preparing", "shop-1: working", "shop-1: ERROR no space left", "shop-1: idle, its turn didn't finish"]);
+  });
+
+  it("gives a job the ops data of every product in its repository", async () => {
     const runner = await makeRunner();
     await started(runner);
-    await expect(runner.updateSaflib("shop-1")).rejects.toMatchObject({ status: 409 });
+    expect(operations.createJob).toHaveBeenCalledWith(expect.objectContaining({ products: ["store"] }));
     await finished(runner);
-    await runner.updateSaflib("shop-1");
-    await vi.waitFor(() => expect(operations.sendToJob).toHaveBeenCalledTimes(2));
-    expect(operations.giveSaflib).toHaveBeenCalledWith("shop-1");
-    expect(operations.sendToJob.mock.calls[1]![1]).toContain('fedcba987, "Mask codes" (2026-01-02)');
-    await finished(runner);
+  });
 
-    operations.giveSaflib.mockRejectedValue(new Error("It already has the latest."));
-    await runner.updateSaflib("shop-1");
-    await vi.waitFor(() => expect(runner.get("shop-1").status).toBe("idle"));
-    expect((await runner.events("shop-1", 0)).at(-1)).toMatchObject({ kind: "failed", text: "Couldn't update saflib: It already has the latest." });
-    expect(operations.sendToJob).toHaveBeenCalledTimes(2);
+  it("moves a job saved for a product to the product's repository", async () => {
+    const saved = { id: "store-1", target: "store", title: "Old", branch: "b", model: "m", status: "idle", created_at: "2026-01-01T00:00:00Z", fetched_commit: null, memory_mb: null };
+    await writeFile(path.join(dir, "store-1.summary.json"), JSON.stringify(saved));
+    expect((await makeRunner()).get("store-1")).toMatchObject({ target: "shop", turn_failed: false });
   });
 
   it("says why a job couldn't be set up", async () => {
@@ -151,7 +181,7 @@ describe("Runner", () => {
     const first = await makeRunner();
     await started(first);
     const second = await makeRunner();
-    expect(second.get("shop-1").status).toBe("idle");
+    expect(second.get("shop-1")).toMatchObject({ status: "idle", turn_failed: true });
     expect(operations.stopJob).toHaveBeenCalledWith("shop-1");
     expect((await second.events("shop-1", 0)).at(-1)).toMatchObject({ n: 3, kind: "failed" });
     await finished(first);
@@ -166,7 +196,7 @@ describe("createRunnerServer", () => {
     const ask = (route: string, authorization: string, init: RequestInit = {}) => fetch(url + route, { ...init, headers: { authorization } });
     expect((await ask("/jobs", "Bearer wrong!")).status).toBe(401);
     const listed = await (await ask("/jobs", "Bearer s3cret")).json();
-    expect(listed).toEqual({ targets: [{ id: "shop", name: "Shop", saflib: null }], jobs: [] });
+    expect(listed).toEqual({ targets: [{ id: "shop", name: "Shop", products: [{ id: "store", name: "Store" }], saflib: null }], jobs: [] });
     expect((await (await ask("/jobs", "Bearer s3cret")).json()).targets[0].saflib).toEqual(saflib);
     expect((await ask("/exec", "Bearer s3cret", { method: "POST", body: "{}" })).status).toBe(404);
     const unknown = await ask("/jobs", "Bearer s3cret", { method: "POST", body: JSON.stringify({ target: "../etc", message: "x", model: "m", base: "main" }) });

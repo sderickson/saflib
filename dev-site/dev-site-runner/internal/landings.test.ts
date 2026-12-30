@@ -2,7 +2,8 @@ import { tmpdir } from "node:os";
 import { describe, expect, it, vi } from "vitest";
 import { Landings } from "./landings.ts";
 
-const landings = (script: string) => new Landings([{ id: "shop", repo: tmpdir() }], [process.execPath, "-e", script, "--"]);
+const landings = (script: string, log?: (line: string) => void) =>
+  new Landings([{ id: "shop", repo: tmpdir() }], [process.execPath, "-e", script, "--"], log);
 
 describe("Landings", () => {
   it("runs the command in the repository, keeping what it prints and how it went", async () => {
@@ -10,6 +11,12 @@ describe("Landings", () => {
     all.start("shop", "agent/shop-1");
     await vi.waitFor(() => expect(all.list()[0]!.status).toBe("landed"));
     expect(all.list()[0]!.log).toBe("--branch=agent/shop-1 --repo=@shop\n");
+  });
+
+  it("logs each line, and how it went", async () => {
+    const lines: string[] = [];
+    landings("console.log('Pushed\\n  waiting for CI')", (line) => lines.push(line)).start("shop", "a");
+    await vi.waitFor(() => expect(lines).toEqual(["a: Pushed", "a: waiting for CI", "a: landed"]));
   });
 
   it("lands one branch of a repository at a time", async () => {

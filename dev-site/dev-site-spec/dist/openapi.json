@@ -1963,13 +1963,13 @@
                     },
                     "targets": {
                       "type": "array",
-                      "description": "What a job can work on.",
+                      "description": "The repositories a job can work on.",
                       "items": {
                         "type": "object",
                         "required": [
                           "id",
                           "name",
-                          "saflib"
+                          "products"
                         ],
                         "properties": {
                           "id": {
@@ -1978,16 +1978,24 @@
                           "name": {
                             "type": "string"
                           },
-                          "saflib": {
-                            "description": "The saflib its main branch has (the latest one, for saflib itself); null when that isn't known yet, or can't be.",
-                            "oneOf": [
-                              {
-                                "$ref": "#/components/schemas/saflib-version"
-                              },
-                              {
-                                "type": "null"
+                          "products": {
+                            "type": "array",
+                            "description": "The products in it.",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
                               }
-                            ]
+                            }
                           }
                         }
                       }
@@ -1995,7 +2003,22 @@
                     "jobs": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/agent-job"
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/agent-job"
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "stage"
+                            ],
+                            "properties": {
+                              "stage": {
+                                "$ref": "#/components/schemas/agent-job-stage"
+                              }
+                            }
+                          }
+                        ]
                       }
                     }
                   }
@@ -2012,7 +2035,7 @@
         "tags": [
           "block-html-exempt"
         ],
-        "description": "Makes a container with a clone of the target's repository on a new branch, and sends the agent its first message. Answers at once; follow the job for what happens.\n",
+        "description": "Makes a container with a clone of the repository on a new branch, and sends the agent its first message, after having it update to the latest saflib. Answers at once; follow the job for what happens.\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -2503,74 +2526,6 @@
           }
         }
       }
-    },
-    "/api/agent-jobs/{id}/saflib": {
-      "post": {
-        "summary": "Give an agent job the latest saflib",
-        "operationId": "updateAgentJobSaflib",
-        "x-public": true,
-        "description": "Fetches saflib's main branch, puts it in the job's clone, and asks the agent to update its branch to it: moving its saflib submodule there, or merging when it has saflib commits of its own. Answers at once; how it goes is in the job's conversation.\n",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The job.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "job"
-                  ],
-                  "properties": {
-                    "job": {
-                      "$ref": "#/components/schemas/agent-job"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "There's no such job.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "It isn't idle.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The job runner isn't running.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -2691,6 +2646,9 @@
       },
       "AgentJob": {
         "$ref": "#/components/schemas/agent-job"
+      },
+      "AgentJobStage": {
+        "$ref": "#/components/schemas/agent-job-stage"
       },
       "AgentJobEvent": {
         "$ref": "#/components/schemas/agent-job-event"
@@ -5538,6 +5496,38 @@
           }
         }
       },
+      "saflib-version": {
+        "type": "object",
+        "description": "A commit of saflib's, and how far it is from the latest.",
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string",
+            "description": "The first line of its message."
+          },
+          "behind": {
+            "type": "integer",
+            "description": "How many commits saflib's main branch has that it doesn't."
+          },
+          "days_behind": {
+            "type": "integer",
+            "description": "How many days older it is than the latest."
+          }
+        },
+        "required": [
+          "commit",
+          "date",
+          "subject",
+          "behind",
+          "days_behind"
+        ]
+      },
       "ops-product": {
         "type": "object",
         "description": "One product's ops status, from its own ops API (`GET /ops/digest` and `/ops/deploys`), for the row it gets in the table of all products.\n",
@@ -5553,7 +5543,8 @@
           "tone",
           "attention",
           "tiles",
-          "last_deploy"
+          "last_deploy",
+          "saflib"
         ],
         "properties": {
           "id": {
@@ -5675,35 +5666,19 @@
                 }
               }
             ]
+          },
+          "saflib": {
+            "description": "The saflib on its repository's main branch; null when that isn't known, such as without the job runner.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/saflib-version"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
-      },
-      "saflib-version": {
-        "type": "object",
-        "description": "A commit of saflib's, and how far it is from the latest.",
-        "properties": {
-          "commit": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "subject": {
-            "type": "string",
-            "description": "The first line of its message."
-          },
-          "behind": {
-            "type": "integer",
-            "description": "How many commits saflib's main branch has that it doesn't."
-          }
-        },
-        "required": [
-          "commit",
-          "date",
-          "subject",
-          "behind"
-        ]
       },
       "agent-job": {
         "type": "object",
@@ -5711,11 +5686,11 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "The target's id and a number, e.g. `shop-1`."
+            "description": "The repository's id and a number, e.g. `shop-1`."
           },
           "target": {
             "type": "string",
-            "description": "What it works on: a product's id, or `saflib`."
+            "description": "The repository it works on, by its id in the list's `targets`."
           },
           "title": {
             "type": "string",
@@ -5768,6 +5743,39 @@
           "created_at",
           "fetched_commit",
           "memory_mb"
+        ]
+      },
+      "agent-job-stage": {
+        "type": "object",
+        "description": "Where a job's branch is on its way to production, and so what's next.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "setting-up",
+              "working",
+              "reply",
+              "review",
+              "land",
+              "landing",
+              "land-failed",
+              "deploy",
+              "done",
+              "failed"
+            ],
+            "description": "Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).\n"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "More about it, such as what a landing is waiting for, or which products run it."
+          }
+        },
+        "required": [
+          "name",
+          "detail"
         ]
       },
       "agent-job-event": {

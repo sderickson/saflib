@@ -502,7 +502,7 @@ export interface paths {
         put?: never;
         /**
          * Start an agent job
-         * @description Makes a container with a clone of the target's repository on a new branch, and sends the agent its first message. Answers at once; follow the job for what happens.
+         * @description Makes a container with a clone of the repository on a new branch, and sends the agent its first message, after having it update to the latest saflib. Answers at once; follow the job for what happens.
          */
         post: operations["createAgentJob"];
         delete?: never;
@@ -593,26 +593,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/agent-jobs/{id}/saflib": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Give an agent job the latest saflib
-         * @description Fetches saflib's main branch, puts it in the job's clone, and asks the agent to update its branch to it: moving its saflib submodule there, or merging when it has saflib commits of its own. Answers at once; how it goes is in the job's conversation.
-         */
-        post: operations["updateAgentJobSaflib"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -656,6 +636,7 @@ export interface components {
         ReviewComment: components["schemas"]["review-comment"];
         ReviewBundleRoute: components["schemas"]["review-bundle-route"];
         AgentJob: components["schemas"]["agent-job"];
+        AgentJobStage: components["schemas"]["agent-job-stage"];
         AgentJobEvent: components["schemas"]["agent-job-event"];
         Landing: components["schemas"]["landing"];
         SaflibVersion: components["schemas"]["saflib-version"];
@@ -1569,6 +1550,18 @@ export interface components {
              */
             tone: "ok" | "todo" | "warn" | "bad";
         };
+        /** @description A commit of saflib's, and how far it is from the latest. */
+        "saflib-version": {
+            commit: string;
+            /** Format: date-time */
+            date: string;
+            /** @description The first line of its message. */
+            subject: string;
+            /** @description How many commits saflib's main branch has that it doesn't. */
+            behind: number;
+            /** @description How many days older it is than the latest. */
+            days_behind: number;
+        };
         /** @description One product's ops status, from its own ops API (`GET /ops/digest` and `/ops/deploys`), for the row it gets in the table of all products. */
         "ops-product": {
             /** @description Stable id from the products file, used in URLs. */
@@ -1613,22 +1606,14 @@ export interface components {
                 /** @description The product repository's commit. */
                 commit: string | null;
             };
-        };
-        /** @description A commit of saflib's, and how far it is from the latest. */
-        "saflib-version": {
-            commit: string;
-            /** Format: date-time */
-            date: string;
-            /** @description The first line of its message. */
-            subject: string;
-            /** @description How many commits saflib's main branch has that it doesn't. */
-            behind: number;
+            /** @description The saflib on its repository's main branch; null when that isn't known, such as without the job runner. */
+            saflib: components["schemas"]["saflib-version"] | null;
         };
         /** @description Work handed to a Claude agent: a container with a clone of one repository on its own branch, and a conversation about it. */
         "agent-job": {
-            /** @description The target's id and a number, e.g. `shop-1`. */
+            /** @description The repository's id and a number, e.g. `shop-1`. */
             id: string;
-            /** @description What it works on: a product's id, or `saflib`. */
+            /** @description The repository it works on, by its id in the list's `targets`. */
             target: string;
             /** @description The start of its first message. */
             title: string;
@@ -1647,6 +1632,16 @@ export interface components {
             fetched_commit: string | null;
             /** @description What its containers use; null when they're stopped. */
             memory_mb: number | null;
+        };
+        /** @description Where a job's branch is on its way to production, and so what's next. */
+        "agent-job-stage": {
+            /**
+             * @description Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).
+             * @enum {string}
+             */
+            name: "setting-up" | "working" | "reply" | "review" | "land" | "landing" | "land-failed" | "deploy" | "done" | "failed";
+            /** @description More about it, such as what a landing is waiting for, or which products run it. */
+            detail: string | null;
         };
         /** @description One line of an agent job's conversation. */
         "agent-job-event": {
@@ -2809,14 +2804,19 @@ export interface operations {
                     "application/json": {
                         /** @description Why there can't be jobs right now; null when there can. */
                         problem: string | null;
-                        /** @description What a job can work on. */
+                        /** @description The repositories a job can work on. */
                         targets: {
                             id: string;
                             name: string;
-                            /** @description The saflib its main branch has (the latest one, for saflib itself); null when that isn't known yet, or can't be. */
-                            saflib: components["schemas"]["saflib-version"] | null;
+                            /** @description The products in it. */
+                            products: {
+                                id: string;
+                                name: string;
+                            }[];
                         }[];
-                        jobs: components["schemas"]["agent-job"][];
+                        jobs: (components["schemas"]["agent-job"] & {
+                            stage: components["schemas"]["agent-job-stage"];
+                        })[];
                     };
                 };
             };
@@ -3151,57 +3151,6 @@ export interface operations {
                 };
             };
             /** @description The runner isn't running. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-        };
-    };
-    updateAgentJobSaflib: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The job. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        job: components["schemas"]["agent-job"];
-                    };
-                };
-            };
-            /** @description There's no such job. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description It isn't idle. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The job runner isn't running. */
             503: {
                 headers: {
                     [name: string]: unknown;

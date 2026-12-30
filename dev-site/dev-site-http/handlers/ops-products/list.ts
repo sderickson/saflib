@@ -5,9 +5,17 @@ import { readListedProducts } from "../../ops/product-api.ts";
 import { productStatus, worstFirst } from "../../ops/product-status.ts";
 
 export const listOpsProductsHandler = createHandler(async (_req, res) => {
-  const { ops_dir } = getDevSiteHttpContext();
+  const { ops_dir, runner } = getDevSiteHttpContext();
   const listed = await readListedProducts(ops_dir);
-  const products = ops_dir && listed ? await Promise.all(listed.map((p) => productStatus(ops_dir, p))) : [];
+  const [statuses, repos] = await Promise.all([
+    ops_dir && listed ? Promise.all(listed.map((p) => productStatus(ops_dir, p))) : [],
+    // Only the saflib column needs the runner.
+    runner?.list().then(({ targets }) => targets, () => []) ?? [],
+  ]);
+  const products = statuses.map((product) => ({
+    ...product,
+    saflib: repos.find((repo) => repo.products.some(({ id }) => id === product.id))?.saflib ?? null,
+  }));
   const response: ResponseBody["listOpsProducts"][200] = {
     configured: listed !== null,
     products: products.sort(worstFirst),

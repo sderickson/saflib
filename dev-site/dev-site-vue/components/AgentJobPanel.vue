@@ -2,29 +2,29 @@
   <v-card variant="outlined" class="job" data-test="agent-job">
     <header class="job__head">
       <div class="d-flex align-center ga-2">
-        <h2 class="job__name">{{ job.id }}</h2>
-        <v-chip size="x-small" :color="STATUSES[job.status].color" variant="tonal">
-          <v-progress-circular v-if="busy" indeterminate size="10" width="2" class="mr-1" />
-          {{ STATUSES[job.status].label }}
-        </v-chip>
+        <h2 class="job__name">{{ job.title }}</h2>
         <v-spacer />
-        <span v-if="job.memory_mb !== null" class="text-caption text-medium-emphasis" title="Memory its containers use">{{ job.memory_mb }} MB</span>
+        <span v-if="job.memory_mb !== null" class="text-caption text-medium-emphasis text-no-wrap" title="Memory its containers use">{{ job.memory_mb }} MB</span>
         <v-btn v-if="job.status === 'working' || job.memory_mb !== null" size="x-small" variant="text" :loading="stop.isPending.value" @click="stop.mutate({ id: job.id })">Stop</v-btn>
-        <v-btn
-          v-if="job.status === 'idle'"
-          size="x-small"
-          variant="text"
-          title="Give it the latest saflib, and have it update its branch"
-          :loading="saflib.isPending.value"
-          @click="saflib.mutate({ id: job.id })"
-          >Update saflib</v-btn
-        >
-        <v-btn v-if="!busy" size="x-small" variant="text" :loading="remove.isPending.value" @click="remove.mutate({ id: job.id })">Delete</v-btn>
+        <v-btn v-if="!busy && look.kind !== 'over'" size="x-small" variant="text" :loading="remove.isPending.value" @click="deleteJob()">Delete</v-btn>
       </div>
       <div class="text-caption text-medium-emphasis job__branch">
-        {{ job.branch }}<template v-if="job.fetched_commit"> · <router-link :to="reviewLink(job)">Review {{ job.fetched_commit.slice(0, 9) }}</router-link></template>
+        {{ job.id }} · {{ job.branch }}<template v-if="job.fetched_commit"> · <router-link :to="reviewLink(job)">Review {{ job.fetched_commit.slice(0, 9) }}</router-link></template>
       </div>
     </header>
+
+    <v-alert :color="look.color" variant="tonal" density="compact" rounded="0" class="job__stage" data-test="job-stage">
+      <div class="d-flex flex-wrap align-center ga-3">
+        <v-progress-circular v-if="look.kind === 'busy' && !landable" indeterminate size="16" width="2" />
+        <ReviewLand v-if="landable" :subdomain="subdomain" :repo="jobRepo(job)" :branch="job.branch" />
+        <template v-else>
+          <span class="job__next">{{ NEXT[stage.name] }} {{ stage.detail }}</span>
+          <v-spacer />
+          <v-btn v-if="stage.name === 'review'" :to="reviewLink(job)" size="small" variant="flat" color="primary">Review</v-btn>
+          <v-btn v-if="look.kind === 'over'" size="small" variant="flat" color="primary" :loading="remove.isPending.value" @click="deleteJob()">Delete</v-btn>
+        </template>
+      </div>
+    </v-alert>
 
     <div ref="scroller" class="job__log" tabindex="0" role="log" :aria-label="`${job.id}'s conversation`" @scroll="onScroll">
       <v-alert v-if="query.error.value" type="error" variant="tonal" density="compact">{{ query.error.value.message }}</v-alert>
@@ -43,7 +43,7 @@
     <v-alert v-if="refused" type="warning" variant="tonal" density="compact" class="ma-2">
       {{ refused }}
       <template #append>
-        <v-btn size="small" variant="text" @click="remove.mutate({ id: job.id, force: true })">Delete anyway</v-btn>
+        <v-btn size="small" variant="text" @click="deleteJob(true)">Delete anyway</v-btn>
       </template>
     </v-alert>
     <v-alert v-else-if="problem" type="error" variant="tonal" density="compact" class="ma-2">{{ problem }}</v-alert>
@@ -68,39 +68,53 @@
 </template>
 
 <script setup lang="ts">
-/** One agent job: its conversation as it happens, and a box to reply in. */
+/** One agent job: what's next for its branch, its conversation as it happens, and a box to reply in. */
 import { computed, nextTick, ref, watch } from "vue";
-import type { AgentJob } from "@saflib/dev-site-spec";
 import { useDeleteAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/delete";
 import { useAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/get";
 import { useSendAgentJobMessage } from "@saflib/dev-site-sdk/requests/agent-jobs/send-message";
 import { useStopAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/stop";
-import { useUpdateAgentJobSaflib } from "@saflib/dev-site-sdk/requests/agent-jobs/update-saflib";
-import { reviewLink } from "../agent-jobs.ts";
+import type { AgentJobStage } from "@saflib/dev-site-spec";
+import { jobRepo, reviewLink, STAGES, type ListedJob } from "../agent-jobs.ts";
 import { renderAgentMarkdown as renderMarkdown } from "../agent-markdown.ts";
+import ReviewLand from "./review/ReviewLand.vue";
 
 /** `listed`: the job as the list has it; its own request is fresher. */
-const props = defineProps<{ subdomain: string; listed: AgentJob }>();
+const props = defineProps<{ subdomain: string; listed: ListedJob }>();
 
-const STATUSES = {
-  preparing: { label: "Setting up", color: "info" },
-  working: { label: "Working", color: "info" },
-  idle: { label: "Your turn", color: "success" },
-  failed: { label: "Couldn't set up", color: "error" },
-} as const;
+/** What each stage asks for, or says is going on. */
+const NEXT: Record<AgentJobStage["name"], string> = {
+  "setting-up": "Cloning the repository and installing its dependencies.",
+  working: "The agent is working.",
+  reply: "It's waiting for you.",
+  review: "Ready for you to review.",
+  land: "Approved.",
+  landing: "Landing.",
+  "land-failed": "Landing failed.",
+  deploy: "Landed, and not in production yet. Deploy it from a terminal; this notices within a minute or so.",
+  done: "Nothing left to do here.",
+  failed: "It couldn't be set up; what went wrong is below.",
+};
 
 const query = useAgentJob(props.subdomain, props.listed);
 const send = useSendAgentJobMessage(props.subdomain);
 const stop = useStopAgentJob(props.subdomain);
-const saflib = useUpdateAgentJobSaflib(props.subdomain);
 const remove = useDeleteAgentJob(props.subdomain);
 
 // Memory comes from the list, which asks for it.
 const job = computed(() => ({ ...(query.data.value?.job ?? props.listed), memory_mb: props.listed.memory_mb }));
 const events = computed(() => query.data.value?.events ?? []);
 const busy = computed(() => job.value.status === "preparing" || job.value.status === "working");
+// Its own request notices a turn starting or ending before the list does.
+const stage = computed<AgentJobStage>(() => {
+  if (job.value.status === "working" && props.listed.stage.name !== "working") return { name: "working", detail: null };
+  return props.listed.stage;
+});
+const look = computed(() => STAGES[stage.value.name]);
+const landable = computed(() => ["land", "landing", "land-failed"].includes(stage.value.name));
+const deleteJob = (force?: boolean) => remove.mutate({ id: job.value.id, force });
 const refused = computed(() => (remove.error.value?.status === 409 && !busy.value ? remove.error.value.message : null));
-const problem = computed(() => (send.error.value ?? saflib.error.value ?? stop.error.value ?? remove.error.value)?.message);
+const problem = computed(() => (send.error.value ?? stop.error.value ?? remove.error.value)?.message);
 
 const message = ref("");
 const reply = () => {
@@ -129,7 +143,7 @@ watch(
 .job {
   display: flex;
   flex-direction: column;
-  height: min(70vh, 720px);
+  height: 100%;
   min-width: 0;
 }
 .job__head {
@@ -140,6 +154,13 @@ watch(
   margin: 0;
   font-size: 1rem;
   font-weight: 500;
+}
+.job__stage {
+  flex: none;
+}
+.job__next,
+.job__stage :deep(.review-land) {
+  color: rgb(var(--v-theme-on-surface));
 }
 .job__branch {
   overflow-wrap: anywhere;

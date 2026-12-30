@@ -31,6 +31,7 @@ export type Landing = components["schemas"]["Landing"];
 /** Work handed to a Claude agent, on its own branch in its own container. */
 export type AgentJob = components["schemas"]["AgentJob"];
 /** One line of an agent job's conversation. */
+export type AgentJobStage = components["schemas"]["AgentJobStage"];
 export type AgentJobEvent = components["schemas"]["AgentJobEvent"];
 
 /** Typed response bodies for TanStack Query / Express handlers. */

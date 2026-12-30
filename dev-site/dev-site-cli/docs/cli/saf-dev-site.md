@@ -24,17 +24,24 @@ Commands:
   up [options]                 Start one dev site for all your products, from
                                the folder their repositories are in: signs in to
                                each product's ops API (saf-products.json)
-                               through 1Password, then serves
-                               http://localhost:3098. Run it again to renew the
-                               sign-ins, which last 8 hours.
-  down                         Stop the dev site that `up` started. Its data and
-                               your sign-ins are kept.
-  job                          Hand work on a product to a Claude agent in its
-                               own container. It gets a clone of the repository
-                               on a new branch and can read that product's ops
-                               API; it can't push, and reaches nothing else but
-                               Claude and npm. Run from the folder with
-                               saf-products.json.
+                               through 1Password, starts the agent job runner,
+                               then serves http://localhost:3098. Run it again
+                               to renew the sign-ins, which last 8 hours.
+  down                         Stop the dev site that `up` started, and any
+                               agents at work. Jobs, the site's data and your
+                               sign-ins are kept.
+  job                          Hand work to a Claude agent in its own container;
+                               the dev site's Jobs page does the same. It gets a
+                               clone of the repository on a new branch and can
+                               read its products' ops APIs; it can't push, and
+                               reaches nothing else but Claude and npm. Its
+                               commits are copied to that branch in your
+                               checkout after each turn.
+  run [options]                Do what `up` does, then stay in the foreground,
+                               showing what the site and the agent job runner
+                               log: errors in red, and not every page load.
+                               Ctrl-C does what `down` does; with an agent at
+                               work or a branch landing, it takes a second one.
   help [command]               display help for command
 ```
 
@@ -48,3 +55,4 @@ Commands:
 - [up](./saf-dev-site/up.md)
 - [down](./saf-dev-site/down.md)
 - [job](./saf-dev-site/job.md)
+- [run](./saf-dev-site/run.md)

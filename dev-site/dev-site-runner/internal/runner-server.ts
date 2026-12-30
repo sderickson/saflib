@@ -55,7 +55,6 @@ async function route(runner: Runner, landings: Landings, req: http.IncomingMessa
       return { job, events: await runner.events(id, Number(url.searchParams.get("after")) || 0) };
     }
     if (is("POST", "messages")) return { job: await runner.send(id, text(await readBody(req), "message")) };
-    if (is("POST", "saflib")) return { job: await runner.updateSaflib(id) };
     if (is("POST", "stop")) return { job: (await runner.stop(id), runner.get(id)) };
     if (is("DELETE")) return await runner.delete(id, url.searchParams.get("force") === "true").then(() => ({}));
   }

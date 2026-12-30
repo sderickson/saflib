@@ -31,7 +31,7 @@ describe("createGateway", () => {
     });
     await listen(product);
     await session();
-    gateway = createGateway({ allowHosts: ["registry.npmjs.org"], opsSessionFile: path.join(dir, "shop.json") });
+    gateway = createGateway({ allowHosts: ["registry.npmjs.org"], opsSessionFiles: { shop: path.join(dir, "shop.json") } });
     port = await listen(gateway);
   });
   afterAll(async () => {
@@ -62,17 +62,17 @@ describe("createGateway", () => {
     });
 
   it("reads the product's ops API with the token, which the job never sees", async () => {
-    const response = await send("/ops/issues?status=open");
+    const response = await send("/shop/ops/issues?status=open");
     expect(response).toEqual({ status: 200, body: '{"issues":[]}' });
     expect(seen.at(-1)).toBe("GET /ops/issues?status=open Bearer safops_test");
   });
 
   it("refuses everything else, however it's written", async () => {
     const before = seen.length;
-    for (const target of ["/", "/ops/access", "/ops/../users", "/ops/%2e%2e/users", "//evil.test/ops/issues", "http://evil.test/ops/issues", "/admin/ops-tokens"]) {
+    for (const target of ["/", "/shop/ops/access", "/shop/ops/../users", "/shop/ops/%2e%2e/users", "//evil.test/ops/issues", "http://evil.test/shop/ops/issues", "/shop/admin/ops-tokens", "/blog/ops/issues", "/constructor/ops/issues", "/ops/issues"]) {
       expect((await send(target)).status, target).toBe(404);
     }
-    expect((await send("/ops/issues/i1/resolve", "POST")).status).toBe(403);
+    expect((await send("/shop/ops/issues/i1/resolve", "POST")).status).toBe(403);
     expect(seen).toHaveLength(before);
   });
 
@@ -84,7 +84,7 @@ describe("createGateway", () => {
 
   it("says so when the sign-in has expired", async () => {
     await session({ expires_at: "2020-01-01T00:00:00.000Z" });
-    const response = await send("/ops/issues");
+    const response = await send("/shop/ops/issues");
     expect(response.status).toBe(503);
     expect(response.body).toContain("expired");
     await session();

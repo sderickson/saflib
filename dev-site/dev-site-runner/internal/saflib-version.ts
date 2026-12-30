@@ -7,6 +7,8 @@ const git = async (cwd: string, args: string[]) => (await exec("git", args, { cw
 /** saflib's main branch, as last fetched. */
 export const SAFLIB_MAIN = "refs/remotes/origin/main";
 
+const DAY_MS = 24 * 60 * 60_000;
+
 /** A commit of saflib's, and how far it is from the latest. */
 export interface SaflibVersion {
   commit: string;
@@ -14,6 +16,8 @@ export interface SaflibVersion {
   subject: string;
   /** How many commits saflib's main has that it doesn't. */
   behind: number;
+  /** How many days older it is than the latest. */
+  days_behind: number;
 }
 
 /** A checkout's main branch: `main`, or `master` where there isn't one. */
@@ -22,6 +26,17 @@ export async function mainBranch(repo: string): Promise<string> {
     if (await git(repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${name}`]).catch(() => null)) return name;
   }
   throw new Error(`${repo} has no main or master branch.`);
+}
+
+/**
+ * A checkout's main branch, or the remote's as last fetched when that has
+ * everything the checkout's own does and more: a branch that just landed,
+ * say, that hasn't been pulled.
+ */
+export async function newestMain(repo: string): Promise<string> {
+  const name = await mainBranch(repo);
+  const remote = `refs/remotes/origin/${name}`;
+  return git(repo, ["merge-base", "--is-ancestor", name, remote]).then(() => remote, () => name);
 }
 
 /**
@@ -44,7 +59,9 @@ export const publicUrl = (remote: string) => remote.replace(/^(?:ssh:\/\/)?git@g
 export async function describeSaflib(saflib: string, commit: string): Promise<SaflibVersion> {
   const [hash, date, subject] = (await git(saflib, ["log", "-1", "--format=%H%x00%cI%x00%s", "--end-of-options", commit])).split("\0");
   const behind = Number(await git(saflib, ["rev-list", "--count", `${hash}..${SAFLIB_MAIN}`]));
-  return { commit: hash!, date: date!, subject: subject!, behind };
+  const latest = await git(saflib, ["log", "-1", "--format=%cI", SAFLIB_MAIN]);
+  const days_behind = behind ? Math.max(0, Math.round((Date.parse(latest) - Date.parse(date!)) / DAY_MS)) : 0;
+  return { commit: hash!, date: date!, subject: subject!, behind, days_behind };
 }
 
 /**
@@ -60,7 +77,7 @@ export async function saflibVersions(targets: { id: string; repo: string }[]): P
     targets.map(async ({ id, repo }) => {
       try {
         const root = await git(repo, ["rev-parse", "--show-toplevel"]);
-        const commit = id === "saflib" ? SAFLIB_MAIN : await git(root, ["rev-parse", "--verify", `${await mainBranch(root)}:saflib`]);
+        const commit = id === "saflib" ? SAFLIB_MAIN : await git(root, ["rev-parse", "--verify", `${await newestMain(root)}:saflib`]);
         versions.set(id, await describeSaflib(saflib, commit));
       } catch {
         // No saflib submodule, or a commit of it that was never pushed.

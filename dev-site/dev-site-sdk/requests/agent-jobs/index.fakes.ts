@@ -1,8 +1,10 @@
 import { http, HttpResponse } from "msw";
-import type { AgentJob, AgentJobEvent, DevSiteRequestBody, DevSiteResponseBody } from "@saflib/dev-site-spec";
+import type { AgentJobEvent, DevSiteRequestBody, DevSiteResponseBody } from "@saflib/dev-site-spec";
 
-/** An idle job, with whatever a test wants different. */
-export function fakeAgentJob(over: Partial<AgentJob> = {}): AgentJob {
+type ListedJob = DevSiteResponseBody["listAgentJobs"][200]["jobs"][number];
+
+/** An idle job with nothing on its branch, with whatever a test wants different. */
+export function fakeAgentJob(over: Partial<ListedJob> = {}): ListedJob {
   return {
     id: "shop-1",
     target: "shop",
@@ -13,27 +15,25 @@ export function fakeAgentJob(over: Partial<AgentJob> = {}): AgentJob {
     created_at: "2026-01-02T00:00:00.000Z",
     fetched_commit: null,
     memory_mb: null,
+    stage: { name: "reply", detail: null },
     ...over,
   };
 }
 
-const latest = { commit: "0123456789abc", date: "2026-01-02T12:00:00.000Z", subject: "Bump the image", behind: 0 };
-
-/** MSW handlers for agent jobs on a shop and a blog, and what they were asked to do. */
+/** MSW handlers for agent jobs on a shop's and a blog's repositories, and what they were asked to do. */
 export function agentJobsHandlers(
-  state: { problem?: string; jobs: AgentJob[]; events?: AgentJobEvent[] },
+  state: { problem?: string; jobs: ListedJob[]; events?: AgentJobEvent[] },
   origin = "http://test.localhost:3000",
 ) {
   const created: DevSiteRequestBody["createAgentJob"][] = [];
   const sent: string[] = [];
-  const updated: string[] = [];
   const url = `${origin}/api/agent-jobs`;
   const find = (id: unknown) => state.jobs.find((job) => job.id === id)!;
   const handlers = [
     http.get(url, () => {
       const targets = [
-        { id: "shop", name: "Shop", saflib: { ...latest, commit: "fedcba9876543", subject: "Mask codes", behind: 2 } },
-        { id: "blog", name: "Blog", saflib: latest },
+        { id: "shop", name: "shop", products: [{ id: "store", name: "Store" }, { id: "checkout", name: "Checkout" }] },
+        { id: "blog", name: "blog", products: [{ id: "blog", name: "Blog" }] },
       ];
       return HttpResponse.json<DevSiteResponseBody["listAgentJobs"][200]>({ problem: state.problem ?? null, targets, jobs: state.jobs });
     }),
@@ -51,10 +51,6 @@ export function agentJobsHandlers(
       sent.push(((await request.json()) as { message: string }).message);
       return HttpResponse.json({ job: find(params.id) });
     }),
-    http.post(`${url}/:id/saflib`, ({ params }) => {
-      updated.push(String(params.id));
-      return HttpResponse.json({ job: find(params.id) });
-    }),
   ];
-  return { handlers, created, sent, updated };
+  return { handlers, created, sent };
 }

@@ -58,6 +58,9 @@ export interface LandOptions {
   now?: () => number;
 }
 
+/** Someone merged a PR on GitHub that was waiting to be landed. */
+export class MergedElsewhereError extends Error {}
+
 /** What went wrong with a PR's CI, for {@link LandOptions.onCiFailure}. */
 export interface CiFailure {
   /** The PR's URL. */
@@ -223,10 +226,12 @@ async function waitForChecks(
     return true;
   };
   for (;;) {
-    const view = JSON.parse(gh(["pr", "view", String(pr.number), "--json", "headRefOid,mergeable"], repo)) as {
+    const view = JSON.parse(gh(["pr", "view", String(pr.number), "--json", "headRefOid,mergeable,state"], repo)) as {
       headRefOid: string;
       mergeable?: string;
+      state?: string;
     };
+    if (view.state === "MERGED") throw new MergedElsewhereError(`${pr.url} was merged while this waited for its CI.`);
     // GitHub runs no pull_request workflows on a PR that can't merge.
     if (view.mergeable === "CONFLICTING") {
       throw new Error(`${pr.url} conflicts with its base, so GitHub won't run CI on it: merge the base into the branch, resolve, then land again`);

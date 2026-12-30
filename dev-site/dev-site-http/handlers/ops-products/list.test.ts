@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
 import type { OpsProduct } from "@saflib/dev-site-spec";
 import { releaseSlimRouteTest } from "#test/slim-route-test.ts";
 import { createDevSiteHttpApp, type DevSiteHttpAppLease } from "../../http.ts";
@@ -105,6 +106,17 @@ describe("listOpsProducts", () => {
       tiles: [tile],
       last_deploy: { at: "2026-01-02T00:00:00.000Z", commit: "abc123" },
     });
+  });
+
+  it("says which saflib each product's repository has, when the runner knows", async () => {
+    const saflib = { commit: "abc", date: "2026-01-02T00:00:00Z", subject: "Mask codes", behind: 2, days_behind: 1 };
+    const runner = new RunnerClient("/nowhere");
+    runner.list = async () => ({ jobs: [], targets: [{ id: "repo", name: "repo", products: [{ id: "healthy", name: "Healthy" }], saflib }] });
+    const withRunner = createDevSiteHttpApp({ ops_dir: dir, runner, mounts: [{ kind: "router", createRouter: createOpsProductsRouter }] });
+    const { products } = (await request(withRunner.app).get("/api/ops/products")).body as { products: OpsProduct[] };
+    expect(products.find(({ id }) => id === "healthy")!.saflib).toEqual(saflib);
+    expect(products.find(({ id }) => id === "troubled")!.saflib).toBeNull();
+    releaseSlimRouteTest(withRunner);
   });
 
   it("never returns a token", async () => {

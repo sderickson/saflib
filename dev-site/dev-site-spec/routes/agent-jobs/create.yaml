@@ -4,8 +4,9 @@ createAgentJob:
   x-public: true
   tags: [ block-html-exempt ]
   description: >
-    Makes a container with a clone of the target's repository on a new branch,
-    and sends the agent its first message. Answers at once; follow the job for
+    Makes a container with a clone of the repository on a new branch, and
+    sends the agent its first message, after having it update to the latest
+    saflib. Answers at once; follow the job for
     what happens.
   requestBody:
     required: true

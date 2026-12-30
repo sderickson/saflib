@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { landReview, type LandOptions } from "./review-land.ts";
+import { landReview, MergedElsewhereError, type LandOptions } from "./review-land.ts";
 
 const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const tryGit = (cwd: string, args: string[]) => spawnSync("git", args, { cwd, stdio: "ignore" }).status === 0;
@@ -57,6 +57,9 @@ export async function landBranch(
       // Approved above; this only waits if that was withdrawn since.
       approval: { notify: () => {} },
     });
+  } catch (error) {
+    if (!(error instanceof MergedElsewhereError)) throw error;
+    log(error.message);
   } finally {
     git(root, ["worktree", "remove", "--force", worktree]);
     rmSync(scratch, { recursive: true, force: true });
