@@ -89,6 +89,37 @@ stack has its own port and names, so different ones run side by side. The
 agent sees the product with a headless browser in its own network; the dev
 site itself stays out of its reach.
 
+## Deploy
+
+A Deploy button, separate from Land, so an approved branch can be tried in
+production before it's merged.
+
+- **What can be deployed:** the main branch, or a branch approved at the
+  commit it's on. Deployed code runs with production's data and secrets, so it
+  needs at least the review that landing does.
+- **How:** the runner checks that commit out in a temporary worktree, with its
+  submodules, and runs `saf-deploy release --if-changed` for each of the
+  product's deploys in order, the platform first. The tool comes from the
+  runner's own saflib, not the branch. The git-ignored secrets in
+  `remote-assets/` have to be brought along, and it stops if one is missing.
+  Nothing uncommitted is deployed.
+- **An unlanded branch in production is shown everywhere** that product is,
+  until it lands or main is deployed over it. Deploying something that lacks
+  commits production has asks first: that would take them out.
+- **Migrations don't roll back.** A branch that has one says so before it's
+  deployed. Rolling back brings back the previous images only, and only for
+  blue-green services.
+- One deploy per repository at a time, and not while it's landing. A deploy
+  can't be cancelled halfway; closing the page doesn't affect it.
+
+## The Jobs page
+
+One line for where each branch is: working, ready to review, approved,
+landing (publishing, CI, merging), landed, deploying (building, uploading,
+starting), live. "Live" comes from what production says it runs
+(`/ops/deploys`), not from the button having been pressed, so deploys from a
+terminal count too. Failures stay until they're dealt with.
+
 ## Phases
 
 1. Gateway, job container and runner core, driven by `saf-dev-site job`
@@ -96,7 +127,9 @@ site itself stays out of its reach.
 2. Jobs in the dev site: start from the ops table, live conversation, memory
    page. `ops:ack`.
 3. Review for any repository's job branches; ops changes after deploy.
-4. Preview.
+4. Preview, starting with a port for each repository.
+5. Where each branch is, on the Jobs page.
+6. Deploy.
 
 ## To do
 
@@ -104,6 +137,14 @@ site itself stays out of its reach.
   to run typecheck and unit tests on PRs. As of 2026-12-30 one product's unit
   tests are switched off there. Turn them on, and have the Land button refuse
   a PR that had no unit tests: today any passing check is enough.
+- Keep the GitHub token that can merge in 1Password, read when something
+  lands, and leave the host's `gh` login read-only. Then landing needs the
+  developer however it's started, not only from the button.
+- With a remote dev site: a passkey, checked by the server against the exact
+  commit being landed.
+- On the Review page, always put first the files that end up running with the
+  developer's access or in production: the runner, landing, install scripts,
+  CI and deploy.
 
 ## Open questions
 
@@ -126,6 +167,9 @@ site itself stays out of its reach.
   leaves testing to CI, so an agent's code never runs on the host and nothing
   has to be installed. Landing changes made in a submodule still takes
   `npm run land`; moving one forward along its main branch doesn't.
+- 2026-12-30: no Touch ID on the Land button. Whatever runs as the developer
+  can go around the page or change what it trusts, so the lock belongs on the
+  credential now, and on a server agents can't change later.
 - 2026-12-30: the runner hands a job saflib's main branch and the agent does
   the update, since that can mean a merge and changes in the product.
 - 2026-12-29: `saf-typecheck` checks in batches of 25 projects. A cold
