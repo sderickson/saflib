@@ -45,11 +45,13 @@ export class RunnerClient {
     return running ? (await this.address()).pid : null;
   }
 
-  list = () => this.ask<{ targets: (Omit<JobTarget, "repo"> & { saflib: SaflibVersion | null })[]; jobs: JobSummary[] }>("GET", "/jobs");
+  list = () => this.ask<{ targets: (Omit<JobTarget, "repo"> & { saflib: SaflibVersion | null; stacks: string[] })[]; jobs: JobSummary[] }>("GET", "/jobs");
   create = (job: NewJob) => this.ask<{ job: JobSummary }>("POST", "/jobs", job);
-  get = (id: string, after = 0) => this.ask<{ job: JobSummary; events: JobEvent[] }>("GET", `${jobPath(id)}?after=${after}`);
+  get = (id: string, after = 0) => this.ask<{ job: JobSummary; events: JobEvent[]; run_log: string }>("GET", `${jobPath(id)}?after=${after}`);
   send = (id: string, message: string) => this.ask<{ job: JobSummary }>("POST", `${jobPath(id)}/messages`, { message });
   stop = (id: string) => this.ask<{ job: JobSummary }>("POST", `${jobPath(id)}/stop`);
+  run = (id: string, stack: string) => this.ask<{ job: JobSummary }>("POST", `${jobPath(id)}/run`, { stack });
+  stopRun = (id: string) => this.ask<{ job: JobSummary }>("DELETE", `${jobPath(id)}/run`);
   delete = (id: string, force = false) => this.ask<object>("DELETE", `${jobPath(id)}?force=${force}`);
 
   landings = () => this.ask<{ landings: Landing[] }>("GET", "/landings");

@@ -15,6 +15,7 @@ export function fakeAgentJob(over: Partial<ListedJob> = {}): ListedJob {
     created_at: "2026-01-02T00:00:00.000Z",
     fetched_commit: null,
     memory_mb: null,
+    run: null,
     stage: { name: "reply", detail: null },
     ...over,
   };
@@ -27,13 +28,14 @@ export function agentJobsHandlers(
 ) {
   const created: DevSiteRequestBody["createAgentJob"][] = [];
   const sent: string[] = [];
+  const ran: string[] = [];
   const url = `${origin}/api/agent-jobs`;
   const find = (id: unknown) => state.jobs.find((job) => job.id === id)!;
   const handlers = [
     http.get(url, () => {
       const targets = [
-        { id: "shop", name: "shop", products: [{ id: "store", name: "Store" }, { id: "checkout", name: "Checkout" }] },
-        { id: "blog", name: "blog", products: [{ id: "blog", name: "Blog" }] },
+        { id: "shop", name: "shop", stacks: ["store/dev", "checkout/dev"], products: [{ id: "store", name: "Store" }, { id: "checkout", name: "Checkout" }] },
+        { id: "blog", name: "blog", stacks: ["blog/dev"], products: [{ id: "blog", name: "Blog" }] },
       ];
       return HttpResponse.json<DevSiteResponseBody["listAgentJobs"][200]>({ problem: state.problem ?? null, targets, jobs: state.jobs });
     }),
@@ -45,12 +47,20 @@ export function agentJobsHandlers(
     http.get(`${url}/:id`, ({ params, request }) => {
       const after = Number(new URL(request.url).searchParams.get("after"));
       const events = (state.events ?? []).filter((event) => event.n > after);
-      return HttpResponse.json<DevSiteResponseBody["getAgentJob"][200]>({ job: find(params.id), events });
+      return HttpResponse.json<DevSiteResponseBody["getAgentJob"][200]>({ job: find(params.id), events, run_log: "" });
+    }),
+    http.put(`${url}/:id/run`, async ({ params, request }) => {
+      ran.push(((await request.json()) as { stack: string }).stack);
+      return HttpResponse.json({ job: find(params.id) });
+    }),
+    http.delete(`${url}/:id/run`, ({ params }) => {
+      ran.push("stopped");
+      return HttpResponse.json({ job: find(params.id) });
     }),
     http.post(`${url}/:id/messages`, async ({ params, request }) => {
       sent.push(((await request.json()) as { message: string }).message);
       return HttpResponse.json({ job: find(params.id) });
     }),
   ];
-  return { handlers, created, sent };
+  return { handlers, created, sent, ran };
 }

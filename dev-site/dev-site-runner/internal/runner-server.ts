@@ -47,15 +47,17 @@ async function route(runner: Runner, landings: Landings, req: http.IncomingMessa
     if (req.method === "GET") return { targets: runner.listTargets(), jobs: runner.list() };
     if (req.method === "POST") {
       const body = await readBody(req);
-      return { job: await runner.create({ target: text(body, "target"), message: text(body, "message"), model: text(body, "model"), base: body.base === "current" ? "current" : "main" }) };
+      return { job: await runner.create({ target: text(body, "target"), message: text(body, "message"), model: text(body, "model"), base: body.base === "current" ? "current" : "main", stack: typeof body.stack === "string" ? body.stack : null }) };
     }
   } else {
     if (is("GET")) {
       const job = runner.get(id);
-      return { job, events: await runner.events(id, Number(url.searchParams.get("after")) || 0) };
+      return { job, events: await runner.events(id, Number(url.searchParams.get("after")) || 0), run_log: runner.runLog(id) };
     }
     if (is("POST", "messages")) return { job: await runner.send(id, text(await readBody(req), "message")) };
     if (is("POST", "stop")) return { job: (await runner.stop(id), runner.get(id)) };
+    if (is("POST", "run")) return { job: await runner.run(id, text(await readBody(req), "stack")) };
+    if (is("DELETE", "run")) return { job: await runner.stopRun(id) };
     if (is("DELETE")) return await runner.delete(id, url.searchParams.get("force") === "true").then(() => ({}));
   }
   throw new RunnerError(404, "No such route.");

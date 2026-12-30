@@ -25,6 +25,8 @@
       </div>
     </v-alert>
 
+    <AgentJobRun v-if="job.status !== 'preparing' && job.status !== 'failed'" :subdomain="subdomain" :job="job" :log="query.data.value?.run_log ?? ''" />
+
     <div ref="scroller" class="job__log" tabindex="0" role="log" :aria-label="`${job.id}'s conversation`" @scroll="onScroll">
       <v-alert v-if="query.error.value" type="error" variant="tonal" density="compact">{{ query.error.value.message }}</v-alert>
       <template v-for="event in events" :key="event.n">
@@ -50,7 +52,7 @@
     <form v-if="job.status !== 'failed'" class="job__reply" @submit.prevent="reply">
       <v-textarea
         v-model="message"
-        :label="busy ? 'You can reply once it\'s done' : 'Reply'"
+        :label="busy ? 'You can reply once it\'s done' : starting ? 'You can reply once the product has started' : 'Reply'"
         :disabled="busy"
         rows="1"
         max-rows="8"
@@ -61,7 +63,7 @@
         @keydown.enter.meta.prevent="reply"
         @keydown.enter.ctrl.prevent="reply"
       />
-      <v-btn type="submit" color="primary" variant="tonal" :disabled="busy || !message.trim()" :loading="send.isPending.value">Send</v-btn>
+      <v-btn type="submit" color="primary" variant="tonal" :disabled="busy || starting || !message.trim()" :loading="send.isPending.value">Send</v-btn>
     </form>
   </v-card>
 </template>
@@ -76,6 +78,7 @@ import { useStopAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/stop";
 import type { AgentJobStage } from "@saflib/dev-site-spec";
 import { jobRepo, reviewLink, STAGES, type ListedJob } from "../agent-jobs.ts";
 import { renderAgentMarkdown as renderMarkdown } from "../agent-markdown.ts";
+import AgentJobRun from "./AgentJobRun.vue";
 import ReviewLand from "./review/ReviewLand.vue";
 
 /** `listed`: the job as the list has it; its own request is fresher. */
@@ -104,6 +107,7 @@ const remove = useDeleteAgentJob(props.subdomain);
 const job = computed(() => ({ ...(query.data.value?.job ?? props.listed), memory_mb: props.listed.memory_mb }));
 const events = computed(() => query.data.value?.events ?? []);
 const busy = computed(() => job.value.status === "preparing" || job.value.status === "working");
+const starting = computed(() => job.value.run?.status === "starting");
 // Its own request notices a turn starting or ending before the list does.
 const stage = computed<AgentJobStage>(() => {
   if (job.value.status === "working" && props.listed.stage.name !== "working") return { name: "working", detail: null };
@@ -117,7 +121,7 @@ const problem = computed(() => (send.error.value ?? stop.error.value ?? remove.e
 
 const message = ref("");
 const reply = () => {
-  if (busy.value || !message.value.trim()) return;
+  if (busy.value || starting.value || !message.value.trim()) return;
   send.mutate({ id: job.value.id, message: message.value }, { onSuccess: () => (message.value = "") });
 };
 

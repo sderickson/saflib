@@ -22,4 +22,15 @@ properties:
   memory_mb:
     type: [ integer, "null" ]
     description: What its containers use; null when they're stopped.
-required: [ id, target, title, branch, model, status, created_at, fetched_commit, memory_mb ]
+  run:
+    description: The product, running from the job's clone; null when it isn't.
+    oneOf:
+      - type: "null"
+      - type: object
+        required: [ stack, status, url, problem ]
+        properties:
+          stack: { type: string, description: "The dev stack it runs, by its folder." }
+          status: { type: string, enum: [ starting, running, failed ] }
+          url: { type: [ string, "null" ], description: "Where it answers, on your machine and for the agent alike; null until it does." }
+          problem: { type: [ string, "null" ], description: "Why it failed." }
+required: [ run, id, target, title, branch, model, status, created_at, fetched_commit, memory_mb ]

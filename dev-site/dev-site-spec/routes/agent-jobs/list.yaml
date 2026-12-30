@@ -23,10 +23,14 @@ listAgentJobs:
                 description: The repositories a job can work on.
                 items:
                   type: object
-                  required: [ id, name, products ]
+                  required: [ id, name, products, stacks ]
                   properties:
                     id: { type: string }
                     name: { type: string }
+                    stacks:
+                      type: array
+                      description: "The dev stacks on its main branch, by folder (`shop/dev`)."
+                      items: { type: string }
                     products:
                       type: array
                       description: The products in it.

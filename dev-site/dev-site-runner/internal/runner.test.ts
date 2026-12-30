@@ -1,3 +1,5 @@
+import type { ChildProcess } from "node:child_process";
+import { EventEmitter } from "node:events";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -11,6 +13,7 @@ const TOKEN = "claude-token";
 const saflib = { commit: "fedcba9876543", date: "2026-01-02T00:00:00Z", subject: "Mask codes", behind: 2, days_behind: 3 };
 let dir: string;
 let endTurn: () => void;
+let stackLogs: EventEmitter;
 let publish: ReturnType<typeof vi.fn<(job: JobSummary, notes: string) => Promise<string | null>>>;
 let operations: { [K in keyof JobOperations]: ReturnType<typeof vi.fn<JobOperations[K]>> };
 
@@ -46,6 +49,12 @@ beforeEach(async () => {
     fetchJobBranch: vi.fn(async () => [{ repo: "/src/shop", branch: "b", commit: "abcdef1234567" }]),
     unsavedWork: vi.fn(async () => [] as string[]),
     stopJob: vi.fn(async () => {}),
+    listStacks: vi.fn(async () => ["store/dev"]),
+    runStack: vi.fn(async (_id, { onLog }) => {
+      onLog("clients | ready");
+      return { url: "http://store.docker.localhost:8110", logs: (stackLogs = new EventEmitter()) as unknown as ChildProcess };
+    }),
+    stopStack: vi.fn(async () => {}),
     deleteJob: vi.fn(async () => {}),
     jobMemory: vi.fn(async () => new Map([["shop-1", 75]])),
   };
@@ -135,6 +144,66 @@ describe("Runner", () => {
     expect(lines).toEqual(["shop-1: preparing", "shop-1: working", "shop-1: ERROR no space left", "shop-1: idle, its turn didn't finish"]);
   });
 
+  describe("running a job's product", () => {
+    const idle = async () => {
+      const runner = await makeRunner();
+      await started(runner);
+      await expect(runner.run("shop-1", "store/dev")).rejects.toMatchObject({ status: 409 });
+      await finished(runner);
+      return runner;
+    };
+    const runs = (runner: Runner, status: string | undefined) => vi.waitFor(() => expect(runner.get("shop-1").run?.status).toBe(status));
+
+    it("starts it once the agent is idle, and says where it is", async () => {
+      const runner = await idle();
+      const running = runner.run("shop-1", "store/dev");
+      await expect(runner.send("shop-1", "look")).rejects.toMatchObject({ status: 409 });
+      await running;
+      await runs(runner, "running");
+      expect(runner.get("shop-1").run).toMatchObject({ stack: "store/dev", url: "http://store.docker.localhost:8110" });
+      expect(runner.runLog("shop-1")).toBe("clients | ready");
+      await expect(runner.run("shop-1", "store/dev")).rejects.toMatchObject({ status: 409 });
+      await runner.stopRun("shop-1");
+      expect(runner.get("shop-1").run).toBeNull();
+      expect(operations.stopStack).toHaveBeenCalledTimes(1);
+      // Its logs end because of that, which isn't a failure.
+      stackLogs.emit("close");
+      expect(runner.get("shop-1").run).toBeNull();
+    });
+
+    it("says why it didn't start, or that it ended, and can start it again", async () => {
+      const runner = await idle();
+      operations.runStack.mockRejectedValueOnce(new Error("Port 8110 is taken."));
+      await runner.run("shop-1", "store/dev");
+      await runs(runner, "failed");
+      expect(runner.get("shop-1").run!.problem).toContain("Port 8110 is taken.");
+      expect(operations.stopStack).toHaveBeenCalledTimes(1);
+      await runner.run("shop-1", "store/dev");
+      await runs(runner, "running");
+      stackLogs.emit("close");
+      await runs(runner, "failed");
+    });
+
+    it("cleans up one that was stopped while it was starting", async () => {
+      const runner = await idle();
+      let fail!: (error: Error) => void;
+      operations.runStack.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+      await runner.run("shop-1", "store/dev");
+      await runner.stopRun("shop-1");
+      fail(new Error("It was stopped."));
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(runner.get("shop-1").run).toBeNull();
+    });
+
+    it("starts it before the first message when the job asks for it", async () => {
+      const runner = await makeRunner();
+      await runner.create({ target: "shop", message: "fix it", model: "m", base: "main", stack: "store/dev" });
+      await vi.waitFor(() => expect(operations.sendToJob).toHaveBeenCalled());
+      expect(runner.get("shop-1").run?.status).toBe("running");
+      await finished(runner);
+    });
+  });
+
   it("gives a job the ops data of every product in its repository", async () => {
     const runner = await makeRunner();
     await started(runner);
@@ -196,7 +265,7 @@ describe("createRunnerServer", () => {
     const ask = (route: string, authorization: string, init: RequestInit = {}) => fetch(url + route, { ...init, headers: { authorization } });
     expect((await ask("/jobs", "Bearer wrong!")).status).toBe(401);
     const listed = await (await ask("/jobs", "Bearer s3cret")).json();
-    expect(listed).toEqual({ targets: [{ id: "shop", name: "Shop", products: [{ id: "store", name: "Store" }], saflib: null }], jobs: [] });
+    expect(listed).toEqual({ targets: [{ id: "shop", name: "Shop", products: [{ id: "store", name: "Store" }], saflib: null, stacks: [] }], jobs: [] });
     expect((await (await ask("/jobs", "Bearer s3cret")).json()).targets[0].saflib).toEqual(saflib);
     expect((await ask("/exec", "Bearer s3cret", { method: "POST", body: "{}" })).status).toBe(404);
     const unknown = await ask("/jobs", "Bearer s3cret", { method: "POST", body: JSON.stringify({ target: "../etc", message: "x", model: "m", base: "main" }) });

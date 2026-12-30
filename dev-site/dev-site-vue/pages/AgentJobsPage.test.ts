@@ -45,7 +45,7 @@ describe("AgentJobsPage", () => {
     const wrapper = await mount("Start agent", { initialTarget: "shop" });
     await wrapper.find("textarea").setValue("Bump the image");
     await wrapper.find("form").trigger("submit");
-    await vi.waitFor(() => expect(created).toEqual([{ target: "shop", message: "Bump the image", model: "claude-opus-5-6", base: "main" }]));
+    await vi.waitFor(() => expect(created).toEqual([{ target: "shop", message: "Bump the image", model: "claude-opus-5-6", base: "main", stack: null }]));
   });
 
   it("shows the job that's open, what's next, and sends it a reply", async () => {
@@ -59,6 +59,23 @@ describe("AgentJobsPage", () => {
     await panel.find("textarea").setValue("Add a test");
     await panel.find("form").trigger("submit");
     await vi.waitFor(() => expect(sent).toEqual(["Add a test"]));
+  });
+
+  it("runs a product from a job, and says where it is", async () => {
+    const { handlers, ran } = agentJobsHandlers({ jobs });
+    server.use(...handlers);
+    const buttons = (await mount("Run store", { selected: "shop-1" })).findAll("[data-test=job-run] button");
+    expect(buttons.map((button) => button.text())).toEqual(["Run store", "Run checkout"]);
+    await buttons[1]!.trigger("click");
+    await vi.waitFor(() => expect(ran).toEqual(["checkout/dev"]));
+
+    const run = { stack: "store/dev", status: "running" as const, url: "http://store.docker.localhost:8110", problem: null };
+    const running = agentJobsHandlers({ jobs: [fakeAgentJob({ id: "shop-9", run })] });
+    server.use(...running.handlers);
+    const bar = (await mount("Running at", { selected: "shop-9" })).find("[data-test=job-run]");
+    expect(bar.find("a").attributes("href")).toBe(run.url);
+    await bar.findAll("button").at(-1)!.trigger("click");
+    await vi.waitFor(() => expect(running.ran).toEqual(["stopped"]));
   });
 
   it("shows how landing is going, and offers to delete a job that's done", async () => {

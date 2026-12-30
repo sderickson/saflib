@@ -74,6 +74,17 @@ through a gateway that holds the ops tokens. It has none of your folders and
 no way to push; its commits are copied to its branch in your checkout after
 each turn.
 
+A job can also run a product, for you and its agent to look at together: pick
+one when you start the job, or press "Run" once the agent is idle. It's the
+repository's dev stack, set up as on the main branch, running the job's code
+at the address and port your own would have, so stop yours first. It takes
+about 2 GB more, starts with no data and none of the settings in your `.env`
+files, and can't reach the internet. Its log is on the job's page, sign-in
+codes included. The agent gets the same address, the log, and Playwright with
+Chromium. The images have to be on your machine already: start the dev stack
+yourself once if they aren't. The first run for a version of Playwright
+downloads its Chromium.
+
 A job's Review link opens its branch on the Review page, with the review
 notes its agent wrote. Comment on them and answer their questions there, then
 "Send my review to the agent". For this, the dev site has each product's git

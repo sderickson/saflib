@@ -20,6 +20,7 @@ const job = {
   created_at: "2026-01-02T00:00:00.000Z",
   fetched_commit: null,
   memory_mb: null,
+  run: null,
 };
 
 /** What the runner was asked, and what it says to the next request. */
@@ -59,16 +60,20 @@ describe("agent jobs", () => {
       await request(lease.app).post("/api/agent-jobs").send(create),
       await request(lease.app).post("/api/agent-jobs/shop-1/messages").send({ message }),
       await request(lease.app).put("/api/agent-jobs/shop-1/stop"),
+      await request(lease.app).put("/api/agent-jobs/shop-1/run").send({ stack: "shop/dev" }),
+      await request(lease.app).delete("/api/agent-jobs/shop-1/run"),
       await request(lease.app).delete("/api/agent-jobs/shop-1?force=true"),
     ];
-    expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 204]);
+    expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 200, 200, 204]);
     expect(responses[0]!.body).toEqual({ job });
-    answer = { status: 200, body: { job, events: [] } };
-    expect((await request(lease.app).get("/api/agent-jobs/shop-1?after=7")).body).toEqual({ job, events: [] });
+    answer = { status: 200, body: { job, events: [], run_log: "" } };
+    expect((await request(lease.app).get("/api/agent-jobs/shop-1?after=7")).body).toEqual({ job, events: [], run_log: "" });
     expect(asked).toEqual([
       { route: "Bearer s POST /jobs", body: create },
       { route: "Bearer s POST /jobs/shop-1/messages", body: { message } },
       { route: "Bearer s POST /jobs/shop-1/stop", body: null },
+      { route: "Bearer s POST /jobs/shop-1/run", body: { stack: "shop/dev" } },
+      { route: "Bearer s DELETE /jobs/shop-1/run", body: null },
       { route: "Bearer s DELETE /jobs/shop-1?force=true", body: null },
       { route: "Bearer s GET /jobs/shop-1?after=7", body: null },
     ]);

@@ -14,6 +14,10 @@ import { operationJsonSpec as stopAgentJobOperationJsonSpec } from "@saflib/dev-
 import { stopAgentJobHandler } from "./stop.ts";
 import { operationJsonSpec as deleteAgentJobOperationJsonSpec } from "@saflib/dev-site-spec/operations/deleteAgentJob";
 import { deleteAgentJobHandler } from "./delete.ts";
+import { operationJsonSpec as runAgentJobOperationJsonSpec } from "@saflib/dev-site-spec/operations/runAgentJob";
+import { runAgentJobHandler } from "./run.ts";
+import { operationJsonSpec as stopAgentJobRunOperationJsonSpec } from "@saflib/dev-site-spec/operations/stopAgentJobRun";
+import { stopAgentJobRunHandler } from "./stop-run.ts";
 // END WORKFLOW AREA
 
 /** Work handed to agents, passed on to the runner on the host. */
@@ -50,6 +54,16 @@ export function createAgentJobsRouter(): IRouter {
     "/api/agent-jobs/:id",
     ...createOperationScopedMiddleware(deleteAgentJobOperationJsonSpec),
     deleteAgentJobHandler,
+  );
+  router.put(
+    "/api/agent-jobs/:id/run",
+    ...createOperationScopedMiddleware(runAgentJobOperationJsonSpec),
+    runAgentJobHandler,
+  );
+  router.delete(
+    "/api/agent-jobs/:id/run",
+    ...createOperationScopedMiddleware(stopAgentJobRunOperationJsonSpec),
+    stopAgentJobRunHandler,
   );
   // END WORKFLOW AREA
 

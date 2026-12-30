@@ -87,7 +87,13 @@ from the main branch and only the app's code from the agent, it gets none of
 the developer's secrets, and its data starts empty or seeded. Each repository's
 stack has its own port and names, so different ones run side by side. The
 agent sees the product with a headless browser in its own network; the dev
-site itself stays out of its reach.
+site itself stays out of its reach. Built, except for:
+
+- Screenshots in the review notes.
+- The browser's image is only rebuilt for a new Playwright, so it can fall
+  behind the dev site's image that it starts from.
+- Changes to the dev stack's own files, and to dependencies, don't show until
+  they're on the main branch, or the job installs them.
 
 ## Deploy
 
@@ -130,8 +136,9 @@ terminal count too. Failures stay until they're dealt with.
 3. Review for any repository's job branches; ops changes after deploy.
 4. Preview, starting with a port for each repository. The template has its own
    (8100, `PUBLIC_HTTP_PORT` in `dev/env.dev`), and `product/init` gives a new
-   repo the next one its neighbours don't use. Next, each product's repo as it
-   takes this saflib, then running a stack from a job's clone.
+   repo the next one its neighbours don't use. Running a stack from a job's
+   clone is done. Left: each product's repo getting its port as it takes this
+   saflib.
 5. Where each branch is, on the Jobs page. Done, except for deploying.
 6. Deploy.
 

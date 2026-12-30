@@ -23,6 +23,9 @@ createAgentJob:
               type: string
               enum: [ main, current ]
               description: Where its branch starts, the repository's main branch or what's checked out. Uncommitted changes aren't included.
+            stack:
+              type: [ string, "null" ]
+              description: "Run this dev stack for the agent from the start: one of the target's `stacks`."
   responses:
     "200":
       description: The job.

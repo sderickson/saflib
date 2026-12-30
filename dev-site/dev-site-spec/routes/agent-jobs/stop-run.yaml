@@ -1,0 +1,28 @@
+stopAgentJobRun:
+  summary: Stop an agent job's product
+  operationId: stopAgentJobRun
+  x-public: true
+  description: >
+    Stops what `runAgentJob` started. The agent and its work stay, and so does the product's data.
+  parameters:
+    - { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    "200":
+      description: The job.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ job ]
+            properties:
+              job: { $ref: "../../schemas/agent-job.yaml" }
+    "404":
+      description: There's no such job.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "503":
+      description: The job runner isn't running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

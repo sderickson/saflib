@@ -12,7 +12,7 @@ export const listAgentJobsHandler = createHandler(async (_req, res) => {
     const stages = await jobStages(getDevSiteHttpContext(), { targets, jobs, landings });
     return {
       problem: null,
-      targets: targets.map(({ id, name, products }) => ({ id, name, products })),
+      targets: targets.map(({ id, name, products, stacks }) => ({ id, name, products, stacks })),
       jobs: jobs.map((job) => ({ ...job, stage: stages.get(job.id)! })),
     };
   }).catch((error: unknown) => {

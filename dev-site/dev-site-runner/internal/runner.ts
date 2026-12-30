@@ -1,6 +1,7 @@
 import { appendFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { SaflibVersion } from "./saflib-version.ts";
+import type { Stack } from "./stack.ts";
 import { turnEvents, type TurnEvent } from "./turn-events.ts";
 
 /** A repository an agent can work on. */
@@ -41,6 +42,19 @@ export interface JobSummary {
   memory_mb: number | null;
   /** Whether its last turn failed, or was stopped. */
   turn_failed: boolean;
+  /** The product running from its clone; null when it isn't. */
+  run: JobRun | null;
+}
+
+/** A product being run from a job's clone. */
+export interface JobRun {
+  /** The dev stack's folder. */
+  stack: string;
+  status: "starting" | "running" | "failed";
+  /** Where it answers, once it's running. */
+  url: string | null;
+  /** Why it failed. */
+  problem: string | null;
 }
 
 /** What a new job needs. */
@@ -50,6 +64,8 @@ export interface NewJob {
   model: string;
   /** Where its branch starts: the main branch, or what's checked out (without uncommitted changes). */
   base: "main" | "current";
+  /** The dev stack to run from the start, by its folder. */
+  stack?: string | null;
 }
 
 /** The parts of `jobs.ts` the runner drives; tests pass fakes. */
@@ -66,6 +82,10 @@ export interface JobOperations {
   readNotes(id: string): Promise<string | null>;
   unsavedWork(id: string): Promise<string[]>;
   stopJob(id: string): Promise<void>;
+  /** The dev stacks a repository has, by folder. */
+  listStacks(repo: string): Promise<string[]>;
+  runStack(id: string, options: { stack: string; opsDir: string; onLog: (chunk: string) => void }): Promise<Stack>;
+  stopStack(id: string): Promise<void>;
   deleteJob(id: string): Promise<void>;
   jobMemory(): Promise<Map<string, number>>;
 }
@@ -84,6 +104,7 @@ const TITLE_LENGTH = 100;
 const MEMORY_MS = 10_000;
 /** This one asks GitHub. */
 const SAFLIB_MS = 10 * 60_000;
+const MAX_RUN_LOG = 20_000;
 
 /**
  * Keeps agent jobs going in the background: a turn runs to its end whoever
@@ -97,7 +118,10 @@ export class Runner {
   private memory = new Map<string, number>();
   private memoryAsked = 0;
   private saflib = new Map<string, SaflibVersion>();
-  private saflibAsked = 0;
+  private stacks = new Map<string, string[]>();
+  private targetsAsked = 0;
+  /** What each job's product has logged. */
+  private readonly runLogs = new Map<string, string>();
   private readonly options: {
     /** Saves a branch's review notes on the dev site; what's wrong with them when it won't take them. */
     publish: (job: JobSummary, notes: string) => Promise<string | null>;
@@ -126,7 +150,7 @@ export class Runner {
       const saved: JobSummary = JSON.parse(await readFile(path.join(this.options.dir, file), "utf8"));
       // Jobs used to be for a product; they're for its repository.
       const repo = this.targets().find(({ id, products }) => id === saved.target || products.some((product) => product.id === saved.target));
-      const job: JobSummary = { ...saved, target: repo?.id ?? saved.target, turn_failed: saved.turn_failed ?? false };
+      const job: JobSummary = { ...saved, target: repo?.id ?? saved.target, turn_failed: saved.turn_failed ?? false, run: null };
       this.jobs.set(job.id, job);
       this.lengths.set(job.id, (await this.events(job.id, 0)).length);
       if (job.status === "preparing") {
@@ -146,16 +170,22 @@ export class Runner {
     return this.options.targets();
   }
 
-  /** What a job can work on, with the saflib each has; null until that's been looked up. */
-  listTargets(): (Omit<JobTarget, "repo"> & { saflib: SaflibVersion | null })[] {
-    if (Date.now() - this.saflibAsked >= SAFLIB_MS) {
-      this.saflibAsked = Date.now();
+  /** What a job can work on, with each one's dev stacks and saflib, once they've been looked up. */
+  listTargets(): (Omit<JobTarget, "repo"> & { saflib: SaflibVersion | null; stacks: string[] })[] {
+    if (Date.now() - this.targetsAsked >= SAFLIB_MS) {
+      this.targetsAsked = Date.now();
+      for (const { id, repo } of this.targets()) {
+        this.options.operations.listStacks(repo).then(
+          (stacks) => this.stacks.set(id, stacks),
+          (error) => console.error(error),
+        );
+      }
       this.options.saflibVersions(this.targets()).then(
         (versions) => (this.saflib = versions),
         (error) => console.error(error),
       );
     }
-    return this.targets().map(({ id, name, products }) => ({ id, name, products, saflib: this.saflib.get(id) ?? null }));
+    return this.targets().map(({ id, name, products }) => ({ id, name, products, saflib: this.saflib.get(id) ?? null, stacks: this.stacks.get(id) ?? [] }));
   }
 
   /** Every job, newest first. Memory is from the last time Docker was asked. */
@@ -187,6 +217,7 @@ export class Runner {
 
   /** Stops every job's containers, for when the runner itself is stopping. */
   async close(): Promise<void> {
+    for (const job of this.jobs.values()) job.run = null;
     const started = [...this.jobs.values()].filter((job) => job.status === "working" || job.status === "idle");
     for (const job of started) if (job.status === "working") this.stopping.add(job.id);
     await Promise.allSettled(started.map((job) => this.options.operations.stopJob(job.id)));
@@ -225,6 +256,7 @@ export class Runner {
       fetched_commit: null,
       memory_mb: null,
       turn_failed: false,
+      run: null,
     };
     this.jobs.set(id, job);
     this.lengths.set(id, 0);
@@ -249,7 +281,9 @@ export class Runner {
       await this.update(job, "failed");
       return;
     }
-    await this.turn(job, await this.withSaflib(job, input.message));
+    const message = await this.withSaflib(job, input.message);
+    if (input.stack) await this.startRun(job, input.stack);
+    await this.turn(job, message);
   }
 
   /** A job starts on the latest saflib: gives it that, and puts updating to it before its first message. */
@@ -270,11 +304,62 @@ export class Runner {
   async send(id: string, message: string): Promise<JobSummary> {
     const job = this.find(id);
     if (job.status !== "idle") throw new RunnerError(409, "It can take a message once it's idle.");
+    if (job.run?.status === "starting") throw new RunnerError(409, "Its product is starting; its agent can take a message after that.");
     // Before anything is awaited, so two at once can't both start.
     job.status = "working";
     this.record(id, { kind: "you", text: message });
     void this.turn(job, message);
     return { ...job };
+  }
+
+  /** Runs the product from a job's clone, one of its dev stacks, and returns at once. */
+  async run(id: string, stack: string): Promise<JobSummary> {
+    const job = this.find(id);
+    if (job.status !== "idle") throw new RunnerError(409, "Its product can be started once its agent is idle.");
+    if (job.run && job.run.status !== "failed") throw new RunnerError(409, "It's already running.");
+    void this.startRun(job, stack);
+    return { ...job };
+  }
+
+  private async startRun(job: JobSummary, stack: string): Promise<void> {
+    const run: JobRun = { stack, status: "starting", url: null, problem: null };
+    job.run = run;
+    this.runLogs.set(job.id, "");
+    this.options.log?.(`${job.id}: starting ${stack}`);
+    // Once it's been stopped, or started again, this isn't the job's run any more.
+    const failed = async (problem: string) => {
+      if (job.run !== run) return;
+      Object.assign(run, { status: "failed", url: null, problem });
+      this.record(job.id, { kind: "failed", text: `${stack} isn't running: ${problem}` });
+      await this.options.operations.stopStack(job.id).catch((error) => console.error(error));
+    };
+    try {
+      const onLog = (chunk: string) => {
+        if (job.run === run) this.runLogs.set(job.id, ((this.runLogs.get(job.id) ?? "") + chunk).slice(-MAX_RUN_LOG));
+      };
+      const { url, logs } = await this.options.operations.runStack(job.id, { stack, opsDir: this.options.opsDir, onLog });
+      if (job.run !== run) return;
+      Object.assign(run, { status: "running", url });
+      this.record(job.id, { kind: "copied", text: `${stack} is running at ${url}` });
+      this.options.log?.(`${job.id}: running at ${url}`);
+      logs.on("close", () => void failed("all its services stopped."));
+    } catch (error) {
+      await failed(reason(error));
+    }
+  }
+
+  /** Stops a job's product. Its agent goes on. */
+  async stopRun(id: string): Promise<JobSummary> {
+    const job = this.find(id);
+    job.run = null;
+    await this.options.operations.stopStack(id);
+    this.memory.delete(id);
+    return { ...job };
+  }
+
+  /** The end of what a job's product has logged. */
+  runLog(id: string): string {
+    return this.find(id).run ? (this.runLogs.get(id) ?? "") : "";
   }
 
   /** Runs a turn; `correcting` when it's the runner asking for better notes, which it does once. */
@@ -336,6 +421,7 @@ export class Runner {
     const job = this.find(id);
     if (job.status === "preparing") throw new RunnerError(409, "It's still being set up.");
     if (job.status === "working") this.stopping.add(id);
+    job.run = null;
     if (job.status !== "failed") await this.options.operations.stopJob(id);
     this.memory.delete(id);
   }
@@ -348,8 +434,10 @@ export class Runner {
       const unsaved = force ? [] : await this.options.operations.unsavedWork(id);
       if (unsaved.length) throw new RunnerError(409, `It has ${unsaved.join(", and ")}.`);
     }
+    job.run = null;
     await this.options.operations.deleteJob(id);
     this.jobs.delete(id);
+    this.runLogs.delete(id);
     await this.writes;
     await rm(this.eventsFile(id), { force: true });
     await rm(this.summaryFile(id), { force: true });

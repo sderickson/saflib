@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { browserImage } from "./browser-image.ts";
 import { copyBranch } from "./copy-branch.ts";
 import { describeSaflib, fetchSaflib, newestMain, SAFLIB_MAIN, type SaflibVersion } from "./saflib-version.ts";
 import {
@@ -18,8 +19,10 @@ import {
   setupArgs,
   turnArgs,
   volumeArgs,
+  stackUrlArgs,
   type JobSpec,
 } from "./job-docker.ts";
+import { deleteStack, startStack, type Stack } from "./stack.ts";
 
 const exec = promisify(execFile);
 const docker = async (args: string[]) => (await exec("docker", args, { maxBuffer: 64 * 1024 * 1024 })).stdout.trim();
@@ -138,6 +141,8 @@ async function saflibOf(repo: string): Promise<string> {
 }
 
 async function startContainers(job: Job, opsDir: string): Promise<void> {
+  // What was running went with the last containers.
+  await docker(stackUrlArgs(job.id, null));
   await docker(networkArgs(job.id));
   await docker(gatewayArgs(job, INTERNAL, opsDir));
   await docker(joinArgs(job.id));
@@ -156,11 +161,26 @@ export async function stopJob(id: string): Promise<void> {
   await removeContainers(id);
 }
 
+/**
+ * Runs one of the repository's dev stacks from a job's clone (see
+ * {@link startStack}). Its agent has to be idle: its container is made
+ * again, with a browser to look at the product with.
+ */
+export async function runStack(id: string, options: { stack: string; opsDir: string; onLog: (chunk: string) => void }): Promise<Stack> {
+  const job = await readJob(id);
+  const image = await browserImage(job.repo);
+  await removeContainers(id);
+  if (image) job.image = image;
+  await save(job);
+  await startContainers(job, options.opsDir);
+  return startStack({ id, repo: job.repo, stack: options.stack, onLog: options.onLog });
+}
+
 /** Deletes a job and its work, even one that was only partly made. Check {@link unsavedWork} first. */
 export async function deleteJob(id: string): Promise<void> {
   checkId(id);
   await removeContainers(id);
-  await docker(["volume", "rm", "-f", jobNames(id).volume]);
+  await Promise.all([docker(["volume", "rm", "-f", jobNames(id).volume]), deleteStack(id)]);
   await rm(jobFile(id), { force: true });
 }
 
@@ -312,3 +332,5 @@ export async function unsavedWork(id: string): Promise<string[]> {
   }
   return unsaved;
 }
+
+export { listStacks, stopStack } from "./stack.ts";
