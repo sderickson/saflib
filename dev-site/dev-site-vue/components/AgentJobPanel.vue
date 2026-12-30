@@ -4,7 +4,6 @@
       <div class="d-flex align-center ga-2">
         <h2 class="job__name">{{ job.title }}</h2>
         <v-spacer />
-        <span v-if="job.memory_mb !== null" class="text-caption text-medium-emphasis text-no-wrap" title="Memory its containers use">{{ job.memory_mb }} MB</span>
         <v-btn v-if="job.status === 'working' || job.memory_mb !== null" size="x-small" variant="text" :loading="stop.isPending.value" @click="stop.mutate({ id: job.id })">Stop</v-btn>
         <v-btn v-if="!busy && look.kind !== 'over'" size="x-small" variant="text" :loading="remove.isPending.value" @click="deleteJob()">Delete</v-btn>
       </div>

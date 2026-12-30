@@ -11,7 +11,10 @@
       :aria-current="job.id === selected ? 'page' : undefined"
       data-test="job-nav"
     >
-      <span class="jobs-nav__repo">{{ job.id }}</span>
+      <span class="jobs-nav__repo">
+        {{ job.id }}
+        <span v-if="job.memory_mb !== null" class="jobs-nav__memory" title="Memory its containers use">{{ job.memory_mb }} MB</span>
+      </span>
       <span class="jobs-nav__title">{{ job.title }}</span>
       <span class="jobs-nav__stage">
         <v-progress-circular v-if="STAGES[job.stage.name].kind === 'busy'" indeterminate size="12" width="2" />
@@ -49,8 +52,18 @@ defineProps<{ jobs: ListedJob[]; selected?: string }>();
   box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
 }
 .jobs-nav__repo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   padding: 6px 10px 0;
   font-weight: 500;
+}
+.jobs-nav__memory {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 .jobs-nav__title {
   padding: 0 10px 6px;

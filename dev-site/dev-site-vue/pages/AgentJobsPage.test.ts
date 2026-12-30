@@ -34,7 +34,7 @@ describe("AgentJobsPage", () => {
   it("lists every job with what's next for it", async () => {
     const items = (await mount("Add tags")).findAll("[data-test=job-nav]");
     expect(items.map((item) => item.attributes("href"))).toEqual(["/jobs/shop-1", "/jobs/blog-1", "/jobs/blog-2"]);
-    expect(items[0]!.text()).toMatch(/shop-1.*Fix it.*Review/s);
+    expect(items[0]!.text()).toMatch(/shop-1.*75 MB.*Fix it.*Review/s);
     expect(items[1]!.text()).toMatch(/Add tags.*Landing.*CI running: unit-tests/s);
     expect(items[2]!.text()).toContain("Done: delete");
   });
@@ -54,7 +54,6 @@ describe("AgentJobsPage", () => {
     const panel = (await mount("fixed", { selected: "shop-1" })).find("[data-test=agent-job]");
     expect(panel.find("[data-test=job-stage]").text()).toContain("Ready for you to review.");
     expect(panel.find("[data-test=job-stage] a").attributes("href")).toBe("/review?repo=@shop&head=agent/shop-1");
-    expect(panel.text()).toContain("75 MB");
     expect(panel.text()).toContain("ls -la");
     expect(panel.find("strong").text()).toBe("fixed");
     await panel.find("textarea").setValue("Add a test");
