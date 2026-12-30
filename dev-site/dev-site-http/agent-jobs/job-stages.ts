@@ -14,7 +14,7 @@ import { jobStage, type BranchFacts } from "./job-stage.ts";
 const exec = promisify(execFile);
 
 type Target = Runs["targets"][number];
-type Runs = Awaited<ReturnType<RunnerClient["list"]>> & Awaited<ReturnType<RunnerClient["landings"]>>;
+type Runs = Pick<Awaited<ReturnType<RunnerClient["list"]>>, "targets" | "jobs"> & Awaited<ReturnType<RunnerClient["landings"]>>;
 type Git = (args: string[]) => Promise<string | null>;
 
 /** What each product runs is asked over the internet, so an answer is kept this long. */

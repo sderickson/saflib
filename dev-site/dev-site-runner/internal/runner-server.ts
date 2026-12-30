@@ -44,7 +44,7 @@ async function route(runner: Runner, landings: Landings, req: http.IncomingMessa
   }
   if (root !== "jobs") throw new RunnerError(404, "No such route.");
   if (!id) {
-    if (req.method === "GET") return { targets: runner.listTargets(), jobs: runner.list() };
+    if (req.method === "GET") return { targets: runner.listTargets(), jobs: runner.list(), deleted: runner.listDeleted() };
     if (req.method === "POST") {
       const body = await readBody(req);
       return { job: await runner.create({ target: text(body, "target"), message: text(body, "message"), model: text(body, "model"), base: body.base === "current" ? "current" : "main", stack: typeof body.stack === "string" ? body.stack : null }) };
@@ -58,7 +58,11 @@ async function route(runner: Runner, landings: Landings, req: http.IncomingMessa
     if (is("POST", "stop")) return { job: (await runner.stop(id), runner.get(id)) };
     if (is("POST", "run")) return { job: await runner.run(id, text(await readBody(req), "stack")) };
     if (is("DELETE", "run")) return { job: await runner.stopRun(id) };
-    if (is("DELETE")) return await runner.delete(id, url.searchParams.get("force") === "true").then(() => ({}));
+    if (is("DELETE")) {
+      const by = url.searchParams.get("by") === "cli" ? "the command line" : "the dev site";
+      return await runner.delete(id, { force: url.searchParams.get("force") === "true", by }).then(() => ({}));
+    }
+    if (is("POST", "restore")) return { job: await runner.restore(id) };
   }
   throw new RunnerError(404, "No such route.");
 }

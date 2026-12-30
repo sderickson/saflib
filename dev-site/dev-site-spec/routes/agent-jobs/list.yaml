@@ -13,7 +13,7 @@ listAgentJobs:
         application/json:
           schema:
             type: object
-            required: [ problem, targets, jobs, branches ]
+            required: [ problem, targets, jobs, branches, deleted ]
             properties:
               problem:
                 type: [ string, "null" ]
@@ -46,6 +46,16 @@ listAgentJobs:
                   Branches with review notes that aren't a job's and aren't
                   done, the latest notes first.
                 items: { $ref: "../../schemas/reviewed-branch.yaml" }
+              deleted:
+                type: array
+                description: The jobs deleted in the last day, which can be restored, the latest first.
+                items:
+                  type: object
+                  required: [ id, title, deleted_at ]
+                  properties:
+                    id: { type: string }
+                    title: { type: string }
+                    deleted_at: { type: string, format: date-time }
               jobs:
                 type: array
                 items:

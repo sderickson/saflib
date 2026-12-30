@@ -1,7 +1,7 @@
 <template>
   <div class="jobs-page">
     <aside class="jobs-page__side">
-      <AgentJobNav :jobs="jobs" :branches="branches" :selected="selected" />
+      <AgentJobNav :jobs="jobs" :branches="branches" :deleted="data?.deleted ?? []" :selected="selected" :subdomain="subdomain" />
     </aside>
     <main class="jobs-page__main">
       <v-alert v-if="query.error.value" type="error" variant="tonal" class="mb-3">Couldn't load the jobs: {{ query.error.value.message }}</v-alert>

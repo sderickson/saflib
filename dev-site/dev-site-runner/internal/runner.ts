@@ -44,6 +44,8 @@ export interface JobSummary {
   turn_failed: boolean;
   /** The product running from its clone; null when it isn't. */
   run: JobRun | null;
+  /** When it was deleted, while it can still be restored; null when it wasn't. */
+  deleted_at: string | null;
 }
 
 /** A product being run from a job's clone. */
@@ -104,6 +106,8 @@ const TITLE_LENGTH = 100;
 const MEMORY_MS = 10_000;
 /** This one asks GitHub. */
 const SAFLIB_MS = 10 * 60_000;
+/** How long a deleted job can be restored. */
+const RESTORABLE_MS = 24 * 60 * 60_000;
 const MAX_RUN_LOG = 20_000;
 
 /**
@@ -150,9 +154,9 @@ export class Runner {
       const saved: JobSummary = JSON.parse(await readFile(path.join(this.options.dir, file), "utf8"));
       // Jobs used to be for a product; they're for its repository.
       const repo = this.targets().find(({ id, products }) => id === saved.target || products.some((product) => product.id === saved.target));
-      const job: JobSummary = { ...saved, target: repo?.id ?? saved.target, turn_failed: saved.turn_failed ?? false, run: null };
+      const job: JobSummary = { ...saved, target: repo?.id ?? saved.target, turn_failed: saved.turn_failed ?? false, run: null, deleted_at: saved.deleted_at ?? null };
       this.jobs.set(job.id, job);
-      this.lengths.set(job.id, (await this.events(job.id, 0)).length);
+      this.lengths.set(job.id, (await this.readEvents(job.id)).length);
       if (job.status === "preparing") {
         this.record(job.id, { kind: "failed", text: "The runner stopped while this was being set up." });
         await this.options.operations.deleteJob(job.id).catch((error) => console.error(error));
@@ -164,6 +168,7 @@ export class Runner {
         await this.update(job, "idle");
       }
     }
+    this.purge();
   }
 
   targets(): JobTarget[] {
@@ -191,7 +196,7 @@ export class Runner {
   /** Every job, newest first. Memory is from the last time Docker was asked. */
   list(): JobSummary[] {
     this.askMemory();
-    return [...this.jobs.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((job) => this.withMemory(job));
+    return [...this.jobs.values()].filter((job) => !job.deleted_at).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((job) => this.withMemory(job));
   }
 
   get(id: string): JobSummary {
@@ -200,7 +205,7 @@ export class Runner {
 
   private find(id: string): JobSummary {
     const job = this.jobs.get(id);
-    if (!job) throw new RunnerError(404, "No such job.");
+    if (!job || job.deleted_at) throw new RunnerError(404, "No such job.");
     return job;
   }
 
@@ -227,13 +232,16 @@ export class Runner {
   /** A job's conversation after event `after`. */
   async events(id: string, after: number): Promise<JobEvent[]> {
     this.find(id);
+    return (await this.readEvents(id)).filter((event) => event.n > after);
+  }
+
+  private async readEvents(id: string): Promise<JobEvent[]> {
     await this.writes;
     const text = await readFile(this.eventsFile(id), "utf8").catch(() => "");
     return text
       .split("\n")
       .filter(Boolean)
-      .map((line) => JSON.parse(line) as JobEvent)
-      .filter((event) => event.n > after);
+      .map((line) => JSON.parse(line) as JobEvent);
   }
 
   /** Starts a job and returns at once; setting up and the first turn go on in the background. */
@@ -257,6 +265,7 @@ export class Runner {
       memory_mb: null,
       turn_failed: false,
       run: null,
+      deleted_at: null,
     };
     this.jobs.set(id, job);
     this.lengths.set(id, 0);
@@ -426,18 +435,55 @@ export class Runner {
     this.memory.delete(id);
   }
 
-  /** Deletes a job; refused while it's busy, or when that would lose work and `force` isn't set. */
-  async delete(id: string, force: boolean): Promise<void> {
+  /**
+   * Takes a job off the list; refused while it's busy, or when it has work
+   * nowhere else and `force` isn't set. {@link restore} brings it back until
+   * it's really deleted, a day later.
+   */
+  async delete(id: string, options: { force: boolean; by: string }): Promise<void> {
     const job = this.find(id);
     if (job.status === "preparing" || job.status === "working") throw new RunnerError(409, "Stop it first.");
     if (job.status === "idle") {
-      const unsaved = force ? [] : await this.options.operations.unsavedWork(id);
+      const unsaved = options.force ? [] : await this.options.operations.unsavedWork(id);
       if (unsaved.length) throw new RunnerError(409, `It has ${unsaved.join(", and ")}.`);
+      await this.stop(id);
     }
-    job.run = null;
+    job.deleted_at = new Date().toISOString();
+    await this.save(job);
+    this.options.log?.(`${id}: deleted from ${options.by}; it can be restored for a day`);
+  }
+
+  /** Brings back a job that was deleted, as it was. */
+  async restore(id: string): Promise<JobSummary> {
+    const job = this.jobs.get(id);
+    if (!job?.deleted_at) throw new RunnerError(404, "There's no deleted job with that name.");
+    job.deleted_at = null;
+    await this.save(job);
+    this.options.log?.(`${id}: restored`);
+    return { ...job };
+  }
+
+  /** The jobs that can still be restored, the last deleted first. */
+  listDeleted(): JobSummary[] {
+    this.purge();
+    return [...this.jobs.values()].filter((job) => job.deleted_at).sort((a, b) => b.deleted_at!.localeCompare(a.deleted_at!));
+  }
+
+  /** Deletes for good what was deleted long enough ago. What fails is tried again by the next runner. */
+  private purge(): void {
+    for (const { id, deleted_at } of this.jobs.values()) {
+      if (!deleted_at || Date.now() - Date.parse(deleted_at) < RESTORABLE_MS) continue;
+      this.jobs.delete(id);
+      this.runLogs.delete(id);
+      this.remove(id).then(
+        () => this.options.log?.(`${id}: deleted for good`),
+        (error) => console.error(error),
+      );
+    }
+  }
+
+  private async remove(id: string): Promise<void> {
     await this.options.operations.deleteJob(id);
-    this.jobs.delete(id);
-    this.runLogs.delete(id);
     await this.writes;
     await rm(this.eventsFile(id), { force: true });
     await rm(this.summaryFile(id), { force: true });
@@ -454,8 +500,10 @@ export class Runner {
   private async update(job: JobSummary, status: JobStatus): Promise<void> {
     job.status = status;
     this.options.log?.(`${job.id}: ${status}${status === "idle" && job.turn_failed ? ", its turn didn't finish" : ""}`);
-    await writeFile(this.summaryFile(job.id), JSON.stringify(job), { mode: 0o600 });
+    await this.save(job);
   }
+
+  private save = (job: JobSummary): Promise<void> => writeFile(this.summaryFile(job.id), JSON.stringify(job), { mode: 0o600 });
 
   private readonly eventsFile = (id: string) => path.join(this.options.dir, `${id}.events.jsonl`);
   private readonly summaryFile = (id: string) => path.join(this.options.dir, `${id}.summary.json`);

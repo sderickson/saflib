@@ -76,6 +76,11 @@ through a gateway that holds the ops tokens. It has none of your folders and
 no way to push; its commits are copied to its branch in your checkout after
 each turn.
 
+Deleting a job stops it and takes it off the list. For a day, "Undo" at the
+bottom of the sidebar (or `saf-dev-site job restore`) brings it back with its
+work and conversation. The log says which job was deleted, and whether from the
+dev site or the command line.
+
 A job can also run a product, for you and its agent to look at together: pick
 one when you start the job, or press "Run" once the agent is idle. It's the
 repository's dev stack, set up as on the main branch, running the job's code

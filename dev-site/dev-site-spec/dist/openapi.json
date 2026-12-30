@@ -1952,7 +1952,8 @@
                     "problem",
                     "targets",
                     "jobs",
-                    "branches"
+                    "branches",
+                    "deleted"
                   ],
                   "properties": {
                     "problem": {
@@ -2014,6 +2015,30 @@
                       "description": "Branches with review notes that aren't a job's and aren't done, the latest notes first.\n",
                       "items": {
                         "$ref": "#/components/schemas/reviewed-branch"
+                      }
+                    },
+                    "deleted": {
+                      "type": "array",
+                      "description": "The jobs deleted in the last day, which can be restored, the latest first.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "title",
+                          "deleted_at"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
                       }
                     },
                     "jobs": {
@@ -2221,7 +2246,7 @@
         "summary": "Delete an agent job",
         "operationId": "deleteAgentJob",
         "x-public": true,
-        "description": "Deletes its container, clone and conversation. Its branch in your checkout stays.",
+        "description": "Stops its container and takes it off the list. Its clone and conversation are deleted a day later; until then it can be restored. Its branch in your checkout stays.",
         "parameters": [
           {
             "name": "id",
@@ -2415,6 +2440,64 @@
           },
           "409": {
             "description": "It's still being set up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-jobs/{id}/restore": {
+      "put": {
+        "summary": "Restore a deleted agent job",
+        "operationId": "restoreAgentJob",
+        "x-public": true,
+        "description": "Brings back a job deleted in the last day, with its clone and conversation.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/agent-job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no deleted job by that name; after a day it's gone.",
             "content": {
               "application/json": {
                 "schema": {

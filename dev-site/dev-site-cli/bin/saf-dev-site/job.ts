@@ -69,9 +69,16 @@ export const addJobCommand = (program: Command) => {
 
   job
     .command("delete <job>")
-    .description("Delete a job, its clone and its conversation. Its branch in your checkout stays.")
+    .description("Delete a job, its clone and its conversation, after a day in which `restore` brings it back. Its branch in your checkout stays.")
     .option("--force", "Even with work that isn't in your checkout")
     .action(async (id: string, options: { force?: boolean }) => {
-      await runnerClient().delete(id, options.force);
+      await runnerClient().delete(id, { force: options.force, by: "cli" });
+    });
+
+  job
+    .command("restore <job>")
+    .description("Bring back a job deleted in the last day.")
+    .action(async (id: string) => {
+      await runnerClient().restore(id);
     });
 };
