@@ -50,7 +50,7 @@ export function parseProducts(text: string): ProductEntry[] {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) {
       throw new Error(`${where}: "id" must be lowercase letters, digits and dashes`);
     }
-    if (id === "products") throw new Error(`${where}: "products" is reserved; pick another id`);
+    if (id === "products" || id === "saflib") throw new Error(`${where}: "${id}" is reserved; pick another id`);
     if (seen.has(id)) throw new Error(`${where}: "id" is used twice`);
     seen.add(id);
     const op_ref = text("op_ref");
@@ -68,8 +68,27 @@ export function parseProducts(text: string): ProductEntry[] {
   });
 }
 
+/**
+ * Parses the products file's `claude_token_ref`: the 1Password reference to
+ * the token agent jobs sign in to Claude with, from `claude setup-token`.
+ */
+export function parseClaudeTokenRef(text: string): string {
+  const { claude_token_ref: ref } = JSON.parse(text) as { claude_token_ref?: unknown };
+  if (typeof ref !== "string" || !ref.startsWith("op://")) {
+    throw new Error(
+      '"claude_token_ref" must be a 1Password reference (op://…) to a token from `claude setup-token`, not the token itself',
+    );
+  }
+  return ref;
+}
+
 /** Reads a products file; throws with its path when it's missing or wrong. */
-export function readProducts(file: string): ProductEntry[] {
+export const readProducts = (file: string): ProductEntry[] => readWith(file, parseProducts);
+
+/** Reads {@link parseClaudeTokenRef} from a products file. */
+export const readClaudeTokenRef = (file: string): string => readWith(file, parseClaudeTokenRef);
+
+function readWith<T>(file: string, parse: (text: string) => T): T {
   let text: string;
   try {
     text = readFileSync(file, "utf8");
@@ -79,7 +98,7 @@ export function readProducts(file: string): ProductEntry[] {
     );
   }
   try {
-    return parseProducts(text);
+    return parse(text);
   } catch (error) {
     throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`);
   }

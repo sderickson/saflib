@@ -48,3 +48,22 @@ product's own admin pages for health, alerts, issues, dependencies, scans,
 backups, logs and metrics, read through the dev site's server, which holds
 the token and only passes on reads. Buttons that change something are left
 out there; the product's admin is a link away.
+
+## Agent jobs
+
+The dev site's Jobs page hands work to Claude agents and shows what they do.
+So does `saf-dev-site job`:
+
+```bash
+npx --prefix saflib saf-dev-site job start shop "Fix the open issue about timeouts"
+npx --prefix saflib saf-dev-site job send shop-1 "Add a test for that"
+npx --prefix saflib saf-dev-site job delete shop-1
+```
+
+Each job has its own container, with a clone of the repository on a new
+branch. It reads that product's ops API and reaches Claude and npm, all
+through a gateway that holds the ops token. It has none of your folders and
+no way to push; its commits are copied to its branch in your checkout after
+each turn. `up` starts the runner behind all this, on your machine, and
+`down` stops it and the agents. It needs a token from `claude setup-token`, saved in 1Password and
+named in `saf-products.json` as `"claude_token_ref": "op://…"`.

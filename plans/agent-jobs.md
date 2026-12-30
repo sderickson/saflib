@@ -1,0 +1,100 @@
+# Agent jobs (plan)
+
+Status: **started** (2026-12-29). Phase 1 in progress.
+
+## Goal
+
+From the dev site, hand work on any product to a Claude agent running in its
+own container, talk to it while it works, review what it did, preview it, and
+land it. One agent per repository, each on one branch with several changes.
+saflib's agent goes first when a problem is shared; the products' agents pick
+its work up.
+
+## Pieces
+
+- **Job**: a repository, a branch, the ops items it's for, a conversation and
+  a container. The dev site's database keeps it; the container is disposable.
+- **Runner**: a process on the host, started by `saf-dev-site up` and stopped
+  by `down`. It connects out to the dev site and does what's asked from a
+  fixed list: start or stop a job, copy its branch out, start or stop a
+  preview, report memory, renew a sign-in. It never runs a command it was
+  sent. The dev site doesn't get Docker's socket, which amounts to control of
+  the host.
+- **Job container**: Claude Code as a non-root user, with a clone of the
+  repository (and submodules) on a named volume. No GitHub access, no ops
+  token, no host folders, no Docker socket.
+- **Gateway**: the only thing a job container can reach. The job network is
+  `internal`, so there's no other way out, and the agent can't change that
+  from inside. It passes HTTPS through to an allowlist (Anthropic's API, the
+  npm registry) and serves the job's own API.
+- **Job API**, by a key made for the job: the product's ops reads,
+  acknowledging, proposing changes to apply after deploy, and the review
+  narrative, questions and comments of the job's branch. Nothing else on the
+  dev site, and no other product.
+
+## Untrusted text
+
+Logs, errors and tickets can hold text from strangers, written to look like
+instructions. No single measure stops that, so:
+
+- Prompts carry item ids, never their text. The agent looks items up, so the
+  text arrives as a tool result, which Claude is trained to treat as
+  information, under the ops API's `untrusted` key.
+- The job's standing instructions say what `untrusted` means.
+- A support ticket reaches an agent only when a person attached it.
+- If it's fooled anyway, it can change one clone, acknowledge items on one
+  product, and reach only the allowlist. A person reviews before anything
+  lands.
+
+## Token scopes
+
+`ops:triage` covers acknowledging and resolving. Add `ops:ack` for
+acknowledging alone, which `ops:triage` keeps including, so existing tokens
+work. The gateway uses `ops:read` and `ops:ack` sessions; the dev site gets
+`ops:triage` only for applying reviewed changes.
+
+## Changes after deploy
+
+A bundle in the narrative can list ops changes ("resolve issue X"). They're
+approved with the bundle and wait until the product's deployed commit
+contains the landed one (for saflib, until the product's saflib pointer
+does). With no valid sign-in they wait for the next one. An issue that comes
+back is already marked regressed by the ops API.
+
+## Claude's sign-in
+
+A token from `claude setup-token`, kept in 1Password, rather than a copy of
+the host's login: copies refresh separately and sign each other out. It
+can't be used with Remote Control, so conversations are in the dev site.
+
+## Memory
+
+A page shows memory by product and job. The runner stops its own idle jobs
+and previews (the volume and conversation stay, so a follow-up starts them
+again) and deletes a job once its commits are on the base branch. It never
+stops containers it didn't start.
+
+## Preview
+
+A product's dev stack run from the job's clone, one at a time, in place of
+that product's usual stack and on a copy of its data, so a branch's
+migrations don't reach the normal dev data.
+
+## Phases
+
+1. Gateway, job container and runner core, driven by `saf-dev-site job`
+   from the command line: start, follow up, stop, copy the branch out.
+2. Jobs in the dev site: start from the ops table, live conversation, memory
+   page. `ops:ack`.
+3. Review for any repository's job branches; ops changes after deploy.
+4. Preview.
+
+## Open questions
+
+- Which model jobs run on, and whether each job can choose.
+- How long idle is before a job's container stops (start with 30 minutes).
+
+## Decisions
+
+- 2026-12-29: one agent per repository, not per problem.
+- 2026-12-29: agents acknowledge; resolving waits for review and deploy.

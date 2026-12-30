@@ -1,0 +1,269 @@
+import { execFile, spawn } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import { copyBranch } from "./copy-branch.ts";
+import {
+  agentArgs,
+  containersArgs,
+  gatewayArgs,
+  gitArgs,
+  jobNames,
+  joinArgs,
+  networkArgs,
+  setupArgs,
+  turnArgs,
+  volumeArgs,
+  type JobSpec,
+} from "#internal/job-docker.ts";
+
+const exec = promisify(execFile);
+const docker = async (args: string[]) => (await exec("docker", args, { maxBuffer: 64 * 1024 * 1024 })).stdout.trim();
+const git = async (cwd: string, args: string[]) => (await exec("git", args, { cwd })).stdout.trim();
+
+/** Where the files the containers mount are. */
+const INTERNAL = path.join(import.meta.dirname, "../internal");
+
+/** A job as saved on the host. */
+export interface Job extends JobSpec {
+  created_at: string;
+  /** The conversation, once there's been a turn. */
+  session_id: string | null;
+  /** The commit last copied out of each of its repositories, by path. */
+  copied?: Record<string, string>;
+}
+
+/** Where jobs are saved, a file each. */
+const jobsDir = () => path.join(homedir(), ".cache", "saf-dev-site", "jobs");
+const jobFile = (id: string) => path.join(jobsDir(), `${id}.json`);
+
+const save = async (job: Job) => {
+  await mkdir(jobsDir(), { recursive: true, mode: 0o700 });
+  await writeFile(jobFile(job.id), `${JSON.stringify(job, null, 2)}\n`, { mode: 0o600 });
+};
+
+/** A saved job; throws when there's none by that id. */
+export async function readJob(id: string): Promise<Job> {
+  checkId(id);
+  try {
+    return JSON.parse(await readFile(jobFile(id), "utf8"));
+  } catch {
+    throw new Error(`No job "${id}".`);
+  }
+}
+
+/** How much memory each job's containers use, in MB. A job that's stopped isn't in it. */
+export async function jobMemory(): Promise<Map<string, number>> {
+  const running = await docker(["ps", "--filter", "label=saf.job", "--format", '{{.Names}}\t{{.Label "saf.job"}}']);
+  const memory = new Map<string, number>();
+  if (!running) return memory;
+  const jobs = new Map(running.split("\n").map((line) => line.split("\t") as [string, string]));
+  // One that stops in between makes the command fail; the next call gets it right.
+  const stats = await docker(["stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}", ...jobs.keys()]);
+  for (const line of stats.split("\n")) {
+    const [name, usage = ""] = line.split("\t");
+    const job = jobs.get(name!);
+    if (job) memory.set(job, (memory.get(job) ?? 0) + megabytes(usage));
+  }
+  return memory;
+}
+
+/** Docker's `75.49MiB / 3GiB`, in MB. */
+function megabytes(usage: string): number {
+  const [, amount, unit] = /^([\d.]+)([KMG]?i?B)/.exec(usage) ?? [];
+  const scale = { B: 1 / 1024 / 1024, KiB: 1 / 1024, MiB: 1, GiB: 1024 }[unit ?? ""] ?? 0;
+  return Math.round(Number(amount ?? 0) * scale);
+}
+
+/** A checkout's main branch: `main`, or `master` where there isn't one. */
+async function mainBranch(repo: string): Promise<string> {
+  for (const name of ["main", "master"]) {
+    if (await git(repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${name}`]).catch(() => null)) return name;
+  }
+  throw new Error(`${repo} has no main or master branch.`);
+}
+
+function checkId(id: string): void {
+  if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(id)) throw new Error("A job's id is lowercase letters, digits and dashes.");
+}
+
+/**
+ * Makes a job: clones the checkout, at its main branch or what's checked out,
+ * onto a new branch in the job's own volume, installs dependencies, and
+ * starts its containers. Uncommitted changes aren't included. Cleans up
+ * after itself when a step fails.
+ */
+export async function createJob(options: {
+  id: string;
+  repo: string;
+  branch: string;
+  base: "main" | "current";
+  product?: string;
+  opsDir: string;
+}): Promise<Job> {
+  checkId(options.id);
+  if (await readJob(options.id).then(() => true, () => false)) throw new Error(`There's already a job "${options.id}".`);
+  const repo = await git(options.repo, ["rev-parse", "--show-toplevel"]);
+  await git(repo, ["check-ref-format", "--branch", options.branch]);
+  const base = await git(repo, ["rev-parse", "--verify", "--end-of-options", `${options.base === "main" ? await mainBranch(repo) : "HEAD"}^{commit}`]);
+  const gitDir = await git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  const job: Job = {
+    id: options.id,
+    repo,
+    branch: options.branch,
+    base,
+    product: options.product ?? null,
+    created_at: new Date().toISOString(),
+    session_id: null,
+  };
+  try {
+    await docker(volumeArgs(job.id));
+    await docker(setupArgs(job, gitDir, path.join(INTERNAL, "setup.sh")));
+    await startContainers(job, options.opsDir);
+  } catch (error) {
+    await removeContainers(job.id);
+    await docker(["volume", "rm", "-f", jobNames(job.id).volume]);
+    throw error;
+  }
+  await save(job);
+  return job;
+}
+
+async function startContainers(job: Job, opsDir: string): Promise<void> {
+  await docker(networkArgs(job.id));
+  await docker(gatewayArgs(job, INTERNAL, opsDir));
+  await docker(joinArgs(job.id));
+  await docker(agentArgs(job));
+}
+
+async function removeContainers(id: string): Promise<void> {
+  const containers = await docker(containersArgs(id));
+  if (containers) await docker(["rm", "-f", ...containers.split("\n")]);
+  await docker(["network", "rm", jobNames(id).network]).catch(() => {});
+}
+
+/** Stops a job's containers. Its work and conversation stay, and the next message starts it again. */
+export async function stopJob(id: string): Promise<void> {
+  await readJob(id);
+  await removeContainers(id);
+}
+
+/** Deletes a job and its work, even one that was only partly made. Check {@link unsavedWork} first. */
+export async function deleteJob(id: string): Promise<void> {
+  checkId(id);
+  await removeContainers(id);
+  await docker(["volume", "rm", "-f", jobNames(id).volume]);
+  await rm(jobFile(id), { force: true });
+}
+
+/**
+ * Sends the agent a message and streams its answer: each of Claude Code's
+ * `stream-json` events goes to `onEvent`. Starts the job if it's stopped.
+ */
+export async function sendToJob(
+  id: string,
+  message: string,
+  options: { token: string; opsDir: string; model?: string; onEvent: (event: Record<string, unknown>) => void },
+): Promise<{ ok: boolean }> {
+  const job = await readJob(id);
+  if (!(await docker(["ps", "-q", "--filter", `name=^${jobNames(id).agent}$`]))) {
+    await removeContainers(id);
+    await startContainers(job, options.opsDir);
+  }
+  const child = spawn("docker", turnArgs(id, { sessionId: job.session_id ?? undefined, model: options.model }), {
+    env: { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: options.token },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  child.stdin.end(message);
+  let ok = false;
+  let answered = false;
+  let buffer = "";
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+    const lines = (buffer + chunk).split("\n");
+    buffer = lines.pop()!;
+    for (const line of lines) {
+      let event: Record<string, unknown>;
+      try {
+        event = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (typeof event.session_id === "string") job.session_id = event.session_id;
+      answered ||= event.type === "assistant";
+      if (event.type === "result") ok = event.is_error !== true;
+      options.onEvent(event);
+    }
+  });
+  await new Promise<void>((resolve, reject) => child.on("error", reject).on("close", () => resolve()));
+  // Also after a turn that was stopped, so the conversation goes on from there.
+  if (ok || answered) await save(job);
+  return { ok };
+}
+
+/** A repository in a job (it, or a submodule) and where its branch started and is now. */
+interface JobRepo {
+  sub: string;
+  base: string;
+  commit: string;
+}
+
+/** The job's repositories the agent committed to, submodules first. */
+async function changedRepos(job: Job): Promise<JobRepo[]> {
+  const inJob = (args: string[]) => docker(gitArgs(job.id, args));
+  const repos = [{ sub: ".", base: job.base }];
+  for (const line of (await inJob(["ls-tree", "-r", job.base])).split("\n")) {
+    const match = /^160000 commit ([0-9a-f]+)\t(.+)$/.exec(line);
+    if (match) repos.push({ sub: match[2]!, base: match[1]! });
+  }
+  const changed: JobRepo[] = [];
+  for (const { sub, base } of repos.reverse()) {
+    // Fails for a submodule that wasn't checked out on the host, so isn't in the job.
+    const commit = await inJob(["-C", sub, "rev-parse", "--verify", `refs/heads/${job.branch}`]).catch(() => null);
+    if (commit && commit !== base) changed.push({ sub, base, commit });
+  }
+  return changed;
+}
+
+/**
+ * Copies a job's branch into the host's checkout, and its submodules' into
+ * theirs where the agent committed to them (see {@link copyBranch}). Nothing
+ * is checked out. Returns what was copied.
+ */
+export async function fetchJobBranch(id: string): Promise<{ repo: string; branch: string; commit: string }[]> {
+  const job = await readJob(id);
+  const ref = `refs/heads/${job.branch}`;
+  const copied: { repo: string; branch: string; commit: string }[] = [];
+  // Submodules first, so the pointers in the repository's commits resolve.
+  for (const { sub, base, commit } of await changedRepos(job)) {
+    const dir = await mkdtemp(path.join(tmpdir(), "saf-job-"));
+    try {
+      const file = path.join(dir, "branch.bundle");
+      const { stdout } = await exec("docker", gitArgs(id, ["-C", sub, "bundle", "create", "--quiet", "-", ref, `^${base}`]), {
+        encoding: "buffer",
+        maxBuffer: 512 * 1024 * 1024,
+      });
+      await writeFile(file, stdout);
+      const target = path.join(job.repo, sub);
+      await copyBranch({ target, bundle: file, ref, lastCopied: job.copied?.[sub] });
+      job.copied = { ...job.copied, [sub]: commit };
+      await save(job);
+      copied.push({ repo: target, branch: job.branch, commit });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+  return copied;
+}
+
+/** What deleting a job would lose: uncommitted changes, and branches the host doesn't have the latest of. */
+export async function unsavedWork(id: string): Promise<string[]> {
+  const job = await readJob(id);
+  const unsaved: string[] = [];
+  if (await docker(gitArgs(id, ["status", "--porcelain"]))) unsaved.push("changes the agent hasn't committed");
+  for (const { sub, commit } of await changedRepos(job)) {
+    const has = await git(path.join(job.repo, sub), ["cat-file", "-e", `${commit}^{commit}`]).then(() => true, () => false);
+    if (!has) unsaved.push(`commits on ${job.branch}${sub === "." ? "" : ` in ${sub}`} that haven't been fetched`);
+  }
+  return unsaved;
+}

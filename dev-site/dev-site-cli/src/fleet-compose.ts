@@ -30,17 +30,17 @@ export const fleetComposeArgs = (command: "up" | "down"): string[] => [
  */
 export function fleetComposeEnv(
   env: NodeJS.ProcessEnv,
-  paths: { gitDir: string; opsDir: string },
+  paths: { gitDir: string; opsDir: string; runnerDir: string },
 ): NodeJS.ProcessEnv {
   const { npm_config_prefix: _prefix, npm_config_local_prefix: _localPrefix, ...rest } = env;
-  return { ...rest, SAF_GIT_DIR: paths.gitDir, SAF_DEV_SITE_OPS_DIR: paths.opsDir };
+  return { ...rest, SAF_GIT_DIR: paths.gitDir, SAF_DEV_SITE_OPS_DIR: paths.opsDir, SAF_DEV_SITE_RUNNER_DIR: paths.runnerDir };
 }
 
 /** Runs commands in this saflib checkout with {@link fleetComposeEnv}, showing their output; throws when one fails. */
-export function fleetRunner(opsDir: string): (command: string, args: string[]) => void {
+export function fleetRunner(dirs: { opsDir: string; runnerDir: string }): (command: string, args: string[]) => void {
   const cwd = saflibRoot();
   const gitDir = execFileSync("git", ["rev-parse", "--absolute-git-dir"], { cwd, encoding: "utf8" }).trim();
-  const env = fleetComposeEnv(process.env, { gitDir, opsDir });
+  const env = fleetComposeEnv(process.env, { gitDir, ...dirs });
   return (command, args) => {
     const { status } = spawnSync(command, args, { cwd, env, stdio: "inherit" });
     if (status !== 0) throw new Error(`${command} ${args[0]} failed (exit ${status ?? "?"})`);

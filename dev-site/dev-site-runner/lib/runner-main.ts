@@ -1,0 +1,41 @@
+/**
+ * The runner's process: `saf-dev-site up` starts it, with its settings
+ * (the Claude token among them) as JSON on stdin so they're in no process
+ * list or file. Ends on SIGTERM, stopping the jobs' containers.
+ */
+import { randomBytes } from "node:crypto";
+import type { AddressInfo } from "node:net";
+import { text } from "node:stream/consumers";
+import * as operations from "./jobs.ts";
+import { saveRunnerAddress } from "./runner-client.ts";
+import { createRunnerServer } from "./runner-server.ts";
+import { Runner, type JobTarget } from "./runner.ts";
+
+/** What the runner is told when it starts. */
+export interface RunnerSettings {
+  /** Where conversations are kept. */
+  dir: string;
+  /** Where it saves its address. */
+  addressDir: string;
+  opsDir: string;
+  /** The Claude token. */
+  token: string;
+  targets: JobTarget[];
+}
+
+const settings: RunnerSettings = JSON.parse(await text(process.stdin));
+const runner = new Runner({ ...settings, targets: () => settings.targets, operations });
+await runner.load();
+
+const secret = randomBytes(32).toString("base64url");
+const server = createRunnerServer(runner, secret);
+// Loopback: Docker Desktop passes the dev site's container through to it, and nothing else on the network gets here.
+server.listen(0, "127.0.0.1", async () => {
+  await saveRunnerAddress(settings.addressDir, { port: (server.address() as AddressInfo).port, secret, pid: process.pid });
+  console.log(`Runner ${process.pid} is ready.`);
+});
+
+process.on("SIGTERM", () => {
+  server.close();
+  void runner.close().finally(() => process.exit(0));
+});

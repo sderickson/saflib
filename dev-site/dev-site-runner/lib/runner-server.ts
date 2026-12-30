@@ -1,0 +1,73 @@
+import { timingSafeEqual } from "node:crypto";
+import http from "node:http";
+import { RunnerError, type Runner } from "./runner.ts";
+
+const MAX_BODY = 200_000;
+
+/**
+ * The runner's API, for the dev site's server only: it needs the secret
+ * `saf-dev-site up` made, as a bearer token. These are all the things it can
+ * be asked to do; none takes a command or a path.
+ */
+export function createRunnerServer(runner: Runner, secret: string): http.Server {
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return http.createServer((req, res) => {
+    const send = (status: number, body: unknown) =>
+      res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+    const given = Buffer.from(req.headers.authorization ?? "");
+    if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+      send(401, { message: "Not allowed." });
+      return;
+    }
+    route(runner, req).then(
+      (body) => send(200, body),
+      (error: unknown) => {
+        if (error instanceof RunnerError) return send(error.status, { message: error.message });
+        console.error(error);
+        send(500, { message: "The runner failed; see its log." });
+      },
+    );
+  });
+}
+
+async function route(runner: Runner, req: http.IncomingMessage): Promise<unknown> {
+  const url = new URL(req.url ?? "/", "http://runner");
+  const [, root, id, action] = url.pathname.split("/");
+  const is = (method: string, wanted?: string) => req.method === method && action === wanted;
+  if (root !== "jobs") throw new RunnerError(404, "No such route.");
+  if (!id) {
+    if (req.method === "GET") return { targets: runner.targets().map(({ id, name }) => ({ id, name })), jobs: runner.list() };
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      return { job: await runner.create({ target: text(body, "target"), message: text(body, "message"), model: text(body, "model"), base: body.base === "current" ? "current" : "main" }) };
+    }
+  } else {
+    if (is("GET")) {
+      const job = runner.get(id);
+      return { job, events: await runner.events(id, Number(url.searchParams.get("after")) || 0) };
+    }
+    if (is("POST", "messages")) return { job: await runner.send(id, text(await readBody(req), "message")) };
+    if (is("POST", "stop")) return { job: (await runner.stop(id), runner.get(id)) };
+    if (is("DELETE")) return await runner.delete(id, url.searchParams.get("force") === "true").then(() => ({}));
+  }
+  throw new RunnerError(404, "No such route.");
+}
+
+async function readBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+  let body = "";
+  for await (const chunk of req.setEncoding("utf8")) {
+    body += chunk;
+    if (body.length > MAX_BODY) throw new RunnerError(413, "Too long.");
+  }
+  try {
+    return JSON.parse(body) ?? {};
+  } catch {
+    throw new RunnerError(400, "Expected JSON.");
+  }
+}
+
+function text(body: Record<string, unknown>, field: string): string {
+  const value = body[field];
+  if (typeof value !== "string" || !value.trim()) throw new RunnerError(400, `"${field}" is required.`);
+  return value;
+}

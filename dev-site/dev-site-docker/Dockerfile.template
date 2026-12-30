@@ -19,7 +19,7 @@ RUN npm install -g npm@11.14.1
 #
 # Claude Code — OAuth session is bind-mounted at runtime from the host
 # (see resolve-claude-credentials.sh → ~/.claude/.credentials.json).
-ARG CLAUDE_CODE_VERSION=2.1.278
+ARG CLAUDE_CODE_VERSION=2.1.358
 RUN --mount=type=cache,target=/root/.npm \
   npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 

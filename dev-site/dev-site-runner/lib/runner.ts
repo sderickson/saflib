@@ -1,0 +1,307 @@
+import { appendFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { turnEvents, type TurnEvent } from "#internal/turn-events.ts";
+
+/** Somewhere an agent can work: a product, or saflib itself. */
+export interface JobTarget {
+  id: string;
+  name: string;
+  /** The checkout's absolute path. */
+  repo: string;
+  /** Whether it has an ops API the agent can read. */
+  ops: boolean;
+}
+
+/** One line of a job's conversation, numbered from 1. */
+export interface JobEvent extends TurnEvent {
+  n: number;
+  at: string;
+}
+
+/**
+ * `preparing`: cloning and installing. `working`: a turn is going. `idle`:
+ * waiting for a message. `failed`: it was never set up; delete it.
+ */
+export type JobStatus = "preparing" | "working" | "idle" | "failed";
+
+/** A job as the dev site shows it. */
+export interface JobSummary {
+  id: string;
+  target: string;
+  /** The start of its first message. */
+  title: string;
+  branch: string;
+  model: string;
+  status: JobStatus;
+  created_at: string;
+  /** The commit last copied to the checkout; null when there's nothing yet. */
+  fetched_commit: string | null;
+  /** What its containers use; null when they're stopped. */
+  memory_mb: number | null;
+}
+
+/** What a new job needs. */
+export interface NewJob {
+  target: string;
+  message: string;
+  model: string;
+  /** Where its branch starts: the main branch, or what's checked out (without uncommitted changes). */
+  base: "main" | "current";
+}
+
+/** The parts of `jobs.ts` the runner drives; tests pass fakes. */
+export interface JobOperations {
+  createJob(options: { id: string; repo: string; branch: string; base: "main" | "current"; product?: string; opsDir: string }): Promise<unknown>;
+  sendToJob(
+    id: string,
+    message: string,
+    options: { token: string; opsDir: string; model?: string; onEvent: (event: Record<string, unknown>) => void },
+  ): Promise<{ ok: boolean }>;
+  fetchJobBranch(id: string): Promise<{ repo: string; branch: string; commit: string }[]>;
+  unsavedWork(id: string): Promise<string[]>;
+  stopJob(id: string): Promise<void>;
+  deleteJob(id: string): Promise<void>;
+  jobMemory(): Promise<Map<string, number>>;
+}
+
+/** A request the runner turns down, with the HTTP status that says why. */
+export class RunnerError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const TITLE_LENGTH = 100;
+/** Asking Docker takes a second or two, so answers are kept this long. */
+const MEMORY_MS = 10_000;
+
+/**
+ * Keeps agent jobs going in the background: a turn runs to its end whoever
+ * is watching, each job's conversation is on disk, and its commits are
+ * copied to the checkout after every turn. One per machine.
+ */
+export class Runner {
+  private readonly jobs = new Map<string, JobSummary>();
+  private readonly lengths = new Map<string, number>();
+  private readonly stopping = new Set<string>();
+  private memory = new Map<string, number>();
+  private memoryAsked = 0;
+  private readonly options: {
+    dir: string;
+    opsDir: string;
+    token: string;
+    targets: () => JobTarget[];
+    operations: JobOperations;
+  };
+  /** Appends in order, a job at a time. */
+  private writes: Promise<void> = Promise.resolve();
+
+  constructor(options: Runner["options"]) {
+    this.options = options;
+  }
+
+  /** Loads the saved jobs. A turn the last runner was cut off in is stopped, not resumed. */
+  async load(): Promise<void> {
+    await mkdir(this.options.dir, { recursive: true, mode: 0o700 });
+    for (const file of await readdir(this.options.dir)) {
+      if (!file.endsWith(".summary.json")) continue;
+      const job: JobSummary = JSON.parse(await readFile(path.join(this.options.dir, file), "utf8"));
+      this.jobs.set(job.id, job);
+      this.lengths.set(job.id, (await this.events(job.id, 0)).length);
+      if (job.status === "preparing") {
+        this.record(job.id, { kind: "failed", text: "The runner stopped while this was being set up." });
+        await this.options.operations.deleteJob(job.id).catch((error) => console.error(error));
+        await this.update(job, "failed");
+      } else if (job.status === "working") {
+        await this.options.operations.stopJob(job.id).catch(() => {});
+        this.record(job.id, { kind: "failed", text: "The runner stopped during this turn. Send a message to go on." });
+        await this.update(job, "idle");
+      }
+    }
+  }
+
+  targets(): JobTarget[] {
+    return this.options.targets();
+  }
+
+  /** Every job, newest first. Memory is from the last time Docker was asked. */
+  list(): JobSummary[] {
+    this.askMemory();
+    return [...this.jobs.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((job) => this.withMemory(job));
+  }
+
+  get(id: string): JobSummary {
+    return this.withMemory(this.find(id));
+  }
+
+  private find(id: string): JobSummary {
+    const job = this.jobs.get(id);
+    if (!job) throw new RunnerError(404, "No such job.");
+    return job;
+  }
+
+  private withMemory = (job: JobSummary): JobSummary => ({ ...job, memory_mb: this.memory.get(job.id) ?? null });
+
+  private askMemory(): void {
+    if (Date.now() - this.memoryAsked < MEMORY_MS) return;
+    this.memoryAsked = Date.now();
+    this.options.operations.jobMemory().then(
+      (memory) => (this.memory = memory),
+      () => {},
+    );
+  }
+
+  /** Stops every job's containers, for when the runner itself is stopping. */
+  async close(): Promise<void> {
+    const started = [...this.jobs.values()].filter((job) => job.status === "working" || job.status === "idle");
+    for (const job of started) if (job.status === "working") this.stopping.add(job.id);
+    await Promise.allSettled(started.map((job) => this.options.operations.stopJob(job.id)));
+    await this.writes;
+  }
+
+  /** A job's conversation after event `after`. */
+  async events(id: string, after: number): Promise<JobEvent[]> {
+    this.find(id);
+    await this.writes;
+    const text = await readFile(this.eventsFile(id), "utf8").catch(() => "");
+    return text
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as JobEvent)
+      .filter((event) => event.n > after);
+  }
+
+  /** Starts a job and returns at once; setting up and the first turn go on in the background. */
+  async create(input: NewJob): Promise<JobSummary> {
+    const target = this.targets().find((t) => t.id === input.target);
+    if (!target) throw new RunnerError(400, "No such product.");
+    let n = 1;
+    while (this.jobs.has(`${target.id}-${n}`)) n++;
+    const id = `${target.id}-${n}`;
+    const created_at = new Date().toISOString();
+    const job: JobSummary = {
+      id,
+      target: target.id,
+      title: input.message.split("\n")[0]!.slice(0, TITLE_LENGTH),
+      // Dated, so a number used again after a job is deleted doesn't meet its old branch.
+      branch: `agent/${id}-${created_at.slice(0, 16).replace(/[-:T]/g, "")}`,
+      model: input.model,
+      status: "preparing",
+      created_at,
+      fetched_commit: null,
+      memory_mb: null,
+    };
+    this.jobs.set(id, job);
+    this.lengths.set(id, 0);
+    await this.update(job, "preparing");
+    this.record(id, { kind: "you", text: input.message });
+    void this.prepare(job, target, input);
+    return { ...job };
+  }
+
+  private async prepare(job: JobSummary, target: JobTarget, input: NewJob): Promise<void> {
+    try {
+      await this.options.operations.createJob({
+        id: job.id,
+        repo: target.repo,
+        branch: job.branch,
+        base: input.base,
+        product: target.ops ? target.id : undefined,
+        opsDir: this.options.opsDir,
+      });
+    } catch (error) {
+      this.record(job.id, { kind: "failed", text: `Couldn't set up: ${reason(error)}` });
+      await this.update(job, "failed");
+      return;
+    }
+    await this.turn(job, input.message);
+  }
+
+  /** Sends a follow-up and returns at once. One turn at a time. */
+  async send(id: string, message: string): Promise<JobSummary> {
+    const job = this.find(id);
+    if (job.status !== "idle") throw new RunnerError(409, "It can take a message once it's idle.");
+    // Before anything is awaited, so two at once can't both start.
+    job.status = "working";
+    this.record(id, { kind: "you", text: message });
+    void this.turn(job, message);
+    return { ...job };
+  }
+
+  private async turn(job: JobSummary, message: string): Promise<void> {
+    const { operations, token, opsDir } = this.options;
+    try {
+      await this.update(job, "working");
+      let finished = false;
+      await operations.sendToJob(job.id, message, {
+        token,
+        opsDir,
+        model: job.model,
+        onEvent: (event) => {
+          for (const e of turnEvents(event)) {
+            finished ||= e.kind === "done" || e.kind === "failed";
+            this.record(job.id, { ...e, text: e.text.replaceAll(token, "[token]") });
+          }
+        },
+      });
+      if (!finished) this.record(job.id, { kind: "failed", text: this.stopping.has(job.id) ? "Stopped." : "The agent ended without finishing." });
+      const copied = await operations.fetchJobBranch(job.id);
+      const commit = copied.at(-1)?.commit;
+      if (commit && commit !== job.fetched_commit) {
+        job.fetched_commit = commit;
+        this.record(job.id, { kind: "copied", text: `${job.branch} is in your checkout, at ${commit.slice(0, 9)}.` });
+      }
+    } catch (error) {
+      this.record(job.id, { kind: "failed", text: reason(error).replaceAll(token, "[token]") });
+    } finally {
+      this.stopping.delete(job.id);
+      await this.update(job, "idle");
+    }
+  }
+
+  /** Stops a job's containers, and the turn it's in. Its work and conversation stay. */
+  async stop(id: string): Promise<void> {
+    const job = this.find(id);
+    if (job.status === "preparing") throw new RunnerError(409, "It's still being set up.");
+    if (job.status === "working") this.stopping.add(id);
+    if (job.status !== "failed") await this.options.operations.stopJob(id);
+    this.memory.delete(id);
+  }
+
+  /** Deletes a job; refused while it's busy, or when that would lose work and `force` isn't set. */
+  async delete(id: string, force: boolean): Promise<void> {
+    const job = this.find(id);
+    if (job.status === "preparing" || job.status === "working") throw new RunnerError(409, "Stop it first.");
+    if (job.status === "idle") {
+      const unsaved = force ? [] : await this.options.operations.unsavedWork(id);
+      if (unsaved.length) throw new RunnerError(409, `It has ${unsaved.join(", and ")}.`);
+    }
+    await this.options.operations.deleteJob(id);
+    this.jobs.delete(id);
+    await this.writes;
+    await rm(this.eventsFile(id), { force: true });
+    await rm(this.summaryFile(id), { force: true });
+  }
+
+  private record(id: string, event: TurnEvent): void {
+    const n = (this.lengths.get(id) ?? 0) + 1;
+    this.lengths.set(id, n);
+    const line = JSON.stringify({ n, at: new Date().toISOString(), ...event } satisfies JobEvent);
+    this.writes = this.writes.then(() => appendFile(this.eventsFile(id), `${line}\n`, { mode: 0o600 })).catch((error) => console.error(error));
+  }
+
+  private async update(job: JobSummary, status: JobStatus): Promise<void> {
+    job.status = status;
+    await writeFile(this.summaryFile(job.id), JSON.stringify(job), { mode: 0o600 });
+  }
+
+  private readonly eventsFile = (id: string) => path.join(this.options.dir, `${id}.events.jsonl`);
+  private readonly summaryFile = (id: string) => path.join(this.options.dir, `${id}.summary.json`);
+}
+
+const reason = (error: unknown): string => {
+  const { stderr, message } = error as { stderr?: unknown; message?: string };
+  return String(stderr || message || error).trim().slice(-1000);
+};
