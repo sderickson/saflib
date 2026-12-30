@@ -1,0 +1,10 @@
+import { createHandler } from "@saflib/express";
+import { askRunner } from "./_runner.ts";
+
+/** Delete an agent job, its clone and its conversation. */
+export const deleteAgentJobHandler = createHandler(async (req, res) => {
+  // A boolean once validated against the spec, a string otherwise.
+  const force = String(req.query.force) === "true";
+  await askRunner((runner) => runner.delete(req.params.id as string, force));
+  res.status(204).end();
+});

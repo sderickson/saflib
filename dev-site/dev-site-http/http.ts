@@ -9,6 +9,7 @@ import fs from "node:fs";
 import { randomBytes } from "node:crypto";
 import { devSiteDb } from "@saflib/dev-site-db/instances";
 import { devSiteHttpStorage } from "./context.ts";
+import type { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
 import type { JobTriggerMap } from "./annotate-spec-inventory-jobs.ts";
 
 import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
@@ -31,6 +32,8 @@ export type CreateDevSiteHttpAppOptions = {
   workflow_workspace?: string;
   /** The folder with the product list and ops sessions from `saf-dev-site up`, for the ops table. */
   ops_dir?: string;
+  /** The agent job runner on the host, for the Jobs page. */
+  runner?: RunnerClient;
   /**
    * Directory of built SPA assets (Vite `dist`). When set, Express serves them
    * and falls back to `index.html` for client-side routes. API routes live under
@@ -150,6 +153,7 @@ export function createDevSiteHttpApp(
   const github_repo = options.github_repo;
   const workflow_workspace = options.workflow_workspace;
   const ops_dir = options.ops_dir;
+  const runner = options.runner;
   const dbPath = devSiteDb.getDbPath(dbKey!);
   const jobTriggerMap = options.jobTriggerMap;
 
@@ -172,6 +176,7 @@ export function createDevSiteHttpApp(
         github_repo,
         workflow_workspace,
         ops_dir,
+        runner,
         dbPath,
         jobTriggerMap,
       },

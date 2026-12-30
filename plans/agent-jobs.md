@@ -1,6 +1,9 @@
 # Agent jobs (plan)
 
-Status: **started** (2026-12-29). Phase 1 in progress.
+Status: **started** (2026-12-29). Phase 1 is done.
+Phase 2 has the Jobs page: starting jobs, live conversations, replies, stop,
+delete, each job's memory. Left in it: `ops:ack`, stopping idle jobs by
+itself, and starting a job from an ops item.
 
 ## Goal
 
@@ -13,10 +16,10 @@ its work up.
 ## Pieces
 
 - **Job**: a repository, a branch, the ops items it's for, a conversation and
-  a container. The dev site's database keeps it; the container is disposable.
+  a container. The runner keeps it on the host; the container is disposable.
 - **Runner**: a process on the host, started by `saf-dev-site up` and stopped
-  by `down`. It connects out to the dev site and does what's asked from a
-  fixed list: start or stop a job, copy its branch out, start or stop a
+  by `down`. It listens on loopback, wants a secret only the dev site's
+  container and the command line get, and does what's asked from a fixed list: start or stop a job, copy its branch out, start or stop a
   preview, report memory, renew a sign-in. It never runs a command it was
   sent. The dev site doesn't get Docker's socket, which amounts to control of
   the host.
@@ -91,10 +94,21 @@ migrations don't reach the normal dev data.
 
 ## Open questions
 
-- Which model jobs run on, and whether each job can choose.
 - How long idle is before a job's container stops (start with 30 minutes).
 
 ## Decisions
 
 - 2026-12-29: one agent per repository, not per problem.
 - 2026-12-29: agents acknowledge; resolving waits for review and deploy.
+- 2026-12-29: the runner listens and the dev site asks it, rather than the
+  runner connecting out: simpler, and Docker Desktop passes loopback through.
+- 2026-12-29: a gateway per job, so the job needs no key of its own.
+- 2026-12-29: Opus 5.6 unless the job says otherwise. Branches start at the
+  main branch unless told to use what's checked out.
+- 2026-12-29: when Docker runs out of memory, agents are killed first. Five
+  jobs installing at once peaked 2.4 GB above the rest.
+
+## Snags in the workflows
+
+- `openapi/route` can't finish on its own: verify wants a handler for every
+  route. One workflow for a route with its handler and request would fix it.

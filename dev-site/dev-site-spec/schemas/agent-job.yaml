@@ -1,0 +1,25 @@
+type: object
+description: >
+  Work handed to a Claude agent: a container with a clone of one repository
+  on its own branch, and a conversation about it.
+properties:
+  id: { type: string, description: "The target's id and a number, e.g. `shop-1`." }
+  target: { type: string, description: "What it works on: a product's id, or `saflib`." }
+  title: { type: string, description: "The start of its first message." }
+  branch: { type: string, description: "Its branch, in its clone and in your checkout." }
+  model: { type: string, description: "The Claude model." }
+  status:
+    type: string
+    enum: [ preparing, working, idle, failed ]
+    description: >
+      `preparing`: cloning and installing dependencies. `working`: a turn is
+      going. `idle`: waiting for a message. `failed`: it couldn't be set up,
+      so all that's left is to delete it.
+  created_at: { type: string, format: date-time }
+  fetched_commit:
+    type: [ string, "null" ]
+    description: The commit last copied to the branch in your checkout; null when there's nothing yet.
+  memory_mb:
+    type: [ integer, "null" ]
+    description: What its containers use; null when they're stopped.
+required: [ id, target, title, branch, model, status, created_at, fetched_commit, memory_mb ]

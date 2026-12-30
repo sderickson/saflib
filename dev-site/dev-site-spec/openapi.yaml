@@ -80,6 +80,22 @@ paths:
   /api/ops/products:
     get:
       $ref: "./routes/ops-products/list.yaml#/listOpsProducts"
+  /api/agent-jobs:
+    get:
+      $ref: "./routes/agent-jobs/list.yaml#/listAgentJobs"
+    post:
+      $ref: "./routes/agent-jobs/create.yaml#/createAgentJob"
+  /api/agent-jobs/{id}:
+    get:
+      $ref: "./routes/agent-jobs/get.yaml#/getAgentJob"
+    delete:
+      $ref: "./routes/agent-jobs/delete.yaml#/deleteAgentJob"
+  /api/agent-jobs/{id}/messages:
+    post:
+      $ref: "./routes/agent-jobs/send-message.yaml#/sendAgentJobMessage"
+  /api/agent-jobs/{id}/stop:
+    put:
+      $ref: "./routes/agent-jobs/stop.yaml#/stopAgentJob"
   # END WORKFLOW AREA
 
 components:
@@ -163,4 +179,8 @@ components:
       $ref: "./schemas/review-comment.yaml"
     ReviewBundleRoute:
       $ref: "./schemas/review-bundle-route.yaml"
+    AgentJob:
+      $ref: "./schemas/agent-job.yaml"
+    AgentJobEvent:
+      $ref: "./schemas/agent-job-event.yaml"
     # END WORKFLOW AREA

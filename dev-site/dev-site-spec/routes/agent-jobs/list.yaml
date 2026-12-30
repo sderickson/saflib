@@ -1,0 +1,32 @@
+listAgentJobs:
+  summary: Agent jobs, and what they can work on
+  operationId: listAgentJobs
+  x-public: true
+  description: >
+    Every agent job, newest first. Jobs are run by a program on the host that
+    `saf-dev-site up` starts; without it this says so and lists nothing. No
+    agent job route is served on the shared listener.
+  responses:
+    "200":
+      description: The jobs.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ problem, targets, jobs ]
+            properties:
+              problem:
+                type: [ string, "null" ]
+                description: Why there can't be jobs right now; null when there can.
+              targets:
+                type: array
+                description: What a job can work on.
+                items:
+                  type: object
+                  required: [ id, name ]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+              jobs:
+                type: array
+                items: { $ref: "../../schemas/agent-job.yaml" }

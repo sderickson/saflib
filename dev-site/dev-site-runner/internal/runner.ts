@@ -1,6 +1,6 @@
 import { appendFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { turnEvents, type TurnEvent } from "#internal/turn-events.ts";
+import { turnEvents, type TurnEvent } from "./turn-events.ts";
 
 /** Somewhere an agent can work: a product, or saflib itself. */
 export interface JobTarget {

@@ -16,14 +16,14 @@ import {
   turnArgs,
   volumeArgs,
   type JobSpec,
-} from "#internal/job-docker.ts";
+} from "./job-docker.ts";
 
 const exec = promisify(execFile);
 const docker = async (args: string[]) => (await exec("docker", args, { maxBuffer: 64 * 1024 * 1024 })).stdout.trim();
 const git = async (cwd: string, args: string[]) => (await exec("git", args, { cwd })).stdout.trim();
 
 /** Where the files the containers mount are. */
-const INTERNAL = path.join(import.meta.dirname, "../internal");
+const INTERNAL = import.meta.dirname;
 
 /** A job as saved on the host. */
 export interface Job extends JobSpec {

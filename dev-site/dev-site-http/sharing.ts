@@ -8,7 +8,8 @@
  * The switch isn't saved: every start is unshared.
  *
  * The products' ops data (`/api/ops/`) isn't served there even then: it comes
- * from production, using the developer's own access.
+ * from production, using the developer's own access. Nor are agent jobs
+ * (`/api/agent-jobs`), whose conversations can quote it.
  *
  * The listener, not the caller's address, decides: behind Docker Desktop's
  * port forwarding every request comes from the same gateway address.
@@ -80,8 +81,8 @@ export function createSharing(app: express.Express, options: { hostPort?: number
       return;
     }
     // Express matches paths without regard to case, so this must too.
-    if (/^\/api\/ops(\/|$)/i.test(req.path)) {
-      res.status(403).json({ message: "Production ops data isn't shared. It's only served on the owner's machine." });
+    if (/^\/api\/(ops|agent-jobs)(\/|$)/i.test(req.path)) {
+      res.status(403).json({ message: "Production ops data and agent jobs aren't shared. They're only served on the owner's machine." });
       return;
     }
     next();

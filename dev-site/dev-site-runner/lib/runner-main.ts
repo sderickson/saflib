@@ -6,10 +6,10 @@
 import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
-import * as operations from "./jobs.ts";
+import * as operations from "#internal/jobs.ts";
 import { saveRunnerAddress } from "./runner-client.ts";
-import { createRunnerServer } from "./runner-server.ts";
-import { Runner, type JobTarget } from "./runner.ts";
+import { createRunnerServer } from "#internal/runner-server.ts";
+import { Runner, type JobTarget } from "#internal/runner.ts";
 
 /** What the runner is told when it starts. */
 export interface RunnerSettings {

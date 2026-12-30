@@ -56,6 +56,10 @@ export interface DevSiteHttpEnvSchema extends DrizzleEnvSchema, EnvEnvSchema, Ex
    * Absolute path to the folder `saf-dev-site up` saves its product list and ops sessions in, for the table of every product's ops status. It's read on each request, so sessions can be renewed without a restart. Unset: the table says how to start the dev site with it.
    */
   DEV_SITE_OPS_DIR?: string;
+  /**
+   * Absolute path to the folder the agent job runner on the host saves its address and secret in, set by `saf-dev-site up`. Unset: the Jobs page says how to start the dev site with it.
+   */
+  DEV_SITE_RUNNER_DIR?: string;
 }
 
 /**

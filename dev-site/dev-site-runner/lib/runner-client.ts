@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { JobEvent, JobSummary, NewJob } from "./runner.ts";
+import type { JobEvent, JobSummary, NewJob } from "#internal/runner.ts";
 
 /** How to reach a running runner, as it saved it. */
 interface RunnerAddress {
