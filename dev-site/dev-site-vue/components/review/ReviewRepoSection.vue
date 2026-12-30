@@ -59,6 +59,7 @@
           <v-btn size="small" variant="text" :loading="approve.isPending.value" data-test="withdraw" @click="setApproved(false)">
             Withdraw
           </v-btn>
+          <ReviewLand v-if="main" :subdomain="subdomain" :repo="repo" :branch="narrative.branch" :base="narrative.base" />
         </template>
         <template v-else>
           <span class="text-body-2">
@@ -88,6 +89,7 @@
 <script setup lang="ts">
 import { computed, provide, ref } from "vue";
 import ReviewBundleCard from "./ReviewBundleCard.vue";
+import ReviewLand from "./ReviewLand.vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
 import { fetchReviewExport } from "@saflib/dev-site-sdk/requests/review/export";
 import { useBranchReview } from "@saflib/dev-site-sdk/requests/review/get";

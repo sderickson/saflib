@@ -71,6 +71,12 @@ notes its agent wrote. Comment on them and answer their questions there, then
 "Send my review to the agent". For this, the dev site has each product's git
 directory, read-only, and none of the files that aren't in git.
 
+Once you approve a branch, "Land" on its Review page pushes it, opens its PR,
+waits for CI and merges it, with your git and `gh`. It works from a temporary
+worktree, so whatever you have checked out stays as it is, and none of the
+branch's code runs on your machine. The branch checked out in your folder can
+land this way too. One that moves a submodule can't yet: use `npm run land`.
+
 `up` starts the runner behind all this, on your machine, and
 `down` stops it and the agents. It needs a token from `claude setup-token`, saved in 1Password and
 named in `saf-products.json` as `"claude_token_ref": "op://…"`.

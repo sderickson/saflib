@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { Landing } from "#internal/landings.ts";
 import type { JobEvent, JobSummary, NewJob } from "#internal/runner.ts";
 
 /** How to reach a running runner, as it saved it. */
@@ -49,6 +50,9 @@ export class RunnerClient {
   send = (id: string, message: string) => this.ask<{ job: JobSummary }>("POST", `${jobPath(id)}/messages`, { message });
   stop = (id: string) => this.ask<{ job: JobSummary }>("POST", `${jobPath(id)}/stop`);
   delete = (id: string, force = false) => this.ask<object>("DELETE", `${jobPath(id)}?force=${force}`);
+
+  landings = () => this.ask<{ landings: Landing[] }>("GET", "/landings");
+  land = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings", landing);
 
   private async address(): Promise<RunnerAddress> {
     try {

@@ -9,7 +9,7 @@
  *
  * The products' ops data (`/api/ops/`) isn't served there even then: it comes
  * from production, using the developer's own access. Nor are agent jobs
- * (`/api/agent-jobs`), whose conversations can quote it.
+ * (`/api/agent-jobs`), whose conversations can quote it, or landings.
  *
  * The listener, not the caller's address, decides: behind Docker Desktop's
  * port forwarding every request comes from the same gateway address.
@@ -34,6 +34,9 @@ export interface Sharing {
   isOn(): boolean;
 }
 
+/** The names a browser only ever resolves to its own machine (`dev.docker.localhost` is one). */
+const LOCAL_NAME = /^(localhost|.+\.localhost|127\.0\.0\.1|\[::1\])$/i;
+
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 /**
@@ -49,6 +52,13 @@ export function createSharing(app: express.Express, options: { hostPort?: number
   const state = (readOnly: boolean): SharingState => ({ on, read_only: readOnly, host_port: hostPort });
 
   const main = express();
+  // Another website can point its own name at 127.0.0.1, which makes the dev
+  // site part of that site as far as the browser knows. It can't change the
+  // name it asks for, though.
+  main.use((req, res, next) => {
+    if (LOCAL_NAME.test(req.hostname ?? "")) return next();
+    res.status(403).json({ message: "The dev site only answers to localhost." });
+  });
   main.get("/api/sharing", (_req, res) => {
     res.json(state(false));
   });
@@ -81,7 +91,7 @@ export function createSharing(app: express.Express, options: { hostPort?: number
       return;
     }
     // Express matches paths without regard to case, so this must too.
-    if (/^\/api\/(ops|agent-jobs)(\/|$)/i.test(req.path)) {
+    if (/^\/api\/(ops|agent-jobs|landings)(\/|$)/i.test(req.path)) {
       res.status(403).json({ message: "Production ops data and agent jobs aren't shared. They're only served on the owner's machine." });
       return;
     }

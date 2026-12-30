@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { landBranch } from "./land-branch.ts";
 import { landReview, onlyRepointedToSameFiles } from "./review-land.ts";
 import { REVIEW_COMMENT_MARKER, type GhRunner, type ReviewSite } from "./review-publish.ts";
 
@@ -349,5 +350,52 @@ describe("onlyRepointedToSameFiles", () => {
     const before = p.point(p.tip);
     const after = p.point(p.mergeTopic(), "app.txt");
     expect(onlyRepointedToSameFiles(p.root, before, after, [{ path: "sub", checkedTip: p.tip }])).toBe(false);
+  });
+});
+
+describe("landBranch", () => {
+  /** On main with work in progress, `topic` not checked out, and approved at `approved`. */
+  function approvedSetup({ approved, ci = [running, passed] }: { approved?: string; ci?: Parameters<typeof fakeGh>[0] } = {}) {
+    const { dir, git, site, commit } = setup();
+    const head = git("rev-parse", "topic");
+    git("checkout", "--quiet", "-b", "mine", "main");
+    commit("mine.txt", "mine\n");
+    writeFileSync(path.join(dir, "a.txt"), "unsaved\n");
+    const approvedSite: ReviewSite = {
+      ...site,
+      getNarrative: async () => ({ ...(await site.getNarrative())!, approval: { head: approved ?? head, approved_at: "" } }),
+    };
+    const lines: string[] = [];
+    const github = fakeGh(ci);
+    const land = () =>
+      landBranch({ repo: dir, branch: "topic", site: approvedSite, gh: github.gh, sleep: noSleep, log: (line) => lines.push(line) });
+    return { dir, git, land, lines, github };
+  }
+
+  it("lands a branch that isn't checked out, leaving the checkout as it was", async () => {
+    const { dir, git, land, lines } = approvedSetup();
+    await land();
+    expect(git("show", "origin/main:a.txt")).toBe("a1");
+    expect(git("rev-parse", "main")).toBe(git("rev-parse", "origin/main"));
+    expect(git("branch", "--show-current")).toBe("mine");
+    expect(readFileSync(path.join(dir, "a.txt"), "utf8")).toBe("unsaved\n");
+    expect(existsSync(path.join(dir, "mine.txt"))).toBe(true);
+    expect(git("worktree", "list").split("\n")).toHaveLength(1);
+    expect(lines.at(-1)).toBe("Landed. Your main has it too.");
+  });
+
+  it("pushes nothing until the branch is approved as it is now", async () => {
+    const { land, github } = approvedSetup({ approved: "0123456789" });
+    await expect(land()).rejects.toThrow("Approve topic as it is now");
+    expect(github.prs).toEqual([]);
+  });
+
+  it("merges nothing, and tidies up, when CI fails", async () => {
+    const { git, land, github } = approvedSetup({ ci: [failed] });
+    const main = git("rev-parse", "origin/main");
+    await expect(land()).rejects.toThrow("CI failed");
+    expect(github.merges).toEqual([]);
+    expect(git("rev-parse", "origin/main")).toBe(main);
+    expect(git("worktree", "list").split("\n")).toHaveLength(1);
   });
 });

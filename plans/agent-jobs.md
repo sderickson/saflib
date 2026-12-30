@@ -3,7 +3,7 @@
 Status: **started** (2026-12-29). Phase 1 is done.
 Phase 2 has the Jobs page: starting jobs, live conversations, replies, stop,
 delete, each job's memory. Of phase 3, any repository's job branches can be
-reviewed, and the review sent to the agent. Left in phase 2: `ops:ack`, stopping idle jobs by
+reviewed, the review sent to the agent, and the branch landed. Left in phase 2: `ops:ack`, stopping idle jobs by
 itself, and starting a job from an ops item.
 
 ## Goal
@@ -93,6 +93,13 @@ migrations don't reach the normal dev data.
 3. Review for any repository's job branches; ops changes after deploy.
 4. Preview.
 
+## To do
+
+- Landing from the dev site leaves testing to CI, so every repository's CI has
+  to run typecheck and unit tests on PRs. As of 2026-12-30 one product's unit
+  tests are switched off there. Turn them on, and have the Land button refuse
+  a PR that had no unit tests: today any passing check is enough.
+
 ## Open questions
 
 - How long idle is before a job's container stops (start with 30 minutes).
@@ -110,6 +117,9 @@ migrations don't reach the normal dev data.
   its checkout, which holds local secrets. `repo=@<product>` reviews it.
 - 2026-12-29: agents write review notes to a file and the runner publishes
   them, so the agent needs no access to the dev site.
+- 2026-12-29: the runner lands approved branches from a temporary worktree and
+  leaves testing to CI, so an agent's code never runs on the host and nothing
+  has to be installed. Landing with a submodule still takes `npm run land`.
 - 2026-12-29: `saf-typecheck` checks in batches of 25 projects. A cold
   product typecheck fits in 2 GB, where one process was killed at 3 GB.
   Products use it by setting their `typecheck` script to it.

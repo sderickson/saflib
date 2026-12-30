@@ -22,6 +22,17 @@ describe("createSharing", () => {
     expect((await request(main).get("/api/sharing")).body).toEqual({ on: false, read_only: false, host_port: 4098 });
   });
 
+  it.each(["localhost:3098", "127.0.0.1:3098", "[::1]:3098", "dev.docker.localhost"])("answers to %s", async (host) => {
+    expect((await request(app().main).get("/api/thing").set("Host", host)).status).toBe(200);
+  });
+
+  it.each(["evil.example:3098", "localhost.evil.example", "evil-localhost"])("doesn't answer to %s", async (host) => {
+    const { main } = app();
+    expect((await request(main).get("/api/thing").set("Host", host)).status).toBe(403);
+    expect((await request(main).post("/api/thing").set("Host", host).set("X-Forwarded-Host", "localhost")).status).toBe(403);
+    expect((await flip(main, true).set("Host", host)).status).toBe(403);
+  });
+
   it("refuses everything on the shared listener until sharing is on", async () => {
     const { main, shared } = app();
     expect((await request(shared).get("/api/thing")).status).toBe(403);
@@ -47,7 +58,7 @@ describe("createSharing", () => {
     const { main, shared } = app();
     await flip(main, true);
     expect((await request(main).get("/api/ops/products")).status).toBe(200);
-    for (const path of ["/api/ops/products", "/API/Ops/products", "/api/ops/", "/api/agent-jobs", "/api/Agent-Jobs/shop-1"]) {
+    for (const path of ["/api/ops/products", "/API/Ops/products", "/api/ops/", "/api/agent-jobs", "/api/Agent-Jobs/shop-1", "/api/landings"]) {
       expect((await request(shared).get(path)).status).toBe(403);
     }
   });

@@ -572,6 +572,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/landings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Branches being landed */
+        get: operations["listLandings"];
+        put?: never;
+        /**
+         * Land an approved branch
+         * @description Pushes the branch as one commit per bundle, opens its PR, waits for CI and merges it, on the developer's machine with their own git and gh. The checkout is left alone. It fails, with nothing pushed, when the branch isn't approved as it is now.
+         */
+        post: operations["startLanding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -616,6 +637,7 @@ export interface components {
         ReviewBundleRoute: components["schemas"]["review-bundle-route"];
         AgentJob: components["schemas"]["agent-job"];
         AgentJobEvent: components["schemas"]["agent-job-event"];
+        Landing: components["schemas"]["landing"];
         /** @description A branch or tag pointer observed at scan time for a commit. */
         "commit-ref": {
             /**
@@ -1610,6 +1632,16 @@ export interface components {
             text: string;
             /** @description For a tool, what it was given, such as a command. */
             detail?: string;
+        };
+        /** @description A branch on its way into its repository's main branch, or the last attempt at it since the runner started. */
+        landing: {
+            /** @description Which product, as `@<id>`; null for the dev site's own repository. */
+            repo: string | null;
+            branch: string;
+            /** @enum {string} */
+            status: "running" | "landed" | "failed";
+            /** @description What the land has printed: its steps, the PR's address, and why it failed if it did. */
+            log: string;
         };
         login: {
             /** @enum {string} */
@@ -3005,6 +3037,87 @@ export interface operations {
                 };
             };
             /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listLandings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Each branch being landed or tried since the runner started. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Why nothing can be landed from here, when nothing can. */
+                        problem: string | null;
+                        landings: components["schemas"]["landing"][];
+                    };
+                };
+            };
+        };
+    };
+    startLanding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Which product, as `@<id>`. Left out for the dev site's own repository. */
+                    repo?: string;
+                    branch: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It has started. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        landing: components["schemas"]["landing"];
+                    };
+                };
+            };
+            /** @description There's no such product. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Another branch of the repository is being landed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
             503: {
                 headers: {
                     [name: string]: unknown;

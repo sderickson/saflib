@@ -1,0 +1,59 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { landReview, type LandOptions } from "./review-land.ts";
+
+const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const tryGit = (cwd: string, args: string[]) => spawnSync("git", args, { cwd, stdio: "ignore" }).status === 0;
+
+/**
+ * Lands an approved branch without checking it out where the developer is
+ * working: from a temporary worktree of its own. That has nothing installed
+ * and none of the branch's code runs here, which may be an agent's: the
+ * PR's CI is what tests it. While it lands, the branch can't be moved by a
+ * copy of an agent's work.
+ */
+export async function landBranch(
+  options: Pick<LandOptions, "repo" | "site" | "remote" | "gh" | "sleep"> & { branch: string; log: (line: string) => void },
+): Promise<void> {
+  const { branch, site, log, remote = "origin" } = options;
+  const root = git(options.repo, ["rev-parse", "--show-toplevel"]);
+  const narrative = await site.getNarrative();
+  if (!narrative) throw new Error(`${branch} has no review notes yet, and they're what its PR and commits are made from.`);
+  const head = git(root, ["rev-parse", "--verify", `refs/heads/${branch}`]);
+  if (narrative.approval?.head !== head) throw new Error(`Approve ${branch} as it is now (${head.slice(0, 8)}) first.`);
+
+  const { base } = narrative;
+  git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
+  const changed = git(root, ["diff", "--raw", "--no-renames", `refs/remotes/${remote}/${base}...${head}`]).split("\n");
+  const submodules = changed.filter((line) => / 160000 /.test(` ${line.slice(1)}`)).map((line) => line.split("\t")[1]);
+  if (submodules.length) {
+    throw new Error(`${branch} moves ${submodules.join(", ")}, which has to land with it. Check the branch out and use \`npm run land\`.`);
+  }
+
+  const scratch = mkdtempSync(path.join(tmpdir(), "saf-land-"));
+  const worktree = path.join(scratch, path.basename(root));
+  // --force: the branch may be checked out where the developer is working.
+  git(root, ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--quiet", "--force", worktree, branch]);
+  try {
+    await landReview({
+      ...options,
+      repo: worktree,
+      noCleanup: true,
+      // Approved above; this only waits if that was withdrawn since.
+      approval: { notify: () => {} },
+    });
+  } finally {
+    git(root, ["worktree", "remove", "--force", worktree]);
+    rmSync(scratch, { recursive: true, force: true });
+  }
+
+  const upstream = `refs/remotes/${remote}/${base}`;
+  git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
+  const updated =
+    git(root, ["branch", "--show-current"]) === base
+      ? tryGit(root, ["merge", "--quiet", "--ff-only", upstream])
+      : tryGit(root, ["merge-base", "--is-ancestor", base, upstream]) && tryGit(root, ["branch", "--quiet", "--force", base, upstream]);
+  log(updated ? `Landed. Your ${base} has it too.` : `Landed. Your own ${base} couldn't be updated; pull it when you're ready.`);
+}

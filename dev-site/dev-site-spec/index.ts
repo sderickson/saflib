@@ -26,6 +26,8 @@ export type CommitRef = components["schemas"]["CommitRef"];
 export type OpsProduct = components["schemas"]["OpsProduct"];
 /** A branch's review notes: an overview, and bundles of commits with their questions and comments. */
 export type ReviewNarrative = components["schemas"]["ReviewNarrative"];
+/** A branch on its way into its main branch. */
+export type Landing = components["schemas"]["Landing"];
 /** Work handed to a Claude agent, on its own branch in its own container. */
 export type AgentJob = components["schemas"]["AgentJob"];
 /** One line of an agent job's conversation. */

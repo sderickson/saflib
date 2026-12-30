@@ -1,0 +1,54 @@
+<template>
+  <div v-if="query.data.value && !query.data.value.problem" class="review-land" data-test="land">
+    <div class="d-flex flex-wrap align-center ga-3">
+      <v-btn
+        v-if="landing?.status !== 'landed'"
+        size="small"
+        color="primary"
+        prepend-icon="mdi-source-merge"
+        :loading="start.isPending.value || landing?.status === 'running'"
+        @click="start.mutate({ branch, ...(repo ? { repo } : {}) })"
+      >
+        {{ landing?.status === "failed" ? "Try again" : `Land into ${base}` }}
+      </v-btn>
+      <span class="text-body-2">
+        <template v-if="landing?.status === 'running'">Landing. CI takes a few minutes; you can leave this page.</template>
+        <template v-else-if="landing?.status === 'landed'">
+          <v-icon icon="mdi-source-merge" color="success" size="18" /> Landed in {{ base }}.
+        </template>
+        <template v-else-if="landing">It didn't finish. What happened is below.</template>
+        <template v-else>Pushes the branch, opens its PR, and merges it once CI passes. Your checkout stays as it is.</template>
+      </span>
+      <a v-if="pullRequest" :href="pullRequest" target="_blank" rel="noopener">Pull request</a>
+    </div>
+    <v-alert v-if="start.error.value" type="warning" variant="tonal" density="compact" class="mt-2">{{ start.error.value.message }}</v-alert>
+    <pre v-if="landing?.log" class="review-land__log">{{ landing.log.trim() }}</pre>
+  </div>
+</template>
+
+<script setup lang="ts">
+/** Lands an approved branch from the Review page, and shows how that's going. */
+import { computed } from "vue";
+import { useLandings } from "@saflib/dev-site-sdk/requests/landings/list";
+import { useStartLanding } from "@saflib/dev-site-sdk/requests/landings/start";
+
+const props = defineProps<{ subdomain: string; repo: string | null; branch: string; base: string }>();
+
+const query = useLandings(props.subdomain);
+const start = useStartLanding(props.subdomain);
+const landing = computed(() => query.data.value?.landings.find((l) => l.repo === props.repo && l.branch === props.branch) ?? null);
+const pullRequest = computed(() => /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/.exec(landing.value?.log ?? "")?.[0] ?? null);
+</script>
+
+<style scoped>
+.review-land {
+  flex-basis: 100%;
+}
+.review-land__log {
+  margin-top: 8px;
+  max-height: 240px;
+  overflow: auto;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}
+</style>

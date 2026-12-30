@@ -2,6 +2,7 @@ import type { Command } from "commander";
 import { createInterface } from "node:readline/promises";
 import { spawnSync } from "node:child_process";
 import { landReview, type CiFailure, type CiFailureChoice, type LandCheck } from "../../../src/review-land.ts";
+import { landBranch } from "../../../src/land-branch.ts";
 import { siteUrl, reviewSite, submoduleSites } from "../../../src/review-site.ts";
 
 /** `review land`: check, wait for CI and merge the branch's PRs, submodules first. */
@@ -27,7 +28,14 @@ export const addReviewLandCommand = (review: Command) => {
     .option("--remote <name>", "Remote", "origin")
     .option("--no-cleanup", "Leave the checkouts where they are afterwards")
     .option("--no-approval", "Merge without waiting for an approval on the Review page")
-    .action(async (options: { url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean; approval: boolean }) => {
+    .option("--branch <branch>", "Land this approved branch rather than the one checked out, leaving the checkout alone. CI runs the tests: --check and --submodule don't apply")
+    .option("--repo <name>", "With --branch: what the dev site calls this repository, when it isn't its own (e.g. @shop)")
+    .action(async (options: { branch?: string; repo?: string; url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean; approval: boolean }) => {
+      if (options.branch) {
+        const site = reviewSite(siteUrl(options), options.repo, options.branch);
+        await landBranch({ repo: process.cwd(), branch: options.branch, site, remote: options.remote, log: (line) => console.log(line) });
+        return;
+      }
       const submodules = submoduleSites(options.submodule, siteUrl(options));
       const scopes = [".", ...Object.keys(submodules)];
       const checks: LandCheck[] = options.check.map((c) => {

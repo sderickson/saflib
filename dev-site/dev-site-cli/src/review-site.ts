@@ -53,11 +53,11 @@ export async function call(
   return body;
 }
 
-/** A dev site as `review publish` uses it. */
-export function reviewSite(url: string, repo?: string): ReviewSite {
+/** A dev site as `review publish` uses it, for the branch checked out there or for `head`. */
+export function reviewSite(url: string, repo?: string, head?: string): ReviewSite {
   const r: Record<string, string> = repo ? { repo } : {};
   return {
-    getNarrative: async () => (await call(`${url}/api/review/narrative?${new URLSearchParams(r)}`)).narrative as PublishNarrative | null,
+    getNarrative: async () => (await call(`${url}/api/review/narrative?${new URLSearchParams({ ...r, ...(head ? { head } : {}) })}`)).narrative as PublishNarrative | null,
     putNarrative: async (markdown, head) => {
       await call(`${url}/api/review/narrative`, { method: "PUT", body: JSON.stringify({ markdown, head, ...r }) });
     },

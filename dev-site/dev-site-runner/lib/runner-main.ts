@@ -9,6 +9,7 @@ import { text } from "node:stream/consumers";
 import * as operations from "#internal/jobs.ts";
 import { saveRunnerAddress } from "./runner-client.ts";
 import { createRunnerServer } from "#internal/runner-server.ts";
+import { Landings } from "#internal/landings.ts";
 import { publishNotes } from "#internal/publish-notes.ts";
 import { Runner, type JobTarget } from "#internal/runner.ts";
 
@@ -24,6 +25,8 @@ export interface RunnerSettings {
   targets: JobTarget[];
   /** The dev site, to publish review notes to. */
   siteUrl: string;
+  /** Lands a branch, run in its repository with `--branch` and `--repo` added: a program and its arguments. */
+  landCommand: string[];
 }
 
 const settings: RunnerSettings = JSON.parse(await text(process.stdin));
@@ -31,7 +34,7 @@ const runner = new Runner({ ...settings, targets: () => settings.targets, operat
 await runner.load();
 
 const secret = randomBytes(32).toString("base64url");
-const server = createRunnerServer(runner, secret);
+const server = createRunnerServer(runner, new Landings(settings.targets, settings.landCommand), secret);
 // Loopback: Docker Desktop passes the dev site's container through to it, and nothing else on the network gets here.
 server.listen(0, "127.0.0.1", async () => {
   await saveRunnerAddress(settings.addressDir, { port: (server.address() as AddressInfo).port, secret, pid: process.pid });

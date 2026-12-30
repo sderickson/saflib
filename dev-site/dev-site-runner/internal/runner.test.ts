@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Landings } from "./landings.ts";
 import { createRunnerServer } from "./runner-server.ts";
 import { Runner, type JobOperations, type JobSummary } from "./runner.ts";
 
@@ -138,7 +139,7 @@ describe("Runner", () => {
 
 describe("createRunnerServer", () => {
   it("answers only with the secret, and only its own routes", async () => {
-    const server = createRunnerServer(await makeRunner(), "s3cret");
+    const server = createRunnerServer(await makeRunner(), new Landings([], []), "s3cret");
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const ask = (route: string, authorization: string, init: RequestInit = {}) => fetch(url + route, { ...init, headers: { authorization } });

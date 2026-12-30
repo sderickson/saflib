@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import http from "node:http";
+import type { Landings } from "./landings.ts";
 import { RunnerError, type Runner } from "./runner.ts";
 
 const MAX_BODY = 200_000;
@@ -9,7 +10,7 @@ const MAX_BODY = 200_000;
  * `saf-dev-site up` made, as a bearer token. These are all the things it can
  * be asked to do; none takes a command or a path.
  */
-export function createRunnerServer(runner: Runner, secret: string): http.Server {
+export function createRunnerServer(runner: Runner, landings: Landings, secret: string): http.Server {
   const expected = Buffer.from(`Bearer ${secret}`);
   return http.createServer((req, res) => {
     const send = (status: number, body: unknown) =>
@@ -19,7 +20,7 @@ export function createRunnerServer(runner: Runner, secret: string): http.Server 
       send(401, { message: "Not allowed." });
       return;
     }
-    route(runner, req).then(
+    route(runner, landings, req).then(
       (body) => send(200, body),
       (error: unknown) => {
         if (error instanceof RunnerError) return send(error.status, { message: error.message });
@@ -30,10 +31,17 @@ export function createRunnerServer(runner: Runner, secret: string): http.Server 
   });
 }
 
-async function route(runner: Runner, req: http.IncomingMessage): Promise<unknown> {
+async function route(runner: Runner, landings: Landings, req: http.IncomingMessage): Promise<unknown> {
   const url = new URL(req.url ?? "/", "http://runner");
   const [, root, id, action] = url.pathname.split("/");
   const is = (method: string, wanted?: string) => req.method === method && action === wanted;
+  if (root === "landings" && !id) {
+    if (req.method === "GET") return { landings: landings.list() };
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      return { landing: landings.start(text(body, "target"), text(body, "branch")) };
+    }
+  }
   if (root !== "jobs") throw new RunnerError(404, "No such route.");
   if (!id) {
     if (req.method === "GET") return { targets: runner.targets().map(({ id, name }) => ({ id, name })), jobs: runner.list() };

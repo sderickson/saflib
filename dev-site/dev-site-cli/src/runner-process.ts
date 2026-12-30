@@ -29,15 +29,20 @@ export async function startRunner(options: { products: ProductEntry[]; productsF
   const running = await client.list().catch(() => null);
   const busy = running?.jobs.filter((job) => job.status === "working" || job.status === "preparing") ?? [];
   if (busy.length) return `still running, with ${busy.map((job) => job.id).join(", ")} at work`;
+  const landings = running ? await client.landings().catch(() => null) : null;
+  const landing = landings?.landings.find(({ status }) => status === "running");
+  if (landing) return `still running, landing ${landing.branch}`;
   const token = execFileSync("op", ["read", "--no-newline", options.tokenRef], { encoding: "utf8" });
   await stopRunner();
 
+  const node = [process.execPath, "--experimental-strip-types", "--disable-warning=ExperimentalWarning"];
   const settings: RunnerSettings = {
     dir: path.join(cacheDir(), "conversations"),
     addressDir: runnerDir(),
     opsDir: opsConnectDir(),
     token,
     siteUrl: FLEET_SITE_URL,
+    landCommand: [...node, path.join(saflibRoot(), "dev-site/dev-site-cli/bin/saf-dev-site/index.ts"), "review", "land", "--url", FLEET_SITE_URL],
     targets: [
       { id: "saflib", name: "saflib", repo: saflibRoot(), ops: false },
       ...options.products.map(({ id, name, repo }) => ({
@@ -52,7 +57,7 @@ export async function startRunner(options: { products: ProductEntry[]; productsF
   const logFile = path.join(cacheDir(), "runner.log");
   const log = openSync(logFile, "a", 0o600);
   const main = path.join(saflibRoot(), "dev-site/dev-site-runner/lib/runner-main.ts");
-  const child = spawn(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", main], {
+  const child = spawn(node[0]!, [...node.slice(1), main], {
     cwd: saflibRoot(),
     detached: true,
     stdio: ["pipe", log, log],
