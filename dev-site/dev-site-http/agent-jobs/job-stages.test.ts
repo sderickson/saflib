@@ -111,6 +111,9 @@ it("lists branches under review that aren't a job's, until they're done", async 
   expect(await branches()).toEqual([]);
   const markdown = `# My work\n\nWhy.\n\n## Fix: Thing\n\nCommits: ${head.slice(0, 8)}\n\nWhat.\n`;
   await request(lease.app).put("/api/review/narrative").send({ repo: "@store", head: "mine", markdown });
+  // As publishing it for a PR does.
+  git("branch", "mine-squashed");
+  await request(lease.app).put("/api/review/narrative").send({ repo: "@store", head: "mine-squashed", markdown });
   expect(await branches()).toEqual([{ id: "store:mine", target: "store", branch: "mine", title: "My work", head, stage: { name: "review", detail: null } }]);
 
   git("update-ref", "refs/remotes/origin/main", head);
