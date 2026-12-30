@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { landBranch } from "./land-branch.ts";
-import { landReview, onlyRepointedToSameFiles } from "./review-land.ts";
+import { landReview, MergedElsewhereError, onlyRepointedToSameFiles } from "./review-land.ts";
 import { REVIEW_COMMENT_MARKER, type GhRunner, type ReviewSite } from "./review-publish.ts";
 
 const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
@@ -165,6 +165,17 @@ describe("landReview", () => {
     expect(git("branch", "--show-current")).toBe("main");
     expect(readFileSync(path.join(dir, "a.txt"), "utf8")).toBe("work in progress\n");
     expect(git("branch", "--list", "topic")).toContain("topic");
+  });
+
+  it("stops waiting for CI when someone merges the PR themselves", async () => {
+    const { dir, site } = setup();
+    const github = fakeGh([running]);
+    const gh = (args: string[], cwd?: string) => {
+      const out = github.gh(args, cwd as never);
+      return args[1] === "view" ? JSON.stringify({ ...JSON.parse(out), state: "MERGED" }) : out;
+    };
+    await expect(landReview({ repo: dir, site, gh, sleep: noSleep })).rejects.toThrow(MergedElsewhereError);
+    expect(github.merges).toEqual([]);
   });
 
   it("merges nothing when a local check fails", async () => {
