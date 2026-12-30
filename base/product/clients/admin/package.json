@@ -39,6 +39,7 @@
     "@saflib/vue": "*"
   },
   "devDependencies": {
+    "@saflib/env": "*",
     "@saflib/playwright": "*"
   },
   "sideEffects": false,

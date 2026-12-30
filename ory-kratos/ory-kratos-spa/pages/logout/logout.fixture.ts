@@ -1,3 +1,4 @@
+import { publicHost } from "@saflib/env";
 import { expect, type Page } from "@playwright/test";
 
 /**
@@ -13,9 +14,9 @@ export class LogoutPageFixture {
   async gotoLogout(options?: { returnTo?: string }): Promise<void> {
     const protocol = process.env.PROTOCOL ?? "http";
     const domain = process.env.DOMAIN ?? "app.docker.localhost";
-    const siteRoot = `${protocol}://${domain}/`;
+    const siteRoot = `${protocol}://${publicHost(domain)}/`;
     const returnTo = options?.returnTo ?? siteRoot;
-    const url = `${protocol}://auth.${domain}/logout?return_to=${encodeURIComponent(returnTo)}`;
+    const url = `${protocol}://auth.${publicHost(domain)}/logout?return_to=${encodeURIComponent(returnTo)}`;
     await this.page.goto(url);
 
     const target = new URL(returnTo);

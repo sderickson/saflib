@@ -35,7 +35,8 @@
     "@saflib/links": "*",
     "@saflib/vue": "*",
     "@saflib/ory-kratos-sdk": "*",
-    "vue-router": "^5.0.0"
+    "vue-router": "^5.0.0",
+    "@saflib/env": "*"
   },
   "sideEffects": false
 }

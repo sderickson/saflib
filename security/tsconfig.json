@@ -19,6 +19,9 @@
   },
   "references": [
     {
+      "path": "../env"
+    },
+    {
       "path": "../playwright"
     }
   ]

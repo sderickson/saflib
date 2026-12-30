@@ -32,6 +32,10 @@ interface Owner {
   domain: string;
   /** prod-local domain, e.g. `docker.localhost`. */
   prodLocalDomain: string;
+  /** Dev domain, without the port, e.g. `shop.docker.localhost`. */
+  devDomain: string;
+  /** The port its dev Caddy is published on, `80` for a stack without its own. */
+  devPort: string;
   devCompose: string;
   devNodeImage: string;
   devHasSaflibNodeModules: boolean;
@@ -93,6 +97,11 @@ function setEnv(file: string, key: string, value: string): void {
   edit(file, new RegExp(`^${key}=.*$`, "m"), `${key}=${value}`);
 }
 
+/** `domain` with `port`, unless it's HTTP's default (browsers leave that out of an origin). */
+function withPort(domain: string, port: string): string {
+  return port === "80" ? domain : `${domain}:${port}`;
+}
+
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -144,6 +153,11 @@ export function readOwner(repoRoot: string, ownerName: string): Owner {
       `make-satellite: couldn't find ${ownerName}'s DOMAIN in its deploy env files.`,
     );
   }
+  const devEnv = path.join(ownerDir, "dev", "env.dev");
+  const devDomain = envValue(devEnv, "DOMAIN");
+  if (!devDomain) {
+    throw new Error(`make-satellite: couldn't find DOMAIN in ${devEnv}.`);
+  }
   const devCompose = path.join(ownerDir, "dev", "docker-compose.yaml");
   const compose = read(devCompose);
   const image = /^ {2}deps:\n(?: {4}.*\n)*? {4}image: (\S+)/m.exec(compose);
@@ -162,6 +176,8 @@ export function readOwner(repoRoot: string, ownerName: string): Owner {
     linksPackage,
     domain,
     prodLocalDomain,
+    devDomain,
+    devPort: envValue(devEnv, "PUBLIC_HTTP_PORT") || "80",
     devCompose,
     devNodeImage: image[1]!,
     devHasSaflibNodeModules: /^ {2}saflib_node_modules:/m.test(compose),
@@ -296,7 +312,7 @@ function satelliteDevCompose(
   return `name: ${org}-${name}-dev
 
 # ${name}'s dev stack. ${name} is a satellite of ${owner.name}: this includes ${owner.name}'s
-# dev stack (Caddy on :80, Kratos, ${owner.name}'s monolith and clients) and adds
+# dev stack (Caddy on :${owner.devPort}, Kratos, ${owner.name}'s monolith and clients) and adds
 # ${name}'s own services. ${name}'s routes (sites/${name}.Caddyfile) are mounted into
 # ${owner.name}'s Caddy through SAF_DEV_SITES (env.include). Run one satellite's dev
 # stack at a time; they share ${owner.name}'s.
@@ -347,6 +363,7 @@ ${volumeLines([
   `${name}_db_data:/app/${name}/service/db/data`,
   `${name}_cron_data:/app/${name}/service/cron/data`,
   `${name}_jobs_data:/app/${name}/service/jobs/data`,
+  `${name}_ops_data:/app/${name}/service/ops/data`,
 ])}
     env_file:
       - ./env.dev
@@ -359,27 +376,30 @@ volumes:
     name: ${org}-${name}-dev-cron-data
   ${name}_jobs_data:
     name: ${org}-${name}-dev-jobs-data
+  ${name}_ops_data:
+    name: ${org}-${name}-dev-ops-data
 `;
 }
 
-function satelliteDevSites(name: string): string {
+function satelliteDevSites(name: string, owner: Owner): string {
+  const domain = `${name}.${owner.devDomain}`;
   return `# ${name}'s routes in its identity owner's dev Caddy (see ../docker-compose.yaml).
 # Snippets come from the owner's caddy-config/common.Caddyfile.
 
-http://${name}.docker.localhost {
+http://${domain} {
 	reverse_proxy ${name}-static:80 {
 		import reverse_proxy_common
 	}
 }
 
-http://app.${name}.docker.localhost, http://admin.${name}.docker.localhost {
+http://app.${domain}, http://admin.${domain} {
 	reverse_proxy ${name}-clients:5173 {
 		import reverse_proxy_common
 	}
 }
 
-http://api.${name}.docker.localhost {
-	import cors "^http://((app|admin)\\.)?${escapeRegex(name)}\\.docker\\.localhost$"
+http://api.${domain} {
+	import cors "^http://((app|admin)\\.)?${escapeRegex(withPort(domain, owner.devPort))}$"
 	@public_monolith path /health /csp-violations /user-configs/unsubscribe-marketing /dev/logs /dev/logs/stream
 	handle @public_monolith {
 		reverse_proxy ${name}-monolith:3001 {
@@ -510,6 +530,14 @@ export function makeSatellite(options: SatelliteOptions): void {
   for (const file of [at("service/monolith/env.defaults"), at("dev/env.dev")]) {
     setEnv(file, "CLIENT_SUBDOMAINS", clientSubdomains);
   }
+  setEnv(at("dev/env.dev"), "DOMAIN", owner.devDomain);
+  setEnv(at("dev/env.dev"), "PUBLIC_HTTP_PORT", owner.devPort);
+  for (const file of [
+    "clients/common/playwright.config.ts",
+    "security/test/playwright-env.ts",
+  ]) {
+    edit(at(file), `"${name}.docker.localhost"`, `"${owner.prodLocalDomain}"`);
+  }
   setEnv(at("service/monolith/env.defaults"), "DOMAIN", owner.domain);
   setEnv(at("service/monolith/env.defaults"), "ADMIN_EMAILS", `admin@${owner.domain}`);
   setEnv(
@@ -575,7 +603,7 @@ export function makeSatellite(options: SatelliteOptions): void {
   );
   allowReturnUrls(
     path.join(repoRoot, ownerName, "dev", "kratos", "kratos.yml"),
-    hosts("http", "docker.localhost"),
+    hosts("http", withPort(owner.devDomain, owner.devPort)),
   );
 
   // Dev: the owner's stack plus this product's services.
@@ -585,7 +613,7 @@ export function makeSatellite(options: SatelliteOptions): void {
     satelliteDevCompose(options, owner, org, rootRel),
   );
   fs.mkdirSync(at("dev/sites"), { recursive: true });
-  write(at("dev/sites", `${name}.Caddyfile`), satelliteDevSites(name));
+  write(at("dev/sites", `${name}.Caddyfile`), satelliteDevSites(name, owner));
   write(
     at("dev/env.include"),
     `# Interpolation for ${ownerName}'s included dev compose: mount ${name}'s routes into its Caddy.\nSAF_DEV_SITES=${path.relative(path.dirname(owner.devCompose), at("dev/sites"))}\n`,

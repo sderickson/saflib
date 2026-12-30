@@ -1,3 +1,4 @@
+import { publicHost } from "@saflib/env";
 import { expect, type Page } from "@playwright/test";
 import { linkToHref, type Link } from "@saflib/links";
 import { registration_intro as introStrings } from "./RegistrationIntro.strings.ts";
@@ -16,7 +17,7 @@ export class RegistrationPageFixture {
   async gotoRegistration(): Promise<void> {
     const protocol = process.env.PROTOCOL ?? "http";
     const domain = process.env.DOMAIN ?? "app.docker.localhost";
-    await this.page.goto(`${protocol}://auth.${domain}/new-registration`);
+    await this.page.goto(`${protocol}://auth.${publicHost(domain)}/new-registration`);
   }
 
   /**
@@ -109,7 +110,7 @@ export class RegistrationPageFixture {
     const domain = process.env.DOMAIN ?? "app.docker.localhost";
     const subdomain = params.subdomain ?? "api";
     const url = linkToHref(adminLastEmailLink, {
-      domain,
+      domain: publicHost(domain),
       params: {
         subdomain,
         userEmail: params.userEmail,

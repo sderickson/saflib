@@ -1,8 +1,8 @@
+import { publicHost } from "@saflib/env";
 import { expect, test as setup } from "@playwright/test";
 
 /** API host health-checked before e2e (matches product Caddy `api.{DOMAIN}`). */
 const serviceSubdomains = ["api"] as const;
-const domain = process.env.DOMAIN;
 const protocol = process.env.PROTOCOL;
 
 setup("check docker service health", async ({ page }) => {
@@ -15,7 +15,7 @@ setup("check docker service health", async ({ page }) => {
     anyUnhealthy = false;
     for (const serviceSubdomain of serviceSubdomains) {
       // uses @saflib/express's health middleware
-      const url = `${protocol}://${serviceSubdomain}.${domain}/health`;
+      const url = `${protocol}://${serviceSubdomain}.${publicHost()}/health`;
       response = await page.goto(url);
       console.log(`Response from ${url}: ${response?.status()}`);
       if (response && response.status() !== 200) {

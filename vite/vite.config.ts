@@ -6,6 +6,7 @@ import type { Plugin, PluginOption } from "vite";
 import path from "path";
 import ignore from "rollup-plugin-ignore";
 // import { htmlHeaderPlugin } from "../../clients/spas/html-header-plugin.ts";
+import { publicHost } from "@saflib/env";
 import { typedEnv } from "./env.ts";
 import fs from "fs";
 import {
@@ -23,17 +24,10 @@ const hosts = subdomains.map((subdomain) =>
   subdomain === "" ? domain : `${subdomain}.${domain}`,
 );
 
-/** Non-default public HTTP port (e.g. host-mapped Caddy on :8080). */
-function publicHttpPortSuffix(): string {
-  const port = process.env.PUBLIC_HTTP_PORT?.trim();
-  if (!port || port === "80" || port === "443") return "";
-  return `:${port}`;
-}
-
 /** SPA origins for local docker/Caddy (skip ops UIs that aren't Vite apps). */
 function clientAccessUrls(): string[] {
   const protocol = typedEnv.PROTOCOL ?? "http";
-  const port = publicHttpPortSuffix();
+  const host = publicHost(domain);
   const skip = new Set(["grafana"]);
   if (!domain || !typedEnv.CLIENT_SUBDOMAINS) return [];
   return typedEnv.CLIENT_SUBDOMAINS.split(",")
@@ -41,8 +35,8 @@ function clientAccessUrls(): string[] {
     .filter((s) => !skip.has(s))
     .map((sub) =>
       sub === ""
-        ? `${protocol}://${domain}${port}/`
-        : `${protocol}://${sub}.${domain}${port}/`,
+        ? `${protocol}://${host}/`
+        : `${protocol}://${sub}.${host}/`,
     );
 }
 

@@ -1,7 +1,11 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   isSkippedStubRefLine,
   makeProductInitLineReplace,
+  pickDevPort,
   type InitProductWorkflowContext,
   skipGoldenStubPath,
 } from "./shared.ts";
@@ -254,5 +258,47 @@ describe("skipGoldenStubPath", () => {
     expect(skipGoldenStubPath(`${golden}/deploy/remote-assets/caddy/__product-name__.Caddyfile`)).toBe(false);
     expect(skipGoldenStubPath(`${golden}/deploy/remote-assets/env.__product-name__.secrets`)).toBe(false);
     expect(skipGoldenStubPath(`${golden}/service/db/schema.ts`)).toBe(false);
+  });
+});
+
+describe("the dev stack's address", () => {
+  const line = "CSP_REPORT_URI=http://api.base.docker.localhost:8100/csp-violations";
+
+  it("is under the product's name, on the repo's port", () => {
+    expect(makeProductInitLineReplace(testContext({ devPort: "8140" }))(line)).toBe(
+      "CSP_REPORT_URI=http://api.tmp.docker.localhost:8140/csp-violations",
+    );
+    expect(makeProductInitLineReplace(testContext({ devPort: "8140" }))('      - "127.0.0.1:8100:80"')).toBe(
+      '      - "127.0.0.1:8140:80"',
+    );
+  });
+
+  it("keeps the template's port when the repo hasn't picked one", () => {
+    expect(makeProductInitLineReplace(testContext())(line)).toBe(
+      "CSP_REPORT_URI=http://api.tmp.docker.localhost:8100/csp-violations",
+    );
+  });
+
+  describe("which port", () => {
+    /** A folder of repos, each with one product on the given port. */
+    function reposOn(ports: Record<string, string>): string {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dev-ports-"));
+      for (const [repo, port] of Object.entries(ports)) {
+        fs.mkdirSync(path.join(dir, repo, "product", "dev"), { recursive: true });
+        fs.writeFileSync(path.join(dir, repo, "product", "dev", "env.dev"), `PUBLIC_HTTP_PORT=${port}\n`);
+      }
+      return dir;
+    }
+
+    it("is the one the repo's other products use", () => {
+      expect(pickDevPort(path.join(reposOn({ shop: "8140", blog: "8100" }), "shop"))).toBe("8140");
+    });
+
+    it("is the next one no repo beside it uses, for a repo's first product", () => {
+      const dir = reposOn({ shop: "8100", blog: "8110", wiki: "8130" });
+      fs.mkdirSync(path.join(dir, "new"));
+      expect(pickDevPort(path.join(dir, "new"))).toBe("8120");
+      expect(pickDevPort(path.join(reposOn({}), "new"))).toBe("8100");
+    });
   });
 });

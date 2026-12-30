@@ -2,6 +2,8 @@ import path from "node:path";
 import {
   defineWorkflow,
   step,
+  stepSkipIf,
+  getPackageName,
   runCopyStep,
   runUpdateStep,
   runCommandStep,
@@ -78,10 +80,16 @@ export const AddEnvVarWorkflowDefinition = defineWorkflow<AddEnvVarInput, AddEnv
       Add it to the properties object with an appropriate type and description. If it is effectively a boolean, use the enum type with values 'true', 'false', and ''.`,
     })),
 
-    step<CommandStepInput, AddEnvVarContext>("command", runCommandStep, () => ({
-      command: "npm",
-      args: ["install", "@saflib/env"],
-    })),
+    // @saflib/env's own variables don't need it as a dependency.
+    stepSkipIf<CommandStepInput, AddEnvVarContext>(
+      ({ context }) => getPackageName(context.cwd) === "@saflib/env",
+      "command",
+      runCommandStep,
+      () => ({
+        command: "npm",
+        args: ["install", "@saflib/env"],
+      }),
+    ),
 
     // env.ts here, and every service's env.schema.combined.json that
     // includes this package (they validate the environment at startup, so a

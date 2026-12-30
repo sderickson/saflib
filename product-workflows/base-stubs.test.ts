@@ -105,8 +105,8 @@ const filledAreaHosts: { rel: string; mustInclude: string[] }[] = [
   {
     rel: "dev/caddy-config/Caddyfile",
     mustInclude: [
-      "__subdomain-name__.docker.localhost",
-      "__static-subdomain-name__.docker.localhost",
+      "__subdomain-name__.{$DEV_DOMAIN:docker.localhost}",
+      "__static-subdomain-name__.{$DEV_DOMAIN:docker.localhost}",
     ],
   },
   {

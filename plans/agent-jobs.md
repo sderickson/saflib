@@ -127,7 +127,10 @@ terminal count too. Failures stay until they're dealt with.
 2. Jobs in the dev site: start from the ops table, live conversation, memory
    page. `ops:ack`.
 3. Review for any repository's job branches; ops changes after deploy.
-4. Preview, starting with a port for each repository.
+4. Preview, starting with a port for each repository. The template has its own
+   (8100, `PUBLIC_HTTP_PORT` in `dev/env.dev`), and `product/init` gives a new
+   repo the next one its neighbours don't use. Next, each product's repo as it
+   takes this saflib, then running a stack from a job's clone.
 5. Where each branch is, on the Jobs page.
 6. Deploy.
 
@@ -146,12 +149,18 @@ terminal count too. Failures stay until they're dealt with.
   developer's access or in production: the runner, landing, install scripts,
   CI and deploy.
 
+- When CI hasn't started a few minutes after landing begins, run the checks in
+  a container and merge if they pass.
+
 ## Open questions
 
 - How long idle is before a job's container stops (start with 30 minutes).
 
 ## Decisions
 
+- 2026-12-30: a port per repository, not per product: a repository's products
+  share one Caddy and sign-in. Each also has its own name, because browsers
+  share cookies between ports.
 - 2026-12-29: one agent per repository, not per problem.
 - 2026-12-29: agents acknowledge; resolving waits for review and deploy.
 - 2026-12-29: the runner listens and the dev site asks it, rather than the

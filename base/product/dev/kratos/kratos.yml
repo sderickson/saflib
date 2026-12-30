@@ -5,28 +5,28 @@ dsn: sqlite:///var/lib/sqlite/db.sqlite?_fk=true&mode=rwc&_journal_mode=WAL&_bus
 
 serve:
   public:
-    base_url: http://kratos.docker.localhost/
+    base_url: http://kratos.base.docker.localhost:8100/
     cors:
       enabled: false
   admin:
     base_url: http://kratos:4434/
 
 selfservice:
-  default_browser_return_url: http://auth.docker.localhost/
+  default_browser_return_url: http://auth.base.docker.localhost:8100/
 
   # Only apex and product hosts (no subdomain wildcard — T-9 open redirect).
   allowed_return_urls:
-    - http://docker.localhost/
-    - http://app.docker.localhost/
-    - http://admin.docker.localhost/
-    - http://auth.docker.localhost/
-    - http://account.docker.localhost/
+    - http://base.docker.localhost:8100/
+    - http://app.base.docker.localhost:8100/
+    - http://admin.base.docker.localhost:8100/
+    - http://auth.base.docker.localhost:8100/
+    - http://account.base.docker.localhost:8100/
 
   flows:
     registration:
       enabled: true
       style: unified
-      ui_url: http://auth.docker.localhost/registration
+      ui_url: http://auth.base.docker.localhost:8100/registration
       after:
         password:
           hooks:
@@ -45,7 +45,7 @@ selfservice:
                   ignore: true
 
     login:
-      ui_url: http://auth.docker.localhost/login
+      ui_url: http://auth.base.docker.localhost:8100/login
       after:
         hooks:
           - *kratos_action_webhook
@@ -55,13 +55,13 @@ selfservice:
 
     recovery:
       enabled: true
-      ui_url: http://auth.docker.localhost/recovery
+      ui_url: http://auth.base.docker.localhost:8100/recovery
       after:
         hooks:
           - *kratos_action_webhook
 
     settings:
-      ui_url: http://account.docker.localhost/password
+      ui_url: http://account.base.docker.localhost:8100/password
       required_aal: highest_available
       after:
         profile:
@@ -82,11 +82,11 @@ selfservice:
 
     logout:
       after:
-        default_browser_return_url: http://auth.docker.localhost/
+        default_browser_return_url: http://auth.base.docker.localhost:8100/
 
     verification:
       enabled: true
-      ui_url: http://auth.docker.localhost/verification
+      ui_url: http://auth.base.docker.localhost:8100/verification
       use: code
 
   methods:
@@ -106,10 +106,10 @@ selfservice:
         passwordless: false
         rp:
           display_name: Base (Dev)
-          id: docker.localhost
+          id: base.docker.localhost
           origins:
-            - http://auth.docker.localhost
-            - http://account.docker.localhost
+            - http://auth.base.docker.localhost:8100
+            - http://account.base.docker.localhost:8100
 
 session:
   # Absolute lifetime: a full sign-in (password + MFA) is required at least
@@ -118,7 +118,7 @@ session:
   whoami:
     required_aal: aal1
   cookie:
-    domain: .docker.localhost
+    domain: .base.docker.localhost
     same_site: Lax
 
 identity:

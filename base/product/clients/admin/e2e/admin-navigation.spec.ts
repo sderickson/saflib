@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test as base } from "@playwright/test";
+import { publicHost } from "@saflib/env";
 import { getUniqueEmail, getUniqueId } from "@saflib/playwright";
 import {
   registrationPageFixture,
@@ -28,12 +29,8 @@ function protocol(): string {
   return process.env.PROTOCOL ?? "http";
 }
 
-function domain(): string {
-  return process.env.DOMAIN ?? "docker.localhost";
-}
-
 function adminUrl(path: string): string {
-  return `${protocol()}://admin.${domain()}${path}`;
+  return `${protocol()}://admin.${publicHost()}${path}`;
 }
 
 /**
@@ -101,7 +98,7 @@ test("admin navigation smoke", async ({
     await expect(
       page.getByRole("heading", { name: usersStrings.title }),
     ).toBeVisible();
-    await page.getByLabel(usersStrings.search).fill("nobody-here");
+    await page.getByRole("textbox", { name: usersStrings.search }).fill("nobody-here");
     await expect(page).toHaveURL(/q=nobody-here/);
   });
 });

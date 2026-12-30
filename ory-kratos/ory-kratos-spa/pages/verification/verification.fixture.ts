@@ -1,3 +1,4 @@
+import { publicHost } from "@saflib/env";
 import { expect, type Page } from "@playwright/test";
 import {
   verification_intro,
@@ -33,7 +34,7 @@ export class VerificationPageFixture {
    */
   async expectRedirectToAppSubdomain(): Promise<void> {
     const domain = process.env.DOMAIN ?? "app.docker.localhost";
-    const escaped = domain.replace(/\./g, "\\.");
+    const escaped = publicHost(domain).replace(/\./g, "\\.");
     await expect(this.page).toHaveURL(
       new RegExp(`^https?://app\\.${escaped}(/|\\?|#|$)`),
       { timeout: 60_000 },

@@ -4,16 +4,19 @@
   ],
   "references": [
     {
-      "path": "../../links"
+      "path": "../../env"
     },
     {
-      "path": "../ory-kratos-sdk"
+      "path": "../../links"
     },
     {
       "path": "../../sdk"
     },
     {
       "path": "../../vue"
+    },
+    {
+      "path": "../ory-kratos-sdk"
     }
   ],
   "compilerOptions": {

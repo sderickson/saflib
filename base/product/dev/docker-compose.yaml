@@ -20,8 +20,9 @@ services:
       dockerfile: ./base/product/dev/Dockerfile
     env_file:
       - ./env.caddy
+    # On this machine only, at the repo's own port (PUBLIC_HTTP_PORT in env.dev).
     ports:
-      - 80:80
+      - "127.0.0.1:8100:80"
     # The dev-site runs as its own stack (`npm run dev-site`) on host port 3099.
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -89,6 +90,7 @@ services:
       - db_data:/app/base/product/service/db/data
       - cron_data:/app/base/product/service/cron/data
       - jobs_data:/app/base/product/service/jobs/data
+      - ops_data:/app/base/product/service/ops/data
       # Kratos's SQLite volume, so app backups include identities.
       - kratos_data:/kratos-data
     env_file:
@@ -151,3 +153,5 @@ volumes:
     name: saflib-base-dev-cron-data
   jobs_data:
     name: saflib-base-dev-jobs-data
+  ops_data:
+    name: saflib-base-dev-ops-data
