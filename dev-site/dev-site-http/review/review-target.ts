@@ -32,11 +32,21 @@ function submodules(repoRoot: string): { name: string; path: string }[] {
   return [...r.stdout.matchAll(/^submodule\.(.+)\.path (.+)$/gm)].map(([, name, p]) => ({ name: name!, path: p!.trim() }));
 }
 
-/** What to pass as `repo` for each submodule of the dev site's checkout, or of the product `repo` names. */
-export function submoduleRepos(repos: ReviewRepos, repo?: string | null): string[] {
-  if (!repo) return submodules(repos.repo_root).map((s) => s.path);
-  if (!repo.startsWith("@") || repo.includes("/")) return [];
-  return submodules(reviewTarget(repos, repo).repo_root).map((s) => `${repo}/${s.path}`);
+/**
+ * What to pass as `repo` for each submodule of the dev site's checkout, or of
+ * the product `repo` names, that has `head` too: a branch often changes only
+ * the repository it's in.
+ */
+export function submoduleRepos(repos: ReviewRepos, repo: string | null | undefined, head: string): string[] {
+  if (repo && (!repo.startsWith("@") || repo.includes("/"))) return [];
+  const names = submodules(reviewTarget(repos, repo).repo_root).map((s) => (repo ? `${repo}/${s.path}` : s.path));
+  return names.filter((name) => hasCommit(reviewTarget(repos, name).repo_root, head));
+}
+
+function hasCommit(repoRoot: string, ref: string): boolean {
+  if (!existsSync(repoRoot)) return false;
+  const args = ["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`];
+  return spawnSync("git", args, { cwd: repoRoot, env: { ...process.env, ...gitDirEnv(repoRoot) } }).status === 0;
 }
 
 /** The branch `origin` checks out by default; `main` when the clone doesn't say. */

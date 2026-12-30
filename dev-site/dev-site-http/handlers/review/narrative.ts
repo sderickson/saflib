@@ -17,7 +17,7 @@ export const getReviewNarrativeHandler = createHandler(async (req, res) => {
     if (error instanceof GitCommandError) throw createError(400, error.message, { code: "GIT_COMMAND_FAILED" });
     throw error satisfies never;
   }
-  const submodules = submoduleRepos(getDevSiteHttpContext(), query.repo);
+  const submodules = submoduleRepos(getDevSiteHttpContext(), query.repo, query.head || "HEAD");
   const response: GetBody["getReviewNarrative"][200] = { narrative: result.narrative, unassigned: result.unassigned, submodules };
   res.status(200).json(response);
 });
