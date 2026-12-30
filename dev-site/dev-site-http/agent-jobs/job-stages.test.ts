@@ -47,7 +47,7 @@ beforeAll(async () => {
   mkdirSync(opsDir);
   writeFileSync(path.join(opsDir, "products.json"), JSON.stringify({ products: [{ id: "shop", name: "Shop", repo: "store", api, admin: null }] }));
   writeFileSync(path.join(opsDir, "shop.json"), JSON.stringify({ api, token: "t", expires_at: "2999-01-01T00:00:00.000Z" }));
-  const job = { id: "store-1", target: "store", title: "Fix it", branch, model: "claude-opus-5-6", status: "idle" as const, created_at: "2026-01-02T00:00:00.000Z", fetched_commit: null, memory_mb: null, turn_failed: false, run: null, deleted_at: null };
+  const job = { id: "store-1", target: "store", title: "Fix it", branch, model: "claude-opus-5-6", status: "idle" as const, created_at: "2026-01-02T00:00:00.000Z", fetched_commit: null, memory_mb: null, turn_failed: false, run: null, proposals: null, deleted_at: null };
   runner.list = async () => ({ deleted: [], jobs: [job], targets: [{ id: "store", name: "store", products: [{ id: "shop", name: "Shop" }], stacks: [], saflib: null }] });
   runner.landings = async () => ({ landings: [] });
   lease = createDevSiteHttpApp({

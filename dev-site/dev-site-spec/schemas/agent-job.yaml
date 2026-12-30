@@ -4,7 +4,7 @@ description: >
   on its own branch, and a conversation about it.
 properties:
   id: { type: string, description: "The repository's id and a number, e.g. `shop-1`." }
-  target: { type: string, description: "The repository it works on, by its id in the list's `targets`." }
+  target: { type: string, description: "The repository it works on, by its id in the list's `targets`; `triage` for a triage job, which works on none." }
   title: { type: string, description: "The start of its first message." }
   branch: { type: string, description: "Its branch, in its clone and in your checkout." }
   model: { type: string, description: "The Claude model." }
@@ -33,4 +33,20 @@ properties:
           status: { type: string, enum: [ starting, running, failed ] }
           url: { type: [ string, "null" ], description: "Where it answers, on your machine and for the agent alike; null until it does." }
           problem: { type: [ string, "null" ], description: "Why it failed." }
-required: [ run, id, target, title, branch, model, status, created_at, fetched_commit, memory_mb ]
+  proposals:
+    description: The jobs a triage job proposes, saflib's first; null for any other job.
+    oneOf:
+      - type: "null"
+      - type: array
+        items:
+          type: object
+          required: [ id, target, title, message, items, names, job ]
+          properties:
+            id: { type: string }
+            target: { type: [ string, "null" ], description: "The repository to start a job on; null for something you have to do yourself." }
+            title: { type: string }
+            message: { type: string, description: "The job's first message, or what to do." }
+            items: { type: array, items: { type: string }, description: "The ops items it would settle." }
+            names: { type: array, items: { type: string }, description: "Products and repositories its message names though it's for saflib, which is public." }
+            job: { type: [ string, "null" ], description: "The job started from it." }
+required: [ proposals, run, id, target, title, branch, model, status, created_at, fetched_commit, memory_mb ]

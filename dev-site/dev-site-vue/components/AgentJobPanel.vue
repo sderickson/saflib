@@ -8,7 +8,7 @@
         <v-btn v-if="!busy && look.kind !== 'over'" size="x-small" variant="text" :loading="remove.isPending.value" @click="deleteJob()">Delete</v-btn>
       </div>
       <div class="text-caption text-medium-emphasis job__branch">
-        {{ job.id }} · {{ job.branch }}<template v-if="job.fetched_commit"> · <router-link :to="reviewLink(job)">Review {{ job.fetched_commit.slice(0, 9) }}</router-link></template>
+        {{ job.id }}<template v-if="!job.proposals"> · {{ job.branch }}</template><template v-if="job.fetched_commit"> · <router-link :to="reviewLink(job)">Review {{ job.fetched_commit.slice(0, 9) }}</router-link></template>
       </div>
     </header>
 
@@ -16,7 +16,8 @@
       <v-btn v-if="look.kind === 'over'" size="small" variant="flat" color="primary" :loading="remove.isPending.value" @click="deleteJob()">Delete</v-btn>
     </JobStageBar>
 
-    <AgentJobRun v-if="job.status !== 'preparing' && job.status !== 'failed'" :subdomain="subdomain" :job="job" :log="query.data.value?.run_log ?? ''" />
+    <JobProposals v-if="job.proposals?.length" :job="job" />
+    <AgentJobRun v-if="!job.proposals && job.status !== 'preparing' && job.status !== 'failed'" :subdomain="subdomain" :job="job" :log="query.data.value?.run_log ?? ''" />
 
     <div ref="scroller" class="job__log" tabindex="0" role="log" :aria-label="`${job.id}'s conversation`" @scroll="onScroll">
       <v-alert v-if="query.error.value" type="error" variant="tonal" density="compact">{{ query.error.value.message }}</v-alert>
@@ -70,6 +71,7 @@ import type { AgentJobStage } from "@saflib/dev-site-spec";
 import { reviewLink, STAGES, type ListedJob } from "../agent-jobs.ts";
 import { renderAgentMarkdown as renderMarkdown } from "../agent-markdown.ts";
 import AgentJobRun from "./AgentJobRun.vue";
+import JobProposals from "./JobProposals.vue";
 import JobStageBar from "./JobStageBar.vue";
 
 /** `listed`: the job as the list has it; its own request is fresher. */

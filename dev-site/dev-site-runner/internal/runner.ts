@@ -1,5 +1,6 @@
 import { appendFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { parseProposals, triageMessage, TRIAGE, type JobProposal } from "./proposals.ts";
 import type { SaflibVersion } from "./saflib-version.ts";
 import type { Stack } from "./stack.ts";
 import { turnEvents, type TurnEvent } from "./turn-events.ts";
@@ -29,6 +30,7 @@ export type JobStatus = "preparing" | "working" | "idle" | "failed";
 /** A job as the dev site shows it. */
 export interface JobSummary {
   id: string;
+  /** The repository it works on, or `triage`, which works on none. */
   target: string;
   /** The start of its first message. */
   title: string;
@@ -44,6 +46,8 @@ export interface JobSummary {
   turn_failed: boolean;
   /** The product running from its clone; null when it isn't. */
   run: JobRun | null;
+  /** The jobs a triage job proposes; null for any other. */
+  proposals: JobProposal[] | null;
   /** When it was deleted, while it can still be restored; null when it wasn't. */
   deleted_at: string | null;
 }
@@ -68,11 +72,13 @@ export interface NewJob {
   base: "main" | "current";
   /** The dev stack to run from the start, by its folder. */
   stack?: string | null;
+  /** The proposal it comes from, and the triage job that made it. */
+  proposal?: { job: string; id: string } | null;
 }
 
 /** The parts of `jobs.ts` the runner drives; tests pass fakes. */
 export interface JobOperations {
-  createJob(options: { id: string; repo: string; branch: string; base: "main" | "current"; products: string[]; opsDir: string }): Promise<unknown>;
+  createJob(options: { id: string; repo: string; branch: string; base: "main" | "current"; products: string[]; opsDir: string; reads?: { id: string; repo: string }[] }): Promise<unknown>;
   sendToJob(
     id: string,
     message: string,
@@ -81,6 +87,7 @@ export interface JobOperations {
   fetchJobBranch(id: string): Promise<{ repo: string; branch: string; commit: string }[]>;
   /** Puts the latest saflib in its clone; `sub` is where that is. Null when it already has it. */
   giveSaflib(id: string): Promise<(SaflibVersion & { sub: string }) | null>;
+  readProposals(id: string): Promise<string | null>;
   readNotes(id: string): Promise<string | null>;
   unsavedWork(id: string): Promise<string[]>;
   stopJob(id: string): Promise<void>;
@@ -155,7 +162,7 @@ export class Runner {
       const saved: JobSummary = JSON.parse(await readFile(path.join(this.options.dir, file), "utf8"));
       // Jobs used to be for a product; they're for its repository.
       const repo = this.targets().find(({ id, products }) => id === saved.target || products.some((product) => product.id === saved.target));
-      const job: JobSummary = { ...saved, target: repo?.id ?? saved.target, turn_failed: saved.turn_failed ?? false, run: null, deleted_at: saved.deleted_at ?? null };
+      const job: JobSummary = { ...saved, target: repo?.id ?? saved.target, turn_failed: saved.turn_failed ?? false, run: null, proposals: saved.proposals ?? null, deleted_at: saved.deleted_at ?? null };
       this.jobs.set(job.id, job);
       this.lengths.set(job.id, (await this.readEvents(job.id)).length);
       if (job.status === "preparing") {
@@ -247,7 +254,7 @@ export class Runner {
 
   /** Starts a job and returns at once; setting up and the first turn go on in the background. */
   async create(input: NewJob): Promise<JobSummary> {
-    const target = this.targets().find((t) => t.id === input.target);
+    const target = input.target === TRIAGE ? this.triageTarget() : this.targets().find((t) => t.id === input.target);
     if (!target) throw new RunnerError(400, "No such repository.");
     let n = 1;
     while (this.jobs.has(`${target.id}-${n}`)) n++;
@@ -266,14 +273,27 @@ export class Runner {
       memory_mb: null,
       turn_failed: false,
       run: null,
+      proposals: target.id === TRIAGE ? [] : null,
       deleted_at: null,
     };
     this.jobs.set(id, job);
     this.lengths.set(id, 0);
     await this.update(job, "preparing");
     this.record(id, { kind: "you", text: input.message });
+    const from = input.proposal && this.jobs.get(input.proposal.job);
+    const proposal = from?.proposals?.find((listed) => listed.id === input.proposal!.id);
+    if (proposal) {
+      proposal.job = id;
+      await this.save(from!);
+    }
     void this.prepare(job, target, input);
     return { ...job };
+  }
+
+  /** What a triage job works from: saflib, with every product's ops data. */
+  private triageTarget(): JobTarget | undefined {
+    const saflib = this.targets().find(({ id }) => id === "saflib");
+    return saflib && { ...saflib, id: TRIAGE, products: this.targets().flatMap(({ products }) => products) };
   }
 
   private async prepare(job: JobSummary, target: JobTarget, input: NewJob): Promise<void> {
@@ -285,10 +305,16 @@ export class Runner {
         base: input.base,
         products: target.products.map((product) => product.id),
         opsDir: this.options.opsDir,
+        ...(job.proposals && { reads: this.targets().filter(({ id }) => id !== "saflib").map(({ id, repo }) => ({ id, repo })) }),
       });
     } catch (error) {
       this.record(job.id, { kind: "failed", text: `Couldn't set up: ${reason(error)}` });
       await this.update(job, "failed");
+      return;
+    }
+    if (job.proposals) {
+      const others = this.list().filter(({ target: on, status }) => on !== TRIAGE && status !== "failed");
+      await this.turn(job, triageMessage(input.message, this.targets(), others));
       return;
     }
     const message = await this.withSaflib(job, input.message);
@@ -395,26 +421,41 @@ export class Runner {
         },
       });
       if (!finished) this.record(job.id, { kind: "failed", text: this.stopping.has(job.id) ? "Stopped." : outOfMemory ? OUT_OF_MEMORY : "The agent ended without finishing." });
-      const copied = await operations.fetchJobBranch(job.id);
+      // A triage job has nothing to copy: it only proposes.
+      const copied = job.proposals ? [] : await operations.fetchJobBranch(job.id);
       const commit = copied.at(-1)?.commit;
       if (commit && commit !== job.fetched_commit) {
         job.fetched_commit = commit;
         this.record(job.id, { kind: "copied", text: `${job.branch} is in your checkout, at ${commit.slice(0, 9)}.` });
       }
       if (job.fetched_commit) problem = await this.publishNotes(job);
+      if (job.proposals) problem = await this.takeProposals(job, job.proposals);
     } catch (error) {
       ended = "failed";
       this.record(job.id, { kind: "failed", text: reason(error).replaceAll(token, "[token]") });
     }
     const stopped = this.stopping.delete(job.id);
     if (problem && !correcting && !stopped) {
-      const correction = `The dev site couldn't take your review notes. Fix the file; nothing else needs to change.\n\n${problem}`;
+      const correction = `The dev site couldn't take your ${job.proposals ? "proposals" : "review notes"}. Fix the file; nothing else needs to change.\n\n${problem}`;
       this.record(job.id, { kind: "you", text: correction });
       await this.turn(job, correction, true);
       return;
     }
     job.turn_failed = ended === "failed";
     await this.update(job, "idle");
+  }
+
+  /** Takes over the list of jobs a triage agent wrote, if it did. Returns what it should fix in it. */
+  private async takeProposals(job: JobSummary, before: JobProposal[]): Promise<string | null> {
+    const json = await this.options.operations.readProposals(job.id);
+    if (!json) return null;
+    const read = parseProposals(json, this.targets(), before);
+    if ("problem" in read) {
+      this.record(job.id, { kind: "failed", text: read.problem });
+      return read.problem;
+    }
+    job.proposals = read.proposals;
+    return null;
   }
 
   /** Publishes the agent's review notes, if it wrote any. Returns what the agent should fix in them. */

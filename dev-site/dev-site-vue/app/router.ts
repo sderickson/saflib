@@ -129,6 +129,7 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
           subdomain: apiSubdomain,
           selected: (route.params.job as string) || undefined,
           initialTarget: typeof route.query.target === "string" ? route.query.target : undefined,
+          proposed: typeof route.query.from === "string" && typeof route.query.proposal === "string" ? { job: route.query.from, id: route.query.proposal } : undefined,
         }),
       },
       {

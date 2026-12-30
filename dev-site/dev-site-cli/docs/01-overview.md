@@ -76,6 +76,13 @@ through a gateway that holds the ops tokens. It has none of your folders and
 no way to push; its commits are copied to its branch in your checkout after
 each turn.
 
+"Triage all products", under the New job form, starts an agent that reads every
+product's ops data and every repository, works out which problems share a cause
+and whether that's in saflib, and proposes a job for each repository. It can't
+change anything. "Edit and start" on a proposal fills in the New job form.
+Start and land saflib's first, since each job begins on the latest saflib. Its
+repository is public, so the page warns when a message for it names a product.
+
 Deleting a job stops it and takes it off the list. For a day, "Undo" at the
 bottom of the sidebar (or `saf-dev-site job restore`) brings it back with its
 work and conversation. The log says which job was deleted, and whether from the

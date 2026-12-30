@@ -45,7 +45,25 @@ describe("AgentJobsPage", () => {
     const wrapper = await mount("Start agent", { initialTarget: "shop" });
     await wrapper.find("textarea").setValue("Bump the image");
     await wrapper.find("form").trigger("submit");
-    await vi.waitFor(() => expect(created).toEqual([{ target: "shop", message: "Bump the image", model: "claude-opus-5-6", base: "main", stack: null }]));
+    await vi.waitFor(() => expect(created).toEqual([{ target: "shop", message: "Bump the image", model: "claude-opus-5-6", base: "main", stack: null, proposal: null }]));
+  });
+
+  it("triages every product, and fills in a job from what it proposes", async () => {
+    const proposal = { id: "logs", target: "shop", title: "Fix the logs", message: "Mask them.", items: ["store: issue 1"], names: [], job: null };
+    const triage = fakeAgentJob({ id: "triage-1", target: "triage", proposals: [proposal] });
+    const { handlers, created } = agentJobsHandlers({ jobs: [triage] });
+    server.use(...handlers);
+    await (await mount("Start agent")).find("[data-test=triage]").trigger("click");
+    await vi.waitFor(() => expect(created[0]).toMatchObject({ target: "triage", message: expect.stringContaining("every product's ops data") }));
+
+    const open = await mount("Fix the logs", { selected: "triage-1" });
+    await open.find("[data-test=proposal] button").trigger("click");
+    await vi.waitFor(() => expect(open.find("[data-test=proposal] a").attributes("href")).toBe("/jobs?from=triage-1&proposal=logs"));
+
+    const form = await mount("Start agent", { proposed: { job: "triage-1", id: "logs" } });
+    expect(form.find("textarea").element.value).toBe("Mask them.");
+    await form.find("form").trigger("submit");
+    await vi.waitFor(() => expect(created[1]).toMatchObject({ target: "shop", message: "Mask them.", proposal: { job: "triage-1", id: "logs" } }));
   });
 
   it("shows the job that's open, what's next, and sends it a reply", async () => {

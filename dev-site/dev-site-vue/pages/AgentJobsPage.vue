@@ -11,7 +11,7 @@
         <AgentJobPanel v-if="job" :key="`${job.id} ${job.created_at}`" :subdomain="subdomain" :listed="job" />
         <ReviewedBranchPanel v-else-if="branch" :key="branch.id" :subdomain="subdomain" :branch="branch" @hide="hide(branch)" />
         <p v-else-if="selected" class="text-body-2">{{ query.isFetching.value ? "Loading…" : `There's nothing here called ${selected}.` }}</p>
-        <NewAgentJob v-else :subdomain="subdomain" :targets="data.targets" :initial-target="initialTarget" />
+        <NewAgentJob v-else :key="from?.proposal.id" :subdomain="subdomain" :targets="data.targets" :initial-target="initialTarget" :from="from" />
       </template>
     </main>
   </div>
@@ -28,12 +28,19 @@ import ReviewedBranchPanel from "../components/ReviewedBranchPanel.vue";
 import { useHiddenBranches } from "../hidden-branches.ts";
 import NewAgentJob from "../components/NewAgentJob.vue";
 
-const props = defineProps<{ subdomain: string; selected?: string; initialTarget?: string }>();
+const props = defineProps<{ subdomain: string; selected?: string; initialTarget?: string; proposed?: { job: string; id: string } }>();
 
 const query = useAgentJobs(props.subdomain);
 const data = computed(() => query.data.value);
 const jobs = computed(() => data.value?.jobs ?? []);
 const job = computed(() => jobs.value.find(({ id }) => id === props.selected));
+
+/** The proposal a new job is to be started from. */
+const from = computed(() => {
+  const listed = jobs.value.find(({ id }) => id === props.proposed?.job);
+  const proposal = listed?.proposals?.find(({ id }) => id === props.proposed!.id);
+  return listed && proposal && { job: listed.id, proposal };
+});
 
 const { isHidden, hide } = useHiddenBranches();
 const branches = computed(() => (data.value?.branches ?? []).filter((listed) => !isHidden(listed)));

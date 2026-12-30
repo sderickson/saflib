@@ -16,6 +16,7 @@ import {
   joinArgs,
   networkArgs,
   notesArgs,
+  proposalsArgs,
   setupArgs,
   turnArgs,
   volumeArgs,
@@ -103,6 +104,8 @@ export async function createJob(options: {
   base: "main" | "current";
   products: string[];
   opsDir: string;
+  /** For a triage job: the other repositories it reads. */
+  reads?: { id: string; repo: string }[];
 }): Promise<Job> {
   checkId(options.id);
   if (await readJob(options.id).then(() => true, () => false)) throw new Error(`There's already a job "${options.id}".`);
@@ -118,6 +121,7 @@ export async function createJob(options: {
     branch: options.branch,
     base,
     products: options.products,
+    ...(options.reads && { reads: await Promise.all(options.reads.map(readable)) }),
     created_at: new Date().toISOString(),
     session_id: null,
   };
@@ -133,6 +137,19 @@ export async function createJob(options: {
   await save(job);
   return job;
 }
+
+/** A repository to read, at its main branch. */
+async function readable({ id, repo: checkout }: { id: string; repo: string }) {
+  const repo = await git(checkout, ["rev-parse", "--show-toplevel"]);
+  const [commit, gitDir] = await Promise.all([
+    newestMain(repo).then((main) => git(repo, ["rev-parse", "--verify", `${main}^{commit}`])),
+    git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]),
+  ]);
+  return { id, repo, gitDir, commit };
+}
+
+/** The jobs a triage agent proposes, as it wrote them; null when it hasn't. */
+export const readProposals = (id: string): Promise<string | null> => docker(proposalsArgs(id)).catch(() => null);
 
 /** Where a checkout keeps saflib: a submodule, or itself when it is saflib. */
 async function saflibOf(repo: string): Promise<string> {
@@ -199,7 +216,7 @@ export async function sendToJob(
     await startContainers(job, options.opsDir);
   }
   const killed = await memoryKills(id);
-  const child = spawn("docker", turnArgs(id, { sessionId: job.session_id ?? undefined, model: options.model }), {
+  const child = spawn("docker", turnArgs(id, { sessionId: job.session_id ?? undefined, model: options.model, triage: job.reads !== undefined }), {
     env: { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: options.token },
     stdio: ["pipe", "pipe", "inherit"],
   });

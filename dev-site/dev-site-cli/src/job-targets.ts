@@ -17,7 +17,7 @@ export function productRepos(products: ProductEntry[], productsFile: string): Jo
     target.products.push({ id, name });
     repos.set(folder, target);
   }
-  const ids = new Set(["saflib"]);
+  const ids = new Set(["saflib", "triage"]);
   for (const { id, repo } of repos.values()) {
     if (!id || ids.has(id)) throw new Error(`${repo}: another repository's folder has the same name, or it can't be used in an address. Rename the folder.`);
     ids.add(id);
