@@ -11,6 +11,7 @@
  * each merge is pinned to the commit that was checked.
  */
 import { execFileSync, spawnSync } from "node:child_process";
+import { withoutGithubToken } from "./github-token.ts";
 import { appendFileSync } from "node:fs";
 import path from "node:path";
 import { publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
@@ -184,7 +185,7 @@ function checksOn(gh: GhRunner, repo: string, sha: string): Check[] {
 const defaultGh: GhRunner = (args, cwd) =>
   execFileSync("gh", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
-const defaultRunCheck = (command: string, cwd: string) => spawnSync(command, { cwd, shell: true, stdio: "inherit" }).status === 0;
+const defaultRunCheck = (command: string, cwd: string) => spawnSync(command, { cwd, shell: true, stdio: "inherit", env: withoutGithubToken(process.env) }).status === 0;
 
 function git(cwd: string, args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();

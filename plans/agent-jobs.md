@@ -156,9 +156,8 @@ starts a branch of its own.
   to run typecheck and unit tests on PRs. As of 2026-12-30 one product's unit
   tests are switched off there. Turn them on, and have the Land button refuse
   a PR that had no unit tests: today any passing check is enough.
-- Keep the GitHub token that can merge in 1Password, read when something
-  lands, and leave the host's `gh` login read-only. Then landing needs the
-  developer however it's started, not only from the button.
+- Landing can take its GitHub token from 1Password. Once that's in use, sign
+  the host's own `gh` out, so nothing else on the machine can merge.
 - With a remote dev site: a passkey, checked by the server against the exact
   commit being landed.
 - On the Review page, always put first the files that end up running with the
@@ -167,6 +166,12 @@ starts a branch of its own.
 
 - When CI hasn't started a few minutes after landing begins, run the checks in
   a container and merge if they pass.
+
+- A triage agent that reads every product's ops data and all the code, changes
+  nothing, and proposes jobs: one per repository, with the message written, for
+  the developer to edit, start or dismiss. What's saflib's own goes to a saflib
+  job first. That job isn't given the products' ops data: its repository is
+  public.
 
 ## Open questions
 

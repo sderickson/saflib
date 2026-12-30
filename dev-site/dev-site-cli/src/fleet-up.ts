@@ -4,7 +4,7 @@ import { defaultDeps } from "@saflib/ops-http/ops-session";
 import { FLEET_SITE_URL, fleetComposeArgs, fleetRunner, writeProductsCompose } from "./fleet-compose.ts";
 import { productRepos } from "./job-targets.ts";
 import { connectProducts, opsConnectDir } from "./ops-connect.ts";
-import { readClaudeTokenRef, readProducts } from "./products.ts";
+import { readClaudeTokenRef, readGithubTokenRef, readProducts } from "./products.ts";
 import { runnerDir, startRunner, stopRunner } from "./runner-process.ts";
 
 /** Signs in to each product's ops API, then starts the job runner and the dev site, both in the background. */
@@ -21,7 +21,7 @@ export async function fleetUp(options: { products: string; build: boolean }): Pr
 
   // Without it the dev site still works, so this doesn't stop the rest.
   const jobs = await Promise.resolve()
-    .then(() => startRunner({ repos, tokenRef: readClaudeTokenRef(productsFile) }))
+    .then(() => startRunner({ repos, tokenRef: readClaudeTokenRef(productsFile), githubTokenRef: readGithubTokenRef(productsFile) }))
     .catch((error: unknown) => `NOT running (${error instanceof Error ? error.message : error})`);
   console.log(`  agent jobs: ${jobs}`);
 

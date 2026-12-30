@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 
 /** The products file `saf-dev-site up` looks for in the folder it's run from. */
 export const PRODUCTS_FILE = "saf-products.json";
@@ -82,11 +83,37 @@ export function parseClaudeTokenRef(text: string): string {
   return ref;
 }
 
+/**
+ * Parses the products file's `github_token_ref`: the 1Password reference to
+ * the token branches land with. Null without one: the machine's own sign-in
+ * is used.
+ */
+export function parseGithubTokenRef(text: string): string | null {
+  const { github_token_ref: ref } = JSON.parse(text) as { github_token_ref?: unknown };
+  if (ref === undefined) return null;
+  if (typeof ref !== "string" || !ref.startsWith("op://")) {
+    throw new Error('"github_token_ref" must be a 1Password reference (op://…) to a GitHub token, not the token itself');
+  }
+  return ref;
+}
+
 /** Reads a products file; throws with its path when it's missing or wrong. */
 export const readProducts = (file: string): ProductEntry[] => readWith(file, parseProducts);
 
 /** Reads {@link parseClaudeTokenRef} from a products file. */
 export const readClaudeTokenRef = (file: string): string => readWith(file, parseClaudeTokenRef);
+
+/** Reads {@link parseGithubTokenRef} from a products file. */
+export const readGithubTokenRef = (file: string): string | null => readWith(file, parseGithubTokenRef);
+
+/** The `github_token_ref` for a repository: from the products file in the nearest folder above it, if there is one. */
+export function findGithubTokenRef(repo: string): string | null {
+  for (let dir = path.dirname(repo); ; dir = path.dirname(dir)) {
+    const file = path.join(dir, PRODUCTS_FILE);
+    if (existsSync(file)) return readGithubTokenRef(file);
+    if (dir === path.dirname(dir)) return null;
+  }
+}
 
 function readWith<T>(file: string, parse: (text: string) => T): T {
   let text: string;

@@ -524,7 +524,7 @@ export interface paths {
         post?: never;
         /**
          * Delete an agent job
-         * @description Deletes its container, clone and conversation. Its branch in your checkout stays.
+         * @description Stops its container and takes it off the list. Its clone and conversation are deleted a day later; until then it can be restored. Its branch in your checkout stays.
          */
         delete: operations["deleteAgentJob"];
         options?: never;
@@ -565,6 +565,26 @@ export interface paths {
          * @description Stops its containers and any turn it's in, freeing their memory. Its work and conversation are kept, and a message starts it again.
          */
         put: operations["stopAgentJob"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent-jobs/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Restore a deleted agent job
+         * @description Brings back a job deleted in the last day, with its clone and conversation.
+         */
+        put: operations["restoreAgentJob"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2867,6 +2887,13 @@ export interface operations {
                         }[];
                         /** @description Branches with review notes that aren't a job's and aren't done, the latest notes first. */
                         branches: components["schemas"]["reviewed-branch"][];
+                        /** @description The jobs deleted in the last day, which can be restored, the latest first. */
+                        deleted: {
+                            id: string;
+                            title: string;
+                            /** Format: date-time */
+                            deleted_at: string;
+                        }[];
                         jobs: (components["schemas"]["agent-job"] & {
                             stage: components["schemas"]["agent-job-stage"];
                         })[];
@@ -3119,6 +3146,48 @@ export interface operations {
             };
             /** @description It's still being set up. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    restoreAgentJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        job: components["schemas"]["agent-job"];
+                    };
+                };
+            };
+            /** @description There's no deleted job by that name; after a day it's gone. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

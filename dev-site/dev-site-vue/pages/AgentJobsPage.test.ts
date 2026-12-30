@@ -88,7 +88,7 @@ describe("AgentJobsPage", () => {
   it("goes to a new job once the open one is deleted", async () => {
     let left = jobs;
     server.use(
-      http.get("*/api/agent-jobs", () => HttpResponse.json({ problem: null, targets: [], jobs: left, branches: [] })),
+      http.get("*/api/agent-jobs", () => HttpResponse.json({ problem: null, targets: [], jobs: left, branches: [], deleted: [] })),
       http.delete("*/api/agent-jobs/:id", ({ params }) => {
         left = left.filter(({ id }) => id !== params.id);
         return new HttpResponse(null, { status: 204 });
@@ -122,6 +122,20 @@ describe("AgentJobsPage", () => {
     expect(items()).toHaveLength(3);
     replace.mockRestore();
     localStorage.clear();
+  });
+
+  it("brings back a deleted job", async () => {
+    const restored = vi.fn();
+    server.use(
+      ...agentJobsHandlers({ jobs: [], deleted: [{ id: "shop-1", title: "Fix it", deleted_at: at }] }).handlers,
+      http.put("*/api/agent-jobs/:id/restore", ({ params }) => (restored(params.id), HttpResponse.json({ job: jobs[0] }))),
+    );
+    const push = vi.spyOn(router, "push").mockResolvedValue(undefined);
+    const wrapper = await mount("Deleted shop-1");
+    await wrapper.find("[data-test=deleted-jobs] button").trigger("click");
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/jobs/shop-1"));
+    expect(restored).toHaveBeenCalledWith("shop-1");
+    push.mockRestore();
   });
 
   it("says what to do when there's no runner", async () => {

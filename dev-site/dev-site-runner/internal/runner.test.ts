@@ -44,7 +44,7 @@ beforeEach(async () => {
       onEvent({ type: "assistant", message: { content: [{ type: "text", text: `on it: ${message} ${TOKEN}` }] } });
       await new Promise<void>((resolve) => (endTurn = resolve));
       onEvent({ type: "result", is_error: false });
-      return { ok: true };
+      return { ok: true, outOfMemory: false };
     }),
     fetchJobBranch: vi.fn(async () => [{ repo: "/src/shop", branch: "b", commit: "abcdef1234567" }]),
     unsavedWork: vi.fn(async () => [] as string[]),
@@ -217,6 +217,15 @@ describe("Runner", () => {
     expect((await makeRunner()).get("store-1")).toMatchObject({ target: "shop", turn_failed: false });
   });
 
+  it("says when the agent was stopped because its memory ran out", async () => {
+    operations.sendToJob.mockResolvedValue({ ok: false, outOfMemory: true });
+    const runner = await makeRunner();
+    await runner.create({ target: "shop", message: "fix it", model: "m", base: "main" });
+    await vi.waitFor(() => expect(runner.get("shop-1").status).toBe("idle"));
+    expect((await runner.events("shop-1", 0)).some(({ kind, text }) => kind === "failed" && text.includes("ran out of memory"))).toBe(true);
+    expect(runner.get("shop-1").turn_failed).toBe(true);
+  });
+
   it("says why a job couldn't be set up", async () => {
     operations.createJob.mockRejectedValue(Object.assign(new Error("x"), { stderr: "no space left" }));
     const runner = await makeRunner();
@@ -230,10 +239,45 @@ describe("Runner", () => {
     await started(runner);
     await finished(runner);
     operations.unsavedWork.mockResolvedValue(["changes the agent hasn't committed"]);
-    await expect(runner.delete("shop-1", false)).rejects.toMatchObject({ status: 409 });
+    await expect(runner.delete("shop-1", { force: false, by: "a test" })).rejects.toMatchObject({ status: 409 });
     expect(operations.deleteJob).not.toHaveBeenCalled();
-    await runner.delete("shop-1", true);
+    await runner.delete("shop-1", { force: true, by: "a test" });
     expect(runner.list()).toEqual([]);
+  });
+
+  it("keeps a deleted job for a day, to restore as it was", async () => {
+    const runner = await makeRunner();
+    await started(runner);
+    await finished(runner);
+    const events = await runner.events("shop-1", 0);
+    await runner.delete("shop-1", { force: false, by: "a test" });
+    expect(operations.stopJob).toHaveBeenCalledWith("shop-1");
+    expect(() => runner.get("shop-1")).toThrow("No such job.");
+    await expect(runner.send("shop-1", "hi")).rejects.toMatchObject({ status: 404 });
+
+    // Another runner knows of it too, and doesn't use its name again.
+    const next = await makeRunner();
+    expect(next.list()).toEqual([]);
+    expect(next.listDeleted().map(({ id }) => id)).toEqual(["shop-1"]);
+    expect((await next.create({ target: "shop", message: "more", model: "m", base: "main" })).id).toBe("shop-2");
+    await next.restore("shop-1");
+    expect(next.listDeleted()).toEqual([]);
+    expect(await next.events("shop-1", 0)).toEqual(events);
+    await expect(next.restore("shop-1")).rejects.toMatchObject({ status: 404 });
+    expect(operations.deleteJob).not.toHaveBeenCalled();
+  });
+
+  it("deletes it for good after that", async () => {
+    const runner = await makeRunner();
+    await started(runner);
+    await finished(runner);
+    await runner.delete("shop-1", { force: false, by: "a test" });
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 25 * 60 * 60_000 });
+    expect(runner.listDeleted()).toEqual([]);
+    vi.useRealTimers();
+    expect(operations.deleteJob).toHaveBeenCalledExactlyOnceWith("shop-1");
+    await vi.waitFor(async () => expect((await makeRunner()).listDeleted()).toEqual([]));
+    await expect(runner.restore("shop-1")).rejects.toMatchObject({ status: 404 });
   });
 
   it("says what each job's containers use, and stops them all when it closes", async () => {
@@ -265,7 +309,7 @@ describe("createRunnerServer", () => {
     const ask = (route: string, authorization: string, init: RequestInit = {}) => fetch(url + route, { ...init, headers: { authorization } });
     expect((await ask("/jobs", "Bearer wrong!")).status).toBe(401);
     const listed = await (await ask("/jobs", "Bearer s3cret")).json();
-    expect(listed).toEqual({ targets: [{ id: "shop", name: "Shop", products: [{ id: "store", name: "Store" }], saflib: null, stacks: [] }], jobs: [] });
+    expect(listed).toEqual({ targets: [{ id: "shop", name: "Shop", products: [{ id: "store", name: "Store" }], saflib: null, stacks: [] }], jobs: [], deleted: [] });
     expect((await (await ask("/jobs", "Bearer s3cret")).json()).targets[0].saflib).toEqual(saflib);
     expect((await ask("/exec", "Bearer s3cret", { method: "POST", body: "{}" })).status).toBe(404);
     const unknown = await ask("/jobs", "Bearer s3cret", { method: "POST", body: JSON.stringify({ target: "../etc", message: "x", model: "m", base: "main" }) });

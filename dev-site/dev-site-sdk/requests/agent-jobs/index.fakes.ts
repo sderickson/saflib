@@ -1,7 +1,8 @@
 import { http, HttpResponse } from "msw";
 import type { AgentJobEvent, DevSiteRequestBody, DevSiteResponseBody, ReviewedBranch } from "@saflib/dev-site-spec";
 
-type ListedJob = DevSiteResponseBody["listAgentJobs"][200]["jobs"][number];
+type Listed = DevSiteResponseBody["listAgentJobs"][200];
+type ListedJob = Listed["jobs"][number];
 
 /** An idle job with nothing on its branch, with whatever a test wants different. */
 export function fakeAgentJob(over: Partial<ListedJob> = {}): ListedJob {
@@ -23,7 +24,7 @@ export function fakeAgentJob(over: Partial<ListedJob> = {}): ListedJob {
 
 /** MSW handlers for agent jobs on a shop's and a blog's repositories, and what they were asked to do. */
 export function agentJobsHandlers(
-  state: { problem?: string; jobs: ListedJob[]; branches?: ReviewedBranch[]; events?: AgentJobEvent[] },
+  state: { problem?: string; jobs: ListedJob[]; branches?: ReviewedBranch[]; deleted?: Listed["deleted"]; events?: AgentJobEvent[] },
   origin = "http://test.localhost:3000",
 ) {
   const created: DevSiteRequestBody["createAgentJob"][] = [];
@@ -37,7 +38,7 @@ export function agentJobsHandlers(
         { id: "shop", name: "shop", stacks: ["store/dev", "checkout/dev"], products: [{ id: "store", name: "Store" }, { id: "checkout", name: "Checkout" }] },
         { id: "blog", name: "blog", stacks: ["blog/dev"], products: [{ id: "blog", name: "Blog" }] },
       ];
-      return HttpResponse.json<DevSiteResponseBody["listAgentJobs"][200]>({ problem: state.problem ?? null, targets, jobs: state.jobs, branches: state.branches ?? [] });
+      return HttpResponse.json<DevSiteResponseBody["listAgentJobs"][200]>({ problem: state.problem ?? null, targets, jobs: state.jobs, branches: state.branches ?? [], deleted: state.deleted ?? [] });
     }),
     http.post(url, async ({ request }) => {
       const body = (await request.json()) as DevSiteRequestBody["createAgentJob"];

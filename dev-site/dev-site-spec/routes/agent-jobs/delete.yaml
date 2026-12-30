@@ -2,7 +2,7 @@ deleteAgentJob:
   summary: Delete an agent job
   operationId: deleteAgentJob
   x-public: true
-  description: Deletes its container, clone and conversation. Its branch in your checkout stays.
+  description: Stops its container and takes it off the list. Its clone and conversation are deleted a day later; until then it can be restored. Its branch in your checkout stays.
   parameters:
     - { name: id, in: path, required: true, schema: { type: string } }
     - name: force

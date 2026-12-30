@@ -96,6 +96,9 @@ paths:
   /api/agent-jobs/{id}/stop:
     put:
       $ref: "./routes/agent-jobs/stop.yaml#/stopAgentJob"
+  /api/agent-jobs/{id}/restore:
+    put:
+      $ref: "./routes/agent-jobs/restore.yaml#/restoreAgentJob"
   /api/agent-jobs/{id}/run:
     put:
       $ref: "./routes/agent-jobs/run.yaml#/runAgentJob"

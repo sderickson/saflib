@@ -22,16 +22,30 @@
       </span>
       <span v-if="job.stage.name === 'landing' && job.stage.detail" class="jobs-nav__detail">{{ job.stage.detail }}</span>
     </router-link>
+    <section v-if="deleted.length" class="jobs-nav__deleted" aria-label="Deleted jobs" data-test="deleted-jobs">
+      <div v-for="job in deleted" :key="job.id" class="d-flex align-center ga-2" :title="job.title">
+        <span class="jobs-nav__id">Deleted {{ job.id }}</span>
+        <v-spacer />
+        <v-btn size="x-small" variant="text" :aria-label="`Undo deleting ${job.id}`" :loading="restore.isPending.value && restore.variables.value?.id === job.id" @click="undo(job.id)">Undo</v-btn>
+      </div>
+      <p v-if="restore.error.value" class="text-error mb-0">{{ restore.error.value.message }}</p>
+    </section>
   </nav>
 </template>
 
 <script setup lang="ts">
 /** Every job, then the other branches under review, with what each needs or what it's doing on a colored bar. */
 import { computed } from "vue";
-import type { ReviewedBranch } from "@saflib/dev-site-spec";
+import { useRouter } from "vue-router";
+import { useRestoreAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/restore";
+import type { DevSiteResponseBody, ReviewedBranch } from "@saflib/dev-site-spec";
 import { STAGES, type ListedJob } from "../agent-jobs.ts";
 
-const props = defineProps<{ jobs: ListedJob[]; branches: ReviewedBranch[]; selected?: string }>();
+const props = defineProps<{ jobs: ListedJob[]; branches: ReviewedBranch[]; deleted: DevSiteResponseBody["listAgentJobs"][200]["deleted"]; selected?: string; subdomain: string }>();
+
+const router = useRouter();
+const restore = useRestoreAgentJob(props.subdomain);
+const undo = (id: string) => restore.mutate({ id }, { onSuccess: () => router.push(`/jobs/${id}`) });
 
 const work = computed(() => [
   ...props.jobs.map((job) => ({ ...job, name: job.id, corner: job.memory_mb === null ? null : `${job.memory_mb} MB`, cornerTitle: "Memory its containers use" })),
@@ -65,6 +79,11 @@ const work = computed(() => [
   gap: 8px;
   padding: 6px 10px 0;
   font-weight: 500;
+}
+.jobs-nav__deleted {
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 .jobs-nav__id {
   min-width: 0;

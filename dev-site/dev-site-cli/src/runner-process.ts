@@ -42,7 +42,7 @@ const START_MS = 15_000;
  * has this checkout's code and the current repositories. One with an agent at
  * work is left alone. Returns what to tell the user.
  */
-export async function startRunner(options: { repos: RunnerSettings["targets"]; tokenRef: string }): Promise<string> {
+export async function startRunner(options: { repos: RunnerSettings["targets"]; tokenRef: string; githubTokenRef: string | null }): Promise<string> {
   const client = runnerClient();
   const busy = await runnerBusy();
   if (busy) return `still running, as it was: ${busy}`;
@@ -56,7 +56,7 @@ export async function startRunner(options: { repos: RunnerSettings["targets"]; t
     opsDir: opsConnectDir(),
     token,
     siteUrl: FLEET_SITE_URL,
-    landCommand: [...node, path.join(saflibRoot(), "dev-site/dev-site-cli/bin/saf-dev-site/index.ts"), "review", "land", "--url", FLEET_SITE_URL],
+    landCommand: [...node, path.join(saflibRoot(), "dev-site/dev-site-cli/bin/saf-dev-site/index.ts"), "review", "land", "--url", FLEET_SITE_URL, ...(options.githubTokenRef ? ["--github-token-ref", options.githubTokenRef] : [])],
     targets: [
       ...options.repos,
       { id: "saflib", name: "saflib", repo: saflibRoot(), products: [] },

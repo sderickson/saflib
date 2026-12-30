@@ -2,6 +2,8 @@ import type { Command } from "commander";
 import { createInterface } from "node:readline/promises";
 import { spawnSync } from "node:child_process";
 import { landReview, type CiFailure, type CiFailureChoice, type LandCheck } from "../../../src/review-land.ts";
+import { signInToGithub } from "../../../src/github-token.ts";
+import { findGithubTokenRef } from "../../../src/products.ts";
 import { landBranch } from "../../../src/land-branch.ts";
 import { siteUrl, reviewSite, submoduleSites } from "../../../src/review-site.ts";
 
@@ -30,12 +32,18 @@ export const addReviewLandCommand = (review: Command) => {
     .option("--no-approval", "Merge without waiting for an approval on the Review page")
     .option("--branch <branch>", "Land this approved branch rather than the one checked out, leaving the checkout alone. CI runs the tests: --check and --submodule don't apply")
     .option("--repo <name>", "With --branch: what the dev site calls this repository, when it isn't its own (e.g. @shop)")
-    .action(async (options: { branch?: string; repo?: string; url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean; approval: boolean }) => {
+    .option("--github-token-ref <ref>", "1Password reference (op://…) to the GitHub token to land with (default: github_token_ref in the saf-products.json above this repository; without one, your own git and gh)")
+    .action(async (options: { githubTokenRef?: string; branch?: string; repo?: string; url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean; approval: boolean }) => {
+      const tokenRef = options.githubTokenRef ?? findGithubTokenRef(process.cwd());
+      const signIn = () => {
+        if (tokenRef) signInToGithub(tokenRef, (line) => console.log(line));
+      };
       if (options.branch) {
         const site = reviewSite(siteUrl(options), options.repo, options.branch);
-        await landBranch({ repo: process.cwd(), branch: options.branch, site, remote: options.remote, log: (line) => console.log(line) });
+        await landBranch({ repo: process.cwd(), branch: options.branch, site, remote: options.remote, signIn, log: (line) => console.log(line) });
         return;
       }
+      signIn();
       const submodules = submoduleSites(options.submodule, siteUrl(options));
       const scopes = [".", ...Object.keys(submodules)];
       const checks: LandCheck[] = options.check.map((c) => {

@@ -76,6 +76,11 @@ through a gateway that holds the ops tokens. It has none of your folders and
 no way to push; its commits are copied to its branch in your checkout after
 each turn.
 
+Deleting a job stops it and takes it off the list. For a day, "Undo" at the
+bottom of the sidebar (or `saf-dev-site job restore`) brings it back with its
+work and conversation. The log says which job was deleted, and whether from the
+dev site or the command line.
+
 A job can also run a product, for you and its agent to look at together: pick
 one when you start the job, or press "Run" once the agent is idle. It's the
 repository's dev stack, set up as on the main branch, running the job's code
@@ -97,6 +102,15 @@ waits for CI and merges it, with your git and `gh`. It works from a temporary
 worktree, so whatever you have checked out stays as it is, and none of the
 branch's code runs on your machine. The branch checked out in your folder can
 land this way too. One that moves a submodule can't yet: use `npm run land`.
+
+To land with a token only you can release, make a classic GitHub token with the
+`repo` and `workflow` scopes, save it in 1Password and name it in
+`saf-products.json` as `"github_token_ref": "op://…"`. (GitHub's fine-grained
+tokens can't read CI checks.) 1Password asks you each time something lands,
+from the button or with `npm run land`, and nothing keeps the token afterwards.
+It only locks landing once no other sign-in on your machine can push: run
+`gh auth logout`, sign `gh` in again with a token that can only read, and keep
+your SSH key in 1Password too.
 
 `run` or `up` starts the runner behind all this, on your machine;
 Ctrl-C or `down` stops it and the agents. It needs a token from `claude setup-token`, saved in 1Password and

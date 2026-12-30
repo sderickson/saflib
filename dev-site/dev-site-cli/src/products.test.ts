@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseClaudeTokenRef, parseProducts } from "./products.ts";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { findGithubTokenRef, parseClaudeTokenRef, parseGithubTokenRef, parseProducts } from "./products.ts";
 
 const entry = {
   id: "shop",
@@ -40,5 +43,23 @@ describe("parseClaudeTokenRef", () => {
     const attempt = () => parseClaudeTokenRef('{"claude_token_ref":"sk-secret"}');
     expect(attempt).toThrow(/not the token itself/);
     expect(attempt).not.toThrow(/sk-secret/);
+  });
+});
+
+describe("the GitHub token's reference", () => {
+  it("is optional, and a token given instead is never repeated", () => {
+    expect(parseGithubTokenRef("{}")).toBeNull();
+    const attempt = () => parseGithubTokenRef('{"github_token_ref":"ghp_secret"}');
+    expect(attempt).toThrow(/not the token itself/);
+    expect(attempt).not.toThrow(/ghp_secret/);
+  });
+
+  it("is found in a folder above the repository, not in the repository", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "products-"));
+    const repo = path.join(root, "shop");
+    mkdirSync(repo);
+    writeFileSync(path.join(root, "saf-products.json"), '{"github_token_ref":"op://Private/GitHub/credential"}');
+    writeFileSync(path.join(repo, "saf-products.json"), '{"github_token_ref":"op://Private/Other/credential"}');
+    expect(findGithubTokenRef(repo)).toBe("op://Private/GitHub/credential");
   });
 });

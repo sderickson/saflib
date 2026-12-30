@@ -192,12 +192,13 @@ export async function sendToJob(
   id: string,
   message: string,
   options: { token: string; opsDir: string; model?: string; onEvent: (event: Record<string, unknown>) => void },
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; outOfMemory: boolean }> {
   const job = await readJob(id);
   if (!(await docker(["ps", "-q", "--filter", `name=^${jobNames(id).agent}$`]))) {
     await removeContainers(id);
     await startContainers(job, options.opsDir);
   }
+  const killed = await memoryKills(id);
   const child = spawn("docker", turnArgs(id, { sessionId: job.session_id ?? undefined, model: options.model }), {
     env: { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: options.token },
     stdio: ["pipe", "pipe", "inherit"],
@@ -225,7 +226,13 @@ export async function sendToJob(
   await new Promise<void>((resolve, reject) => child.on("error", reject).on("close", () => resolve()));
   // Also after a turn that was stopped, so the conversation goes on from there.
   if (ok || answered) await save(job);
-  return { ok };
+  return { ok, outOfMemory: (await memoryKills(id)) > killed };
+}
+
+/** How many of a job's processes have been killed because its memory ran out, since its container started. */
+async function memoryKills(id: string): Promise<number> {
+  const events = await docker(["exec", jobNames(id).agent, "cat", "/sys/fs/cgroup/memory.events"]).catch(() => "");
+  return Number(/^oom_kill (\d+)$/m.exec(events)?.[1] ?? 0);
 }
 
 /** A repository in a job (it, or a submodule) and where its branch started and is now. */
