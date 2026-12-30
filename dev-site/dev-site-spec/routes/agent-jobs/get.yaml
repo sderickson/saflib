@@ -1,0 +1,33 @@
+getAgentJob:
+  summary: An agent job and its conversation
+  operationId: getAgentJob
+  x-public: true
+  parameters:
+    - { name: id, in: path, required: true, schema: { type: string } }
+    - name: after
+      in: query
+      description: Leave out events up to this one, to ask only for what's new.
+      schema: { type: integer, minimum: 0 }
+  responses:
+    "200":
+      description: The job, and its events in order.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ job, events ]
+            properties:
+              job: { $ref: "../../schemas/agent-job.yaml" }
+              events:
+                type: array
+                items: { $ref: "../../schemas/agent-job-event.yaml" }
+    "404":
+      description: There's no such job.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "503":
+      description: The job runner isn't running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

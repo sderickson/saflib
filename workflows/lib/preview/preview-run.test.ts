@@ -13,7 +13,7 @@ import { runCopyStep, type CopyStepInput } from "../steps/copy/copy-step.ts";
 import { runTransformFileStep, type TransformFileStepInput } from "../steps/transform-file.ts";
 import { runCdStep, type CdStepInput } from "../steps/cd.ts";
 import { runCommandStep, type CommandStepInput } from "../steps/command.ts";
-import { previewRun } from "./preview-run.ts";
+import { checkRun, previewRun } from "./preview-run.ts";
 
 function git(repoRoot: string, args: string[]): string {
   return execFileSync("git", args, {
@@ -157,6 +157,11 @@ describe("previewRun", () => {
     expect(git(repoRoot, ["status", "--porcelain"])).toBe("");
   });
 
+  it("finds nothing wrong with those steps when only checking, and leaves the repo alone", async () => {
+    expect(await checkRun(dbKey, RootWorkflow, {}, { repoRoot, cwd: repoRoot })).toEqual([]);
+    expect(git(repoRoot, ["status", "--porcelain"])).toBe("");
+  });
+
   it("lets context() read the cwd's package.json, without counting it as a change", async () => {
     const ReadsPackageJson = defineWorkflow<Record<string, never>, Ctx & { pkg: string }>({
       id: "test/preview-reads-package-json",
@@ -219,6 +224,7 @@ describe("previewRun", () => {
         reason: expect.stringContaining("Package.json not found"),
       },
     ]);
+    expect(await checkRun(dbKey, BadCdWorkflow, {}, { repoRoot, cwd: repoRoot })).toEqual(result.entries);
   });
 
   it("surfaces validateWorkflowAreas failures using the real workflow id (not a preview placeholder)", async () => {
@@ -278,5 +284,7 @@ describe("previewRun", () => {
         reason: expect.stringContaining('Source has workflow area "schema-exports"'),
       },
     ]);
+    const [failure] = await checkRun(dbKey, MismatchWorkflow, {}, { repoRoot, cwd: repoRoot });
+    expect(failure!.reason).toContain('Source has workflow area "schema-exports"');
   });
 });

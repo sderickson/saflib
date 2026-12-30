@@ -1,0 +1,17 @@
+listLandings:
+  summary: Branches being landed
+  operationId: listLandings
+  x-public: true
+  responses:
+    "200":
+      description: Each branch being landed or tried since the runner started.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ problem, landings ]
+            properties:
+              problem: { type: [ string, "null" ], description: "Why nothing can be landed from here, when nothing can." }
+              landings:
+                type: array
+                items: { $ref: "../../schemas/landing.yaml" }

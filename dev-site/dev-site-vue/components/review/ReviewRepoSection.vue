@@ -1,6 +1,6 @@
 <template>
-  <section v-if="narrative || !repo" class="review-repo" :data-repo="repo ?? '.'">
-    <div v-if="repo" class="review-repo__label">
+  <section v-if="narrative || main" class="review-repo" :data-repo="repo ?? '.'">
+    <div v-if="!main" class="review-repo__label">
       <v-icon icon="mdi-source-branch" size="16" />
       {{ repo }}
       <span class="text-medium-emphasis">· submodule, its own branch and PR</span>
@@ -59,6 +59,7 @@
           <v-btn size="small" variant="text" :loading="approve.isPending.value" data-test="withdraw" @click="setApproved(false)">
             Withdraw
           </v-btn>
+          <ReviewLand v-if="main" :subdomain="subdomain" :repo="repo" :branch="narrative.branch" :base="narrative.base" />
         </template>
         <template v-else>
           <span class="text-body-2">
@@ -88,6 +89,7 @@
 <script setup lang="ts">
 import { computed, provide, ref } from "vue";
 import ReviewBundleCard from "./ReviewBundleCard.vue";
+import ReviewLand from "./ReviewLand.vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
 import { fetchReviewExport } from "@saflib/dev-site-sdk/requests/review/export";
 import { useBranchReview } from "@saflib/dev-site-sdk/requests/review/get";
@@ -97,10 +99,10 @@ import { COMMIT_CONTEXT_KEY, REVIEW_REPO_KEY, buildCommitContext, type ReviewBun
 
 /**
  * One repository's review: its narrative's overview, then each bundle. The
- * dev site's own repository always shows; a submodule (`repo`) shows only
- * when its branch has a narrative.
+ * repository the page is about (`main`) always shows; its submodules only
+ * when their branch has a narrative.
  */
-const props = defineProps<{ repo: string | null; subdomain: string; baseRef: string; headRef: string }>();
+const props = defineProps<{ repo: string | null; main?: boolean; subdomain: string; baseRef: string; headRef: string }>();
 
 const reviewQuery = useBranchReview(props.subdomain, () => props.baseRef, () => props.headRef, () => props.repo);
 const review = computed(() => reviewQuery.data.value?.review ?? null);

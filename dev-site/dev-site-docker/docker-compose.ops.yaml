@@ -7,5 +7,8 @@ services:
   site:
     environment:
       DEV_SITE_OPS_DIR: /ops
+      DEV_SITE_RUNNER_DIR: /runner
     volumes:
       - ${SAF_DEV_SITE_OPS_DIR:?run it with saf-dev-site up, which sets SAF_DEV_SITE_OPS_DIR}:/ops:ro
+      # Where the agent job runner on the host is, and the secret it wants.
+      - ${SAF_DEV_SITE_RUNNER_DIR:?run it with saf-dev-site up, which sets SAF_DEV_SITE_RUNNER_DIR}:/runner:ro

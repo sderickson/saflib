@@ -5,6 +5,7 @@
       <h1 class="text-h5">{{ listed?.name ?? product }}</h1>
       <v-spacer />
       <span class="text-body-2 text-medium-emphasis">Read-only here.</span>
+      <router-link :to="{ path: '/jobs', query: { target: product } }" class="text-body-2">Start a job</router-link>
       <a v-if="listed?.admin" :href="listed.admin" target="_blank" rel="noopener noreferrer" class="text-body-2">Open its admin</a>
     </div>
     <v-tabs density="compact" class="mb-4" show-arrows>

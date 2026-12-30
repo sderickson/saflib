@@ -1060,7 +1060,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1126,7 +1126,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1210,7 +1210,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1265,7 +1265,7 @@
                       "items": {
                         "type": "string"
                       },
-                      "description": "The repository's submodule paths, each reviewable with `repo` (e.g. a product's saflib). Empty for a submodule's own narrative."
+                      "description": "The repository's submodules, each what to pass as `repo` to review it (e.g. a product's saflib). Empty for a submodule's own narrative."
                     }
                   }
                 }
@@ -1313,7 +1313,7 @@
                   },
                   "repo": {
                     "type": "string",
-                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                    "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }
@@ -1381,7 +1381,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1457,7 +1457,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           },
           {
             "name": "base",
@@ -1598,7 +1598,7 @@
                   },
                   "repo": {
                     "type": "string",
-                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                    "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }
@@ -1684,7 +1684,7 @@
                   },
                   "repo": {
                     "type": "string",
-                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                    "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }
@@ -1766,7 +1766,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
           }
         ],
         "responses": {
@@ -1843,7 +1843,7 @@
                   },
                   "repo": {
                     "type": "string",
-                    "description": "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own."
+                    "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
                   }
                 }
               }
@@ -1928,6 +1928,643 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-jobs": {
+      "get": {
+        "summary": "Agent jobs, and what they can work on",
+        "operationId": "listAgentJobs",
+        "x-public": true,
+        "description": "Every agent job, newest first. Jobs are run by a program on the host that `saf-dev-site up` starts; without it this says so and lists nothing. No agent job route is served on the shared listener.\n",
+        "responses": {
+          "200": {
+            "description": "The jobs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "problem",
+                    "targets",
+                    "jobs"
+                  ],
+                  "properties": {
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Why there can't be jobs right now; null when there can."
+                    },
+                    "targets": {
+                      "type": "array",
+                      "description": "What a job can work on.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "saflib"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "saflib": {
+                            "description": "The saflib its main branch has (the latest one, for saflib itself); null when that isn't known yet, or can't be.",
+                            "oneOf": [
+                              {
+                                "$ref": "#/components/schemas/saflib-version"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/agent-job"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start an agent job",
+        "operationId": "createAgentJob",
+        "x-public": true,
+        "tags": [
+          "block-html-exempt"
+        ],
+        "description": "Makes a container with a clone of the target's repository on a new branch, and sends the agent its first message. Answers at once; follow the job for what happens.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "target",
+                  "message",
+                  "model",
+                  "base"
+                ],
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "description": "A target's id from `GET /api/agent-jobs`."
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50000
+                  },
+                  "model": {
+                    "type": "string",
+                    "pattern": "^claude-[a-z0-9-]+$"
+                  },
+                  "base": {
+                    "type": "string",
+                    "enum": [
+                      "main",
+                      "current"
+                    ],
+                    "description": "Where its branch starts, the repository's main branch or what's checked out. Uncommitted changes aren't included."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/agent-job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "There's no such target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-jobs/{id}": {
+      "get": {
+        "summary": "An agent job and its conversation",
+        "operationId": "getAgentJob",
+        "x-public": true,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Leave out events up to this one, to ask only for what's new.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job, and its events in order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job",
+                    "events"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/agent-job"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/agent-job-event"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an agent job",
+        "operationId": "deleteAgentJob",
+        "x-public": true,
+        "description": "Deletes its container, clone and conversation. Its branch in your checkout stays.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "description": "Delete it even with work that isn't in your checkout.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It's deleted."
+          },
+          "404": {
+            "description": "There's no such job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It's busy, or (without `force`) has work that isn't in your checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-jobs/{id}/messages": {
+      "post": {
+        "summary": "Send an agent job a message",
+        "operationId": "sendAgentJobMessage",
+        "x-public": true,
+        "tags": [
+          "block-html-exempt"
+        ],
+        "description": "Starts the agent's next turn, and its containers if they're stopped. It remembers the conversation. Answers at once.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message"
+                ],
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/agent-job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It isn't idle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-jobs/{id}/stop": {
+      "put": {
+        "summary": "Stop an agent job",
+        "operationId": "stopAgentJob",
+        "x-public": true,
+        "description": "Stops its containers and any turn it's in, freeing their memory. Its work and conversation are kept, and a message starts it again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/agent-job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It's still being set up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/landings": {
+      "get": {
+        "summary": "Branches being landed",
+        "operationId": "listLandings",
+        "x-public": true,
+        "responses": {
+          "200": {
+            "description": "Each branch being landed or tried since the runner started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "problem",
+                    "landings"
+                  ],
+                  "properties": {
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Why nothing can be landed from here, when nothing can."
+                    },
+                    "landings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/landing"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Land an approved branch",
+        "operationId": "startLanding",
+        "x-public": true,
+        "description": "Pushes the branch as one commit per bundle, opens its PR, waits for CI and merges it, on the developer's machine with their own git and gh. The checkout is left alone. It fails, with nothing pushed, when the branch isn't approved as it is now.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "branch"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^@[^/]+$",
+                    "description": "Which product, as `@<id>`. Left out for the dev site's own repository."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It has started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "landing"
+                  ],
+                  "properties": {
+                    "landing": {
+                      "$ref": "#/components/schemas/landing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such product.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another branch of the repository is being landed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-jobs/{id}/saflib": {
+      "post": {
+        "summary": "Give an agent job the latest saflib",
+        "operationId": "updateAgentJobSaflib",
+        "x-public": true,
+        "description": "Fetches saflib's main branch, puts it in the job's clone, and asks the agent to update its branch to it: moving its saflib submodule there, or merging when it has saflib commits of its own. Answers at once; how it goes is in the job's conversation.\n",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/agent-job"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It isn't idle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
                 }
               }
             }
@@ -2051,6 +2688,18 @@
       },
       "ReviewBundleRoute": {
         "$ref": "#/components/schemas/review-bundle-route"
+      },
+      "AgentJob": {
+        "$ref": "#/components/schemas/agent-job"
+      },
+      "AgentJobEvent": {
+        "$ref": "#/components/schemas/agent-job-event"
+      },
+      "Landing": {
+        "$ref": "#/components/schemas/landing"
+      },
+      "SaflibVersion": {
+        "$ref": "#/components/schemas/saflib-version"
       },
       "commit-ref": {
         "type": "object",
@@ -5028,6 +5677,173 @@
             ]
           }
         }
+      },
+      "saflib-version": {
+        "type": "object",
+        "description": "A commit of saflib's, and how far it is from the latest.",
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string",
+            "description": "The first line of its message."
+          },
+          "behind": {
+            "type": "integer",
+            "description": "How many commits saflib's main branch has that it doesn't."
+          }
+        },
+        "required": [
+          "commit",
+          "date",
+          "subject",
+          "behind"
+        ]
+      },
+      "agent-job": {
+        "type": "object",
+        "description": "Work handed to a Claude agent: a container with a clone of one repository on its own branch, and a conversation about it.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The target's id and a number, e.g. `shop-1`."
+          },
+          "target": {
+            "type": "string",
+            "description": "What it works on: a product's id, or `saflib`."
+          },
+          "title": {
+            "type": "string",
+            "description": "The start of its first message."
+          },
+          "branch": {
+            "type": "string",
+            "description": "Its branch, in its clone and in your checkout."
+          },
+          "model": {
+            "type": "string",
+            "description": "The Claude model."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "preparing",
+              "working",
+              "idle",
+              "failed"
+            ],
+            "description": "`preparing`: cloning and installing dependencies. `working`: a turn is going. `idle`: waiting for a message. `failed`: it couldn't be set up, so all that's left is to delete it.\n"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fetched_commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit last copied to the branch in your checkout; null when there's nothing yet."
+          },
+          "memory_mb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "What its containers use; null when they're stopped."
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "title",
+          "branch",
+          "model",
+          "status",
+          "created_at",
+          "fetched_commit",
+          "memory_mb"
+        ]
+      },
+      "agent-job-event": {
+        "type": "object",
+        "description": "One line of an agent job's conversation.",
+        "properties": {
+          "n": {
+            "type": "integer",
+            "description": "Its place in the conversation, from 1."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "you",
+              "agent",
+              "tool",
+              "done",
+              "failed",
+              "copied"
+            ],
+            "description": "`you`: a message to the agent. `agent`: what it says. `tool`: something it does. `done` and `failed` end a turn. `copied`: its commits reached your checkout.\n"
+          },
+          "text": {
+            "type": "string",
+            "description": "Markdown when the agent says it; plain otherwise."
+          },
+          "detail": {
+            "type": "string",
+            "description": "For a tool, what it was given, such as a command."
+          }
+        },
+        "required": [
+          "n",
+          "at",
+          "kind",
+          "text"
+        ]
+      },
+      "landing": {
+        "type": "object",
+        "description": "A branch on its way into its repository's main branch, or the last attempt at it since the runner started.",
+        "properties": {
+          "repo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Which product, as `@<id>`; null for the dev site's own repository."
+          },
+          "branch": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "landed",
+              "failed"
+            ]
+          },
+          "log": {
+            "type": "string",
+            "description": "What the land has printed: its steps, the PR's address, and why it failed if it did."
+          }
+        },
+        "required": [
+          "repo",
+          "branch",
+          "status",
+          "log"
+        ],
+        "additionalProperties": false
       },
       "login": {
         "type": "object",

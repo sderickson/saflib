@@ -7,7 +7,7 @@ getReviewBundleItems:
     every file they touched. The bundle `unassigned` means commits no bundle
     claims.
   parameters:
-    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own." }
+    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own." }
     - { name: base, in: query, required: false, schema: { type: string } }
     - { name: head, in: query, required: false, schema: { type: string, default: HEAD } }
     - { name: bundle, in: query, required: true, schema: { type: string } }

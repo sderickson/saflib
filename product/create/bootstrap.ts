@@ -165,7 +165,7 @@ export function buildRootPackageJson(
       lint: "eslint .",
       "lint:fix": "eslint --fix .",
       format: "prettier --write .",
-      typecheck: "NODE_OPTIONS='--max-old-space-size=8192' vue-tsc -b",
+      typecheck: "saf-typecheck",
       verify: "saf-verify",
     },
     workspaces: ["deploy/**", "saflib/**"],

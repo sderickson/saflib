@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import AgentJobsPage from "../pages/AgentJobsPage.vue";
 import HubPage from "../pages/HubPage.vue";
 import TimelinePage from "../pages/TimelinePage.vue";
 import CommitDetailPage from "../pages/CommitDetailPage.vue";
@@ -120,6 +121,14 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
           { path: "", component: OpsProductOverview, props: true },
           ...OPS_PAGES.map(({ path, component }) => ({ path, component })),
         ],
+      },
+      {
+        path: "/jobs",
+        component: AgentJobsPage,
+        props: (route) => ({
+          subdomain: apiSubdomain,
+          initialTarget: typeof route.query.target === "string" ? route.query.target : undefined,
+        }),
       },
       {
         path: "/plans",

@@ -1,0 +1,11 @@
+type: object
+description: A branch on its way into its repository's main branch, or the last attempt at it since the runner started.
+properties:
+  repo: { type: [ string, "null" ], description: "Which product, as `@<id>`; null for the dev site's own repository." }
+  branch: { type: string }
+  status:
+    type: string
+    enum: [ running, landed, failed ]
+  log: { type: string, description: "What the land has printed: its steps, the PR's address, and why it failed if it did." }
+required: [ repo, branch, status, log ]
+additionalProperties: false

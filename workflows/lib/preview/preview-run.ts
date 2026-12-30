@@ -23,6 +23,7 @@ import type { CallWorkflowStepInput } from "../steps/call-workflow.ts";
 import { isWorkflowStepSkip } from "../conditional-step.ts";
 import type { DbKey } from "@saflib/workflows-db";
 import type { WorkflowContext, WorkflowDefinition } from "../types.ts";
+import { isMechanicalPreviewFailure } from "./preview-failures.ts";
 
 export interface PreviewFileChange {
   /** Repo-relative path. */
@@ -62,7 +63,8 @@ export interface PreviewRunOptions {
 interface WalkState {
   repoRoot: string;
   scratchRoot: string;
-  scratch: ScratchIndex;
+  /** Null when only checking: nothing is committed, and what steps write stays in the scratch root for later ones. */
+  scratch: ScratchIndex | null;
   currentHash: string;
   entries: PreviewStepEntry[];
   dbKey: DbKey;
@@ -88,16 +90,45 @@ export async function previewRun(
   input: Record<string, unknown>,
   options: PreviewRunOptions,
 ): Promise<PreviewResult> {
-  const { repoRoot, baseHash, cwd } = options;
-  const { result: scratch, error } = openScratchIndex(repoRoot, baseHash);
+  const { result: scratch, error } = openScratchIndex(options.repoRoot, options.baseHash);
   if (error) throw error;
+  try {
+    const { currentHash, entries } = await walkFromCwd(dbKey, definition, input, options, scratch!);
+    return { baseHash: options.baseHash, finalHash: currentHash, entries };
+  } finally {
+    closeScratchIndex(scratch!);
+  }
+}
 
+/**
+ * The copy, transform-file and cd steps that would fail if the workflow ran
+ * on the working tree. The same walk as {@link previewRun} without its git
+ * commits, which take most of its time.
+ */
+export async function checkRun(
+  dbKey: DbKey,
+  definition: WorkflowDefinition<any, any>,
+  input: Record<string, unknown>,
+  options: Omit<PreviewRunOptions, "baseHash">,
+): Promise<PreviewStepEntry[]> {
+  const { entries } = await walkFromCwd(dbKey, definition, input, { ...options, baseHash: "HEAD" }, null);
+  return entries.filter(isMechanicalPreviewFailure);
+}
+
+async function walkFromCwd(
+  dbKey: DbKey,
+  definition: WorkflowDefinition<any, any>,
+  input: Record<string, unknown>,
+  options: PreviewRunOptions,
+  scratch: ScratchIndex | null,
+): Promise<WalkState> {
+  const { repoRoot, baseHash, cwd } = options;
   const scratchRoot = mkdtempSync(path.join(tmpdir(), "saflib-preview-"));
   const repoRelativeCwd = path.relative(repoRoot, cwd);
   const state: WalkState = {
     repoRoot,
     scratchRoot,
-    scratch: scratch!,
+    scratch,
     currentHash: baseHash,
     entries: [],
     dbKey,
@@ -118,11 +149,9 @@ export async function previewRun(
   try {
     await walkSteps(state, definition, input, previewCwd, previewCwd);
   } finally {
-    closeScratchIndex(state.scratch);
     rmSync(scratchRoot, { recursive: true, force: true });
   }
-
-  return { baseHash, finalHash: state.currentHash, entries: state.entries };
+  return state;
 }
 
 async function walkSteps(
@@ -354,9 +383,9 @@ async function applyFileStep(
           )
         : absTargets;
 
-    return await commitPaths(state, writtenAbs, existingBlobHashes);
+    return state.scratch ? commitPaths(state, state.scratch, writtenAbs, existingBlobHashes) : [];
   } finally {
-    for (const abs of absTargets) {
+    if (state.scratch) for (const abs of absTargets) {
       rmSync(abs, { force: true });
     }
   }
@@ -376,6 +405,7 @@ function packageJsonInPreviewTree(
 ): boolean {
   const normalized = repoRelativeDir.split(path.sep).join("/").replace(/\/$/, "");
   const relPath = normalized ? `${normalized}/package.json` : "package.json";
+  if (!state.scratch) return existsSync(path.join(state.scratchRoot, relPath));
   const { result: entries, error } = listTree(state.repoRoot, state.currentHash, [relPath]);
   if (error) return false;
   return (entries?.length ?? 0) > 0;
@@ -435,6 +465,16 @@ function materializePaths(state: WalkState, absPaths: string[]): Map<string, str
     ),
   ];
   if (relPaths.length === 0) return new Map();
+  if (!state.scratch) {
+    for (const relPath of relPaths) {
+      const dest = path.join(state.scratchRoot, relPath);
+      const onDisk = path.join(state.repoRoot, relPath);
+      if (existsSync(dest) || !existsSync(onDisk)) continue;
+      mkdirSync(path.dirname(dest), { recursive: true });
+      writeFileSync(dest, readFileSync(onDisk));
+    }
+    return new Map();
+  }
 
   const { result: entries, error } = listTree(state.repoRoot, state.currentHash, relPaths);
   if (error) throw error;
@@ -468,11 +508,12 @@ function materializePaths(state: WalkState, absPaths: string[]): Map<string, str
 }
 
 /** Hashes and stages only the written paths, then advances the running commit. */
-async function commitPaths(
+function commitPaths(
   state: WalkState,
+  scratch: ScratchIndex,
   absPaths: string[],
   existingBlobHashes: Map<string, string>,
-): Promise<PreviewFileChange[]> {
+): PreviewFileChange[] {
   const unique = [...new Set(absPaths)];
   const changes: PreviewFileChange[] = [];
   let staged = 0;
@@ -491,7 +532,7 @@ async function commitPaths(
     const content = readFileSync(absFile);
     const { result: blobHash, error } = writeBlob(state.repoRoot, content);
     if (error) throw error;
-    const { error: setError } = setIndexEntry(state.scratch, relPath, blobHash!);
+    const { error: setError } = setIndexEntry(scratch, relPath, blobHash!);
     if (setError) throw setError;
     staged += 1;
 
@@ -505,7 +546,7 @@ async function commitPaths(
 
   if (staged === 0) return changes;
 
-  const { result: treeHash, error: treeError } = writeScratchTree(state.scratch);
+  const { result: treeHash, error: treeError } = writeScratchTree(scratch);
   if (treeError) throw treeError;
   const { result: newHash, error: commitError } = commitTree(
     state.repoRoot,

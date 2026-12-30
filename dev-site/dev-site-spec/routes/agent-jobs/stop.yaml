@@ -1,0 +1,32 @@
+stopAgentJob:
+  summary: Stop an agent job
+  operationId: stopAgentJob
+  x-public: true
+  description: Stops its containers and any turn it's in, freeing their memory. Its work and conversation are kept, and a message starts it again.
+  parameters:
+    - { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    "200":
+      description: The job.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ job ]
+            properties:
+              job: { $ref: "../../schemas/agent-job.yaml" }
+    "404":
+      description: There's no such job.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "409":
+      description: It's still being set up.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "503":
+      description: The job runner isn't running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

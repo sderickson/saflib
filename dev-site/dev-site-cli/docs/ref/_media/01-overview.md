@@ -42,3 +42,27 @@ read-only one that lasts 8 hours and passes only those to the container, so
 run it again to renew them. A product it can't sign in to is reported, and
 doesn't stop the rest. Agents running in the dev site's container could read
 these tokens, which is why they can't change anything.
+
+The Ops page (`/ops`) has a row per product, worst first. Its cells open that
+product's own admin pages for health, alerts, issues, dependencies, scans,
+backups, logs and metrics, read through the dev site's server, which holds
+the token and only passes on reads. Buttons that change something are left
+out there; the product's admin is a link away.
+
+## Agent jobs
+
+`saf-dev-site job` hands work to a Claude agent, from the same folder:
+
+```bash
+npx --prefix saflib saf-dev-site job start shop "Fix the open issue about timeouts"
+npx --prefix saflib saf-dev-site job send shop-1 "Add a test for that"
+npx --prefix saflib saf-dev-site job fetch shop-1   # its branch, into your checkout
+npx --prefix saflib saf-dev-site job delete shop-1
+```
+
+Each job has its own container, with a clone of the repository on a new
+branch. It reads that product's ops API and reaches Claude and npm, all
+through a gateway that holds the ops token. It has none of your folders and
+no way to push. Jobs need the dev site's image and the ops sign-ins, both
+from `up`, and a token from `claude setup-token`, saved in 1Password and
+named in `saf-products.json` as `"claude_token_ref": "op://…"`.

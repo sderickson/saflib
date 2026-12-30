@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { DbKey } from "@saflib/drizzle";
+import type { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
 import type { JobTriggerMap } from "./annotate-spec-inventory-jobs.ts";
 
 export interface DevSiteHttpContext {
@@ -13,6 +14,10 @@ export interface DevSiteHttpContext {
   github_repo?: string;
   /** Where `saf-dev-site up` puts the product list and its ops sessions; unset otherwise. */
   ops_dir?: string;
+  /** Each product's git directory, by product id, for reviewing their branches; unset without `saf-dev-site up`. */
+  products_dir?: string;
+  /** The agent job runner `saf-dev-site up` starts; unset otherwise. */
+  runner?: RunnerClient;
   /** On-disk sqlite path when available; undefined for `:memory:`. */
   dbPath?: string;
   /**

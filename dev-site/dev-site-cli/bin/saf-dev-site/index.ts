@@ -10,6 +10,7 @@ import { addVolumeCommand } from "./volume.ts";
 import { addReviewCommand } from "./review/index.ts";
 import { addUpCommand } from "./up.ts";
 import { addDownCommand } from "./down.ts";
+import { addJobCommand } from "./job.ts";
 // END WORKFLOW AREA
 
 const program = new Command()
@@ -26,6 +27,7 @@ addVolumeCommand(program);
 addReviewCommand(program);
 addUpCommand(program);
 addDownCommand(program);
+addJobCommand(program);
 // END WORKFLOW AREA
 
 setupContext({ serviceName: "saf-dev-site" }, () => {

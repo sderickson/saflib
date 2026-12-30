@@ -29,6 +29,12 @@ Commands:
                                sign-ins, which last 8 hours.
   down                         Stop the dev site that `up` started. Its data and
                                your sign-ins are kept.
+  job                          Hand work on a product to a Claude agent in its
+                               own container. It gets a clone of the repository
+                               on a new branch and can read that product's ops
+                               API; it can't push, and reaches nothing else but
+                               Claude and npm. Run from the folder with
+                               saf-products.json.
   help [command]               display help for command
 ```
 
@@ -41,3 +47,4 @@ Commands:
 - [review](./saf-dev-site/review.md)
 - [up](./saf-dev-site/up.md)
 - [down](./saf-dev-site/down.md)
+- [job](./saf-dev-site/job.md)

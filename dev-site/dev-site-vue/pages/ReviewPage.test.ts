@@ -130,7 +130,8 @@ describe("ReviewPage narrative", () => {
   let approval: { head: string; approved_at: string } | null = null;
   const approvals: unknown[] = [];
   const markdown = "# Faster digest\n\nWhy.\n\n## Feature: Recorded totals {#digest-speed}\n\nCommits: 67e8d78c\n\nWhat.\n";
-  setupMockServer([
+  const server = setupMockServer([
+    http.get("http://test.localhost:3000/api/landings", () => HttpResponse.json({ problem: "No runner.", landings: [] })),
     http.get("http://test.localhost:3000/api/review", () => HttpResponse.json(review)),
     http.get("http://test.localhost:3000/api/review/narrative", () =>
       HttpResponse.json({
@@ -191,6 +192,32 @@ describe("ReviewPage narrative", () => {
     await wrapper.find('[data-test="withdraw"]').trigger("click");
     await vi.waitFor(() => expect(wrapper.find('[data-test="approve"]').exists()).toBe(true));
     expect(wrapper.find('[data-test="approval-chip"]').exists()).toBe(false);
+    approval = null;
+  });
+
+  it("offers to land once approved, and shows how that goes", async () => {
+    const landings: DevSiteResponseBody["listLandings"][200]["landings"] = [];
+    const asked: unknown[] = [];
+    server.use(
+      http.get("http://test.localhost:3000/api/landings", () => HttpResponse.json({ problem: null, landings })),
+      http.post("http://test.localhost:3000/api/landings", async ({ request }) => {
+        asked.push(await request.json());
+        const landing = { repo: "@shop", branch: "b", status: "failed" as const, log: "Opened https://github.com/acme/shop/pull/7\nCI failed" };
+        landings.push(landing);
+        return HttpResponse.json({ landing });
+      }),
+    );
+    await router.push("/review?repo=@shop");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.find('[data-test="approve"]').exists()).toBe(true));
+    expect(wrapper.find('[data-test="land"]').exists()).toBe(false);
+    await wrapper.find('[data-test="approve"]').trigger("click");
+    await vi.waitFor(() => expect(wrapper.find('[data-test="land"] button').text()).toBe("Land into main"));
+    await wrapper.find('[data-test="land"] button').trigger("click");
+    await vi.waitFor(() => expect(wrapper.find('[data-test="land"]').text()).toContain("CI failed"));
+    expect(asked).toEqual([{ repo: "@shop", branch: "b" }]);
+    expect(wrapper.find('[data-test="land"] a').attributes("href")).toBe("https://github.com/acme/shop/pull/7");
+    expect(wrapper.find('[data-test="land"] button').text()).toBe("Try again");
     approval = null;
   });
 

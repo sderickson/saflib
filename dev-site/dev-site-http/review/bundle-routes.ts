@@ -4,6 +4,7 @@
  * show a route as one thing instead of files scattered over three packages.
  */
 import { execFileSync } from "node:child_process";
+import { gitDirEnv } from "@saflib/git/refs/git-dir-env";
 import { parse as parseYaml } from "yaml";
 import type { DbKey } from "@saflib/drizzle";
 import type { ReturnsError } from "@saflib/utils";
@@ -33,7 +34,7 @@ export interface BundleRoute {
 /** The operation's `description` in its route file at `rev`, if it has one. */
 function operationDescription(repoRoot: string, rev: string, yamlPath: string, operationId: string): string | null {
   try {
-    const doc = parseYaml(execFileSync("git", ["show", `${rev}:${yamlPath}`], { cwd: repoRoot, encoding: "utf8" })) as Record<string, { description?: unknown }>;
+    const doc = parseYaml(execFileSync("git", ["show", `${rev}:${yamlPath}`], { cwd: repoRoot, encoding: "utf8", env: { ...process.env, ...gitDirEnv(repoRoot) } })) as Record<string, { description?: unknown }>;
     const d = doc?.[operationId]?.description;
     return typeof d === "string" ? d.trim() : null;
   } catch {

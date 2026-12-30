@@ -63,6 +63,27 @@ describe("bundleFiles", () => {
     expect(bundleFiles(dir, [head], base, head, []).map((f) => f.path)).toEqual(["a.ts"]);
   });
 
+  it("lists a file one bundle added and another moved where it is now, only for the first", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "bundle-files-"));
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8", env }).trim();
+    git("init", "--quiet", "-b", "main");
+    git("commit", "--quiet", "--allow-empty", "-m", "base");
+    const base = git("rev-parse", "HEAD");
+    writeFileSync(path.join(dir, "old.ts"), "a\nb\nc\n");
+    git("add", "-A");
+    git("commit", "--quiet", "-m", "one bundle adds it");
+    const added = git("rev-parse", "HEAD");
+    git("mv", "old.ts", "new.ts");
+    writeFileSync(path.join(dir, "other.ts"), "o\n");
+    git("add", "-A");
+    git("commit", "--quiet", "-m", "another moves it");
+    const moved = git("rev-parse", "HEAD");
+
+    const listed = (commit: string) => bundleFiles(dir, [commit], base, moved, []).map((f) => [f.path, f.status, f.added_lines]);
+    expect(listed(added)).toEqual([["new.ts", "added", 3]]);
+    expect(listed(moved)).toEqual([["other.ts", "added", 1]]);
+  });
+
   it("leaves out what a merge from main brought in", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "bundle-files-"));
     const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8", env }).trim();

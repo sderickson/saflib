@@ -1,0 +1,15 @@
+type: object
+description: One line of an agent job's conversation.
+properties:
+  n: { type: integer, description: "Its place in the conversation, from 1." }
+  at: { type: string, format: date-time }
+  kind:
+    type: string
+    enum: [ you, agent, tool, done, failed, copied ]
+    description: >
+      `you`: a message to the agent. `agent`: what it says. `tool`: something
+      it does. `done` and `failed` end a turn. `copied`: its commits reached
+      your checkout.
+  text: { type: string, description: "Markdown when the agent says it; plain otherwise." }
+  detail: { type: string, description: "For a tool, what it was given, such as a command." }
+required: [ n, at, kind, text ]

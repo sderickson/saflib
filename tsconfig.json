@@ -185,6 +185,9 @@
       "path": "./dev-site/dev-site-http"
     },
     {
+      "path": "./dev-site/dev-site-runner"
+    },
+    {
       "path": "./dev-site/dev-site-sdk"
     },
     {

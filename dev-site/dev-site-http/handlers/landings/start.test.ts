@@ -1,0 +1,38 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import request from "supertest";
+import { RunnerClient, RunnerRequestError } from "@saflib/dev-site-runner/lib/runner-client";
+import { releaseSlimRouteTest } from "#test/slim-route-test.ts";
+import { createDevSiteHttpApp, type DevSiteHttpAppLease } from "../../http.ts";
+import { createLandingsRouter } from "./index.ts";
+
+describe("landings", () => {
+  let lease: DevSiteHttpAppLease;
+  const runner = new RunnerClient("/nowhere");
+  const landing = { target: "shop", branch: "agent/shop-1", status: "running" as const, log: "" };
+  const { target: _, ...rest } = landing;
+  const seen = { repo: "@shop", ...rest };
+
+  beforeAll(() => {
+    lease = createDevSiteHttpApp({ runner, mounts: [{ kind: "router", createRouter: createLandingsRouter }] });
+  });
+  afterAll(() => {
+    releaseSlimRouteTest(lease);
+  });
+
+  it("asks the runner to land a product's branch, or the dev site's own", async () => {
+    runner.land = vi.fn(async () => ({ landing }));
+    const response = await request(lease.app).post("/api/landings").send({ repo: "@shop", branch: landing.branch });
+    expect(response.body).toEqual({ landing: seen });
+    await request(lease.app).post("/api/landings").send({ branch: "topic" });
+    expect(vi.mocked(runner.land).mock.calls).toEqual([[{ target: "shop", branch: landing.branch }], [{ target: "saflib", branch: "topic" }]]);
+  });
+
+  it("lists them, or says why there can't be any", async () => {
+    runner.landings = async () => ({ landings: [landing] });
+    expect((await request(lease.app).get("/api/landings")).body).toEqual({ problem: null, landings: [seen] });
+    runner.landings = async () => {
+      throw new RunnerRequestError(503, "It isn't running.");
+    };
+    expect((await request(lease.app).get("/api/landings")).body).toEqual({ problem: "It isn't running.", landings: [] });
+  });
+});

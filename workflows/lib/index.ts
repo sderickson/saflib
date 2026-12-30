@@ -101,6 +101,7 @@ export {
 export { HelloWorkflowDefinition } from "./example-workflows/hello-workflow.ts";
 
 export {
+  checkRun,
   previewRun,
   type PreviewResult,
   type PreviewStepEntry,

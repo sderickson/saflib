@@ -2,12 +2,14 @@ import type { ReturnsError } from "@saflib/utils";
 import type { GitCommandError } from "../errors/git-command-error.ts";
 import { execGit } from "#internal/exec-git.ts";
 import { limitDiff } from "#internal/limit-diff.ts";
+import { laterNames } from "./later-names.ts";
 
 /**
  * What some of the commits in `base..head` did to one file, as a unified
  * diff. Commits in a row that touch the file make one diff; when others
  * changed it in between, each run gets its own, so their changes aren't
- * shown. Merge commits are skipped, as are commits outside `base..head`.
+ * shown. A file that was added and then moved in `base..head` is followed
+ * back to its earlier paths ({@link laterNames}). Merge commits are skipped, as are commits outside `base..head`.
  */
 export function diffCommits(
   repoRoot: string,
@@ -17,9 +19,12 @@ export function diffCommits(
   path: string,
   options?: { maxBytes?: number },
 ): ReturnsError<{ text: string; truncated: boolean }, GitCommandError> {
+  const names = laterNames(repoRoot, base, head);
+  if (names.error) return { error: names.error };
+  const paths = [path, ...[...names.result].filter(([, to]) => to === path).map(([from]) => from)];
   const { result: log, error } = execGit(repoRoot, [
-    "log", "--format=%H", "--raw", "--no-abbrev", "--no-renames", "--no-merges",
-    "--full-history", "--topo-order", "--reverse", `${base}..${head}`, "--", path,
+    "log", "--format=%H", "--raw", "--no-abbrev", "--find-renames", "--no-merges",
+    "--full-history", "--topo-order", "--reverse", `${base}..${head}`, "--", ...paths,
   ]);
   if (error) return { error };
 
@@ -39,7 +44,7 @@ export function diffCommits(
 
   let text = "";
   for (const run of runs) {
-    const diff = execGit(repoRoot, ["diff", `${run.from}^`, run.to, "--", path]);
+    const diff = execGit(repoRoot, ["diff", "--find-renames", `${run.from}^`, run.to, "--", ...paths]);
     if (diff.error) return { error: diff.error };
     text += diff.result;
   }

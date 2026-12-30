@@ -5,16 +5,11 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { Marked } from "marked";
-
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-/** Raw HTML in the markdown shows as text: narratives mention `<T>`-style code, and nothing here should run. */
-const md = new Marked({ renderer: { html: ({ text }) => escapeHtml(text) } });
+import { renderAgentMarkdown } from "../../agent-markdown.ts";
 
 /** Markdown written by the branch's author. */
 const props = defineProps<{ source: string }>();
-const html = computed(() => md.parse(props.source ?? "", { async: false }) as string);
+const html = computed(() => renderAgentMarkdown(props.source ?? ""));
 </script>
 
 <style scoped>

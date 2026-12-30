@@ -3,6 +3,9 @@
  * each did over those commits, and its content at head.
  */
 import { execFileSync } from "node:child_process";
+import { diffCommits } from "@saflib/git/commits/diff-commits";
+import { laterNames } from "@saflib/git/commits/later-names";
+import { gitDirEnv } from "@saflib/git/refs/git-dir-env";
 import { extractTestCases } from "@saflib/parser";
 
 /** One test in a test file's spec, and whether the branch added or removed it. */
@@ -51,7 +54,7 @@ function fileTests(cwd: string, base: string, head: string, path: string, atBase
 }
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...gitDirEnv(cwd) } });
 }
 
 /** Blob hashes of the files at `rev` (only those listed). */
@@ -72,7 +75,8 @@ function blobsAt(cwd: string, rev: string, paths: string[]): Map<string, string>
  * lines summed over them, whether it's new, gone or changed between `base`
  * and `head`, its blob at head, and the package whose directory holds it
  * (the longest match), and for a test file its whole spec. Files that came
- * and went within the branch are left out, and so are merge commits' changes
+ * and went within the branch are left out; one the branch added and then moved
+ * is listed where it ended up, in each bundle that did more than move it. Left out too are merge commits' changes
  * (merging main in brings in work reviewed there). Ordered by package, then path.
  */
 export function bundleFiles(
@@ -92,6 +96,19 @@ export function bundleFiles(
       t.removed += m[2] === "-" ? 0 : Number(m[2]);
       lines.set(m[3]!, t);
     }
+  }
+  const moves = laterNames(repoRoot, base, head);
+  if (moves.error) throw moves.error;
+  const movedTo = new Set(moves.result.values());
+  for (const [from, to] of moves.result) if (lines.delete(from)) lines.set(to, { added: 0, removed: 0 });
+  for (const p of movedTo) {
+    if (!lines.has(p)) continue;
+    // What it did to the file under all its names, as its diff shows it.
+    const diff = diffCommits(repoRoot, base, head, commits, p, { maxBytes: Infinity });
+    if (diff.error) throw diff.error;
+    const count = (sign: string) => diff.result.text.split("\n").filter((l) => l.startsWith(sign) && !l.startsWith(`${sign.repeat(3)} `)).length;
+    lines.set(p, { added: count("+"), removed: count("-") });
+    if (!count("+") && !count("-")) lines.delete(p);
   }
   const paths = [...lines.keys()];
   const atHead = blobsAt(repoRoot, head, paths);

@@ -31,6 +31,14 @@
         Ops
       </v-btn>
       <v-btn
+        v-if="!sharing?.read_only"
+        :variant="navActive('jobs') ? 'tonal' : 'text'"
+        :color="navActive('jobs') ? 'primary' : undefined"
+        to="/jobs"
+      >
+        Jobs
+      </v-btn>
+      <v-btn
         :variant="navActive('review') ? 'tonal' : 'text'"
         :color="navActive('review') ? 'primary' : undefined"
         to="/review"
@@ -77,9 +85,10 @@ const title = inject<string>("devSiteTitle", "Dev Site");
 const route = useRoute();
 const { sharing } = useSharing();
 
-function navActive(section: "ops" | "review" | "history" | "checkout" | "build"): boolean {
+function navActive(section: "ops" | "jobs" | "review" | "history" | "checkout" | "build"): boolean {
   const p = route.path;
   if (section === "ops") return p === "/ops" || p.startsWith("/ops/");
+  if (section === "jobs") return p === "/jobs";
   if (section === "review") return p === "/review";
   if (section === "history") {
     return p === "/history" || p.startsWith("/history/");

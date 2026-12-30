@@ -1,0 +1,42 @@
+sendAgentJobMessage:
+  summary: Send an agent job a message
+  operationId: sendAgentJobMessage
+  x-public: true
+  tags: [ block-html-exempt ]
+  description: Starts the agent's next turn, and its containers if they're stopped. It remembers the conversation. Answers at once.
+  parameters:
+    - { name: id, in: path, required: true, schema: { type: string } }
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [ message ]
+          properties:
+            message: { type: string, minLength: 1, maxLength: 50000 }
+  responses:
+    "200":
+      description: The job.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ job ]
+            properties:
+              job: { $ref: "../../schemas/agent-job.yaml" }
+    "404":
+      description: There's no such job.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "409":
+      description: It isn't idle.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "503":
+      description: The job runner isn't running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

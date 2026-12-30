@@ -50,6 +50,9 @@
       "path": "../dev-site-db"
     },
     {
+      "path": "../dev-site-runner"
+    },
+    {
       "path": "../dev-site-spec"
     }
   ],

@@ -28,10 +28,8 @@ import { defaultBranch } from "@saflib/git/refs/default-branch";
 import { addedLines, changedFiles, isClean, workingTreeFingerprint } from "@saflib/git/working-tree/changes";
 import { repoRootFor } from "@saflib/git/working-tree/repo-root";
 import { listSubmodules, superprojectRoot } from "@saflib/git/working-tree/submodules";
-import { listTree } from "@saflib/git/objects/list-tree";
-import { readBlob } from "@saflib/git/objects/read-blob";
 import { listWorkingTreeFiles } from "@saflib/git/working-tree/list-working-tree-files";
-import { affectedSources, installedChanged } from "./affected-tests.ts";
+import { affectedSources } from "./affected-tests.ts";
 import { must } from "./must.ts";
 import { planChecks, type Check } from "./plan.ts";
 import { readLastPass, testsSince, writeLastPass, writeNote, type LastPass } from "./state.ts";
@@ -44,7 +42,7 @@ interface Options {
   base?: string;
   hook?: boolean;
   submodules: boolean;
-  flakeRuns: string;
+  flakeRuns?: string;
   docs?: boolean;
   submoduleTests: string;
 }
@@ -68,17 +66,6 @@ interface Outcome {
 }
 
 const OUTPUT_TAIL_LINES = 80;
-const LOCKFILE = "package-lock.json";
-
-function readText(file: string): string | null {
-  return existsSync(file) ? readFileSync(file, "utf8") : null;
-}
-
-/** A file's text at a commit; null when it isn't there. */
-function fileAt(root: string, commit: string, file: string): string | null {
-  const entry = must(listTree(root, commit, file))[0];
-  return entry ? must(readBlob(root, entry.blobHash)) : null;
-}
 
 function readJson(file: string): Record<string, unknown> {
   try {
@@ -160,14 +147,12 @@ function planRepo(root: string, label: string, opts: Options, workspaceChecks: b
     affectedSources: affectedSources({
       changed: recentChanges.flatMap((f) => (f.from ? [f.from, f.path] : [f.path])),
       tracked: must(listWorkingTreeFiles(root, [])),
-      installedChanged: recentChanges.some((f) => f.path === LOCKFILE) && installedChanged(fileAt(root, since, LOCKFILE), readText(path.join(root, LOCKFILE))),
     }),
     branchChanges,
     recentChanges,
     scripts: (pkg.scripts as Record<string, string> | undefined) ?? {},
     fitTests: fit,
-    // One shuffled run per turn in the hook; the full count on request (and in land).
-    flakeRuns: opts.hook ? Math.min(1, Number(opts.flakeRuns)) : Number(opts.flakeRuns),
+    flakeRuns: Number(opts.flakeRuns ?? (opts.full ? 3 : 1)),
     flakeCompanions: companions(root, changedTests),
     flakeSeed: Math.floor(Math.random() * 1_000_000),
   });
@@ -292,7 +277,7 @@ const program = new Command()
   .option("--hook", "Run as a Claude Code Stop hook: quiet unless something fails, exit 2 on failure")
   .option("--no-submodules", "Don't verify submodules that have changes")
   .option("--docs", "Also regenerate reference docs for changed packages: committed after committed code, staged beside uncommitted code (they're otherwise generated when the docs site publishes)")
-  .option("--flake-runs <n>", "How many shuffled single-worker runs of the changed test files (each takes a random 15 when more changed)", "3")
+  .option("--flake-runs <n>", "How many shuffled single-worker runs of the changed test files (each takes a random 15 when more changed; default: 1, or 3 with --full)")
   .option(
     "--submodule-tests <which>",
     "With --full, a submodule's tests: all, or affected (when its own CI runs every suite)",

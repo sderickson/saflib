@@ -487,6 +487,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent jobs, and what they can work on
+         * @description Every agent job, newest first. Jobs are run by a program on the host that `saf-dev-site up` starts; without it this says so and lists nothing. No agent job route is served on the shared listener.
+         */
+        get: operations["listAgentJobs"];
+        put?: never;
+        /**
+         * Start an agent job
+         * @description Makes a container with a clone of the target's repository on a new branch, and sends the agent its first message. Answers at once; follow the job for what happens.
+         */
+        post: operations["createAgentJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent-jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An agent job and its conversation */
+        get: operations["getAgentJob"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an agent job
+         * @description Deletes its container, clone and conversation. Its branch in your checkout stays.
+         */
+        delete: operations["deleteAgentJob"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent-jobs/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send an agent job a message
+         * @description Starts the agent's next turn, and its containers if they're stopped. It remembers the conversation. Answers at once.
+         */
+        post: operations["sendAgentJobMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent-jobs/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Stop an agent job
+         * @description Stops its containers and any turn it's in, freeing their memory. Its work and conversation are kept, and a message starts it again.
+         */
+        put: operations["stopAgentJob"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/landings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Branches being landed */
+        get: operations["listLandings"];
+        put?: never;
+        /**
+         * Land an approved branch
+         * @description Pushes the branch as one commit per bundle, opens its PR, waits for CI and merges it, on the developer's machine with their own git and gh. The checkout is left alone. It fails, with nothing pushed, when the branch isn't approved as it is now.
+         */
+        post: operations["startLanding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent-jobs/{id}/saflib": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give an agent job the latest saflib
+         * @description Fetches saflib's main branch, puts it in the job's clone, and asks the agent to update its branch to it: moving its saflib submodule there, or merging when it has saflib commits of its own. Answers at once; how it goes is in the job's conversation.
+         */
+        post: operations["updateAgentJobSaflib"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -529,6 +655,10 @@ export interface components {
         ReviewApproval: components["schemas"]["review-approval"];
         ReviewComment: components["schemas"]["review-comment"];
         ReviewBundleRoute: components["schemas"]["review-bundle-route"];
+        AgentJob: components["schemas"]["agent-job"];
+        AgentJobEvent: components["schemas"]["agent-job-event"];
+        Landing: components["schemas"]["landing"];
+        SaflibVersion: components["schemas"]["saflib-version"];
         /** @description A branch or tag pointer observed at scan time for a commit. */
         "commit-ref": {
             /**
@@ -1484,6 +1614,66 @@ export interface components {
                 commit: string | null;
             };
         };
+        /** @description A commit of saflib's, and how far it is from the latest. */
+        "saflib-version": {
+            commit: string;
+            /** Format: date-time */
+            date: string;
+            /** @description The first line of its message. */
+            subject: string;
+            /** @description How many commits saflib's main branch has that it doesn't. */
+            behind: number;
+        };
+        /** @description Work handed to a Claude agent: a container with a clone of one repository on its own branch, and a conversation about it. */
+        "agent-job": {
+            /** @description The target's id and a number, e.g. `shop-1`. */
+            id: string;
+            /** @description What it works on: a product's id, or `saflib`. */
+            target: string;
+            /** @description The start of its first message. */
+            title: string;
+            /** @description Its branch, in its clone and in your checkout. */
+            branch: string;
+            /** @description The Claude model. */
+            model: string;
+            /**
+             * @description `preparing`: cloning and installing dependencies. `working`: a turn is going. `idle`: waiting for a message. `failed`: it couldn't be set up, so all that's left is to delete it.
+             * @enum {string}
+             */
+            status: "preparing" | "working" | "idle" | "failed";
+            /** Format: date-time */
+            created_at: string;
+            /** @description The commit last copied to the branch in your checkout; null when there's nothing yet. */
+            fetched_commit: string | null;
+            /** @description What its containers use; null when they're stopped. */
+            memory_mb: number | null;
+        };
+        /** @description One line of an agent job's conversation. */
+        "agent-job-event": {
+            /** @description Its place in the conversation, from 1. */
+            n: number;
+            /** Format: date-time */
+            at: string;
+            /**
+             * @description `you`: a message to the agent. `agent`: what it says. `tool`: something it does. `done` and `failed` end a turn. `copied`: its commits reached your checkout.
+             * @enum {string}
+             */
+            kind: "you" | "agent" | "tool" | "done" | "failed" | "copied";
+            /** @description Markdown when the agent says it; plain otherwise. */
+            text: string;
+            /** @description For a tool, what it was given, such as a command. */
+            detail?: string;
+        };
+        /** @description A branch on its way into its repository's main branch, or the last attempt at it since the runner started. */
+        landing: {
+            /** @description Which product, as `@<id>`; null for the dev site's own repository. */
+            repo: string | null;
+            branch: string;
+            /** @enum {string} */
+            status: "running" | "landed" | "failed";
+            /** @description What the land has printed: its steps, the PR's address, and why it failed if it did. */
+            log: string;
+        };
         login: {
             /** @enum {string} */
             event: "login";
@@ -2112,7 +2302,7 @@ export interface operations {
     getBranchReview: {
         parameters: {
             query?: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2148,7 +2338,7 @@ export interface operations {
     getBranchReviewPackage: {
         parameters: {
             query: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2194,7 +2384,7 @@ export interface operations {
     getReviewNarrative: {
         parameters: {
             query?: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2215,7 +2405,7 @@ export interface operations {
                         narrative: components["schemas"]["review-narrative"] | null;
                         /** @description Hashes of branch commits in no bundle. */
                         unassigned: string[];
-                        /** @description The repository's submodule paths, each reviewable with `repo` (e.g. a product's saflib). Empty for a submodule's own narrative. */
+                        /** @description The repository's submodules, each what to pass as `repo` to review it (e.g. a product's saflib). Empty for a submodule's own narrative. */
                         submodules: string[];
                     };
                 };
@@ -2244,7 +2434,7 @@ export interface operations {
                     markdown: string;
                     base?: string;
                     head?: string;
-                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                     repo?: string;
                 };
             };
@@ -2278,7 +2468,7 @@ export interface operations {
     getReviewExport: {
         parameters: {
             query?: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2323,7 +2513,7 @@ export interface operations {
     getReviewBundleItems: {
         parameters: {
             query: {
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
                 base?: string;
                 head?: string;
@@ -2389,7 +2579,7 @@ export interface operations {
                     text: string | null;
                     base?: string;
                     head?: string;
-                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                     repo?: string;
                 };
             };
@@ -2441,7 +2631,7 @@ export interface operations {
                     body: string;
                     base?: string;
                     head?: string;
-                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                     repo?: string;
                 };
             };
@@ -2483,7 +2673,7 @@ export interface operations {
             query?: {
                 /** @description The branch's ref (default HEAD). */
                 head?: string;
-                /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                 repo?: string;
             };
             header?: never;
@@ -2540,7 +2730,7 @@ export interface operations {
                     head_sha: string;
                     base?: string;
                     head?: string;
-                    /** @description A submodule's path (e.g. saflib) to review that repository instead; omitted, the dev site's own. */
+                    /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
                     repo?: string;
                 };
             };
@@ -2597,6 +2787,427 @@ export interface operations {
                         configured: boolean;
                         products: components["schemas"]["ops-product"][];
                     };
+                };
+            };
+        };
+    };
+    listAgentJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The jobs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Why there can't be jobs right now; null when there can. */
+                        problem: string | null;
+                        /** @description What a job can work on. */
+                        targets: {
+                            id: string;
+                            name: string;
+                            /** @description The saflib its main branch has (the latest one, for saflib itself); null when that isn't known yet, or can't be. */
+                            saflib: components["schemas"]["saflib-version"] | null;
+                        }[];
+                        jobs: components["schemas"]["agent-job"][];
+                    };
+                };
+            };
+        };
+    };
+    createAgentJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description A target's id from `GET /api/agent-jobs`. */
+                    target: string;
+                    message: string;
+                    model: string;
+                    /**
+                     * @description Where its branch starts, the repository's main branch or what's checked out. Uncommitted changes aren't included.
+                     * @enum {string}
+                     */
+                    base: "main" | "current";
+                };
+            };
+        };
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        job: components["schemas"]["agent-job"];
+                    };
+                };
+            };
+            /** @description There's no such target. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    getAgentJob: {
+        parameters: {
+            query?: {
+                /** @description Leave out events up to this one, to ask only for what's new. */
+                after?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job, and its events in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        job: components["schemas"]["agent-job"];
+                        events: components["schemas"]["agent-job-event"][];
+                    };
+                };
+            };
+            /** @description There's no such job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    deleteAgentJob: {
+        parameters: {
+            query?: {
+                /** @description Delete it even with work that isn't in your checkout. */
+                force?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It's deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There's no such job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description It's busy, or (without `force`) has work that isn't in your checkout. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    sendAgentJobMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    message: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        job: components["schemas"]["agent-job"];
+                    };
+                };
+            };
+            /** @description There's no such job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description It isn't idle. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    stopAgentJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        job: components["schemas"]["agent-job"];
+                    };
+                };
+            };
+            /** @description There's no such job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description It's still being set up. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listLandings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Each branch being landed or tried since the runner started. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Why nothing can be landed from here, when nothing can. */
+                        problem: string | null;
+                        landings: components["schemas"]["landing"][];
+                    };
+                };
+            };
+        };
+    };
+    startLanding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Which product, as `@<id>`. Left out for the dev site's own repository. */
+                    repo?: string;
+                    branch: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It has started. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        landing: components["schemas"]["landing"];
+                    };
+                };
+            };
+            /** @description There's no such product. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description Another branch of the repository is being landed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    updateAgentJobSaflib: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        job: components["schemas"]["agent-job"];
+                    };
+                };
+            };
+            /** @description There's no such job. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description It isn't idle. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
                 };
             };
         };

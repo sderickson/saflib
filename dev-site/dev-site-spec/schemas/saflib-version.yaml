@@ -1,0 +1,8 @@
+type: object
+description: A commit of saflib's, and how far it is from the latest.
+properties:
+  commit: { type: string }
+  date: { type: string, format: date-time }
+  subject: { type: string, description: "The first line of its message." }
+  behind: { type: integer, description: "How many commits saflib's main branch has that it doesn't." }
+required: [ commit, date, subject, behind ]

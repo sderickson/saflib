@@ -13,7 +13,7 @@ describe("fleet compose", () => {
 
   it("drops the prefix npx leaves, which would send npm to the wrong folder", () => {
     expect(
-      fleetComposeEnv({ PATH: "/bin", npm_config_prefix: "saflib" }, { gitDir: "/g", opsDir: "/o" }),
-    ).toEqual({ PATH: "/bin", SAF_GIT_DIR: "/g", SAF_DEV_SITE_OPS_DIR: "/o" });
+      fleetComposeEnv({ PATH: "/bin", npm_config_prefix: "saflib" }, { gitDir: "/g", opsDir: "/o", runnerDir: "/r" }),
+    ).toEqual({ PATH: "/bin", SAF_GIT_DIR: "/g", SAF_DEV_SITE_OPS_DIR: "/o", SAF_DEV_SITE_RUNNER_DIR: "/r" });
   });
 });

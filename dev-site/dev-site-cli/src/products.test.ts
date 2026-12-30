@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProducts } from "./products.ts";
+import { parseClaudeTokenRef, parseProducts } from "./products.ts";
 
 const entry = {
   id: "shop",
@@ -31,5 +31,14 @@ describe("parseProducts", () => {
     const attempt = () => parse({ ...entry, op_ref: "safops_secret" });
     expect(attempt).toThrow(/not the token itself/);
     expect(attempt).not.toThrow(/safops_secret/);
+  });
+});
+
+describe("parseClaudeTokenRef", () => {
+  it("takes a 1Password reference, and never repeats a token given instead", () => {
+    expect(parseClaudeTokenRef('{"claude_token_ref":"op://Private/Claude/credential"}')).toBe("op://Private/Claude/credential");
+    const attempt = () => parseClaudeTokenRef('{"claude_token_ref":"sk-secret"}');
+    expect(attempt).toThrow(/not the token itself/);
+    expect(attempt).not.toThrow(/sk-secret/);
   });
 });
