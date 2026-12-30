@@ -9,8 +9,8 @@ import net from "node:net";
 export interface GatewayConfig {
   /** Hosts HTTPS is passed through to, on port 443. */
   allowHosts: string[];
-  /** The product's saved ops session, `{api, token, expires_at}`; null when the job isn't for a product. */
-  opsSessionFile: string | null;
+  /** Each product's saved ops session, `{api, token, expires_at}`, by the product's id: those of the job's repository. */
+  opsSessionFiles: Record<string, string>;
 }
 
 /** The parts of a product's ops API a job can read. */
@@ -31,8 +31,8 @@ const OPS_TIMEOUT_MS = 15_000;
 
 /**
  * A job container's only way out: HTTPS to the allowed hosts (as a `CONNECT`
- * proxy, so it sees where but not what), and `GET /ops/...` on its product's
- * API, with a token the job never sees. Everything else is refused.
+ * proxy, so it sees where but not what), and `GET /<product>/ops/...` on the
+ * API of a product in its repository, with a token the job never sees. Everything else is refused.
  */
 export function createGateway(config: GatewayConfig): http.Server {
   const allowed = new Set(config.allowHosts.map((host) => `${host.toLowerCase()}:443`));
@@ -72,24 +72,25 @@ const refusal = (message: string) => JSON.stringify({ message });
 
 async function answer(config: GatewayConfig, req: http.IncomingMessage): Promise<{ status: number; body: string }> {
   const url = URL.canParse(req.url ?? "", "http://gateway") ? new URL(req.url ?? "", "http://gateway") : null;
-  const [, root, section] = url?.pathname.split("/") ?? [];
+  const [, product = "", root, section] = url?.pathname.split("/") ?? [];
   if (!url || url.host !== "gateway" || root !== "ops" || !OPS_SECTIONS.has(section ?? "")) {
     return { status: 404, body: refusal("Not something a job can reach.") };
   }
   if (req.method !== "GET") return { status: 403, body: refusal("A job can only read here.") };
-  if (!config.opsSessionFile) return { status: 404, body: refusal("This job isn't for a product.") };
+  const sessionFile = Object.hasOwn(config.opsSessionFiles, product) ? config.opsSessionFiles[product]! : null;
+  if (!sessionFile) return { status: 404, body: refusal("That isn't a product in this job's repository.") };
 
   // Read each time, so a renewed sign-in is picked up.
   let session: { api: string; token: string; expires_at: string };
   try {
-    session = JSON.parse(await readFile(config.opsSessionFile, "utf8"));
+    session = JSON.parse(await readFile(sessionFile, "utf8"));
   } catch {
     return { status: 503, body: refusal("Not signed in to this product.") };
   }
   if (Date.parse(session.expires_at) <= Date.now()) {
     return { status: 503, body: refusal("The sign-in expired. Someone has to run saf-dev-site up again.") };
   }
-  const upstream = await fetch(`${session.api}${url.pathname}${url.search}`, {
+  const upstream = await fetch(`${session.api}${url.pathname.slice(product.length + 1)}${url.search}`, {
     headers: { authorization: `Bearer ${session.token}`, accept: "application/json" },
     redirect: "manual",
     signal: AbortSignal.timeout(OPS_TIMEOUT_MS),

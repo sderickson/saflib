@@ -123,10 +123,11 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
         ],
       },
       {
-        path: "/jobs",
+        path: "/jobs/:job?",
         component: AgentJobsPage,
         props: (route) => ({
           subdomain: apiSubdomain,
+          selected: (route.params.job as string) || undefined,
           initialTarget: typeof route.query.target === "string" ? route.query.target : undefined,
         }),
       },

@@ -18,6 +18,7 @@ export function fakeOpsProduct(over: Partial<OpsProduct> = {}): OpsProduct {
     attention: [],
     tiles: [{ key: "health", group: "system", label: "Health checks", value: "All pass", detail: "", tone: "ok" }],
     last_deploy: null,
+    saflib: null,
     ...over,
   };
 }

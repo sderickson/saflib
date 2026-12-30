@@ -47,22 +47,26 @@ The Ops page (`/ops`) has a row per product, worst first. Its cells open that
 product's own admin pages for health, alerts, issues, dependencies, scans,
 backups, logs and metrics, read through the dev site's server, which holds
 the token and only passes on reads. Buttons that change something are left
-out there; the product's admin is a link away.
+out there; the product's admin is a link away. The last column says how far the
+saflib on its repository's main branch is behind.
 
 ## Agent jobs
 
-The dev site's Jobs page hands work to Claude agents and shows what they do.
-So does `saf-dev-site job`:
+The dev site's Jobs page hands work on a repository to Claude agents. Its
+sidebar says what each one is doing or needs from you: a reply, a review,
+landing, deploying, or deleting when it's all done. From the command line,
+`saf-dev-site job` does the same, with the name of the repository's folder:
 
 ```bash
-npx --prefix saflib saf-dev-site job start shop "Fix the open issue about timeouts"
-npx --prefix saflib saf-dev-site job send shop-1 "Add a test for that"
-npx --prefix saflib saf-dev-site job delete shop-1
+npx --prefix saflib saf-dev-site job start shop-2026 "Fix the open issue about timeouts"
+npx --prefix saflib saf-dev-site job send shop-2026-1 "Add a test for that"
+npx --prefix saflib saf-dev-site job delete shop-2026-1
 ```
 
 Each job has its own container, with a clone of the repository on a new
-branch. It reads that product's ops API and reaches Claude and npm, all
-through a gateway that holds the ops token. It has none of your folders and
+branch, which it updates to the latest saflib before anything else. It reads
+the ops APIs of that repository's products and reaches Claude and npm, all
+through a gateway that holds the ops tokens. It has none of your folders and
 no way to push; its commits are copied to its branch in your checkout after
 each turn.
 

@@ -27,12 +27,12 @@ export const addJobCommand = (program: Command) => {
   const job = program
     .command("job")
     .description(
-      "Hand work to a Claude agent in its own container; the dev site's Jobs page does the same. It gets a clone of the repository on a new branch and can read that product's ops API; it can't push, and reaches nothing else but Claude and npm. Its commits are copied to that branch in your checkout after each turn.",
+      "Hand work to a Claude agent in its own container; the dev site's Jobs page does the same. It gets a clone of the repository on a new branch and can read its products' ops APIs; it can't push, and reaches nothing else but Claude and npm. Its commits are copied to that branch in your checkout after each turn.",
     );
 
   job
-    .command("start <product> <message>")
-    .description('Start a job on a product (its id in the products file, or "saflib") and follow its first turn.')
+    .command("start <repo> <message>")
+    .description('Start a job on a repository (its folder\'s name) and follow its first turn. It updates to the latest saflib first.')
     .option("--from-checkout", "Start its branch from what's checked out, rather than the main branch")
     .option("--model <model>", "The Claude model", DEFAULT_MODEL)
     .action(async (target: string, message: string, options: { fromCheckout?: boolean; model: string }) => {

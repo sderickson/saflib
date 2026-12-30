@@ -2,7 +2,7 @@
   <v-alert v-if="job" variant="tonal" density="compact" class="mb-3" data-test="review-job">
     <div class="d-flex flex-wrap align-center ga-3">
       <span>
-        By the agent <router-link to="/jobs">{{ job.id }}</router-link>{{ busy ? ", which is working on it now" : "" }}.
+        By the agent <router-link :to="`/jobs/${job.id}`">{{ job.id }}</router-link>{{ busy ? ", which is working on it now" : "" }}.
       </span>
       <v-spacer />
       <span v-if="send.error.value" class="text-error">{{ send.error.value.message }}</span>

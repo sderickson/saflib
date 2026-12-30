@@ -2,7 +2,7 @@ type: object
 description: >
   One product's ops status, from its own ops API (`GET /ops/digest` and
   `/ops/deploys`), for the row it gets in the table of all products.
-required: [ id, name, repo, api, admin, state, message, checked_at, tone, attention, tiles, last_deploy ]
+required: [ id, name, repo, api, admin, state, message, checked_at, tone, attention, tiles, last_deploy, saflib ]
 properties:
   id:
     type: string
@@ -61,3 +61,8 @@ properties:
         properties:
           at: { type: string, format: date-time }
           commit: { type: [ string, "null" ], description: The product repository's commit. }
+  saflib:
+    description: The saflib on its repository's main branch; null when that isn't known, such as without the job runner.
+    oneOf:
+      - $ref: "./saflib-version.yaml"
+      - type: "null"

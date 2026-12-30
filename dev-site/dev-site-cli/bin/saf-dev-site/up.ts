@@ -4,6 +4,7 @@ import type { Command } from "commander";
 import { defaultDeps } from "@saflib/ops-http/ops-session";
 import { FLEET_SITE_URL, fleetComposeArgs, fleetRunner, writeProductsCompose } from "../../src/fleet-compose.ts";
 import { connectProducts, opsConnectDir } from "../../src/ops-connect.ts";
+import { productRepos } from "../../src/job-targets.ts";
 import { PRODUCTS_FILE, readClaudeTokenRef, readProducts } from "../../src/products.ts";
 import { runnerDir, startRunner } from "../../src/runner-process.ts";
 
@@ -18,6 +19,7 @@ export const addUpCommand = (program: Command) => {
     .action(async (options: { products: string; build: boolean }) => {
       const productsFile = path.resolve(options.products);
       const products = readProducts(productsFile);
+      const repos = productRepos(products, productsFile);
       const opsDir = opsConnectDir();
       const deps = { ...defaultDeps(), sessionDir: opsDir, out: () => {} };
       for (const result of await connectProducts(deps, products)) {
@@ -27,7 +29,7 @@ export const addUpCommand = (program: Command) => {
 
       // Without it the dev site still works, so this doesn't stop the rest.
       const jobs = await Promise.resolve()
-        .then(() => startRunner({ products, productsFile, tokenRef: readClaudeTokenRef(productsFile) }))
+        .then(() => startRunner({ repos, tokenRef: readClaudeTokenRef(productsFile) }))
         .catch((error: unknown) => `NOT running (${error instanceof Error ? error.message : error})`);
       console.log(`  agent jobs: ${jobs}`);
 
@@ -37,7 +39,7 @@ export const addUpCommand = (program: Command) => {
       if (options.build) run("npm", ["exec", "saf-docker", "--", "build", "@saflib/dev-site-docker"]);
       const productsCompose = writeProductsCompose(
         path.join(path.dirname(runnerDir()), "products.compose.json"),
-        products.map(({ id, repo }) => ({ id, repo: path.resolve(path.dirname(productsFile), repo) })),
+        repos,
       );
       run("docker", fleetComposeArgs("up", productsCompose));
       console.log(`Dev site: ${FLEET_SITE_URL} (ops: ${FLEET_SITE_URL}/ops, jobs: ${FLEET_SITE_URL}/jobs)`);

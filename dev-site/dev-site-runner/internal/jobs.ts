@@ -4,7 +4,7 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { copyBranch } from "./copy-branch.ts";
-import { describeSaflib, fetchSaflib, mainBranch, SAFLIB_MAIN, type SaflibVersion } from "./saflib-version.ts";
+import { describeSaflib, fetchSaflib, newestMain, SAFLIB_MAIN, type SaflibVersion } from "./saflib-version.ts";
 import {
   agentArgs,
   containersArgs,
@@ -52,7 +52,9 @@ const save = async (job: Job) => {
 export async function readJob(id: string): Promise<Job> {
   checkId(id);
   try {
-    return JSON.parse(await readFile(jobFile(id), "utf8"));
+    const { product, ...job } = JSON.parse(await readFile(jobFile(id), "utf8")) as Job & { product?: string | null };
+    // One made when a job was for a single product.
+    return { ...job, products: job.products ?? (product ? [product] : []) };
   } catch {
     throw new Error(`No job "${id}".`);
   }
@@ -96,21 +98,23 @@ export async function createJob(options: {
   repo: string;
   branch: string;
   base: "main" | "current";
-  product?: string;
+  products: string[];
   opsDir: string;
 }): Promise<Job> {
   checkId(options.id);
   if (await readJob(options.id).then(() => true, () => false)) throw new Error(`There's already a job "${options.id}".`);
   const repo = await git(options.repo, ["rev-parse", "--show-toplevel"]);
   await git(repo, ["check-ref-format", "--branch", options.branch]);
-  const base = await git(repo, ["rev-parse", "--verify", "--end-of-options", `${options.base === "main" ? await mainBranch(repo) : "HEAD"}^{commit}`]);
+  // Its main branch may have a saflib that landed since this checkout last fetched; offline, there's what there is.
+  await fetchSaflib(await saflibOf(repo)).catch(() => {});
+  const base = await git(repo, ["rev-parse", "--verify", "--end-of-options", `${options.base === "main" ? await newestMain(repo) : "HEAD"}^{commit}`]);
   const gitDir = await git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
   const job: Job = {
     id: options.id,
     repo,
     branch: options.branch,
     base,
-    product: options.product ?? null,
+    products: options.products,
     created_at: new Date().toISOString(),
     session_id: null,
   };
@@ -125,6 +129,12 @@ export async function createJob(options: {
   }
   await save(job);
   return job;
+}
+
+/** Where a checkout keeps saflib: a submodule, or itself when it is saflib. */
+async function saflibOf(repo: string): Promise<string> {
+  const sub = await git(repo, ["ls-tree", "HEAD", "saflib"]);
+  return sub.startsWith("160000 ") ? path.join(repo, "saflib") : repo;
 }
 
 async function startContainers(job: Job, opsDir: string): Promise<void> {
@@ -213,16 +223,16 @@ async function changedRepos(job: Job): Promise<JobRepo[]> {
     const match = /^160000 commit ([0-9a-f]+)\t(.+)$/.exec(line);
     if (match) repos.push({ sub: match[2]!, base: match[1]! });
   }
-  const changed: JobRepo[] = [];
-  for (const { sub, base } of repos.reverse()) {
+  // At once: each question to a job takes a container, and so a good part of a second.
+  const changed = repos.reverse().map(async ({ sub, base }): Promise<JobRepo | null> => {
     // Fails for a submodule that wasn't checked out on the host, so isn't in the job.
     const commit = await inJob(["-C", sub, "rev-parse", "--verify", `refs/heads/${job.branch}`]).catch(() => null);
-    if (!commit || commit === base) continue;
+    if (!commit || commit === base) return null;
     // Only brought up to date with saflib's main, so there's nothing of the agent's to copy.
-    if (job.saflib?.sub === sub && !(await inJob(["-C", sub, "rev-list", "--max-count=1", commit, `^${job.saflib.commit}`]))) continue;
-    changed.push({ sub, base, commit });
-  }
-  return changed;
+    if (job.saflib?.sub === sub && !(await inJob(["-C", sub, "rev-list", "--max-count=1", commit, `^${job.saflib.commit}`]))) return null;
+    return { sub, base, commit };
+  });
+  return (await Promise.all(changed)).filter((repo) => repo !== null);
 }
 
 /**
@@ -259,9 +269,10 @@ export async function fetchJobBranch(id: string): Promise<{ repo: string; branch
 /**
  * Puts the latest of saflib's main branch in a job's clone, as the `main`
  * branch of its saflib (the clone itself, when that's what it works on). The
- * agent's own branch is left for it to update. `sub` is where that is.
+ * agent's own branch is left for it to update. `sub` is where that is; null
+ * when the job already has the latest.
  */
-export async function giveSaflib(id: string): Promise<SaflibVersion & { sub: string }> {
+export async function giveSaflib(id: string): Promise<(SaflibVersion & { sub: string }) | null> {
   const job = await readJob(id);
   const pinned = /^160000 commit ([0-9a-f]+)/.exec(await git(job.repo, ["ls-tree", job.base, "saflib"]))?.[1];
   const [sub, base] = pinned ? ["saflib", pinned] : [".", job.base];
@@ -269,7 +280,7 @@ export async function giveSaflib(id: string): Promise<SaflibVersion & { sub: str
   await fetchSaflib(saflib);
   const latest = await describeSaflib(saflib, SAFLIB_MAIN);
   const has = await docker(gitArgs(id, ["-C", sub, "merge-base", "--is-ancestor", latest.commit, `refs/heads/${job.branch}`])).then(() => true, () => false);
-  if (has) throw new Error(`It already has the latest saflib (${latest.commit.slice(0, 9)}).`);
+  if (has) return null;
   const dir = await mkdtemp(path.join(tmpdir(), "saf-job-"));
   try {
     const file = path.join(dir, "saflib.bundle");
@@ -293,8 +304,9 @@ export async function readNotes(id: string): Promise<string | null> {
 export async function unsavedWork(id: string): Promise<string[]> {
   const job = await readJob(id);
   const unsaved: string[] = [];
-  if (await docker(gitArgs(id, ["status", "--porcelain"]))) unsaved.push("changes the agent hasn't committed");
-  for (const { sub, commit } of await changedRepos(job)) {
+  const [status, changed] = await Promise.all([docker(gitArgs(id, ["status", "--porcelain"])), changedRepos(job)]);
+  if (status) unsaved.push("changes the agent hasn't committed");
+  for (const { sub, commit } of changed) {
     const has = await git(path.join(job.repo, sub), ["cat-file", "-e", `${commit}^{commit}`]).then(() => true, () => false);
     if (!has) unsaved.push(`commits on ${job.branch}${sub === "." ? "" : ` in ${sub}`} that haven't been fetched`);
   }

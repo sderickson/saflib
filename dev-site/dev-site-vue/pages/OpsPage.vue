@@ -26,6 +26,7 @@
             <th v-for="column in OPS_COLUMNS" :key="column.key" scope="col">{{ column.label }}</th>
             <th scope="col">Also needs a look</th>
             <th scope="col">Last deploy</th>
+            <th scope="col" title="How far its main branch's saflib is behind the latest">saflib behind</th>
           </tr>
         </thead>
         <tbody>
@@ -64,6 +65,13 @@
               <span v-if="product.last_deploy" :title="product.last_deploy.commit ?? undefined">{{ timeAgo(product.last_deploy.at, now) }}</span>
               <span v-else class="text-disabled">–</span>
             </td>
+            <td class="ops-nowrap" data-test="ops-saflib">
+              <span v-if="!product.saflib" class="text-disabled" title="Not known">–</span>
+              <span v-else :title="`On main: ${product.saflib.commit.slice(0, 9)} ${product.saflib.subject}`">
+                <v-icon v-if="!saflibBehind(product.saflib)" v-bind="{ icon: TONES.ok.icon, color: TONES.ok.color }" size="16" role="img" aria-label="Up to date" />
+                <template v-else>{{ saflibBehind(product.saflib) }}</template>
+              </span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -75,7 +83,7 @@
 /** Every product's ops status, a row each and worst first, for a dev site started with `saf-dev-site up`. */
 import { computed, onUnmounted, ref } from "vue";
 import { useOpsProducts } from "@saflib/dev-site-sdk/requests/ops-products/list";
-import { columnTile, OPS_COLUMNS, otherAttention, tilePage, timeAgo } from "../ops-table.ts";
+import { columnTile, OPS_COLUMNS, otherAttention, saflibBehind, tilePage, timeAgo } from "../ops-table.ts";
 
 const props = defineProps<{ subdomain: string }>();
 
@@ -106,7 +114,7 @@ onUnmounted(() => clearInterval(timer));
 }
 .ops-table th,
 .ops-table td {
-  padding: 10px 12px;
+  padding: 10px 8px;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));

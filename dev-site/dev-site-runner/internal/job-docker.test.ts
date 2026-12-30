@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { agentArgs, gatewayArgs, setupArgs, turnArgs, type JobSpec } from "./job-docker.ts";
 
-const spec: JobSpec = { id: "j1", repo: "/src/shop", branch: "fixes", base: "abc123", product: "shop" };
+const spec: JobSpec = { id: "j1", repo: "/src/shop", branch: "fixes", base: "abc123", products: ["shop", "blog"] };
 const mounts = (args: string[]) => args.filter((_, i) => args[i - 1] === "-v");
 
 describe("a job's containers", () => {
@@ -13,9 +13,9 @@ describe("a job's containers", () => {
     expect(args.join(" ")).toContain("--cap-drop ALL");
   });
 
-  it("gives the gateway only its product's session", () => {
-    expect(gatewayArgs(spec, "/lib", "/cache/ops")).toContain("GATEWAY_OPS_SESSION=/ops/shop.json");
-    expect(gatewayArgs({ ...spec, product: null }, "/lib", "/cache/ops").join(" ")).not.toContain("/cache/ops");
+  it("gives the gateway its repository's products' sessions", () => {
+    expect(gatewayArgs(spec, "/lib", "/cache/ops")).toContain("GATEWAY_OPS_PRODUCTS=shop,blog");
+    expect(gatewayArgs({ ...spec, products: [] }, "/lib", "/cache/ops").join(" ")).not.toContain("/cache/ops");
   });
 
   it("reads the checkout read-only to clone it, and its git data when that's elsewhere", () => {

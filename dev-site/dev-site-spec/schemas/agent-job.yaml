@@ -3,8 +3,8 @@ description: >
   Work handed to a Claude agent: a container with a clone of one repository
   on its own branch, and a conversation about it.
 properties:
-  id: { type: string, description: "The target's id and a number, e.g. `shop-1`." }
-  target: { type: string, description: "What it works on: a product's id, or `saflib`." }
+  id: { type: string, description: "The repository's id and a number, e.g. `shop-1`." }
+  target: { type: string, description: "The repository it works on, by its id in the list's `targets`." }
   title: { type: string, description: "The start of its first message." }
   branch: { type: string, description: "Its branch, in its clone and in your checkout." }
   model: { type: string, description: "The Claude model." }

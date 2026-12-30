@@ -20,18 +20,28 @@ listAgentJobs:
                 description: Why there can't be jobs right now; null when there can.
               targets:
                 type: array
-                description: What a job can work on.
+                description: The repositories a job can work on.
                 items:
                   type: object
-                  required: [ id, name, saflib ]
+                  required: [ id, name, products ]
                   properties:
                     id: { type: string }
                     name: { type: string }
-                    saflib:
-                      description: The saflib its main branch has (the latest one, for saflib itself); null when that isn't known yet, or can't be.
-                      oneOf:
-                        - { $ref: "../../schemas/saflib-version.yaml" }
-                        - { type: "null" }
+                    products:
+                      type: array
+                      description: The products in it.
+                      items:
+                        type: object
+                        required: [ id, name ]
+                        properties:
+                          id: { type: string }
+                          name: { type: string }
               jobs:
                 type: array
-                items: { $ref: "../../schemas/agent-job.yaml" }
+                items:
+                  allOf:
+                    - { $ref: "../../schemas/agent-job.yaml" }
+                    - type: object
+                      required: [ stage ]
+                      properties:
+                        stage: { $ref: "../../schemas/agent-job-stage.yaml" }

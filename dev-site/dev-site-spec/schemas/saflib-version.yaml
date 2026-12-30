@@ -5,4 +5,5 @@ properties:
   date: { type: string, format: date-time }
   subject: { type: string, description: "The first line of its message." }
   behind: { type: integer, description: "How many commits saflib's main branch has that it doesn't." }
-required: [ commit, date, subject, behind ]
+  days_behind: { type: integer, description: "How many days older it is than the latest." }
+required: [ commit, date, subject, behind, days_behind ]

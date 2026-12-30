@@ -1,7 +1,31 @@
-import type { AgentJob, ReviewNarrative } from "@saflib/dev-site-spec";
+import type { AgentJob, AgentJobStage, DevSiteResponseBody, ReviewNarrative } from "@saflib/dev-site-spec";
+
+/** A job as the list has it, with where its branch is. */
+export type ListedJob = DevSiteResponseBody["listAgentJobs"][200]["jobs"][number];
+
+/** How a stage looks: `yours` when it waits for the developer. */
+interface StageLook {
+  label: string;
+  color: string;
+  kind: "yours" | "busy" | "over";
+}
+
+/** What to show for each place a job's branch can be. */
+export const STAGES: Record<AgentJobStage["name"], StageLook> = {
+  "setting-up": { label: "Setting up", color: "info", kind: "busy" },
+  working: { label: "Working", color: "info", kind: "busy" },
+  reply: { label: "Reply", color: "warning", kind: "yours" },
+  review: { label: "Review", color: "warning", kind: "yours" },
+  land: { label: "Land", color: "warning", kind: "yours" },
+  landing: { label: "Landing", color: "info", kind: "busy" },
+  "land-failed": { label: "Landing failed", color: "error", kind: "yours" },
+  deploy: { label: "Deploy", color: "warning", kind: "yours" },
+  done: { label: "Done: delete", color: "success", kind: "over" },
+  failed: { label: "Couldn't set up: delete", color: "error", kind: "over" },
+};
 
 /** What a review request calls the repository a job works on (null: the dev site's own, which is saflib). */
-const jobRepo = (job: Pick<AgentJob, "target">) => (job.target === "saflib" ? null : `@${job.target}`);
+export const jobRepo = (job: Pick<AgentJob, "target">) => (job.target === "saflib" ? null : `@${job.target}`);
 
 /** The Review page for a job's branch. */
 export const reviewLink = (job: Pick<AgentJob, "target" | "branch">) => {

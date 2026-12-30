@@ -3,8 +3,8 @@
 Status: **started** (2026-12-29). Phase 1 is done.
 Phase 2 has the Jobs page: starting jobs, live conversations, replies, stop,
 delete, each job's memory. Of phase 3, any repository's job branches can be
-reviewed, the review sent to the agent, and the branch landed. A job can be
-brought up to the latest saflib. Left in phase 2: `ops:ack`, stopping idle jobs by
+reviewed, the review sent to the agent, and the branch landed. The Jobs page
+shows where each branch is and what it needs (phase 5, up to deploying). Left in phase 2: `ops:ack`, stopping idle jobs by
 itself, and starting a job from an ops item.
 
 ## Goal
@@ -32,10 +32,10 @@ its work up.
   `internal`, so there's no other way out, and the agent can't change that
   from inside. It passes HTTPS through to an allowlist (Anthropic's API, the
   npm registry) and serves the job's own API.
-- **Job API**, by a key made for the job: the product's ops reads,
+- **Job API**, by a key made for the job: the ops reads of the repository's products,
   acknowledging, proposing changes to apply after deploy, and the review
   narrative, questions and comments of the job's branch. Nothing else on the
-  dev site, and no other product.
+  dev site, and no other repository's product.
 
 ## Untrusted text
 
@@ -114,10 +114,11 @@ production before it's merged.
 
 ## The Jobs page
 
-One line for where each branch is: working, ready to review, approved,
-landing (publishing, CI, merging), landed, deploying (building, uploading,
-starting), live. "Live" comes from what production says it runs
-(`/ops/deploys`), not from the button having been pressed, so deploys from a
+A sidebar with every job, and on each a bar that says what it needs (reply,
+review, land, deploy, delete) or what's happening (setting up, working, landing
+and at which step; later, deploying). Opening one shows its conversation.
+Whether it's deployed comes from what production says it runs
+(`/ops/deploys`), not from a button having been pressed, so deploys from a
 terminal count too. Failures stay until they're dealt with.
 
 ## Phases
@@ -131,7 +132,7 @@ terminal count too. Failures stay until they're dealt with.
    (8100, `PUBLIC_HTTP_PORT` in `dev/env.dev`), and `product/init` gives a new
    repo the next one its neighbours don't use. Next, each product's repo as it
    takes this saflib, then running a stack from a job's clone.
-5. Where each branch is, on the Jobs page.
+5. Where each branch is, on the Jobs page. Done, except for deploying.
 6. Deploy.
 
 ## To do
@@ -158,6 +159,12 @@ terminal count too. Failures stay until they're dealt with.
 
 ## Decisions
 
+- 2026-12-30: a job is for a repository, not a product, and reads the ops data
+  of all the products in it. The Jobs page starts one agent at a time; starting
+  several at once can come later.
+- 2026-12-30: whether a branch landed is read from git: a commit on the
+  remote's main branch with exactly the branch's files. That survives a
+  restart and holds for a PR merged by hand.
 - 2026-12-30: a port per repository, not per product: a repository's products
   share one Caddy and sign-in. Each also has its own name, because browsers
   share cookies between ports.
@@ -179,8 +186,9 @@ terminal count too. Failures stay until they're dealt with.
 - 2026-12-30: no Touch ID on the Land button. Whatever runs as the developer
   can go around the page or change what it trusts, so the lock belongs on the
   credential now, and on a server agents can't change later.
-- 2026-12-30: the runner hands a job saflib's main branch and the agent does
-  the update, since that can mean a merge and changes in the product.
+- 2026-12-30: every new job gets saflib's main branch, and updating to it is
+  the agent's first task, since that can mean a merge and changes in the
+  product. A job that's under way doesn't get a newer one.
 - 2026-12-29: `saf-typecheck` checks in batches of 25 projects. A cold
   product typecheck fits in 2 GB, where one process was killed at 3 GB.
   Products use it by setting their `typecheck` script to it.

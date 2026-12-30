@@ -26,6 +26,13 @@ export function otherAttention(product: OpsProduct): OpsProduct["attention"] {
   return product.attention.filter((item) => !shown.has(item.key) && item.key !== "heartbeat");
 }
 
+/** How far a product's saflib is behind, short enough for a column: "22 commits, 12 days". Null when it isn't. */
+export function saflibBehind({ behind, days_behind }: NonNullable<OpsProduct["saflib"]>): string | null {
+  if (!behind) return null;
+  const count = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
+  return days_behind ? `${count(behind, "commit")}, ${count(days_behind, "day")}` : count(behind, "commit");
+}
+
 /** "3 hours ago", in the largest unit that fits. */
 export function timeAgo(iso: string, now: number): string {
   const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));

@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Landing } from "#internal/landings.ts";
 import type { SaflibVersion } from "#internal/saflib-version.ts";
-import type { JobEvent, JobSummary, NewJob } from "#internal/runner.ts";
+import type { JobEvent, JobSummary, JobTarget, NewJob } from "#internal/runner.ts";
 
 /** How to reach a running runner, as it saved it. */
 interface RunnerAddress {
@@ -45,11 +45,10 @@ export class RunnerClient {
     return running ? (await this.address()).pid : null;
   }
 
-  list = () => this.ask<{ targets: { id: string; name: string; saflib: SaflibVersion | null }[]; jobs: JobSummary[] }>("GET", "/jobs");
+  list = () => this.ask<{ targets: (Omit<JobTarget, "repo"> & { saflib: SaflibVersion | null })[]; jobs: JobSummary[] }>("GET", "/jobs");
   create = (job: NewJob) => this.ask<{ job: JobSummary }>("POST", "/jobs", job);
   get = (id: string, after = 0) => this.ask<{ job: JobSummary; events: JobEvent[] }>("GET", `${jobPath(id)}?after=${after}`);
   send = (id: string, message: string) => this.ask<{ job: JobSummary }>("POST", `${jobPath(id)}/messages`, { message });
-  updateSaflib = (id: string) => this.ask<{ job: JobSummary }>("POST", `${jobPath(id)}/saflib`);
   stop = (id: string) => this.ask<{ job: JobSummary }>("POST", `${jobPath(id)}/stop`);
   delete = (id: string, force = false) => this.ask<object>("DELETE", `${jobPath(id)}?force=${force}`);
 

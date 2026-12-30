@@ -7,7 +7,6 @@ import type { RunnerSettings } from "@saflib/dev-site-runner/lib/runner-main";
 import { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
 import { FLEET_SITE_URL, saflibRoot } from "./fleet-compose.ts";
 import { opsConnectDir } from "./ops-connect.ts";
-import type { ProductEntry } from "./products.ts";
 
 const cacheDir = () => path.join(homedir(), ".cache", "saf-dev-site");
 
@@ -21,10 +20,10 @@ const START_MS = 15_000;
 
 /**
  * Starts the job runner in the background, replacing one that's idle so it
- * has this checkout's code and the current products. One with an agent at
+ * has this checkout's code and the current repositories. One with an agent at
  * work is left alone. Returns what to tell the user.
  */
-export async function startRunner(options: { products: ProductEntry[]; productsFile: string; tokenRef: string }): Promise<string> {
+export async function startRunner(options: { repos: RunnerSettings["targets"]; tokenRef: string }): Promise<string> {
   const client = runnerClient();
   const running = await client.list().catch(() => null);
   const busy = running?.jobs.filter((job) => job.status === "working" || job.status === "preparing") ?? [];
@@ -44,13 +43,8 @@ export async function startRunner(options: { products: ProductEntry[]; productsF
     siteUrl: FLEET_SITE_URL,
     landCommand: [...node, path.join(saflibRoot(), "dev-site/dev-site-cli/bin/saf-dev-site/index.ts"), "review", "land", "--url", FLEET_SITE_URL],
     targets: [
-      { id: "saflib", name: "saflib", repo: saflibRoot(), ops: false },
-      ...options.products.map(({ id, name, repo }) => ({
-        id,
-        name,
-        repo: path.resolve(path.dirname(options.productsFile), repo),
-        ops: true,
-      })),
+      ...options.repos,
+      { id: "saflib", name: "saflib", repo: saflibRoot(), products: [] },
     ],
   };
   mkdirSync(cacheDir(), { recursive: true, mode: 0o700 });

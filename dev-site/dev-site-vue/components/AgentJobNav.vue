@@ -1,0 +1,82 @@
+<template>
+  <nav class="jobs-nav" aria-label="Jobs">
+    <v-btn to="/jobs" exact prepend-icon="mdi-plus" variant="tonal" block class="mb-2">New job</v-btn>
+    <router-link
+      v-for="job in jobs"
+      :key="job.id"
+      :to="`/jobs/${job.id}`"
+      class="jobs-nav__job"
+      :class="[`jobs-nav__job--${STAGES[job.stage.name].kind}`, { 'jobs-nav__job--selected': job.id === selected }]"
+      :style="{ '--stage': `var(--v-theme-${STAGES[job.stage.name].color})`, '--on-stage': STAGES[job.stage.name].color === 'warning' ? '0, 0, 0' : '255, 255, 255' }"
+      :aria-current="job.id === selected ? 'page' : undefined"
+      data-test="job-nav"
+    >
+      <span class="jobs-nav__repo">{{ job.id }}</span>
+      <span class="jobs-nav__title">{{ job.title }}</span>
+      <span class="jobs-nav__stage">
+        <v-progress-circular v-if="STAGES[job.stage.name].kind === 'busy'" indeterminate size="12" width="2" />
+        {{ STAGES[job.stage.name].label }}
+      </span>
+      <span v-if="job.stage.name === 'landing' && job.stage.detail" class="jobs-nav__detail">{{ job.stage.detail }}</span>
+    </router-link>
+  </nav>
+</template>
+
+<script setup lang="ts">
+/** Every job, with what it needs or what it's doing on a colored bar. */
+import { STAGES, type ListedJob } from "../agent-jobs.ts";
+
+defineProps<{ jobs: ListedJob[]; selected?: string }>();
+</script>
+
+<style scoped>
+.jobs-nav__job {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 6px;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+.jobs-nav__job:hover {
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+.jobs-nav__job--selected {
+  border-color: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
+}
+.jobs-nav__repo {
+  padding: 6px 10px 0;
+  font-weight: 500;
+}
+.jobs-nav__title {
+  padding: 0 10px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+/* Solid when it's waiting for the developer, so that's what stands out. */
+.jobs-nav__stage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  background: rgba(var(--stage), 0.14);
+}
+.jobs-nav__job--yours .jobs-nav__stage {
+  background: rgb(var(--stage));
+  color: rgb(var(--on-stage));
+}
+.jobs-nav__detail {
+  padding: 2px 10px 4px;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  background: rgba(var(--stage), 0.14);
+}
+</style>

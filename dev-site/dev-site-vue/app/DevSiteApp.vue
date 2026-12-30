@@ -88,7 +88,7 @@ const { sharing } = useSharing();
 function navActive(section: "ops" | "jobs" | "review" | "history" | "checkout" | "build"): boolean {
   const p = route.path;
   if (section === "ops") return p === "/ops" || p.startsWith("/ops/");
-  if (section === "jobs") return p === "/jobs";
+  if (section === "jobs") return p === "/jobs" || p.startsWith("/jobs/");
   if (section === "review") return p === "/review";
   if (section === "history") {
     return p === "/history" || p.startsWith("/history/");

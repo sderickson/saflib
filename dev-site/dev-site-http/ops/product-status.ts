@@ -21,7 +21,8 @@ async function getJson<T>(opsDir: string, product: ListedProduct, path: string):
 }
 
 function newestDeploy(deploys: Deploys | null): OpsProduct["last_deploy"] {
-  const boot = deploys?.deploys?.[0];
+  // What's running can be newer than the list, which leaves out putting the same build out again.
+  const boot = deploys?.current ?? deploys?.deploys?.[0];
   if (!boot) return null;
   return {
     at: boot.released_at ?? boot.started_at,
@@ -29,8 +30,15 @@ function newestDeploy(deploys: Deploys | null): OpsProduct["last_deploy"] {
   };
 }
 
+/** The commit of its repository a product runs; null when it won't say. */
+export async function runningCommit(opsDir: string, product: ListedProduct): Promise<string | null> {
+  const deploys = await getJson<Deploys>(opsDir, product, "/ops/deploys?limit=1").catch(() => null);
+  // "-dirty" when the checkout it was deployed from had other changes too.
+  return newestDeploy(deploys)?.commit?.replace(/-dirty$/, "") ?? null;
+}
+
 /** One product's row. Never fails: what went wrong becomes the row's `state` and `message`. */
-export async function productStatus(opsDir: string, product: ListedProduct): Promise<OpsProduct> {
+export async function productStatus(opsDir: string, product: ListedProduct): Promise<Omit<OpsProduct, "saflib">> {
   const base = {
     id: product.id,
     name: product.name,
@@ -73,7 +81,7 @@ export async function productStatus(opsDir: string, product: ListedProduct): Pro
 }
 
 /** Worst first: down, then by severity and how much needs attention, then by name. */
-export function worstFirst(a: OpsProduct, b: OpsProduct): number {
+export function worstFirst(a: Omit<OpsProduct, "saflib">, b: Omit<OpsProduct, "saflib">): number {
   return (
     Number(b.state === "unreachable") - Number(a.state === "unreachable") ||
     TONE_ORDER[a.tone] - TONE_ORDER[b.tone] ||

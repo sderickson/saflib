@@ -26,7 +26,7 @@ export const fleetComposeArgs = (command: "up" | "down", productsCompose?: strin
 ];
 
 /**
- * A compose file that mounts each product's git directory, read-only, so its
+ * A compose file that mounts each repository's git directory, read-only, so its
  * branches can be reviewed. Not its checkout: that has files, such as local
  * secrets, that aren't in git.
  */
@@ -39,9 +39,9 @@ export const productsComposeFile = (gitDirs: { id: string; gitDir: string }[]): 
   },
 });
 
-/** Writes {@link productsComposeFile} for the products whose repositories are there, and returns its path. */
-export function writeProductsCompose(file: string, products: { id: string; repo: string }[]): string {
-  const gitDirs = products.flatMap(({ id, repo }) => {
+/** Writes {@link productsComposeFile} for the repositories that are there, and returns its path. */
+export function writeProductsCompose(file: string, repos: { id: string; repo: string }[]): string {
+  const gitDirs = repos.flatMap(({ id, repo }) => {
     const args = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
     const { status, stdout } = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
     return status === 0 ? [{ id, gitDir: stdout.trim() }] : [];
