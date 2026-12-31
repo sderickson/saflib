@@ -42,6 +42,10 @@ async function route(runner: Runner, landings: Landings, req: http.IncomingMessa
       return { landing: landings.start(text(body, "target"), text(body, "branch")) };
     }
   }
+  if (root === "landings" && id === "cancel" && req.method === "POST") {
+    const body = await readBody(req);
+    return { landing: landings.cancel(text(body, "target"), text(body, "branch")) };
+  }
   if (root !== "jobs") throw new RunnerError(404, "No such route.");
   if (!id) {
     if (req.method === "GET") return { targets: runner.listTargets(), jobs: runner.list(), deleted: runner.listDeleted() };

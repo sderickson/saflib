@@ -1,0 +1,39 @@
+cancelLanding:
+  summary: Stop landing a branch
+  operationId: cancelLanding
+  x-public: true
+  description: >
+    It stops between steps, so it can stay `running` for a while, and with
+    nothing merged. Its PR stays open for the next try. One that's already
+    being merged lands anyway.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [ branch ]
+          additionalProperties: false
+          properties:
+            repo: { type: string, pattern: "^@[^/]+$", description: "Which product, as `@<id>`. Left out for the dev site's own repository." }
+            branch: { type: string, minLength: 1 }
+  responses:
+    "200":
+      description: The landing, asked to stop.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ landing ]
+            properties:
+              landing: { $ref: "../../schemas/landing.yaml" }
+    "409":
+      description: It isn't being landed.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "503":
+      description: The runner isn't running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

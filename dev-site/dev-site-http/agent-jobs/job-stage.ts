@@ -7,7 +7,7 @@ export interface BranchFacts {
   /** The commit the reviewer approved, if any. */
   approved: string | null;
   /** The latest try at landing it, since the runner started. */
-  landing: { status: "running" | "landed" | "failed"; log: string } | null;
+  landing: { status: "running" | "landed" | "failed" | "cancelled"; log: string } | null;
   /** Whether the main branch has it. */
   landed: boolean;
   /** What the checkout lacks that a deploy from it would then leave out: the branch itself (`main`), or a submodule, by its path. */

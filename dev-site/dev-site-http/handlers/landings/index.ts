@@ -6,6 +6,8 @@ import { operationJsonSpec as listLandingsOperationJsonSpec } from "@saflib/dev-
 import { listLandingsHandler } from "./list.ts";
 import { operationJsonSpec as startLandingOperationJsonSpec } from "@saflib/dev-site-spec/operations/startLanding";
 import { startLandingHandler } from "./start.ts";
+import { operationJsonSpec as cancelLandingOperationJsonSpec } from "@saflib/dev-site-spec/operations/cancelLanding";
+import { cancelLandingHandler } from "./cancel.ts";
 // END WORKFLOW AREA
 
 /** Approved branches on their way into their main branches, landed by the runner on the host. */
@@ -22,6 +24,11 @@ export function createLandingsRouter(): IRouter {
     "/api/landings",
     ...createOperationScopedMiddleware(startLandingOperationJsonSpec),
     startLandingHandler,
+  );
+  router.put(
+    "/api/landings/cancel",
+    ...createOperationScopedMiddleware(cancelLandingOperationJsonSpec),
+    cancelLandingHandler,
   );
   // END WORKFLOW AREA
 

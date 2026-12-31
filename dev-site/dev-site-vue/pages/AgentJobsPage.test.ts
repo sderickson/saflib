@@ -103,6 +103,21 @@ describe("AgentJobsPage", () => {
     expect(done.find("[data-test=job-stage] button").text()).toBe("Delete");
   });
 
+  it("cancels a landing", async () => {
+    const job = fakeAgentJob({ stage: { name: "landing", detail: "CI running" } });
+    const running = { repo: "@shop", branch: job.branch, status: "running", log: "" };
+    const asked = vi.fn();
+    server.use(
+      ...agentJobsHandlers({ jobs: [job] }).handlers,
+      http.get("*/api/landings", () => HttpResponse.json({ problem: null, landings: [running] })),
+      http.put("*/api/landings/cancel", async ({ request }) => (asked(await request.json()), HttpResponse.json({ landing: running }))),
+    );
+    const wrapper = await mount("Cancel", { selected: "shop-1" });
+    await wrapper.find("[data-test=cancel-landing]").trigger("click");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("It stops after the step it's on"));
+    expect(asked).toHaveBeenCalledWith({ repo: "@shop", branch: job.branch });
+  });
+
   it("sends the agent what went wrong with its landing", async () => {
     const job = fakeAgentJob({ stage: { name: "land-failed", detail: "CI failed" } });
     const { handlers, sent } = agentJobsHandlers({ jobs: [job] });

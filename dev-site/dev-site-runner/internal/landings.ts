@@ -1,16 +1,20 @@
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout as sleep } from "node:timers/promises";
 import { RunnerError, type JobTarget } from "./runner.ts";
 
 /** A branch being landed, or the last attempt at it. */
 export interface Landing {
   target: string;
   branch: string;
-  status: "running" | "landed" | "failed";
+  status: "running" | "landed" | "failed" | "cancelled";
   /** What the land command has printed. */
   log: string;
 }
 
 const MAX_LOG = 20_000;
+/** How long {@link Landings.close} waits. */
+const CLOSE_MS = 30_000;
 
 /**
  * Lands branches on the dev site's request, one at a time per repository,
@@ -21,6 +25,8 @@ export class Landings {
   private readonly targets: Pick<JobTarget, "id" | "repo">[];
   private readonly command: string[];
   private readonly landings = new Map<string, Landing>();
+  private readonly children = new Map<Landing, ChildProcess>();
+  private readonly cancelled = new Set<Landing>();
 
   private readonly log: (line: string) => void;
 
@@ -45,6 +51,7 @@ export class Landings {
     const [program, ...args] = this.command;
     const repo = targetId === "saflib" ? [] : [`--repo=@${targetId}`];
     const child = spawn(program!, [...args, `--branch=${branch}`, ...repo], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe"] });
+    this.children.set(landing, child);
     const add = (chunk: string) => {
       landing.log = (landing.log + chunk).slice(-MAX_LOG);
       for (const line of chunk.split("\n").filter((text) => text.trim())) this.log(`${branch}: ${line.trim()}`);
@@ -56,9 +63,32 @@ export class Landings {
       landing.status = "failed";
     });
     child.on("close", (code) => {
-      landing.status = code === 0 ? "landed" : "failed";
-      this.log(`${branch}: ${landing.status === "landed" ? "landed" : "landing failed"}`);
+      this.children.delete(landing);
+      // One that was too far along to be cancelled has landed.
+      landing.status = code === 0 ? "landed" : this.cancelled.has(landing) ? "cancelled" : "failed";
+      this.log(`${branch}: ${{ landed: "landed", cancelled: "landing cancelled", failed: "landing failed" }[landing.status]}`);
     });
     return landing;
+  }
+
+  /** Asks a landing to stop. It does so between steps, and not once it's merging, so it's `running` until then. */
+  cancel(targetId: string, branch: string): Landing {
+    const landing = this.landings.get(`${targetId} ${branch}`);
+    const child = landing && this.children.get(landing);
+    if (!child) throw new RunnerError(409, `${branch} isn't being landed.`);
+    if (!this.cancelled.has(landing)) this.log(`${branch}: cancelling`);
+    this.cancelled.add(landing);
+    child.kill("SIGTERM");
+    return landing;
+  }
+
+  /** Cancels what's being landed and gives it a while to clean up, for when the runner itself is stopping. */
+  async close(): Promise<void> {
+    const ended = [...this.children].map(([landing, child]) => {
+      const closed = once(child, "close");
+      this.cancel(landing.target, landing.branch);
+      return closed;
+    });
+    await Promise.race([Promise.allSettled(ended), sleep(CLOSE_MS, undefined, { ref: false })]);
   }
 }

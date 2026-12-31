@@ -413,6 +413,19 @@ describe("landBranch", () => {
     expect(signIn).not.toHaveBeenCalled();
   });
 
+  it("stops where it waits for CI, merging nothing and cleaning up", async () => {
+    const { dir, git, site } = setup();
+    const approved: ReviewSite = { ...site, getNarrative: async () => ({ ...(await site.getNarrative())!, approval: { head: git("rev-parse", "topic"), approved_at: "" } }) };
+    git("checkout", "--quiet", "main");
+    const github = fakeGh([running]);
+    const sleep = async () => {
+      throw new Error("Cancelled.");
+    };
+    await expect(landBranch({ repo: dir, branch: "topic", site: approved, gh: github.gh, sleep, log: () => {} })).rejects.toThrow("Cancelled.");
+    expect(github.merges).toEqual([]);
+    expect(git("worktree", "list").split("\n")).toHaveLength(1);
+  });
+
   it("pushes nothing when it can't sign in", async () => {
     const { land, github, signIn } = approvedSetup();
     signIn.mockImplementation(() => {

@@ -110,6 +110,9 @@ worktree, so whatever you have checked out stays as it is, and none of the
 branch's code runs on your machine. The branch checked out in your folder can
 land this way too. One that moves a submodule can't yet: use `npm run land`.
 
+"Cancel" stops a landing after the step it's on, with nothing merged; one
+that's already merging lands. Stopping the dev site cancels it too.
+
 When a check fails in CI, landing prints the end of its output. An agent can't
 see GitHub, so "Send this to the agent" on its job gives it that to fix.
 

@@ -36,7 +36,8 @@ const runner = new Runner({ ...settings, log, targets: () => settings.targets, o
 await runner.load();
 
 const secret = randomBytes(32).toString("base64url");
-const server = createRunnerServer(runner, new Landings(settings.targets, settings.landCommand, log), secret);
+const landings = new Landings(settings.targets, settings.landCommand, log);
+const server = createRunnerServer(runner, landings, secret);
 // Loopback: Docker Desktop passes the dev site's container through to it, and nothing else on the network gets here.
 server.listen(0, "127.0.0.1", async () => {
   await saveRunnerAddress(settings.addressDir, { port: (server.address() as AddressInfo).port, secret, pid: process.pid });
@@ -45,5 +46,5 @@ server.listen(0, "127.0.0.1", async () => {
 
 process.on("SIGTERM", () => {
   server.close();
-  void runner.close().finally(() => process.exit(0));
+  void Promise.allSettled([runner.close(), landings.close()]).finally(() => process.exit(0));
 });
