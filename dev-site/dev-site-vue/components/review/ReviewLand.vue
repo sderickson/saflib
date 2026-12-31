@@ -11,6 +11,7 @@
       >
         {{ landing?.status === "failed" ? "Try again" : `Land${base ? ` into ${base}` : ""}` }}
       </v-btn>
+      <slot v-if="landing?.status === 'failed'" :landing="landing" />
       <span class="text-body-2">
         <template v-if="landing?.status === 'running'">Landing. CI takes a few minutes; you can leave this page.</template>
         <template v-else-if="landing?.status === 'landed'">

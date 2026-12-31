@@ -167,18 +167,16 @@ starts a branch of its own.
 - When CI hasn't started a few minutes after landing begins, run the checks in
   a container and merge if they pass.
 
-- A triage agent that reads every product's ops data and all the code, changes
-  nothing, and proposes jobs: one per repository, with the message written, for
-  the developer to edit, start or dismiss. What's saflib's own goes to a saflib
-  job first. That job isn't given the products' ops data: its repository is
-  public.
-
 ## Open questions
 
 - How long idle is before a job's container stops (start with 30 minutes).
 
 ## Decisions
 
+- 2026-12-30: a triage job reads every product's ops data and code, and only
+  proposes jobs; the developer starts each. saflib's agent isn't given the
+  products' ops data itself, because its repository is public: it gets a
+  message the developer has read, and the page points out products it names.
 - 2026-12-30: a job is for a repository, not a product, and reads the ops data
   of all the products in it. The Jobs page starts one agent at a time; starting
   several at once can come later.

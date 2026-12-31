@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { Command } from "commander";
 import { setupContext } from "@saflib/commander";
-import { batches, outOfDate } from "./batches.ts";
+import { checkInBatches, outOfDate } from "./batches.ts";
 // BEGIN WORKFLOW AREA cli-imports FOR commander/add-command
 
 // END WORKFLOW AREA
@@ -32,14 +32,17 @@ const program = new Command()
   .action(() => {
     const listing = vueTsc(["--dry", "--verbose", "--pretty", "false", "--locale", "en"], "pipe").stdout;
     // What they report is reported again by the last run, all together.
-    for (const batch of batches(outOfDate(listing))) {
+    const stuck = checkInBatches(outOfDate(listing), (batch) => {
       const { signal, stderr } = vueTsc(batch, "pipe");
       // tsc exits by itself however many errors it finds, so this is memory.
-      if (signal) {
-        console.error(`Typechecking was killed (${signal}), which usually means it ran out of memory. Running it again goes on from here.\n${stderr.slice(-2000)}`);
-        process.exitCode = 1;
-        return;
-      }
+      if (signal && batch.length > 1) console.log(`${batch.length} projects at once needed too much memory; going on with half as many`);
+      return signal && { signal, stderr };
+    });
+    if (stuck) {
+      const { project, killed } = stuck;
+      console.error(`Typechecking ${project} was killed (${killed.signal}), which usually means it ran out of memory, even by itself.\n${killed.stderr.slice(-2000)}`);
+      process.exitCode = 1;
+      return;
     }
     const last = vueTsc([], "inherit");
     process.exitCode = last.status ?? 1;

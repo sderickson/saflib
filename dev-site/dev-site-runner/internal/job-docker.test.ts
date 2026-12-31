@@ -23,6 +23,17 @@ describe("a job's containers", () => {
     expect(mounts(setupArgs(spec, "/src/main/.git/worktrees/shop", "/s.sh"))).toContain("/src/main/.git/worktrees/shop:/src/main/.git/worktrees/shop:ro");
   });
 
+  it("gives a triage job the other repositories to read, and its own instructions", () => {
+    const reads = [{ id: "blog", repo: "/src/blog", gitDir: "/src/blog/.git", commit: "def456" }];
+    const args = setupArgs({ ...spec, reads }, "/src/shop/.git", "/s.sh");
+    expect(mounts(args)).toContain("/src/blog:/src/blog:ro");
+    expect(args).toContain("JOB_READS=blog def456 /src/blog");
+    const instructions = (triage: boolean) => turnArgs("j1", { triage }).join(" ");
+    expect(instructions(true)).toContain("propose the work");
+    expect(instructions(true)).not.toContain("review notes");
+    expect(instructions(false)).toContain("review notes");
+  });
+
   it("names the token without giving it, and resumes a conversation", () => {
     const args = turnArgs("j1", { sessionId: "s1" });
     expect(args[args.indexOf("-e") + 1]).toBe("CLAUDE_CODE_OAUTH_TOKEN");

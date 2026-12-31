@@ -17,6 +17,9 @@ type Target = Runs["targets"][number];
 type Runs = Pick<Awaited<ReturnType<RunnerClient["list"]>>, "targets" | "jobs"> & Awaited<ReturnType<RunnerClient["landings"]>>;
 type Git = (args: string[]) => Promise<string | null>;
 
+/** Ends the name of the branch a PR is made from: the reviewed one, squashed. */
+const SQUASHED = "-squashed";
+
 /** What each product runs is asked over the internet, so an answer is kept this long. */
 const RUNNING_MS = 60_000;
 const running = new Map<string, { at: number; commit: Promise<string | null> }>();
@@ -27,12 +30,15 @@ const done = new Set<string>();
 /**
  * The branches with review notes that aren't a job's: someone's own, or that
  * of an agent in the developer's checkout. One that's done is left out, as is
- * one that's gone, such as after a rebase under another name.
+ * one that's gone, such as after a rebase under another name, and the copy
+ * of one that publishing it made for its PR.
  */
 export async function reviewedBranches(context: DevSiteHttpContext, { targets, jobs, landings }: Runs): Promise<ReviewedBranch[]> {
   const { result: narratives } = await listReviewNarratives(context.dbKey);
   const heads = new Map(await Promise.all(targets.map(async (target) => [target.id, await branchHeads(context, target)] as const)));
-  const found = narratives!.map(async ({ branch: key, document }): Promise<ReviewedBranch | null> => {
+  const keys = new Set(narratives!.map(({ branch }) => branch));
+  const isCopy = (key: string) => key.endsWith(SQUASHED) && keys.has(key.slice(0, -SQUASHED.length));
+  const found = narratives!.filter(({ branch }) => !isCopy(branch)).map(async ({ branch: key, document }): Promise<ReviewedBranch | null> => {
     const { target: id, branch } = parseNarrativeKey(key);
     const target = targets.find((listed) => listed.id === id);
     const head = heads.get(id)?.get(branch);

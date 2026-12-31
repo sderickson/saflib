@@ -76,6 +76,13 @@ through a gateway that holds the ops tokens. It has none of your folders and
 no way to push; its commits are copied to its branch in your checkout after
 each turn.
 
+"Triage all products", under the New job form, starts an agent that reads every
+product's ops data and every repository, works out which problems share a cause
+and whether that's in saflib, and proposes a job for each repository. It can't
+change anything. "Edit and start" on a proposal fills in the New job form.
+Start and land saflib's first, since each job begins on the latest saflib. Its
+repository is public, so the page warns when a message for it names a product.
+
 Deleting a job stops it and takes it off the list. For a day, "Undo" at the
 bottom of the sidebar (or `saf-dev-site job restore`) brings it back with its
 work and conversation. The log says which job was deleted, and whether from the
@@ -102,6 +109,9 @@ waits for CI and merges it, with your git and `gh`. It works from a temporary
 worktree, so whatever you have checked out stays as it is, and none of the
 branch's code runs on your machine. The branch checked out in your folder can
 land this way too. One that moves a submodule can't yet: use `npm run land`.
+
+When a check fails in CI, landing prints the end of its output. An agent can't
+see GitHub, so "Send this to the agent" on its job gives it that to fix.
 
 To land with a token only you can release, make a classic GitHub token with the
 `repo` and `workflow` scopes, save it in 1Password and name it in

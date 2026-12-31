@@ -2092,7 +2092,7 @@
                 "properties": {
                   "target": {
                     "type": "string",
-                    "description": "A target's id from `GET /api/agent-jobs`."
+                    "description": "A target's id from `GET /api/agent-jobs`, or `triage` for a job that reads every product's ops data and proposes other jobs."
                   },
                   "message": {
                     "type": "string",
@@ -2117,6 +2117,30 @@
                       "null"
                     ],
                     "description": "Run this dev stack for the agent from the start: one of the target's `stacks`."
+                  },
+                  "proposal": {
+                    "description": "The proposal it's started from.",
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "job",
+                          "id"
+                        ],
+                        "properties": {
+                          "job": {
+                            "type": "string",
+                            "description": "The triage job that made it."
+                          },
+                          "id": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
                   }
                 }
               }
@@ -6017,7 +6041,7 @@
           },
           "target": {
             "type": "string",
-            "description": "The repository it works on, by its id in the list's `targets`."
+            "description": "The repository it works on, by its id in the list's `targets`; `triage` for a triage job, which works on none."
           },
           "title": {
             "type": "string",
@@ -6103,9 +6127,73 @@
                 }
               }
             ]
+          },
+          "proposals": {
+            "description": "The jobs a triage job proposes, saflib's first; null for any other job.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "target",
+                    "title",
+                    "message",
+                    "items",
+                    "names",
+                    "job"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The repository to start a job on; null for something you have to do yourself."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "The job's first message, or what to do."
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The ops items it would settle."
+                    },
+                    "names": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Products and repositories its message names though it's for saflib, which is public."
+                    },
+                    "job": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The job started from it."
+                    }
+                  }
+                }
+              }
+            ]
           }
         },
         "required": [
+          "proposals",
           "run",
           "id",
           "target",

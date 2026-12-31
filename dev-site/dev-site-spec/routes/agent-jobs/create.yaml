@@ -16,7 +16,7 @@ createAgentJob:
           type: object
           required: [ target, message, model, base ]
           properties:
-            target: { type: string, description: "A target's id from `GET /api/agent-jobs`." }
+            target: { type: string, description: "A target's id from `GET /api/agent-jobs`, or `triage` for a job that reads every product's ops data and proposes other jobs." }
             message: { type: string, minLength: 1, maxLength: 50000 }
             model: { type: string, pattern: "^claude-[a-z0-9-]+$" }
             base:
@@ -26,6 +26,15 @@ createAgentJob:
             stack:
               type: [ string, "null" ]
               description: "Run this dev stack for the agent from the start: one of the target's `stacks`."
+            proposal:
+              description: The proposal it's started from.
+              oneOf:
+                - type: "null"
+                - type: object
+                  required: [ job, id ]
+                  properties:
+                    job: { type: string, description: "The triage job that made it." }
+                    id: { type: string }
   responses:
     "200":
       description: The job.

@@ -2,7 +2,7 @@
   <v-alert :color="look.color" variant="tonal" density="compact" rounded="0" class="stage-bar" data-test="job-stage">
     <div class="d-flex flex-wrap align-center ga-3">
       <v-progress-circular v-if="look.kind === 'busy' && !landable" indeterminate size="16" width="2" />
-      <ReviewLand v-if="landable" :subdomain="subdomain" :repo="jobRepo(work)" :branch="work.branch" />
+      <ReviewLand v-if="landable" :subdomain="subdomain" :repo="jobRepo(work)" :branch="work.branch"><slot /></ReviewLand>
       <template v-else>
         <span class="stage-bar__next">{{ NEXT[stage.name] }} {{ stage.detail }}</span>
         <v-spacer />

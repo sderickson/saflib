@@ -17,6 +17,7 @@ export function fakeAgentJob(over: Partial<ListedJob> = {}): ListedJob {
     fetched_commit: null,
     memory_mb: null,
     run: null,
+    proposals: null,
     stage: { name: "reply", detail: null },
     ...over,
   };

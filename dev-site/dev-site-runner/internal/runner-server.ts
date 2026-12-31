@@ -47,7 +47,7 @@ async function route(runner: Runner, landings: Landings, req: http.IncomingMessa
     if (req.method === "GET") return { targets: runner.listTargets(), jobs: runner.list(), deleted: runner.listDeleted() };
     if (req.method === "POST") {
       const body = await readBody(req);
-      return { job: await runner.create({ target: text(body, "target"), message: text(body, "message"), model: text(body, "model"), base: body.base === "current" ? "current" : "main", stack: typeof body.stack === "string" ? body.stack : null }) };
+      return { job: await runner.create({ target: text(body, "target"), message: text(body, "message"), model: text(body, "model"), proposal: proposalOf(body.proposal), base: body.base === "current" ? "current" : "main", stack: typeof body.stack === "string" ? body.stack : null }) };
     }
   } else {
     if (is("GET")) {
@@ -65,6 +65,12 @@ async function route(runner: Runner, landings: Landings, req: http.IncomingMessa
     if (is("POST", "restore")) return { job: await runner.restore(id) };
   }
   throw new RunnerError(404, "No such route.");
+}
+
+function proposalOf(value: unknown): { job: string; id: string } | null {
+  if (typeof value !== "object" || value === null) return null;
+  const given = value as Record<string, unknown>;
+  return { job: text(given, "job"), id: text(given, "id") };
 }
 
 async function readBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {

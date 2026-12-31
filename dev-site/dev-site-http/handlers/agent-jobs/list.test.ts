@@ -20,7 +20,7 @@ const job = {
   created_at: "2026-01-02T00:00:00.000Z",
   fetched_commit: null,
   memory_mb: null,
-  run: null,
+  run: null, proposals: null,
 };
 
 /** What the runner was asked, and what it says to the next request. */

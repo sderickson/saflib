@@ -29,9 +29,18 @@ git ls-files --stage | awk '$1 == "160000" { print $2, $4 }' | while read -r com
   git -C "$sub" branch --quiet --force main "$commit"
 done
 
+# Other repositories to read, a line each: an id, a commit and a path. Their
+# submodules stay empty, and nothing is installed.
+echo "${JOB_READS:-}" | while read -r id commit from; do
+  [ -n "$id" ] || continue
+  mkdir -p /work/repos
+  clone "$from" "/work/repos/$id"
+  git -C "/work/repos/$id" checkout --quiet --detach "$commit"
+done
+
 mkdir -p /work/claude
 chown -R node:node /work
 # The image is a production one, where npm leaves out what tests need.
-if [ -f package-lock.json ]; then
+if [ -f package-lock.json ] && [ -z "${JOB_READS:-}" ]; then
   su node -c "cd /work/repo && npm ci --include=dev --no-audit --no-fund"
 fi

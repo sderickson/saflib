@@ -38,6 +38,7 @@ beforeEach(async () => {
   publish = vi.fn(async () => null);
   operations = {
     readNotes: vi.fn(async () => null),
+    readProposals: vi.fn<JobOperations["readProposals"]>(async () => null),
     giveSaflib: vi.fn<JobOperations["giveSaflib"]>(async () => null),
     createJob: vi.fn(async () => ({})),
     sendToJob: vi.fn(async (_id, message, { onEvent }) => {
@@ -209,6 +210,34 @@ describe("Runner", () => {
     await started(runner);
     expect(operations.createJob).toHaveBeenCalledWith(expect.objectContaining({ products: ["store"] }));
     await finished(runner);
+  });
+
+  it("has a triage job propose others, and remembers which were started", async () => {
+    const saflibToo = [{ id: "shop", name: "Shop", repo: "/src/shop", products: [{ id: "store", name: "Store" }] }, { id: "saflib", name: "saflib", repo: "/src/saflib", products: [] }];
+    const runner = new Runner({ dir, opsDir: "/ops", token: TOKEN, targets: () => saflibToo, operations, publish, saflibVersions: async () => new Map() });
+    await runner.load();
+    operations.readProposals.mockResolvedValue("[");
+    const triage = await runner.create({ target: "triage", message: "Look", model: "m", base: "main" });
+    expect(triage).toMatchObject({ id: "triage-1", target: "triage", proposals: [] });
+    await vi.waitFor(() => expect(operations.sendToJob).toHaveBeenCalledTimes(1));
+    expect(operations.createJob).toHaveBeenCalledWith(expect.objectContaining({ repo: "/src/saflib", products: ["store"], reads: [{ id: "shop", repo: "/src/shop" }] }));
+
+    // It's asked once to fix what can't be read.
+    endTurn();
+    await vi.waitFor(() => expect(operations.sendToJob).toHaveBeenCalledTimes(2));
+    expect(operations.sendToJob.mock.calls[1]![1]).toContain("couldn't take your proposals");
+    operations.readProposals.mockResolvedValue(JSON.stringify([{ id: "fix", target: "shop", title: "Fix", message: "Fix it.", items: [] }]));
+    endTurn();
+    await vi.waitFor(() => expect(runner.get("triage-1").proposals).toHaveLength(1));
+    expect(operations.fetchJobBranch).not.toHaveBeenCalled();
+    expect(operations.giveSaflib).not.toHaveBeenCalled();
+
+    await runner.create({ target: "shop", message: "Fix it.", model: "m", base: "main", proposal: { job: "triage-1", id: "fix" } });
+    expect(runner.get("triage-1").proposals![0]!.job).toBe("shop-1");
+    expect(runner.get("shop-1").proposals).toBeNull();
+    await vi.waitFor(() => expect(operations.sendToJob).toHaveBeenCalledTimes(3));
+    endTurn();
+    await vi.waitFor(() => expect(runner.get("shop-1").status).toBe("idle"));
   });
 
   it("moves a job saved for a product to the product's repository", async () => {

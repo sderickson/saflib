@@ -1681,7 +1681,7 @@ export interface components {
         "agent-job": {
             /** @description The repository's id and a number, e.g. `shop-1`. */
             id: string;
-            /** @description The repository it works on, by its id in the list's `targets`. */
+            /** @description The repository it works on, by its id in the list's `targets`; `triage` for a triage job, which works on none. */
             target: string;
             /** @description The start of its first message. */
             title: string;
@@ -1711,6 +1711,21 @@ export interface components {
                 /** @description Why it failed. */
                 problem: string | null;
             };
+            /** @description The jobs a triage job proposes, saflib's first; null for any other job. */
+            proposals: null | {
+                id: string;
+                /** @description The repository to start a job on; null for something you have to do yourself. */
+                target: string | null;
+                title: string;
+                /** @description The job's first message, or what to do. */
+                message: string;
+                /** @description The ops items it would settle. */
+                items: string[];
+                /** @description Products and repositories its message names though it's for saflib, which is public. */
+                names: string[];
+                /** @description The job started from it. */
+                job: string | null;
+            }[];
         };
         /** @description One line of an agent job's conversation. */
         "agent-job-event": {
@@ -2912,7 +2927,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description A target's id from `GET /api/agent-jobs`. */
+                    /** @description A target's id from `GET /api/agent-jobs`, or `triage` for a job that reads every product's ops data and proposes other jobs. */
                     target: string;
                     message: string;
                     model: string;
@@ -2923,6 +2938,12 @@ export interface operations {
                     base: "main" | "current";
                     /** @description Run this dev stack for the agent from the start: one of the target's `stacks`. */
                     stack?: string | null;
+                    /** @description The proposal it's started from. */
+                    proposal?: null | {
+                        /** @description The triage job that made it. */
+                        job: string;
+                        id: string;
+                    };
                 };
             };
         };
