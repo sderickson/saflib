@@ -132,6 +132,7 @@ describe("ReviewPage narrative", () => {
   const markdown = "# Faster digest\n\nWhy.\n\n## Feature: Recorded totals {#digest-speed}\n\nCommits: 67e8d78c\n\nWhat.\n";
   const server = setupMockServer([
     http.get("http://test.localhost:3000/api/landings", () => HttpResponse.json({ problem: "No runner.", landings: [] })),
+    http.get("http://test.localhost:3000/api/deployments", () => HttpResponse.json({ problem: "No runner.", deployments: [] })),
     http.get("http://test.localhost:3000/api/review", () => HttpResponse.json(review)),
     http.get("http://test.localhost:3000/api/review/narrative", () =>
       HttpResponse.json({

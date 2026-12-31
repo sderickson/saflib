@@ -1,0 +1,17 @@
+listDeployments:
+  summary: Each repository's latest deploy
+  operationId: listDeployments
+  x-public: true
+  responses:
+    "200":
+      description: The latest deploy from here of each repository, or try at it.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ problem, deployments ]
+            properties:
+              problem: { type: [ string, "null" ], description: "Why nothing can be deployed from here, when nothing can." }
+              deployments:
+                type: array
+                items: { $ref: "../../schemas/deployment.yaml" }

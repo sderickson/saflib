@@ -3,15 +3,15 @@ description: Where a job's branch is on its way to production, and so what's nex
 properties:
   name:
     type: string
-    enum: [ setting-up, working, reply, review, land, landing, land-failed, deploy, done, failed ]
+    enum: [ setting-up, working, reply, review, land, landing, land-failed, deploy, deploying, done, failed ]
     description: >
-      Something is going on: `setting-up`, `working` (the agent), `landing`.
+      Something is going on: `setting-up`, `working` (the agent), `landing`, `deploying`.
       Yours to do: `reply` (there's nothing to review, or its last turn
       failed), `review`, `land` (it's approved as it is now), `land-failed`,
       `deploy` (it's on the main branch, and no product in the repository
-      runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't
+      runs it yet, or deploying it failed partway). Nothing left: `done` (delete it), `failed` (it couldn't
       be set up).
   detail:
     type: [ string, "null" ]
-    description: More about it, such as what a landing is waiting for, or which products run it.
+    description: More about it, such as what a landing is waiting for, or which products run it, whether it has landed or not.
 required: [ name, detail ]

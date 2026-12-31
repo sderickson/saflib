@@ -5,6 +5,9 @@
       "path": "../../commander"
     },
     {
+      "path": "../../deploy-cli"
+    },
+    {
       "path": "../../ops/ops-http"
     },
     {

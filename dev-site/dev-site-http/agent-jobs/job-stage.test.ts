@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { jobStage, type BranchFacts } from "./job-stage.ts";
 
-const none: BranchFacts = { head: null, approved: null, landing: null, landed: false, behind: null, products: { running: [], others: [] } };
+const none: BranchFacts = { head: null, approved: null, landing: null, landed: false, deployment: null, products: { running: [], others: [] } };
 const idle = { status: "idle" as const, turn_failed: false };
 const approved = { ...none, head: "a", approved: "a" };
 const landed = { ...approved, landed: true };
@@ -20,8 +20,9 @@ it.each<[string, Parameters<typeof jobStage>[0], BranchFacts, string, string | n
   ["changed since it didn't land", idle, { ...approved, head: "b", landing: { status: "failed", log: "x" } }, "review", null],
   ["merged by hand while it was being landed", idle, { ...landed, landing: { status: "running", log: "" } }, "done", "Landed."],
   ["landed, in no product yet", idle, { ...landed, products: { running: [], others: ["Shop"] } }, "deploy", null],
-  ["landed, with a submodule left behind", idle, { ...landed, behind: "lib", products: { running: [], others: ["Shop"] } }, "deploy", "Run `git submodule update lib` first: your checkout's lib isn't at the commit main has."],
-  ["landed, but not pulled", idle, { ...landed, behind: "main", products: { running: [], others: ["Shop"] } }, "deploy", "Pull first: your checkout's main doesn't have it yet."],
+  ["being deployed, though one product runs it already", idle, { ...landed, deployment: { status: "deploying", log: "== Deploying blog/deploy\n" }, products: { running: ["Shop"], others: ["Blog"] } }, "deploying", "== Deploying blog/deploy"],
+  ["deployed only in part", idle, { ...landed, deployment: { status: "failed", log: "" }, products: { running: ["Shop"], others: ["Blog"] } }, "deploy", "The last deploy didn't finish. Running in Shop, not in Blog."],
+  ["approved, and tried out in production", idle, { ...approved, products: { running: ["Shop"], others: [] } }, "land", "Running in Shop, without having landed."],
   ["running in some", idle, { ...landed, products: { running: ["Shop", "Blog"], others: ["Wiki"] } }, "done", "Running in Shop and Blog, not in Wiki."],
 ])("knows what's next for one %s", (_, job, facts, name, detail) => {
   expect(jobStage(job, facts)).toEqual({ name, detail });

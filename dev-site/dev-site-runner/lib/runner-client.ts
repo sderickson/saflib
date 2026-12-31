@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { Deployment } from "#internal/deployments.ts";
 import type { Landing } from "#internal/landings.ts";
 import type { SaflibVersion } from "#internal/saflib-version.ts";
 import type { JobEvent, JobSummary, JobTarget, NewJob } from "#internal/runner.ts";
@@ -58,6 +59,13 @@ export class RunnerClient {
   landings = () => this.ask<{ landings: Landing[] }>("GET", "/landings");
   land = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings", landing);
   cancelLanding = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings/cancel", landing);
+
+  deployments = () => this.ask<{ deployments: Deployment[] }>("GET", "/deployments");
+  /** Compares a branch (null: the main one) with production; {@link confirmDeployment} then deploys it. */
+  deploy = (deployment: Pick<Deployment, "target" | "branch">) => this.ask<{ deployment: Deployment }>("POST", "/deployments", deployment);
+  /** `commit` is the one whose plan the developer saw. */
+  confirmDeployment = (deployment: { target: string; commit: string }) => this.ask<{ deployment: Deployment }>("POST", "/deployments/confirm", deployment);
+  cancelDeployment = (deployment: Pick<Deployment, "target">) => this.ask<{ deployment: Deployment }>("POST", "/deployments/cancel", deployment);
 
   private async address(): Promise<RunnerAddress> {
     try {

@@ -2878,6 +2878,290 @@
           }
         }
       }
+    },
+    "/api/deployments": {
+      "get": {
+        "summary": "Each repository's latest deploy",
+        "operationId": "listDeployments",
+        "x-public": true,
+        "responses": {
+          "200": {
+            "description": "The latest deploy from here of each repository, or try at it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "problem",
+                    "deployments"
+                  ],
+                  "properties": {
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Why nothing can be deployed from here, when nothing can."
+                    },
+                    "deployments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/deployment"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Check what a deploy would change",
+        "operationId": "startDeployment",
+        "x-public": true,
+        "description": "Checks the commit out on its own and compares each of the repository's deploys with production. Nothing is deployed until its plan is confirmed. It fails when a branch isn't approved as it is now.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "repo"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^@[^/]+$",
+                    "description": "Which product's repository, as `@<id>`."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "An approved branch. Left out for the main branch, as it is on the remote."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It has started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deployment"
+                  ],
+                  "properties": {
+                    "deployment": {
+                      "$ref": "#/components/schemas/deployment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such product, or nothing of it to deploy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The repository is already being deployed, or a branch of it landed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deployments/confirm": {
+      "put": {
+        "summary": "Deploy what was checked",
+        "operationId": "confirmDeployment",
+        "x-public": true,
+        "description": "Deploys what the plan lists, one after the other. It can't be stopped after this.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "repo",
+                  "commit"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^@[^/]+$",
+                    "description": "Which product's repository, as `@<id>`."
+                  },
+                  "commit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The commit whose plan was shown."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It is being deployed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deployment"
+                  ],
+                  "properties": {
+                    "deployment": {
+                      "$ref": "#/components/schemas/deployment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such product, or nothing of it to deploy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That plan isn't waiting any more.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deployments/cancel": {
+      "put": {
+        "summary": "Call off a deploy",
+        "operationId": "cancelDeployment",
+        "x-public": true,
+        "description": "Only until it's confirmed.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "repo"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^@[^/]+$",
+                    "description": "Which product's repository, as `@<id>`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It was asked to stop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deployment"
+                  ],
+                  "properties": {
+                    "deployment": {
+                      "$ref": "#/components/schemas/deployment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such product, or nothing of it to deploy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It isn't being deployed, or it's too late.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3010,6 +3294,9 @@
       },
       "Landing": {
         "$ref": "#/components/schemas/landing"
+      },
+      "Deployment": {
+        "$ref": "#/components/schemas/deployment"
       },
       "SaflibVersion": {
         "$ref": "#/components/schemas/saflib-version"
@@ -6004,7 +6291,8 @@
                 "type": "object",
                 "required": [
                   "at",
-                  "commit"
+                  "commit",
+                  "landed"
                 ],
                 "properties": {
                   "at": {
@@ -6017,6 +6305,13 @@
                       "null"
                     ],
                     "description": "The product repository's commit."
+                  },
+                  "landed": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Whether that's on the repository's main branch, as last fetched; null when that can't be told."
                   }
                 }
               }
@@ -6050,17 +6345,18 @@
               "landing",
               "land-failed",
               "deploy",
+              "deploying",
               "done",
               "failed"
             ],
-            "description": "Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).\n"
+            "description": "Something is going on: `setting-up`, `working` (the agent), `landing`, `deploying`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet, or deploying it failed partway). Nothing left: `done` (delete it), `failed` (it couldn't be set up).\n"
           },
           "detail": {
             "type": [
               "string",
               "null"
             ],
-            "description": "More about it, such as what a landing is waiting for, or which products run it."
+            "description": "More about it, such as what a landing is waiting for, or which products run it, whether it has landed or not."
           }
         },
         "required": [
@@ -6352,6 +6648,123 @@
           "branch",
           "status",
           "log"
+        ],
+        "additionalProperties": false
+      },
+      "deployment": {
+        "type": "object",
+        "description": "A repository's latest deploy from the dev site, or try at it.",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Which product's repository, as `@<id>`."
+          },
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null for the main branch."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "checking",
+              "waiting",
+              "deploying",
+              "deployed",
+              "failed",
+              "cancelled"
+            ],
+            "description": "`checking`: comparing it with production. `waiting`: for its plan to be confirmed."
+          },
+          "plan": {
+            "description": "What it would deploy, or did; null until that's known.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "commit",
+                  "deploys",
+                  "skipped",
+                  "warnings"
+                ],
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "deploys": {
+                    "type": "array",
+                    "description": "What differs from production, in the order it's deployed. Empty when nothing does.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "dir",
+                        "changes",
+                        "from"
+                      ],
+                      "properties": {
+                        "dir": {
+                          "type": "string",
+                          "description": "The deploy package's folder."
+                        },
+                        "changes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The images that changed, and `settings`."
+                        },
+                        "from": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The commit it was last deployed from."
+                        }
+                      }
+                    }
+                  },
+                  "skipped": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Deploy packages never deployed before, which are left out."
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "What to know before confirming."
+                  }
+                }
+              }
+            ]
+          },
+          "log": {
+            "type": "string",
+            "description": "What the deploy has printed."
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "repo",
+          "branch",
+          "status",
+          "plan",
+          "log",
+          "ended_at"
         ],
         "additionalProperties": false
       },

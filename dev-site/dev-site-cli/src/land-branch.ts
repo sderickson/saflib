@@ -7,8 +7,19 @@ import { landReview, MergedElsewhereError, type LandOptions } from "./review-lan
 const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const tryGit = (cwd: string, args: string[]) => spawnSync("git", args, { cwd, stdio: "ignore" }).status === 0;
 
+/** The submodules a range of commits (`a...b`) moves, each with where it was and where it goes. */
+export function movedSubmodules(root: string, range: string): { sub: string; from: string; to: string }[] {
+  const changed = git(root, ["diff", "--raw", "--no-abbrev", "--no-renames", range]).split("\n");
+  return changed
+    .filter((line) => / 160000 /.test(` ${line.slice(1)}`))
+    .map((line) => {
+      const [, , from, to] = line.split(/\s/);
+      return { sub: line.split("\t")[1]!, from: from!, to: to! };
+    });
+}
+
 /** Whether a submodule goes from one commit to a later one, both already on its remote's main branch. */
-function movesForwardOnMain(sub: string, remote: string, from: string, to: string): boolean {
+export function movesForwardOnMain(sub: string, remote: string, from: string, to: string): boolean {
   const main = `refs/remotes/${remote}/main`;
   return (
     tryGit(sub, ["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", remote, `+refs/heads/main:${main}`]) &&
@@ -55,16 +66,9 @@ export async function landBranch(
 
   const { base } = narrative;
   git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
-  const changed = git(root, ["diff", "--raw", "--no-abbrev", "--no-renames", `refs/remotes/${remote}/${base}...${head}`]).split("\n");
-  const moved: { sub: string; from: string; to: string }[] = [];
-  for (const line of changed.filter((line) => / 160000 /.test(` ${line.slice(1)}`))) {
-    const [, , from, to] = line.split(/\s/);
-    const sub = line.split("\t")[1]!;
-    if (!movesForwardOnMain(path.join(root, sub), remote, from!, to!)) {
-      throw new Error(`${branch} moves ${sub} to a commit that isn't further along its main branch, so that has to land with it. Check the branch out and use \`npm run land\`.`);
-    }
-    moved.push({ sub, from: from!, to: to! });
-  }
+  const moved = movedSubmodules(root, `refs/remotes/${remote}/${base}...${head}`);
+  const unlanded = moved.find(({ sub, from, to }) => !movesForwardOnMain(path.join(root, sub), remote, from, to));
+  if (unlanded) throw new Error(`${branch} moves ${unlanded.sub} to a commit that isn't further along its main branch, so that has to land with it. Check the branch out and use \`npm run land\`.`);
 
   const scratch = mkdtempSync(path.join(tmpdir(), "saf-land-"));
   const worktree = path.join(scratch, path.basename(root));

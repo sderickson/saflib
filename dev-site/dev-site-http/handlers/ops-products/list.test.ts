@@ -104,7 +104,7 @@ describe("listOpsProducts", () => {
     expect(products.at(-1)).toMatchObject({
       tone: "ok",
       tiles: [tile],
-      last_deploy: { at: "2026-01-02T00:00:00.000Z", commit: "abc123" },
+      last_deploy: { at: "2026-01-02T00:00:00.000Z", commit: "abc123", landed: null },
     });
   });
 

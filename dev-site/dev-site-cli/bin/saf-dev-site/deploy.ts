@@ -1,0 +1,83 @@
+import type { Command } from "commander";
+import { createInterface } from "node:readline/promises";
+import { GO_AHEAD, type DeployMessage, type DeployPlan } from "@saflib/dev-site-runner/lib/deploy-messages";
+import { deployRepo } from "../../src/deploy-repo.ts";
+import { reviewSite, siteUrl } from "../../src/review-site.ts";
+
+/** `deploy`: compare with production, ask, then release what differs. */
+export const addDeployCommand = (program: Command) => {
+  program
+    .command("deploy")
+    .description(
+      "Deploy this repository's main branch as it is on origin, or an approved branch, from a clean checkout with your git-ignored secrets: compares each deploy package with production, shows what would change and what to know first (work it would take out, migrations), and once you say yes, runs `saf-deploy release` for those that differ, the platform first.",
+    )
+    .option("--branch <branch>", "An approved branch to deploy, rather than the main one")
+    .option("--repo <name>", "What the dev site calls this repository, when it isn't its own (e.g. @shop)")
+    .option("--url <url>", "The dev site the branch is approved on (default $DEV_SITE_URL or http://localhost:3099)")
+    .action(async (options: { branch?: string; repo?: string; url?: string }) => {
+      const stop = new AbortController();
+      let deploying = false;
+      const cancel = () => {
+        if (deploying) return console.log("It's deploying, which can't be stopped halfway.");
+        stop.abort(new Error("Cancelled. Nothing was deployed."));
+      };
+      process.on("SIGTERM", cancel);
+      process.on("SIGINT", cancel);
+      // The runner has gone, so nobody is left to say yes.
+      process.on("disconnect", cancel);
+
+      // Production itself, whatever else the terminal was set up for.
+      delete process.env.SAF_DEPLOY_TARGET;
+      const tell = (message: DeployMessage) => new Promise<void>((resolve) => {
+        if (!process.send) return resolve();
+        process.send(message, undefined, undefined, () => resolve());
+      });
+      try {
+        const result = await deployRepo({
+          repo: process.cwd(),
+          branch: options.branch ? { name: options.branch, site: reviewSite(siteUrl(options), options.repo, options.branch) } : null,
+          log: (line) => console.log(line),
+          signal: stop.signal,
+          confirm: async (plan) => {
+            console.log(describePlan(plan));
+            const yes = process.send ? goAhead(stop.signal) : askInTerminal(stop.signal);
+            await tell({ type: "plan", plan });
+            await yes;
+            deploying = true;
+          },
+        });
+        await tell({ type: "deployed", ...result });
+      } finally {
+        process.off("disconnect", cancel);
+        // Or it would keep this process going.
+        if (process.connected) process.disconnect?.();
+      }
+    });
+};
+
+function describePlan(plan: DeployPlan): string {
+  return [
+    "\nThis would deploy:",
+    ...plan.deploys.map(({ dir, changes, from }) => `  ${dir}: ${changes.join(", ")}${from ? ` (now at ${from.slice(0, 9)})` : ""}`),
+    ...plan.warnings.map((warning) => `\n! ${warning}`),
+  ].join("\n");
+}
+
+/** Resolves once the runner passes on the developer's yes. */
+function goAhead(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    process.on("message", (message) => message === GO_AHEAD && resolve());
+    signal.addEventListener("abort", () => reject(signal.reason as Error), { once: true });
+  });
+}
+
+async function askInTerminal(signal: AbortSignal): Promise<void> {
+  if (!process.stdin.isTTY) throw new Error("There's nobody to ask. Run this in a terminal, or deploy from the dev site. Nothing was deployed.");
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = await rl.question("\nDeploy it to production? [y/N] ", { signal });
+    if (!/^y(es)?$/i.test(answer.trim())) throw new Error("Nothing was deployed.");
+  } finally {
+    rl.close();
+  }
+}

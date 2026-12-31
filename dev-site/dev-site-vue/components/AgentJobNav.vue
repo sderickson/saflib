@@ -20,7 +20,7 @@
         <v-progress-circular v-if="STAGES[job.stage.name].kind === 'busy'" indeterminate size="12" width="2" />
         {{ STAGES[job.stage.name].label }}
       </span>
-      <span v-if="job.stage.name === 'landing' && job.stage.detail" class="jobs-nav__detail">{{ job.stage.detail }}</span>
+      <span v-if="['land', 'landing', 'deploying'].includes(job.stage.name) && job.stage.detail" class="jobs-nav__detail">{{ job.stage.detail }}</span>
     </router-link>
     <section v-if="deleted.length" class="jobs-nav__deleted" aria-label="Deleted jobs" data-test="deleted-jobs">
       <div v-for="job in deleted" :key="job.id" class="d-flex align-center ga-2" :title="job.title">

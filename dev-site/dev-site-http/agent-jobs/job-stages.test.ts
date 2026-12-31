@@ -16,6 +16,7 @@ let root: string;
 let repo: string;
 let lease: DevSiteHttpAppLease;
 const branch = "agent/store-1";
+let deployments: Awaited<ReturnType<RunnerClient["deployments"]>>["deployments"] = [];
 let running: object = { current: null, deploys: [] };
 const production = createServer((_req, res) => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(running)));
 const runner = new RunnerClient("/nowhere");
@@ -50,6 +51,7 @@ beforeAll(async () => {
   const job = { id: "store-1", target: "store", title: "Fix it", branch, model: "claude-opus-5-6", status: "idle" as const, created_at: "2026-01-02T00:00:00.000Z", fetched_commit: null, memory_mb: null, turn_failed: false, run: null, proposals: null, deleted_at: null };
   runner.list = async () => ({ deleted: [], jobs: [job], targets: [{ id: "store", name: "store", products: [{ id: "shop", name: "Shop" }], stacks: [], saflib: null }] });
   runner.landings = async () => ({ landings: [] });
+  runner.deployments = async () => ({ deployments });
   lease = createDevSiteHttpApp({
     repo_root: repo,
     products_dir: products,
@@ -77,6 +79,17 @@ it("follows a branch from nothing to production, however it's merged", async () 
   expect((await request(lease.app).put("/api/review/approval").send(approval)).status).toBe(200);
   expect((await stage()).name).toBe("land");
 
+  // Tried out in production first.
+  const head = git("rev-parse", "HEAD");
+  running = { current: { started_at: "2026-01-02", release_commit_root: head }, deploys: [] };
+  const deployed = { target: "store", branch, status: "deployed" as const, plan: null, log: "", commit: head, same: [], ended_at: new Date(Date.now() + 1).toISOString() };
+  deployments = [deployed];
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(await stage()).toEqual({ name: "land", detail: "Running in Shop, without having landed." });
+  running = { current: null, deploys: [] };
+  deployments = [{ ...deployed, ended_at: new Date(Date.now() + 1).toISOString() }];
+  await new Promise((resolve) => setTimeout(resolve, 5));
+
   // Squashed and merged on GitHub, after something else landed there: none of its own commits are on main.
   const squash = git("commit-tree", "-p", "main", "-m", "Work", "HEAD^{tree}");
   git("checkout", "-q", "main");
@@ -85,11 +98,6 @@ it("follows a branch from nothing to production, however it's merged", async () 
   expect((await stage()).name).toBe("land");
   git("update-ref", "refs/remotes/origin/main", "main");
   expect(await stage()).toEqual({ name: "deploy", detail: null });
-
-  // Fetched, but the checkout's main isn't there yet: a deploy from it would leave this out.
-  git("update-ref", "refs/heads/main", "main~1");
-  expect((await stage()).detail).toContain("Pull first");
-  git("update-ref", "refs/heads/main", "refs/remotes/origin/main");
 
   // Put out from a checkout with other changes in it, after an older deploy.
   running = { current: { started_at: "2026-01-03", release_commit_root: `${git("rev-parse", "main")}-dirty` }, deploys: [{ started_at: "2026-01-02", commit_root: first }] };
@@ -118,6 +126,23 @@ it("lists branches under review that aren't a job's, until they're done", async 
 
   git("update-ref", "refs/remotes/origin/main", head);
   git("update-ref", "refs/heads/main", head);
+  expect((await branches())[0].stage.name).toBe("deploy");
+  // Shop says it runs an older commit, and deploying found it no different from this one.
+  const ended_at = new Date(0).toISOString();
+  const other = git("rev-parse", "main~1");
+  running = { current: { started_at: "2026-01-04", release_commit_root: other }, deploys: [] };
+  deployments = [{ target: "store", branch: null, status: "deployed", plan: null, log: "", commit: head, same: [other], ended_at }];
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 130_000 });
+  expect(await branches()).toEqual([]);
+  vi.useRealTimers();
+});
+
+it("sees that a product runs it, deployed from here or not", async () => {
+  git("checkout", "-q", "-b", "again", "main");
+  const head = commitFile("again");
+  await request(lease.app).put("/api/review/narrative").send({ repo: "@store", head: "again", markdown: `# Again\n\nWhy.\n\n## Fix: Thing\n\nCommits: ${head.slice(0, 8)}\n\nWhat.\n` });
+  git("update-ref", "refs/remotes/origin/main", head);
+  const branches = async () => (await listed()).branches;
   expect((await branches())[0].stage.name).toBe("deploy");
   running = { current: { started_at: "2026-01-04", release_commit_root: head }, deploys: [] };
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 200_000 });

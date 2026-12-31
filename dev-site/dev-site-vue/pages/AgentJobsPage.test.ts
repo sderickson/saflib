@@ -23,7 +23,7 @@ describe("AgentJobsPage", () => {
   stubGlobals();
   const landing = { repo: "@blog", branch: "agent/shop-1", status: "running", log: "waiting for CI to start" };
   const landings = http.get("*/api/landings", () => HttpResponse.json({ problem: null, landings: [landing] }));
-  const server = setupMockServer([...agentJobsHandlers({ jobs, events }).handlers, landings]);
+  const server = setupMockServer([...agentJobsHandlers({ jobs, events }).handlers, landings, http.get("*/api/deployments", () => HttpResponse.json({ problem: null, deployments: [] }))]);
 
   const mount = async (text: string, props: object = {}) => {
     const wrapper = mountTestApp(AgentJobsPage, { propsData: { subdomain: "test", ...props } });
@@ -116,6 +116,42 @@ describe("AgentJobsPage", () => {
     await wrapper.find("[data-test=cancel-landing]").trigger("click");
     await vi.waitFor(() => expect(wrapper.text()).toContain("It stops after the step it's on"));
     expect(asked).toHaveBeenCalledWith({ repo: "@shop", branch: job.branch });
+  });
+
+  it("deploys what has landed, once its plan has been seen", async () => {
+    const plan = { commit: "c0ffee0000", deploys: [{ dir: "shop/deploy", changes: ["shop-http"], from: "abc123" }], skipped: [], warnings: ["It changes a database."] };
+    const deployment = { repo: "@shop", branch: null, status: "waiting", plan, log: "", ended_at: null as string | null };
+    let latest: (typeof deployment)[] = [];
+    const asked: unknown[] = [];
+    server.use(
+      ...agentJobsHandlers({ jobs: [fakeAgentJob({ stage: { name: "deploy", detail: null } })] }).handlers,
+      http.get("*/api/deployments", () => HttpResponse.json({ problem: null, deployments: latest })),
+      http.post("*/api/deployments", async ({ request }) => (asked.push(await request.json()), (latest = [deployment]), HttpResponse.json({ deployment }))),
+      http.put("*/api/deployments/confirm", async ({ request }) => {
+        asked.push(await request.json());
+        latest = [{ ...deployment, status: "deployed", ended_at: new Date().toISOString() }];
+        return HttpResponse.json({ deployment: latest[0] });
+      }),
+    );
+    const wrapper = await mount("Shows what would change", { selected: "shop-1" });
+    await wrapper.find("[data-test=deploy] button").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-test=deploy-plan]").text()).toMatch(/shop\/deploy: shop-http.*changes a database/s));
+    await wrapper.find("[data-test=confirm-deploy]").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-test=deploy]").text()).toContain("Deployed."));
+    expect(asked).toEqual([{ repo: "@shop" }, { repo: "@shop", commit: "c0ffee0000" }]);
+  });
+
+  it("offers to deploy an approved branch before it lands, unless another is on its way", async () => {
+    const waiting = { repo: "@shop", branch: "other", status: "deploying", plan: null, log: "", ended_at: null };
+    let latest: object[] = [];
+    server.use(
+      ...agentJobsHandlers({ jobs: [fakeAgentJob({ stage: { name: "land", detail: "Running in Shop, without having landed." } })] }).handlers,
+      http.get("*/api/deployments", () => HttpResponse.json({ problem: null, deployments: latest })),
+    );
+    const wrapper = await mount("Deploy without landing", { selected: "shop-1" });
+    expect(wrapper.find("[data-test=job-stage]").text()).toContain("Running in Shop, without having landed.");
+    latest = [waiting];
+    expect((await mount("other is being deployed", { selected: "shop-1" })).find("[data-test=deploy] button").exists()).toBe(false);
   });
 
   it("sends the agent what went wrong with its landing", async () => {

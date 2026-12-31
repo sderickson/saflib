@@ -57,10 +57,11 @@ properties:
     oneOf:
       - type: "null"
       - type: object
-        required: [ at, commit ]
+        required: [ at, commit, landed ]
         properties:
           at: { type: string, format: date-time }
           commit: { type: [ string, "null" ], description: The product repository's commit. }
+          landed: { type: [ boolean, "null" ], description: "Whether that's on the repository's main branch, as last fetched; null when that can't be told." }
   saflib:
     description: The saflib on its repository's main branch; null when that isn't known, such as without the job runner.
     oneOf:

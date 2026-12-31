@@ -8,4 +8,5 @@ export {
   type DeployConfig,
 } from "./src/config.ts";
 export { remotePayload, runRemote, syncAssets } from "./src/remote.ts";
+export { diffDeploy, type DeployDiff } from "./src/diff.ts";
 export { buildProductionImages } from "./src/commands.ts";

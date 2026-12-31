@@ -1,13 +1,18 @@
 <template>
   <v-alert :color="look.color" variant="tonal" density="compact" rounded="0" class="stage-bar" data-test="job-stage">
     <div class="d-flex flex-wrap align-center ga-3">
-      <v-progress-circular v-if="look.kind === 'busy' && !landable" indeterminate size="16" width="2" />
-      <ReviewLand v-if="landable" :subdomain="subdomain" :repo="jobRepo(work)" :branch="work.branch"><slot /></ReviewLand>
+      <v-progress-circular v-if="look.kind === 'busy' && !landable && stage.name !== 'deploying'" indeterminate size="16" width="2" />
+      <template v-if="landable">
+        <span v-if="stage.name === 'land' && stage.detail" class="stage-bar__next">{{ stage.detail }}</span>
+        <ReviewLand :subdomain="subdomain" :repo="jobRepo(work)" :branch="work.branch"><slot /></ReviewLand>
+        <ReviewDeploy v-if="stage.name !== 'landing'" :subdomain="subdomain" :repo="jobRepo(work)" :branch="work.branch" />
+      </template>
       <template v-else>
-        <span class="stage-bar__next">{{ NEXT[stage.name] }} {{ stage.detail }}</span>
+        <span v-if="stage.name !== 'deploying'" class="stage-bar__next">{{ NEXT[stage.name] }} {{ stage.detail }}</span>
         <v-spacer />
         <v-btn v-if="stage.name === 'review'" :to="reviewLink(work)" size="small" variant="flat" color="primary">Review</v-btn>
         <slot />
+        <ReviewDeploy v-if="stage.name === 'deploy' || stage.name === 'deploying'" :subdomain="subdomain" :repo="jobRepo(work)" :branch="stage.name === 'deploy' ? null : undefined" />
       </template>
     </div>
   </v-alert>
@@ -18,6 +23,7 @@
 import { computed } from "vue";
 import type { AgentJobStage } from "@saflib/dev-site-spec";
 import { jobRepo, reviewLink, STAGES } from "../agent-jobs.ts";
+import ReviewDeploy from "./review/ReviewDeploy.vue";
 import ReviewLand from "./review/ReviewLand.vue";
 
 const props = defineProps<{ subdomain: string; work: { target: string; branch: string }; stage: AgentJobStage }>();
@@ -31,7 +37,8 @@ const NEXT: Record<AgentJobStage["name"], string> = {
   land: "Approved.",
   landing: "Landing.",
   "land-failed": "Landing failed.",
-  deploy: "Landed, and not in production yet. Deploy it from a terminal; this notices within a minute or so.",
+  deploy: "Landed, and not in production yet.",
+  deploying: "Deploying.",
   done: "Nothing left to do here.",
   failed: "It couldn't be set up; what went wrong is below.",
 };
@@ -45,7 +52,8 @@ const landable = computed(() => ["land", "landing", "land-failed"].includes(prop
   flex: none;
 }
 .stage-bar__next,
-.stage-bar :deep(.review-land) {
+.stage-bar :deep(.review-land),
+.stage-bar :deep(.review-deploy) {
   color: rgb(var(--v-theme-on-surface));
 }
 </style>

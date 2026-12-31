@@ -1,0 +1,80 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Deployments } from "./deployments.ts";
+
+const COMMIT = "c0ffee";
+/** Stands in for the deploy command: sends a plan, waits, then "deploys". */
+const COMMAND = `
+  const plan = { commit: "${COMMIT}", deploys: [], skipped: [], warnings: [] };
+  console.log(process.argv.slice(1).join(" "));
+  const stop = () => { console.log("cleaned up"); process.exit(1); };
+  process.on("SIGTERM", stop);
+  process.on("message", (message) => {
+    process.off("SIGTERM", stop);
+    process.on("SIGTERM", () => {});
+    console.log(message);
+    setTimeout(() => process.send({ type: "deployed", commit: plan.commit, same: ["old"] }, () => process.exit(0)), 100);
+  });
+  process.send({ type: "plan", plan });
+`;
+
+let dir: string;
+beforeEach(() => {
+  dir = mkdtempSync(path.join(tmpdir(), "deployments-"));
+});
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+const deployments = (script = COMMAND) =>
+  new Deployments([{ id: "shop", repo: tmpdir(), products: [{ id: "shop", name: "Shop" }] }, { id: "saflib", repo: tmpdir(), products: [] }], [process.execPath, "-e", script, "--"], dir);
+const reaches = (all: Deployments, status: string) => vi.waitFor(() => expect(all.list()[0]!.status).toBe(status), 5000);
+
+describe("Deployments", () => {
+  it("shows what would be deployed, and deploys that once told to", async () => {
+    const all = deployments();
+    expect(all.start("shop", "topic").status).toBe("checking");
+    await reaches(all, "waiting");
+    expect(() => all.confirm("shop", "another")).toThrow("isn't waiting any more");
+    expect(all.confirm("shop", COMMIT).status).toBe("deploying");
+    expect(() => all.confirm("shop", COMMIT)).toThrow("isn't waiting any more");
+    expect(() => all.cancel("shop")).toThrow("can't be stopped halfway");
+    await reaches(all, "deployed");
+    expect(all.list()[0]).toMatchObject({ commit: COMMIT, same: ["old"], log: "--repo=@shop --branch=topic\ndeploy\n" });
+
+    // Another runner knows it too, and a try that comes to nothing doesn't change it.
+    const next = deployments("process.exit(1)");
+    await next.load();
+    next.start("shop", null);
+    await reaches(next, "failed");
+    expect(next.list()[0]).toMatchObject({ branch: null, commit: COMMIT, same: ["old"] });
+  });
+
+  it("deploys one thing in a repository at a time, and only where there are products", async () => {
+    const all = deployments();
+    all.start("shop", null);
+    expect(() => all.start("shop", "topic")).toThrow("already being deployed");
+    expect(() => all.start("saflib", null)).toThrow("with products to deploy");
+    await all.close();
+  });
+
+  it("can be called off until it's deploying", async () => {
+    const all = deployments();
+    all.start("shop", null);
+    await reaches(all, "waiting");
+    all.cancel("shop");
+    await reaches(all, "cancelled");
+    expect(all.list()[0]!.log).toContain("cleaned up");
+    expect(() => all.cancel("shop")).toThrow("isn't being deployed");
+  });
+
+  it("lets what's being deployed finish when the runner stops", async () => {
+    const all = deployments();
+    all.start("shop", null);
+    await reaches(all, "waiting");
+    all.confirm("shop", COMMIT);
+    await all.close();
+    expect(all.list()[0]!.status).toBe("deployed");
+  });
+});

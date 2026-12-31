@@ -64,6 +64,7 @@
             <td class="ops-nowrap">
               <span v-if="product.last_deploy" :title="product.last_deploy.commit ?? undefined">{{ timeAgo(product.last_deploy.at, now) }}</span>
               <span v-else class="text-disabled">–</span>
+              <v-chip v-if="product.last_deploy?.landed === false" size="x-small" color="warning" class="ml-1" title="What it runs isn't on the main branch: a branch being tried out, or a deploy from a checkout that hadn't landed">Not on main</v-chip>
             </td>
             <td class="ops-nowrap" data-test="ops-saflib">
               <span v-if="!product.saflib" class="text-disabled" title="Not known">–</span>

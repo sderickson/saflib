@@ -12,6 +12,7 @@ import { addUpCommand } from "./up.ts";
 import { addDownCommand } from "./down.ts";
 import { addJobCommand } from "./job.ts";
 import { addRunCommand } from "./run.ts";
+import { addDeployCommand } from "./deploy.ts";
 // END WORKFLOW AREA
 
 const program = new Command()
@@ -30,6 +31,7 @@ addUpCommand(program);
 addDownCommand(program);
 addJobCommand(program);
 addRunCommand(program);
+addDeployCommand(program);
 // END WORKFLOW AREA
 
 setupContext({ serviceName: "saf-dev-site" }, () => {

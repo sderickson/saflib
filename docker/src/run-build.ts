@@ -101,7 +101,7 @@ export async function runImageBuild(
         executor: dockerCli,
         commits: {
           root: headOf(ctx.rootDir),
-          saflib: headOf(findSaflibDir()),
+          saflib: headOf(findSaflibDir(ctx.rootDir)),
         },
         logDir: path.join(ctx.rootDir, ".saf-docker", "logs"),
         onEvent: (event) => reporter.onEvent(event),

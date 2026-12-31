@@ -20,7 +20,8 @@ npx --prefix saflib saf-dev-site run    # http://localhost:3098, until Ctrl-C
 
 That stays in the foreground and shows what the site and the agents' runner
 log, with errors in red and without every page load. To restart, press Ctrl-C and run it again. If an agent is at work or a
-branch is landing, it says so and waits for a second Ctrl-C. `up` starts the
+branch is landing, it says so and waits for a second Ctrl-C. A deploy that has
+started gets to finish first. `up` starts the
 same in the background, and `down` stops it.
 
 `run` and `up` read `saf-products.json` there:
@@ -124,6 +125,31 @@ from the button or with `npm run land`, and nothing keeps the token afterwards.
 It only locks landing once no other sign-in on your machine can push: run
 `gh auth logout`, sign `gh` in again with a token that can only read, and keep
 your SSH key in 1Password too.
+
+### Deploying
+
+"Deploy" is on a branch that has landed, and, as "Deploy without landing", on
+one that's approved, to try it in production first. It compares each of the
+repository's deploys with production, then shows what would change and waits
+for your yes. Nothing is deployed before that. What differs is then deployed
+in order, the platform (`deploy/`) first; the rest is left alone.
+
+It warns you about work in production that this would take out, such as a
+branch being tried out, and about database migrations, which going back to an
+earlier version doesn't undo. Until such a branch lands, the products running
+it say "Not on main" on the Ops page.
+
+It works from a checkout of its own: the main branch as it is on GitHub, or
+the commit you approved. Your git-ignored files in each `remote-assets/`, and
+the secrets that builds name, are copied into it, and nothing else that isn't
+committed. It uses your SSH and container registry sign-ins, and this saflib's
+`saf-deploy`. In each deploy package it does what the `full-deploy` script
+says, when that's `saf-deploy release`, with or without a
+`saf-deploy exec ./script` after it; any other needs a terminal. So does the
+first deploy of a package that has never been deployed.
+
+`npx --prefix saflib saf-dev-site deploy` does the same from a terminal, in
+the repository's folder.
 
 `run` or `up` starts the runner behind all this, on your machine;
 Ctrl-C or `down` stops it and the agents. It needs a token from `claude setup-token`, saved in 1Password and
