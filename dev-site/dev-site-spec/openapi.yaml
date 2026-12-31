@@ -109,6 +109,9 @@ paths:
       $ref: "./routes/landings/list.yaml#/listLandings"
     post:
       $ref: "./routes/landings/start.yaml#/startLanding"
+  /api/landings/cancel:
+    put:
+      $ref: "./routes/landings/cancel.yaml#/cancelLanding"
   # END WORKFLOW AREA
 
 components:

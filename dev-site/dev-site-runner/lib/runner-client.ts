@@ -57,6 +57,7 @@ export class RunnerClient {
 
   landings = () => this.ask<{ landings: Landing[] }>("GET", "/landings");
   land = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings", landing);
+  cancelLanding = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings/cancel", landing);
 
   private async address(): Promise<RunnerAddress> {
     try {

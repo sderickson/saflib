@@ -27,6 +27,13 @@ describe("landings", () => {
     expect(vi.mocked(runner.land).mock.calls).toEqual([[{ target: "shop", branch: landing.branch }], [{ target: "saflib", branch: "topic" }]]);
   });
 
+  it("asks the runner to stop landing one", async () => {
+    runner.cancelLanding = vi.fn(async () => ({ landing }));
+    const response = await request(lease.app).put("/api/landings/cancel").send({ repo: "@shop", branch: landing.branch });
+    expect(response.body).toEqual({ landing: seen });
+    expect(runner.cancelLanding).toHaveBeenCalledWith({ target: "shop", branch: landing.branch });
+  });
+
   it("lists them, or says why there can't be any", async () => {
     runner.landings = async () => ({ landings: [landing] });
     expect((await request(lease.app).get("/api/landings")).body).toEqual({ problem: null, landings: [seen] });

@@ -5,7 +5,7 @@ properties:
   branch: { type: string }
   status:
     type: string
-    enum: [ running, landed, failed ]
+    enum: [ running, landed, failed, cancelled ]
   log: { type: string, description: "What the land has printed: its steps, the PR's address, and why it failed if it did." }
 required: [ repo, branch, status, log ]
 additionalProperties: false

@@ -637,6 +637,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/landings/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Stop landing a branch
+         * @description It stops between steps, so it can stay `running` for a while, and with nothing merged. Its PR stays open for the next try. One that's already being merged lands anyway.
+         */
+        put: operations["cancelLanding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1749,7 +1769,7 @@ export interface components {
             repo: string | null;
             branch: string;
             /** @enum {string} */
-            status: "running" | "landed" | "failed";
+            status: "running" | "landed" | "failed" | "cancelled";
             /** @description What the land has printed: its steps, the PR's address, and why it failed if it did. */
             log: string;
         };
@@ -3389,6 +3409,54 @@ export interface operations {
                 };
             };
             /** @description Another branch of the repository is being landed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    cancelLanding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Which product, as `@<id>`. Left out for the dev site's own repository. */
+                    repo?: string;
+                    branch: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The landing, asked to stop. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        landing: components["schemas"]["landing"];
+                    };
+                };
+            };
+            /** @description It isn't being landed. */
             409: {
                 headers: {
                     [name: string]: unknown;

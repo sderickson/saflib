@@ -1,6 +1,7 @@
 import type { Command } from "commander";
 import { createInterface } from "node:readline/promises";
 import { spawnSync } from "node:child_process";
+import { setTimeout } from "node:timers/promises";
 import { landReview, type CiFailure, type CiFailureChoice, type LandCheck } from "../../../src/review-land.ts";
 import { signInToGithub } from "../../../src/github-token.ts";
 import { findGithubTokenRef } from "../../../src/products.ts";
@@ -40,7 +41,11 @@ export const addReviewLandCommand = (review: Command) => {
       };
       if (options.branch) {
         const site = reviewSite(siteUrl(options), options.repo, options.branch);
-        await landBranch({ repo: process.cwd(), branch: options.branch, site, remote: options.remote, signIn, log: (line) => console.log(line) });
+        // Asked to stop, it does where it waits, which is never once it's merging.
+        const stop = new AbortController();
+        process.on("SIGTERM", () => stop.abort(new Error("Cancelled. Nothing was merged, and the PR stays open for the next try.")));
+        const sleep = (ms: number) => setTimeout(ms, undefined, { signal: stop.signal }).then(() => {}, () => stop.signal.throwIfAborted());
+        await landBranch({ sleep, repo: process.cwd(), branch: options.branch, site, remote: options.remote, signIn, log: (line) => console.log(line) });
         return;
       }
       signIn();

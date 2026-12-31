@@ -2805,6 +2805,79 @@
           }
         }
       }
+    },
+    "/api/landings/cancel": {
+      "put": {
+        "summary": "Stop landing a branch",
+        "operationId": "cancelLanding",
+        "x-public": true,
+        "description": "It stops between steps, so it can stay `running` for a while, and with nothing merged. Its PR stays open for the next try. One that's already being merged lands anyway.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "branch"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^@[^/]+$",
+                    "description": "Which product, as `@<id>`. Left out for the dev site's own repository."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The landing, asked to stop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "landing"
+                  ],
+                  "properties": {
+                    "landing": {
+                      "$ref": "#/components/schemas/landing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It isn't being landed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6265,7 +6338,8 @@
             "enum": [
               "running",
               "landed",
-              "failed"
+              "failed",
+              "cancelled"
             ]
           },
           "log": {
