@@ -15,3 +15,22 @@ export function batches(projects: string[]): string[][] {
   for (let i = 0; i < projects.length; i += BATCH_SIZE) result.push(projects.slice(i, i + BATCH_SIZE));
   return result;
 }
+
+/**
+ * Checks projects a batch at a time, and one that runs out of memory again
+ * in halves: how much a batch needs depends on what's in it. What a batch
+ * finished before it was killed is saved, so little is done twice. `check`
+ * says how a batch was killed, or null when it wasn't. Returns the project
+ * that can't be checked even by itself, if there is one.
+ */
+export function checkInBatches<Killed>(projects: string[], check: (batch: string[]) => Killed | null): { project: string; killed: Killed } | null {
+  const queue = batches(projects);
+  for (let batch = queue.shift(); batch; batch = queue.shift()) {
+    const killed = check(batch);
+    if (killed === null) continue;
+    if (batch.length === 1) return { project: batch[0]!, killed };
+    const half = Math.ceil(batch.length / 2);
+    queue.unshift(batch.slice(0, half), batch.slice(half));
+  }
+  return null;
+}

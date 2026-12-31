@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batches, outOfDate } from "./batches.ts";
+import { batches, checkInBatches, outOfDate } from "./batches.ts";
 
 const listing = `8:13:09 PM - Projects in this build: 
     * monorepo/tsconfig.json
@@ -24,5 +24,25 @@ describe("saf-typecheck", () => {
     expect(batches(projects.slice(0, 25))).toEqual([]);
     expect(batches(projects).map((batch) => batch.length)).toEqual([25, 25, 10]);
     expect(batches(projects).flat()).toEqual(projects);
+  });
+
+  it("checks a batch that runs out of memory again in halves, in order", () => {
+    const projects = Array.from({ length: 30 }, (_, i) => `p${i}`);
+    const done: string[] = [];
+    const sizes: number[] = [];
+    const check = (batch: string[]) => {
+      sizes.push(batch.length);
+      if (batch.length > 8) return "killed";
+      done.push(...batch);
+      return null;
+    };
+    expect(checkInBatches(projects, check)).toBeNull();
+    expect(done).toEqual(projects);
+    expect(sizes).toEqual([25, 13, 7, 6, 12, 6, 6, 5]);
+  });
+
+  it("names a project that's too big by itself", () => {
+    const projects = Array.from({ length: 30 }, (_, i) => `p${i}`);
+    expect(checkInBatches(projects, (batch) => (batch.includes("p1") ? "killed" : null))).toEqual({ project: "p1", killed: "killed" });
   });
 });
