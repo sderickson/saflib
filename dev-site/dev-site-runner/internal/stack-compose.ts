@@ -49,7 +49,7 @@ const OFFLINE_KRATOS = { SELFSERVICE_METHODS_PASSWORD_CONFIG_HAVEIBEENPWNED_ENAB
  * is left out. Data in the clone's folders stays in the clone, where the
  * agent can read it; other data gets volumes of the job's own.
  */
-export function stackCompose(config: ComposeConfig, id: string, root: string): object {
+export function stackCompose(config: ComposeConfig, id: string, root: string): { services: Record<string, unknown>; [key: string]: unknown } {
   const volumes: Record<string, object> = {};
   const ownVolume = (name: string) => {
     volumes[name] = { name: `saf-job-${id}-stack-${name}`, labels: { [STACK_LABEL]: id } };
@@ -107,6 +107,31 @@ export function stackCompose(config: ComposeConfig, id: string, root: string): o
     networks: { job: { name: jobNames(id).network, external: true } },
     volumes: { ...volumes, work: { name: jobNames(id).volume, external: true } },
   };
+}
+
+interface Mount {
+  type: string;
+  source?: string;
+  target: string;
+}
+
+/**
+ * Where a stack mounts something inside a folder it also mounts, as paths in
+ * that folder's source: each has to be there before the containers start.
+ * `source` is the file or folder that goes there, unless it's a volume.
+ */
+export function mountPoints(compose: { services: Record<string, unknown> }): { at: string; source?: string }[] {
+  return Object.values(compose.services).flatMap((service) => {
+    const mounts = (service as { volumes?: Mount[] }).volumes ?? [];
+    return mounts.flatMap(({ type, source, target }) => {
+      // The innermost folder it's in is the one that needs the mount point.
+      const [outer] = mounts
+        .filter((other) => path.posix.normalize(`${target}/`).startsWith(path.posix.normalize(`${other.target}/`)) && path.posix.relative(other.target, target))
+        .sort((a, b) => b.target.length - a.target.length);
+      if (outer?.type !== "bind" || !outer.source) return [];
+      return [{ at: path.join(outer.source, path.posix.relative(outer.target, target)), ...(type === "bind" ? { source } : {}) }];
+    });
+  });
 }
 
 /** The compose project a job's stack runs as. */

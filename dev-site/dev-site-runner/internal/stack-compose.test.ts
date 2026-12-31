@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { browserDockerfile, playwrightVersion } from "./browser-image.ts";
-import { siteNames, stackAddress, stackCompose, type ComposeConfig } from "./stack-compose.ts";
+import { mountPoints, siteNames, stackAddress, stackCompose, type ComposeConfig } from "./stack-compose.ts";
 
 const root = "/cache/stacks/shop-1";
 const config = (): ComposeConfig => ({
@@ -31,6 +31,20 @@ const config = (): ComposeConfig => ({
 });
 type Made = { services: Record<string, Record<string, unknown>>; volumes: Record<string, object> };
 const made = (from = config()) => stackCompose(from, "shop-1", root) as Made;
+
+it("finds what's mounted inside a mounted folder", () => {
+  const from = config();
+  from.services.caddy!.volumes!.push(
+    { type: "bind", source: `${root}/deploy/caddy/evil`, target: "/etc/caddy/evil" },
+    { type: "volume", source: "sites", target: "/etc/caddy/sites" },
+    { type: "bind", source: `${root}/deploy/other`, target: "/etc/caddy-other" },
+  );
+  expect(mountPoints(made(from))).toEqual([
+    { at: `${root}/shop/dev/caddy-config/evil`, source: `${root}/deploy/caddy/evil` },
+    { at: `${root}/shop/dev/caddy-config/sites` },
+  ]);
+  expect(mountPoints(made())).toEqual([]);
+});
 
 describe("stackCompose", () => {
   it("runs the job's clone, with what's installed in it, and main's settings read-only", () => {

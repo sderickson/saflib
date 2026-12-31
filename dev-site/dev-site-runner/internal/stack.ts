@@ -1,5 +1,5 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -7,7 +7,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { agentHostsArgs, forwardInAgentArgs, jobNames, joinPublisherArgs, publishArgs, stackLogArgs, stackUrlArgs } from "./job-docker.ts";
 import { newestMain } from "./saflib-version.ts";
-import { STACK_LABEL, siteNames, stackAddress, stackCompose, stackProject, type ComposeConfig } from "./stack-compose.ts";
+import { STACK_LABEL, mountPoints, siteNames, stackAddress, stackCompose, stackProject, type ComposeConfig } from "./stack-compose.ts";
 
 const exec = promisify(execFile);
 const docker = async (args: string[], cwd?: string) => (await exec("docker", args, { cwd, env: bareEnv(), maxBuffer: 64 * 1024 * 1024 })).stdout.trim();
@@ -52,7 +52,9 @@ export async function startStack(options: { id: string; repo: string; stack: str
   const { port, url, domain, hosts } = stackAddress(config);
   await requireImages(config, stack);
   const file = path.join(root, "saf-stack.json");
-  await writeFile(file, JSON.stringify(stackCompose(config, id, root), null, 2));
+  const compose = stackCompose(config, id, root);
+  await makeMountPoints(compose);
+  await writeFile(file, JSON.stringify(compose, null, 2));
 
   const forward = await readFile(path.join(import.meta.dirname, "forward-main.ts"), "utf8");
   // First, since the port may be taken: by the developer's own stack, or another job's.
@@ -94,6 +96,15 @@ async function exportMain(repo: string, to: string): Promise<void> {
   await exec("git", ["archive", "--output", tar, await newestMain(repo)], { cwd: repo });
   await exec("tar", ["-xf", tar, "-C", to]);
   await rm(tar);
+}
+
+/** Docker can't make these itself, in a folder that's mounted read-only. */
+async function makeMountPoints(compose: Parameters<typeof mountPoints>[0]): Promise<void> {
+  for (const { at, source } of mountPoints(compose)) {
+    const isFile = source !== undefined && (await stat(source)).isFile();
+    await mkdir(isFile ? path.dirname(at) : at, { recursive: true });
+    if (isFile) await writeFile(at, "", { flag: "a" });
+  }
 }
 
 /** Compose's own reading of a stack's file. An env file that isn't in git, where secrets are, is taken as empty. */
