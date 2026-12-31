@@ -103,6 +103,16 @@ describe("AgentJobsPage", () => {
     expect(done.find("[data-test=job-stage] button").text()).toBe("Delete");
   });
 
+  it("sends the agent what went wrong with its landing", async () => {
+    const job = fakeAgentJob({ stage: { name: "land-failed", detail: "CI failed" } });
+    const { handlers, sent } = agentJobsHandlers({ jobs: [job] });
+    const log = "What failed in CI:\na.ts: error TS1";
+    server.use(...handlers, http.get("*/api/landings", () => HttpResponse.json({ problem: null, landings: [{ repo: "@shop", branch: job.branch, status: "failed", log }] })));
+    const wrapper = await mount("Send this to the agent", { selected: "shop-1" });
+    await wrapper.find("[data-test=send-failure]").trigger("click");
+    await vi.waitFor(() => expect(sent).toEqual([expect.stringContaining("a.ts: error TS1")]));
+  });
+
   it("goes to a new job once the open one is deleted", async () => {
     let left = jobs;
     server.use(

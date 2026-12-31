@@ -78,6 +78,9 @@ function fakeGh(ci: Array<Array<Record<string, string>>>) {
       // GitHub's rollup can come from a commit other than the head (the PR's last by date): land mustn't read it.
       return JSON.stringify({ headRefOid: sha, statusCheckRollup: [] });
     }
+    if (args[0] === "run" && args[1] === "view") {
+      return ["npm ci", "\u001b[31ma.ts(1,2): error TS1\u001b[0m"].map((said) => `unit-tests\tRun tests\t2026-01-02T03:04:05.678Z ${said}`).join("\n");
+    }
     if (args[0] === "run" && args[1] === "rerun") {
       reruns.push(args[2]!);
       return "";
@@ -222,6 +225,13 @@ describe("landReview", () => {
   const failedInRun = [
     { name: "smoke-test", status: "completed", conclusion: "failure", details_url: "https://github.com/acme/widget/actions/runs/42/job/7" },
   ];
+
+  it("says what failed in CI, without GitHub's prefixes and colors", async () => {
+    const { dir, site } = setup();
+    const said: string[] = [];
+    await expect(landReview({ repo: dir, site, gh: fakeGh([failedInRun]).gh, sleep: noSleep, log: (line) => said.push(line) })).rejects.toThrow("CI failed");
+    expect(said).toContain("\nWhat failed in CI:\nnpm ci\na.ts(1,2): error TS1\n");
+  });
 
   it("on retry, re-runs the failed Actions jobs and merges once they pass", async () => {
     const { dir, site } = setup();

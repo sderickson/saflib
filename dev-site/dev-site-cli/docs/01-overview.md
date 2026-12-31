@@ -110,6 +110,9 @@ worktree, so whatever you have checked out stays as it is, and none of the
 branch's code runs on your machine. The branch checked out in your folder can
 land this way too. One that moves a submodule can't yet: use `npm run land`.
 
+When a check fails in CI, landing prints the end of its output. An agent can't
+see GitHub, so "Send this to the agent" on its job gives it that to fix.
+
 To land with a token only you can release, make a classic GitHub token with the
 `repo` and `workflow` scopes, save it in 1Password and name it in
 `saf-products.json` as `"github_token_ref": "op://…"`. (GitHub's fine-grained

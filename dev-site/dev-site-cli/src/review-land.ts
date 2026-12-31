@@ -191,6 +191,26 @@ function git(cwd: string, args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
+/** Enough to have the error in it, without crowding out the rest of what landing said. */
+const MAX_CI_LOG = 12_000;
+
+/**
+ * The end of what a run's failed steps printed, for whoever fixes it: they
+ * may have no way to see it on GitHub. Null when it can't be read.
+ */
+function failedLog(gh: GhRunner, repo: string, runId: string): string | null {
+  try {
+    // Each line starts with its job, its step and the time.
+    const said = gh(["run", "view", runId, "--log-failed"], repo).split("\n").map((line) => line.replace(/^[^\t]*\t[^\t]*\t\uFEFF?\S+Z ?/, "").replace(ANSI, ""));
+    return said.join("\n").trim().slice(-MAX_CI_LOG) || null;
+  } catch {
+    return null;
+  }
+}
+
+// eslint-disable-next-line no-control-regex
+const ANSI = /\x1b\[[\d;]*m/g;
+
 /**
  * Waits until the PR's head is `sha` and every check on that commit has finished.
  * When any failed, none appear within a few minutes, or time runs out, asks
@@ -249,6 +269,10 @@ async function waitForChecks(
     else if (failed.length) {
       const runIds = [...new Set(failed.flatMap((c) => (c.runId ? [c.runId] : [])))];
       const message = `CI failed on ${pr.url}: ${failed.map(name).join(", ")}`;
+      for (const id of runIds) {
+        const said = failedLog(gh, repo, id);
+        if (said) opts.log(`\nWhat failed in CI:\n${said}\n`);
+      }
       if (!(await ask({ url: pr.url, message, failed: failed.map(name), canRerun: runIds.length > 0 }))) return;
       for (const id of runIds) {
         gh(["run", "rerun", id, "--failed"], repo);

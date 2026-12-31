@@ -14,6 +14,7 @@
 
     <JobStageBar :subdomain="subdomain" :work="job" :stage="stage">
       <v-btn v-if="look.kind === 'over'" size="small" variant="flat" color="primary" :loading="remove.isPending.value" @click="deleteJob()">Delete</v-btn>
+      <v-btn v-if="landingLog && !busy" size="small" variant="flat" color="primary" :disabled="starting" :loading="send.isPending.value" data-test="send-failure" @click="sendFailure()">Send this to the agent</v-btn>
     </JobStageBar>
 
     <JobProposals v-if="job.proposals?.length" :job="job" />
@@ -66,9 +67,10 @@ import { computed, nextTick, ref, watch } from "vue";
 import { useDeleteAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/delete";
 import { useAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/get";
 import { useSendAgentJobMessage } from "@saflib/dev-site-sdk/requests/agent-jobs/send-message";
+import { useLandings } from "@saflib/dev-site-sdk/requests/landings/list";
 import { useStopAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/stop";
 import type { AgentJobStage } from "@saflib/dev-site-spec";
-import { reviewLink, STAGES, type ListedJob } from "../agent-jobs.ts";
+import { jobRepo, landingFailedMessage, reviewLink, STAGES, type ListedJob } from "../agent-jobs.ts";
 import { renderAgentMarkdown as renderMarkdown } from "../agent-markdown.ts";
 import AgentJobRun from "./AgentJobRun.vue";
 import JobProposals from "./JobProposals.vue";
@@ -96,6 +98,13 @@ const look = computed(() => STAGES[stage.value.name]);
 const deleteJob = (force?: boolean) => remove.mutate({ id: job.value.id, force });
 const refused = computed(() => (remove.error.value?.status === 409 && !busy.value ? remove.error.value.message : null));
 const problem = computed(() => (send.error.value ?? stop.error.value ?? remove.error.value)?.message);
+
+const landings = useLandings(props.subdomain);
+const landingLog = computed(() => {
+  if (stage.value.name !== "land-failed") return null;
+  return landings.data.value?.landings.find(({ repo, branch }) => repo === jobRepo(job.value) && branch === job.value.branch)?.log ?? null;
+});
+const sendFailure = () => send.mutate({ id: job.value.id, message: landingFailedMessage(landingLog.value!) });
 
 const message = ref("");
 const reply = () => {
