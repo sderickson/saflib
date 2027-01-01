@@ -8,11 +8,14 @@ import type { DevSiteHttpEnvSchema } from "./env.ts";
 import { scheduleWorkflowHistoryPruning } from "./handlers/workflows/index.ts";
 import { createSharing } from "./sharing.ts";
 
+/** How {@link startDevSiteService} starts, apart from what's in the environment. */
 export type StartDevSiteServiceOptions = {
   /** Default sqlite path when DEV_SITE_DB_PATH is unset. */
   defaultDbPath?: string;
   /** Log prefix for startup messages. Defaults to dev-site-http. */
   logLabel?: string;
+  /** It runs on the developer's machine itself, not in a container: it answers only there, and that's where its runner is. */
+  onHost?: boolean;
 };
 
 /** URLs to print at startup (clickable in most terminals). */
@@ -77,8 +80,8 @@ export async function startDevSiteService(
       workflow_workspace: typedEnv.DEV_SITE_WORKFLOW_WORKSPACE || undefined,
       ops_dir: typedEnv.DEV_SITE_OPS_DIR || undefined,
       products_dir: typedEnv.DEV_SITE_PRODUCTS_DIR || undefined,
-      // The site is in a container, and the runner on its host.
-      runner: typedEnv.DEV_SITE_RUNNER_DIR ? new RunnerClient(typedEnv.DEV_SITE_RUNNER_DIR, "host.docker.internal") : undefined,
+      // The site is usually in a container, and the runner on its host.
+      runner: typedEnv.DEV_SITE_RUNNER_DIR ? new RunnerClient(typedEnv.DEV_SITE_RUNNER_DIR, options.onHost ? "127.0.0.1" : "host.docker.internal") : undefined,
     });
 
     // The main listener does everything; publish it on loopback only. The
@@ -86,7 +89,7 @@ export async function startDevSiteService(
     const sharePort = typedEnv.DEV_SITE_SHARE_HTTP_PORT ? parseInt(typedEnv.DEV_SITE_SHARE_HTTP_PORT, 10) : null;
     const shareHostPort = typedEnv.DEV_SITE_SHARE_HOST_PORT ? parseInt(typedEnv.DEV_SITE_SHARE_HOST_PORT, 10) : sharePort;
     const sharing = createSharing(lease.app, { hostPort: sharePort ? shareHostPort : null });
-    startExpressServer(sharing.main, { port });
+    startExpressServer(sharing.main, { port, host: options.onHost ? "127.0.0.1" : undefined });
     if (sharePort) startExpressServer(sharing.shared, { port: sharePort });
     scheduleWorkflowHistoryPruning();
     for (const url of devSitePublicHttpUrls(typedEnv, hostPort, port)) {

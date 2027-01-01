@@ -8,6 +8,17 @@ To review saflib's own branches, run `npm run dev-site` from saflib (`npm run de
 
 Commit analysis parses each source blob with [@saflib/imports](../../imports/docs/01-overview.md) `buildFileSpecialty()` (backed by [@saflib/parser](../../parser/docs/01-overview.md)) and stores the results in `blob_facts` for export/spec/DB inventories.
 
+To work on the dev site itself, run `npm run dev-site:try`, which serves this
+checkout's code at http://localhost:3197, beside the one you use. Pages update
+as you edit them, and the API restarts. Its reviews and scans are its own, and
+thrown away when you stop it (Ctrl-C); Build is the exception, as it runs this
+checkout's real workflows. Landing and deploying are pretend: they go through
+the same screens and waits, but push, merge and deploy nothing and ask for no
+keys. It starts with a made-up product, `shop`, with a branch to approve, land
+and deploy, and this branch's review notes, when the real site has them.
+`-- --fail` has landings and deploys fail near the end, and `-- --port` picks
+another port.
+
 ## Who can reach it
 
 The dev site runs agents, builds and git in your checkout, so it answers in
