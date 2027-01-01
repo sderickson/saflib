@@ -7,7 +7,7 @@ import { diffCommits } from "@saflib/git/commits/diff-commits";
 import { diffRefs } from "@saflib/git/commits/diff-refs";
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
-import { requestTarget } from "../review/_target.ts";
+import { requestTarget } from "../../lib/review/request-target.ts";
 
 export const getRepoDiffHandler = createHandler(async (req, res) => {
   const query = (req.query ?? {}) as NonNullable<QueryParams["getRepoDiff"]>;

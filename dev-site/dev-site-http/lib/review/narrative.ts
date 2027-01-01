@@ -1,22 +1,17 @@
 /**
- * Reading and writing a branch's narrative, joined with the review's
- * commits (so prefixes resolve and unassigned commits show).
+ * Reading a branch's narrative: what's stored, and the view of it joined with
+ * the review's commits (so unassigned ones show) and what the reviewer said.
  */
 import type { DbKey } from "@saflib/drizzle";
-import { GitCommandError } from "@saflib/git/errors/git-command-error";
+import type { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { currentBranch } from "@saflib/git/refs/current-branch";
+import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import type { ReturnsError } from "@saflib/utils";
 import { getReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/get";
-import { putReviewNarrative } from "@saflib/dev-site-db/queries/review-narratives/put";
 import { listReviewAnswers } from "@saflib/dev-site-db/queries/review-answer/list";
-import { putReviewAnswer } from "@saflib/dev-site-db/queries/review-answer/put";
 import { listReviewComments } from "@saflib/dev-site-db/queries/review-comment/list";
-import { createReviewComment } from "@saflib/dev-site-db/queries/review-comment/create";
-import { deleteReviewComment } from "@saflib/dev-site-db/queries/review-comment/delete";
 import type { ReviewCommentEntity } from "@saflib/dev-site-db/schemas/review-comment";
-import { ReviewCommentNotFoundError } from "@saflib/dev-site-db/errors";
 import { getReviewApproval } from "@saflib/dev-site-db/queries/review-approval/get";
-import { putReviewApproval } from "@saflib/dev-site-db/queries/review-approval/put";
 import type {
   ReviewAnswerEntity,
   ReviewBundle,
@@ -26,23 +21,15 @@ import type {
 import { createHash } from "node:crypto";
 import { getBranchReview, type BuildReviewOptions, type BuiltReview } from "@saflib/review/branch/build-review";
 import { dbFactStore } from "../fact-store.ts";
-import { claimByTrailers, parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
+import { claimByTrailers, renderNarrative } from "./narrative-format.ts";
 import { bundleTrailers } from "./bundle-trailers.ts";
 import { verifyNote, type VerifyResult } from "./verify-notes.ts";
 import { savedReviews } from "./landed-review.ts";
 import { landingOf, type LandedBundle, type Landing } from "./landings.ts";
-import { narrativeKey, remoteDefaultBranch } from "./review-target.ts";
+import { narrativeKey } from "./review-target.ts";
 
-/** What to review: the repository, and the submodule path when it is one. */
+/** What to review: the repository, and what requests call it when it isn't the dev site's own. */
 type Target = BuildReviewOptions & { repo?: string | null };
-
-export class NarrativeProblemsError extends Error {
-  readonly problems: string[];
-  constructor(problems: string[]) {
-    super(problems.join("; "));
-    this.problems = problems;
-  }
-}
 
 /** Where a question stands with the reviewer (see {@link questionStatus}). */
 export type QuestionStatus = "unanswered" | "settled" | "waiting" | "changed";
@@ -121,7 +108,8 @@ export function questionStatus(q: ReviewQuestionDefinition, answer: ReviewAnswer
   return "waiting";
 }
 
-function questionView(q: ReviewQuestionDefinition, answer: ReviewAnswerEntity | undefined): QuestionView {
+/** A question with the reviewer's answer to it. */
+export function questionView(q: ReviewQuestionDefinition, answer: ReviewAnswerEntity | undefined): QuestionView {
   return {
     ...q,
     answer: answer ? { choice: answer.choice, text: answer.text, answered_at: answer.answered_at.toISOString() } : null,
@@ -130,28 +118,16 @@ function questionView(q: ReviewQuestionDefinition, answer: ReviewAnswerEntity | 
 }
 
 /** The branch a narrative belongs to: the head ref, or the checked-out branch for `HEAD`. */
-export function reviewBranchName(repoRoot: string, headRef: string, headHash: string): string {
+function reviewBranchName(repoRoot: string, headRef: string, headHash: string): string {
   if (headRef !== "HEAD") return headRef;
   const b = currentBranch(repoRoot);
   return b.result ?? headHash;
 }
 
-/**
- * The base to review a branch against when none is named: the one its
- * narrative was saved with, else the main branch. That's the dev site's
- * `mainRef` for its own repository, and the remote's default branch for a
- * submodule, whose main branch can have another name.
- */
-export async function defaultBase(dbKey: DbKey, options: Target, headRef: string, mainRef: string): Promise<string> {
-  const branch = headRef === "HEAD" ? currentBranch(options.repo_root).result : headRef;
-  const stored = branch ? (await getReviewNarrative(dbKey, narrativeKey(options, branch))).result : undefined;
-  if (stored) return stored.base;
-  return options.repo ? remoteDefaultBranch(options.repo_root) : mainRef;
-}
-
 const answerKey = (bundle: string, question: string) => `${bundle}\u0000${question}`;
 
-const commentView = (c: ReviewCommentEntity): CommentView => ({ id: c.id, body: c.body, created_at: c.created_at.toISOString() });
+/** A comment as the API gives it. */
+export const commentView = (c: ReviewCommentEntity): CommentView => ({ id: c.id, body: c.body, created_at: c.created_at.toISOString() });
 
 /** The notes a view is made from: a stored narrative, or what a landed branch's commits say. */
 interface NotesRow extends Pick<ReviewNarrativeEntity, "base" | "updated_at"> {
@@ -220,174 +196,59 @@ function withTrailerClaims(row: ReviewNarrativeEntity, options: Target, review: 
   return { row: { ...row, document: claimed.document }, stubs: claimed.stubs };
 }
 
+/** The branch's narrative, with what the reviewer said, and the review it's about. A branch that landed has its review as it was. */
 export async function readNarrative(
   dbKey: DbKey,
   options: Target,
   baseRef: string,
   headRef: string,
 ): Promise<ReturnsError<{ narrative: NarrativeView | null; unassigned: string[]; review: BuiltReview }, GitCommandError>> {
-  const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
-  if (review.error) return { error: review.error };
+  const built = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
+  if (built.error) return { error: built.error };
+  const review = built.result;
   const landing = landingOf(options.repo_root, headRef);
   if (landing) {
     const narrative = await landedView(dbKey, options, landing);
-    return { result: { narrative, unassigned: unassignedOf(narrative, review.result), review: review.result } };
+    return { result: { narrative, unassigned: unassignedOf(narrative, review), review } };
   }
-  const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
-  const key = narrativeKey(options, branch);
-  const stored = (await getReviewNarrative(dbKey, key)).result;
-  const row = stored ? withTrailerClaims(stored, options, review.result).row : undefined;
-  const approval = { head_sha: review.result.review.head.hash, approval: await approvalFor(dbKey, key) };
-  const narrative = row
-    ? toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root, approval)
-    : null;
-  return { result: { narrative, unassigned: unassignedOf(row?.document, review.result), review: review.result } };
+  const stored = await storedNarrative(dbKey, options, headRef);
+  if (stored.error) return { error: stored.error };
+  return { result: { ...(await joinNarrative(dbKey, options, stored.result, review)), review } };
 }
 
-export async function writeNarrative(
+/** A stored narrative joined with its branch's review and what the reviewer said. */
+export async function joinNarrative(
   dbKey: DbKey,
   options: Target,
-  baseRef: string,
-  headRef: string,
-  markdown: string,
-): Promise<ReturnsError<{ narrative: NarrativeView; unassigned: string[]; stubs: string[] }, GitCommandError | NarrativeProblemsError>> {
-  const parsed = parseNarrative(markdown);
-  if (parsed.problems.length) return { error: new NarrativeProblemsError(parsed.problems) };
-  const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
-  if (review.error) return { error: review.error };
-  const resolved = resolveBundleCommits(parsed.document, review.result.review.commits.map((c) => c.hash));
-  if (resolved.problems.length) return { error: new NarrativeProblemsError(resolved.problems) };
-  const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
-  const key = narrativeKey(options, branch);
-  const saved = (await putReviewNarrative(dbKey, { branch: key, base: baseRef, document: resolved.document })).result!;
-  const { row, stubs } = withTrailerClaims(saved, options, review.result);
-  return {
-    result: {
-      narrative: toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root, {
-        head_sha: review.result.review.head.hash,
-        approval: await approvalFor(dbKey, key),
-      }),
-      unassigned: unassignedOf(row.document, review.result),
-      stubs,
-    },
-  };
-}
-
-/** No narrative on the branch, or no such bundle or question in it. */
-export class QuestionNotFoundError extends Error {}
-
-/** The choice isn't one of the question's options (or the question is free-form). */
-export class InvalidChoiceError extends Error {}
-
-export interface AnswerInput {
-  bundle: string;
-  question: string;
-  choice: string | null;
-  text: string | null;
-}
-
-/** Save (or, with neither choice nor text, clear) the reviewer's answer to one question. */
-export async function answerQuestion(
-  dbKey: DbKey,
-  options: Target,
-  baseRef: string,
-  headRef: string,
-  input: AnswerInput,
-): Promise<ReturnsError<QuestionView, GitCommandError | QuestionNotFoundError | InvalidChoiceError>> {
-  const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
-  if (review.error) return { error: review.error };
-  const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
-  const key = narrativeKey(options, branch);
-  const row = (await getReviewNarrative(dbKey, key)).result;
-  const question = row?.document.bundles.find((b) => b.slug === input.bundle)?.questions?.find((q) => q.id === input.question);
-  if (!question) return { error: new QuestionNotFoundError(`No question "${input.question}" in bundle "${input.bundle}" on ${branch}`) };
-  if (input.choice !== null && !question.options.some((o) => o.id === input.choice)) {
-    return { error: new InvalidChoiceError(`"${input.choice}" isn't an option of "${input.question}"`) };
-  }
-  const text = input.text?.trim() ? input.text : null;
-  const saved = await putReviewAnswer(dbKey, {
-    branch: key,
-    bundle: input.bundle,
-    question: input.question,
-    choice: input.choice,
-    text,
-    question_hash: questionHash(question),
+  { branch, key, head_sha, row: stored }: StoredNarrative,
+  review: BuiltReview,
+): Promise<{ narrative: NarrativeView | null; unassigned: string[]; stubs: string[] }> {
+  if (!stored) return { narrative: null, unassigned: unassignedOf(undefined, review), stubs: [] };
+  const { row, stubs } = withTrailerClaims(stored, options, review);
+  const narrative = toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root, {
+    head_sha,
+    approval: await approvalFor(dbKey, key),
   });
-  return { result: questionView(question, saved.result ?? undefined) };
+  return { narrative, unassigned: unassignedOf(row.document, review), stubs };
 }
 
-/** The branch's head has moved past the commit the reviewer saw. */
-export class StaleApprovalError extends Error {}
+/** What's stored for a branch: `branch` is its name, `key` what its notes are saved under. */
+export interface StoredNarrative {
+  branch: string;
+  key: string;
+  head_sha: string;
+  row: ReviewNarrativeEntity | undefined;
+}
 
-/**
- * Approve the branch to land at `headSha`, the head the reviewer saw (or,
- * with `approved` false, withdraw the approval). Refused when the branch's
- * head is no longer `headSha`, so an approval covers only what was reviewed.
- */
-export async function approveBranch(
+/** What's stored for the branch at `headRef`, without building its review. */
+export async function storedNarrative(
   dbKey: DbKey,
   options: Target,
-  baseRef: string,
   headRef: string,
-  input: { approved: boolean; headSha: string },
-): Promise<ReturnsError<ApprovalView | null, GitCommandError | StaleApprovalError>> {
-  const at = await narrativeAt(dbKey, options, baseRef, headRef);
-  if (at.error) return { error: at.error };
-  if (!input.approved) {
-    await putReviewApproval(dbKey, { branch: at.result.key, head: null });
-    return { result: null };
-  }
-  if (at.result.headSha !== input.headSha) {
-    return { error: new StaleApprovalError(`${at.result.branch} is now at ${at.result.headSha.slice(0, 8)}, not ${input.headSha.slice(0, 8)}: reload and review what's new`) };
-  }
-  const saved = (await putReviewApproval(dbKey, { branch: at.result.key, head: input.headSha })).result!;
-  return { result: { head: saved.head, approved_at: saved.approved_at.toISOString() } };
-}
-
-/** No narrative on the branch, or no such bundle in it. */
-export class BundleNotFoundError extends Error {}
-
-/** No comment with that id on the branch. */
-export class CommentNotFoundError extends Error {}
-
-/** The narrative's key for the branch at `headRef`, and the narrative stored under it. */
-async function narrativeAt(dbKey: DbKey, options: Target, baseRef: string, headRef: string) {
-  const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
-  if (review.error) return { error: review.error };
-  const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
+): Promise<ReturnsError<StoredNarrative, GitCommandError>> {
+  const head = resolveRef(options.repo_root, headRef);
+  if (head.error) return { error: head.error };
+  const branch = reviewBranchName(options.repo_root, headRef, head.result);
   const key = narrativeKey(options, branch);
-  return { result: { branch, key, headSha: review.result.review.head.hash, row: (await getReviewNarrative(dbKey, key)).result } };
-}
-
-/** Add the reviewer's comment on one bundle of the branch's narrative. */
-export async function addComment(
-  dbKey: DbKey,
-  options: Target,
-  baseRef: string,
-  headRef: string,
-  input: { bundle: string; body: string },
-): Promise<ReturnsError<CommentView, GitCommandError | BundleNotFoundError>> {
-  const at = await narrativeAt(dbKey, options, baseRef, headRef);
-  if (at.error) return { error: at.error };
-  const { branch, key, row } = at.result;
-  if (!row?.document.bundles.some((b) => b.slug === input.bundle)) {
-    return { error: new BundleNotFoundError(`No bundle "${input.bundle}" in the narrative on ${branch}`) };
-  }
-  const saved = await createReviewComment(dbKey, { branch: key, bundle: input.bundle, body: input.body });
-  return { result: commentView(saved.result!) };
-}
-
-/** Delete one of the reviewer's comments on the branch's narrative. */
-export async function removeComment(
-  dbKey: DbKey,
-  options: Target,
-  baseRef: string,
-  headRef: string,
-  id: string,
-): Promise<ReturnsError<CommentView, GitCommandError | CommentNotFoundError>> {
-  const at = await narrativeAt(dbKey, options, baseRef, headRef);
-  if (at.error) return { error: at.error };
-  const deleted = await deleteReviewComment(dbKey, { branch: at.result.key, id });
-  if (deleted.error instanceof ReviewCommentNotFoundError) return { error: new CommentNotFoundError(deleted.error.message) };
-  return { result: commentView(deleted.result!) };
+  return { result: { branch, key, head_sha: head.result, row: (await getReviewNarrative(dbKey, key)).result } };
 }

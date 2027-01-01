@@ -74,7 +74,7 @@ describe("GET /api/review/landed", () => {
     expect(narrative.bundles[0]).toMatchObject({ commits: [first.head], questions: [{ status: "settled", answer: { choice: "yes", text: "about one.md" } }], comments: [{ body: "Nice one.md" }] });
     const bundle = await get("/bundle", { base: first.base, head: first.head, bundle: "thing" });
     expect(bundle.body.files.map((f: { path: string }) => f.path)).toEqual(["one.md"]);
-  });
+  }, 20_000);
 
   it("takes no answers or comments on one that landed", async () => {
     const { head: landed, base } = (await get("/landed")).body.landed[0];

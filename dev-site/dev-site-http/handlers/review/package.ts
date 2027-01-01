@@ -3,7 +3,7 @@ import type { QueryParams, ResponseBody } from "@saflib/dev-site-spec/operations
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { requestBase, requestTarget } from "./_target.ts";
+import { requestBase, requestTarget } from "../../lib/review/request-target.ts";
 import { getBranchReview } from "@saflib/review/branch/build-review";
 import { dbFactStore } from "../../lib/fact-store.ts";
 

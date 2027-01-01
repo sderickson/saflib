@@ -6,7 +6,7 @@ import { getDevSiteHttpContext } from "../../context.ts";
 import { savedReviews } from "../../lib/review/landed-review.ts";
 import { listLandings } from "../../lib/review/landings.ts";
 import { otherRepos } from "../../lib/review/review-target.ts";
-import { requestTarget } from "./_target.ts";
+import { requestTarget } from "../../lib/review/request-target.ts";
 
 /** A repository's landed branches, newest first. Saves the review of each that has one and wasn't saved yet. */
 export const listLandedReviewsHandler = createHandler(async (req, res) => {
