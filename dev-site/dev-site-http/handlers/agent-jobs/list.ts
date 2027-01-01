@@ -1,16 +1,24 @@
 import { createHandler } from "@saflib/express";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/listAgentJobs";
+import { RunnerRequestError, type RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
 import createError from "http-errors";
 import { jobStages, reviewedBranches } from "../../agent-jobs/job-stages.ts";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { askRunner } from "./_runner.ts";
 
+/** None from a runner that's older than the site, as one with an agent at work is left running. */
+const knownDeployments = (runner: RunnerClient) =>
+  runner.deployments().catch((error: unknown) => {
+    if (error instanceof RunnerRequestError && error.status === 404) return { deployments: [] };
+    throw error;
+  });
+
 /** Every agent job and what's next for it, or why there can't be any. */
 export const listAgentJobsHandler = createHandler(async (_req, res) => {
   const response: ResponseBody["listAgentJobs"][200] = await askRunner(async (runner) => {
-    const [{ targets, jobs, deleted }, { landings }] = await Promise.all([runner.list(), runner.landings()]);
+    const [{ targets, jobs, deleted }, { landings }, { deployments }] = await Promise.all([runner.list(), runner.landings(), knownDeployments(runner)]);
     const context = getDevSiteHttpContext();
-    const [stages, branches] = await Promise.all([jobStages(context, { targets, jobs, landings }), reviewedBranches(context, { targets, jobs, landings })]);
+    const [stages, branches] = await Promise.all([jobStages(context, { targets, jobs, landings, deployments }), reviewedBranches(context, { targets, jobs, landings, deployments })]);
     return {
       problem: null,
       targets: targets.map(({ id, name, products, stacks }) => ({ id, name, products, stacks })),

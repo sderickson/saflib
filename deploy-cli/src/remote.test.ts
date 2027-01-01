@@ -182,25 +182,32 @@ exec "$@"
 `,
     );
     chmodSync(path.join(bin, "sudo"), 0o755);
-    runLocally(
-      remotePayload(
-        {
-          deployDir: "/x",
-          env: {
-            REMOTE_SUDO: "0",
-            CONTAINER_REGISTRY: "reg.io/me",
-            REMOTE_ASSETS_FOLDER_PATH: dir,
+    const pull = (extra: Record<string, string>, folder = dir) =>
+      runLocally(
+        remotePayload(
+          {
+            deployDir: "/x",
+            env: {
+              REMOTE_SUDO: "0",
+              CONTAINER_REGISTRY: "reg.io/me",
+              REMOTE_ASSETS_FOLDER_PATH: folder,
+            },
+            composeFile: "",
+            composeFiles: [],
           },
-          composeFile: "",
-          composeFiles: [],
-        },
-        readRemoteScript("pull"),
-      ),
-      { PATH: `${bin}:${process.env.PATH}` },
-    );
+          readRemoteScript("pull"),
+          extra,
+        ),
+        { PATH: `${bin}:${process.env.PATH}` },
+      );
+    pull({});
     expect(readFileSync(path.join(dir, "pulls"), "utf8")).toBe(
       "PULLED reg.io/me/acme-caddy:latest\nPULLED reg.io/me/acme-monolith:latest\n",
     );
+    // Those it's given, before the folder is there.
+    rmSync(path.join(dir, "pulls"));
+    pull({ SAF_IMAGES: "reg.io/me/a:latest reg.io/me/b:latest" }, path.join(dir, "none"));
+    expect(readFileSync(path.join(dir, "pulls"), "utf8")).toBe("PULLED reg.io/me/a:latest\nPULLED reg.io/me/b:latest\n");
   });
 
   it("extract-assets replaces the assets folder contents from the uploaded zip", () => {
@@ -241,6 +248,8 @@ exec "$@"
       true,
     );
     expect(existsSync(path.join(assets, "stale.txt"))).toBe(false);
+    // Until `up` has finished.
+    expect(existsSync(path.join(assets, ".saf-unfinished"))).toBe(true);
     expect(existsSync(path.join(upload, "a.zip"))).toBe(false);
   });
 

@@ -26,10 +26,14 @@ function execGit(
 }
 
 /**
- * saflib root: this file lives at `saflib/docker/src/git-hashes.ts`.
- * Prefer that over assuming `./saflib` under the git root (submodules / nested monorepos).
+ * The saflib a product is built with: its own `saflib/`, or, without one, the
+ * one this file is in. They differ when another checkout's tools deploy the
+ * product.
  */
-export function findSaflibDir(): string {
+export function findSaflibDir(productRoot?: string): string {
+  if (productRoot && existsSync(join(productRoot, "saflib", "docker", "package.json"))) {
+    return join(productRoot, "saflib");
+  }
   return path.resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 }
 
@@ -84,6 +88,8 @@ function getGitHash(cwd: string): string | null {
 }
 
 function withDirtySuffix(cwd: string, hash: string): string {
+  // A checkout made to deploy from has only what's committed, and what builds generate in it.
+  if (process.env.SAF_CLEAN_CHECKOUT === "1") return hash;
   return hasUncommittedChanges(cwd) ? `${hash}-dirty` : hash;
 }
 
@@ -97,7 +103,7 @@ export function readRepoCommits(cwd: string = process.cwd()): {
   saflib: string;
 } {
   const productRoot = findProductRoot(cwd);
-  const saflibDir = findSaflibDir();
+  const saflibDir = findSaflibDir(productRoot);
 
   const rootHash = getGitHash(productRoot) ?? "unknown";
   const root =
@@ -119,7 +125,7 @@ export function writeGitHashesEnvFile(options: GitHashesEnvOptions = {}): {
   saflib: string;
 } {
   const cwd = options.cwd ?? process.cwd();
-  const saflibDir = findSaflibDir();
+  const saflibDir = findSaflibDir(findProductRoot(cwd));
   const { root: rootWithDirty, saflib: saflibWithDirty } = readRepoCommits(cwd);
 
   const jsonContent =

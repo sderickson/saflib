@@ -19,8 +19,10 @@
   },
   "dependencies": {
     "@saflib/commander": "*",
+    "@saflib/deploy-cli": "*",
     "@saflib/dev-site-runner": "*",
-    "@saflib/ops-http": "*"
+    "@saflib/ops-http": "*",
+    "yaml": "^2.9.0"
   },
   "devDependencies": {
     "@saflib/docs": "*",

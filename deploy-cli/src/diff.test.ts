@@ -51,6 +51,12 @@ describe("compareDeploy", () => {
     expect(missing.images.find((i) => i.image === "app-forms-job")!.changed).toBe(true);
   });
 
+  it("is changed when the last deploy never got its files into use", () => {
+    const diff = compareDeploy(local("in-1"), parseDeployedState(`${output}\nSAF-DEPLOYED unfinished`));
+    expect(diff).toMatchObject({ changed: true, unfinished: true });
+    expect(describeDeployDiff(diff)).toContain("Its last deploy didn't finish.");
+  });
+
   it("compares a one-shot job with its pulled image once its container was pruned", () => {
     const pruned = parseDeployedState(
       [...output.split("\n").slice(0, 3), "SAF-DEPLOYED image ghcr.io/o/app-forms-job:latest f-1"].join("\n"),

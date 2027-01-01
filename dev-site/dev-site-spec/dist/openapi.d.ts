@@ -616,6 +616,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/landed-branches/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Clean up a branch that has landed
+         * @description Deletes it from the developer's checkout, along with the squashed copy its PR was made from. It's refused when the branch isn't on the main branch, is at another commit, or is checked out.
+         */
+        put: operations["deleteLandedBranch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/landings": {
         parameters: {
             query?: never;
@@ -650,6 +670,67 @@ export interface paths {
          * @description It stops between steps, so it can stay `running` for a while, and with nothing merged. Its PR stays open for the next try. One that's already being merged lands anyway.
          */
         put: operations["cancelLanding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deployments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each repository's latest deploy */
+        get: operations["listDeployments"];
+        put?: never;
+        /**
+         * Check what a deploy would change
+         * @description Checks the commit out on its own and compares each of the repository's deploys with production. Nothing is deployed until its plan is confirmed. It fails when a branch isn't approved as it is now.
+         */
+        post: operations["startDeployment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deployments/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Deploy what was checked
+         * @description Deploys what the plan lists, one after the other. It can't be stopped after this.
+         */
+        put: operations["confirmDeployment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deployments/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Call off a deploy
+         * @description Only until it's confirmed.
+         */
+        put: operations["cancelDeployment"];
         post?: never;
         delete?: never;
         options?: never;
@@ -704,6 +785,7 @@ export interface components {
         ReviewedBranch: components["schemas"]["reviewed-branch"];
         AgentJobEvent: components["schemas"]["agent-job-event"];
         Landing: components["schemas"]["landing"];
+        Deployment: components["schemas"]["deployment"];
         SaflibVersion: components["schemas"]["saflib-version"];
         /** @description A branch or tag pointer observed at scan time for a commit. */
         "commit-ref": {
@@ -1670,18 +1752,25 @@ export interface components {
                 at: string;
                 /** @description The product repository's commit. */
                 commit: string | null;
+                /**
+                 * @description With the repository's main branch, as last fetched. `current`: it runs all of it. `behind`: main has more. `unlanded`: it isn't on main, such as a branch being tried out. `uncommitted`: it was deployed along with changes that weren't committed. Null when that can't be told.
+                 * @enum {string|null}
+                 */
+                compared: "current" | "behind" | "unlanded" | "uncommitted" | null;
             };
+            /** @description Its repository's id, as the job runner has it, to deploy it by; null without the runner. */
+            target: string | null;
             /** @description The saflib on its repository's main branch; null when that isn't known, such as without the job runner. */
             saflib: components["schemas"]["saflib-version"] | null;
         };
         /** @description Where a job's branch is on its way to production, and so what's next. */
         "agent-job-stage": {
             /**
-             * @description Something is going on: `setting-up`, `working` (the agent), `landing`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet). Nothing left: `done` (delete it), `failed` (it couldn't be set up).
+             * @description Something is going on: `setting-up`, `working` (the agent), `landing`, `deploying`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet, or deploying it failed partway). Nothing left: `done` (delete it), `failed` (it couldn't be set up).
              * @enum {string}
              */
-            name: "setting-up" | "working" | "reply" | "review" | "land" | "landing" | "land-failed" | "deploy" | "done" | "failed";
-            /** @description More about it, such as what a landing is waiting for, or which products run it. */
+            name: "setting-up" | "working" | "reply" | "review" | "land" | "landing" | "land-failed" | "deploy" | "deploying" | "done" | "failed";
+            /** @description More about it, such as what a landing is waiting for, or which products run it, whether it has landed or not. */
             detail: string | null;
         };
         /** @description A branch with review notes that isn't an agent job's: the developer's own, or that of an agent working in their checkout. */
@@ -1772,6 +1861,39 @@ export interface components {
             status: "running" | "landed" | "failed" | "cancelled";
             /** @description What the land has printed: its steps, the PR's address, and why it failed if it did. */
             log: string;
+        };
+        /** @description A repository's latest deploy from the dev site, or try at it. */
+        deployment: {
+            /** @description Which product's repository, as `@<id>`. */
+            repo: string;
+            /** @description Null for the main branch. */
+            branch: string | null;
+            /**
+             * @description `checking`: comparing it with production. `waiting`: for its plan to be confirmed.
+             * @enum {string}
+             */
+            status: "checking" | "waiting" | "deploying" | "deployed" | "failed" | "cancelled";
+            /** @description What it would deploy, or did; null until that's known. */
+            plan: null | {
+                commit: string;
+                /** @description What differs from production, in the order it's deployed. Empty when nothing does. */
+                deploys: {
+                    /** @description The deploy package's folder. */
+                    dir: string;
+                    /** @description The images that changed, and `settings`. */
+                    changes: string[];
+                    /** @description The commit it was last deployed from. */
+                    from: string | null;
+                }[];
+                /** @description Deploy packages never deployed before, which are left out. */
+                skipped: string[];
+                /** @description What to know before confirming. */
+                warnings: string[];
+            };
+            /** @description What the deploy has printed. */
+            log: string;
+            /** Format: date-time */
+            ended_at: string | null;
         };
         login: {
             /** @enum {string} */
@@ -3347,6 +3469,63 @@ export interface operations {
             };
         };
     };
+    deleteLandedBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The repository's id. */
+                    target: string;
+                    branch: string;
+                    /** @description The commit it was seen at. */
+                    head: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It's deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description There's no such repository or branch. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description It can't be deleted as it is. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
     listLandings: {
         parameters: {
             query?: never;
@@ -3457,6 +3636,202 @@ export interface operations {
                 };
             };
             /** @description It isn't being landed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listDeployments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest deploy from here of each repository, or try at it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Why nothing can be deployed from here, when nothing can. */
+                        problem: string | null;
+                        deployments: components["schemas"]["deployment"][];
+                    };
+                };
+            };
+        };
+    };
+    startDeployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Which product's repository, as `@<id>`. */
+                    repo: string;
+                    /** @description An approved branch. Left out for the main branch, as it is on the remote. */
+                    branch?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It has started. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deployment: components["schemas"]["deployment"];
+                    };
+                };
+            };
+            /** @description There's no such product, or nothing of it to deploy. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The repository is already being deployed, or a branch of it landed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    confirmDeployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Which product's repository, as `@<id>`. */
+                    repo: string;
+                    /** @description The commit whose plan was shown. */
+                    commit: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It is being deployed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deployment: components["schemas"]["deployment"];
+                    };
+                };
+            };
+            /** @description There's no such product, or nothing of it to deploy. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description That plan isn't waiting any more. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    cancelDeployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Which product's repository, as `@<id>`. */
+                    repo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It was asked to stop. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deployment: components["schemas"]["deployment"];
+                    };
+                };
+            };
+            /** @description There's no such product, or nothing of it to deploy. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description It isn't being deployed, or it's too late. */
             409: {
                 headers: {
                     [name: string]: unknown;

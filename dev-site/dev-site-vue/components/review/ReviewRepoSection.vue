@@ -60,6 +60,7 @@
             Withdraw
           </v-btn>
           <ReviewLand v-if="main" :subdomain="subdomain" :repo="repo" :branch="narrative.branch" :base="narrative.base" />
+          <ReviewDeploy v-if="main" :subdomain="subdomain" :repo="repo" :branch="narrative.branch" />
         </template>
         <template v-else>
           <span class="text-body-2">
@@ -89,6 +90,7 @@
 <script setup lang="ts">
 import { computed, provide, ref } from "vue";
 import ReviewBundleCard from "./ReviewBundleCard.vue";
+import ReviewDeploy from "./ReviewDeploy.vue";
 import ReviewLand from "./ReviewLand.vue";
 import ReviewMarkdown from "./ReviewMarkdown.vue";
 import { fetchReviewExport } from "@saflib/dev-site-sdk/requests/review/export";

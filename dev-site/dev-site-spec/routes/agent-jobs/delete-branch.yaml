@@ -1,0 +1,41 @@
+deleteLandedBranch:
+  summary: Clean up a branch that has landed
+  operationId: deleteLandedBranch
+  x-public: true
+  description: >
+    Deletes it from the developer's checkout, along with the squashed copy its
+    PR was made from. It's refused when the branch isn't on the main branch, is
+    at another commit, or is checked out.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [ target, branch, head ]
+          additionalProperties: false
+          properties:
+            target: { type: string, minLength: 1, description: "The repository's id." }
+            branch: { type: string, minLength: 1 }
+            head: { type: string, minLength: 1, description: "The commit it was seen at." }
+  responses:
+    "200":
+      description: It's deleted.
+      content:
+        application/json:
+          schema: { type: object }
+    "404":
+      description: There's no such repository or branch.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "409":
+      description: It can't be deleted as it is.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "503":
+      description: The runner isn't running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

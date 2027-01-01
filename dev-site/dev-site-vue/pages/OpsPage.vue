@@ -30,7 +30,8 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="product in data.products" :key="product.id" data-test="ops-row">
+          <template v-for="product in data.products" :key="product.id">
+          <tr data-test="ops-row">
             <th scope="row">
               <span class="ops-status">
                 <v-icon :icon="TONES[product.tone].icon" :color="TONES[product.tone].color" size="18" role="img" :aria-label="TONES[product.tone].label" />
@@ -61,9 +62,11 @@
             <td v-else :colspan="OPS_COLUMNS.length + 1">
               <strong>{{ STATES[product.state] }}</strong> · {{ product.message }}
             </td>
-            <td class="ops-nowrap">
+            <td class="ops-nowrap" data-test="ops-deploy">
               <span v-if="product.last_deploy" :title="product.last_deploy.commit ?? undefined">{{ timeAgo(product.last_deploy.at, now) }}</span>
               <span v-else class="text-disabled">–</span>
+              <v-chip v-if="compared(product)" size="x-small" color="warning" class="ml-1" :title="compared(product)!.title">{{ compared(product)!.label }}</v-chip>
+              <v-btn v-if="product.target && product.last_deploy?.compared !== 'current' && !panels.has(product.id)" size="x-small" variant="tonal" color="primary" class="ml-1" :aria-label="`Deploy ${product.name}`" @click="open(product)">Deploy</v-btn>
             </td>
             <td class="ops-nowrap" data-test="ops-saflib">
               <span v-if="!product.saflib" class="text-disabled" title="Not known">–</span>
@@ -73,6 +76,13 @@
               </span>
             </td>
           </tr>
+          <tr v-if="panels.has(product.id)" data-test="ops-deploy-panel">
+            <td :colspan="OPS_COLUMNS.length + 4">
+              <p class="mb-2">Deploying <strong>{{ product.target }}</strong>, with all its products: {{ sharing(product) }}.</p>
+              <ReviewDeploy :subdomain="subdomain" :repo="`@${product.target}`" :branch="opened[product.target!] ? null : undefined" :autostart="opened[product.target!] === product.id" />
+            </td>
+          </tr>
+          </template>
         </tbody>
       </table>
     </div>
@@ -81,8 +91,11 @@
 
 <script setup lang="ts">
 /** Every product's ops status, a row each and worst first, for a dev site started with `saf-dev-site up`. */
-import { computed, onUnmounted, ref } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
+import type { OpsProduct } from "@saflib/dev-site-spec";
+import { useDeployments } from "@saflib/dev-site-sdk/requests/deployments/list";
 import { useOpsProducts } from "@saflib/dev-site-sdk/requests/ops-products/list";
+import ReviewDeploy from "../components/review/ReviewDeploy.vue";
 import { columnTile, OPS_COLUMNS, otherAttention, saflibBehind, tilePage, timeAgo } from "../ops-table.ts";
 
 const props = defineProps<{ subdomain: string }>();
@@ -97,6 +110,30 @@ const STATES = { unreachable: "Not answering", "signed-out": "Signed out", error
 
 const query = useOpsProducts(props.subdomain);
 const data = computed(() => query.data.value);
+
+const COMPARED = {
+  behind: { label: "Out of date", title: "The main branch has work that it doesn't run, as of when your checkout last fetched it" },
+  unlanded: { label: "Not on main", title: "What it runs isn't on the main branch: a branch being tried out, or a deploy from a checkout that hadn't landed" },
+  uncommitted: { label: "Uncommitted changes", title: "It was deployed from a checkout that had other changes in it" },
+} as const;
+const compared = ({ last_deploy: deploy }: OpsProduct) => (deploy?.compared && deploy.compared !== "current" ? COMPARED[deploy.compared] : null);
+
+/** By repository, the product whose button opened its deploy. A repository deploys all its products together. */
+const opened = ref<Record<string, string>>({});
+const open = ({ id, target }: OpsProduct) => (opened.value = { ...opened.value, [target!]: id });
+const sharing = ({ target }: OpsProduct) => new Intl.ListFormat("en").format((data.value?.products ?? []).filter((other) => other.target === target).map(({ name }) => name));
+
+/** The products to show a deploy under: the one it was opened from, or the first of a repository that's being deployed. */
+const deployments = useDeployments(props.subdomain);
+const going = computed(() => (deployments.data.value?.deployments ?? []).filter(({ ended_at }) => !ended_at).map(({ repo }) => repo.slice(1)));
+const panels = computed(() => {
+  const first = going.value.flatMap((target) => (opened.value[target] ? [] : (data.value?.products.find((product) => product.target === target)?.id ?? [])));
+  return new Set([...Object.values(opened.value), ...first]);
+});
+watch(() => going.value.length, (now, before) => {
+  // Each product may be running something else now.
+  if (now < before) void query.refetch();
+});
 
 const now = ref(Date.now());
 const timer = setInterval(() => (now.value = Date.now()), 30_000);

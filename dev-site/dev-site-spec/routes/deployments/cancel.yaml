@@ -1,0 +1,41 @@
+cancelDeployment:
+  summary: Call off a deploy
+  operationId: cancelDeployment
+  x-public: true
+  description: >
+    Only until it's confirmed.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [ repo ]
+          additionalProperties: false
+          properties:
+            repo: { type: string, pattern: "^@[^/]+$", description: "Which product's repository, as `@<id>`." }
+  responses:
+    "200":
+      description: It was asked to stop.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ deployment ]
+            properties:
+              deployment: { $ref: "../../schemas/deployment.yaml" }
+    "404":
+      description: There's no such product, or nothing of it to deploy.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "409":
+      description: It isn't being deployed, or it's too late.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "503":
+      description: The runner isn't running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

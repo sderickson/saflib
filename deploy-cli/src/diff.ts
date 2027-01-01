@@ -22,6 +22,8 @@ export interface DeployDiff {
   images: ImageDiff[];
   /** remote-assets/ (compose files, config): its hash here and in the server's release stamp. */
   assets: { local: string; deployed: string | null; changed: boolean };
+  /** Its last deploy uploaded its files, and stopped before they were all in use. */
+  unfinished?: boolean;
   /** The product commit the server's last sync came from, when its stamp says. */
   deployedCommit: string | null;
   changed: boolean;
@@ -30,6 +32,7 @@ export interface DeployDiff {
 /** What `deployed.sh` printed: the release stamp and each container's image and input hash. */
 export interface DeployedState {
   release: ReleaseStamp | null;
+  unfinished?: boolean;
   containers: Array<{ image: string; inputHash: string }>;
   /** The images the compose files name, as last pulled on the server. */
   images: Array<{ image: string; inputHash: string }>;
@@ -49,6 +52,8 @@ export function parseDeployedState(output: string): DeployedState {
       } catch {
         state.release = null;
       }
+    } else if (kind === "unfinished") {
+      state.unfinished = true;
     } else if ((kind === "container" || kind === "image") && rest[0]) {
       state[kind === "container" ? "containers" : "images"].push({ image: rest[0], inputHash: rest[1] ?? "" });
     }
@@ -88,10 +93,11 @@ export function compareDeploy(
     };
   });
   const deployedAssets = deployed.release?.assets_hash ?? null;
-  const assets = { local: local.assetsHash, deployed: deployedAssets, changed: deployedAssets !== local.assetsHash };
+  const assets = { local: local.assetsHash, deployed: deployedAssets, changed: deployed.unfinished === true || deployedAssets !== local.assetsHash };
   return {
     images,
     assets,
+    ...(deployed.unfinished ? { unfinished: true } : {}),
     deployedCommit: deployed.release?.commits?.root ?? null,
     changed: assets.changed || images.some((i) => i.changed),
   };
@@ -117,6 +123,7 @@ export function describeDeployDiff(diff: DeployDiff): string[] {
   lines.push(
     `${diff.assets.changed ? "changed " : "same    "} remote-assets${diff.assets.changed && !diff.assets.deployed ? " (no release stamp there)" : ""}`,
   );
+  if (diff.unfinished) lines.push("Its last deploy didn't finish.");
   if (diff.deployedCommit) lines.push(`Last deployed from ${diff.deployedCommit.slice(0, 12)}.`);
   lines.push(diff.changed ? "This checkout differs from what's deployed." : "The server runs what this checkout would deploy.");
   return lines;

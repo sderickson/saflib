@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import type { AgentJob, DevSiteResponseBody } from "@saflib/dev-site-spec";
-import { TanstackError, handleClientMethod } from "@saflib/sdk";
+import { TanstackError } from "@saflib/sdk";
+import { ask } from "#internal/ask.ts";
 import { createDevSiteClient } from "#internal/client.ts";
 
 type Body = DevSiteResponseBody["getAgentJob"][200];
@@ -19,7 +20,7 @@ export function useAgentJob(subdomain: string, job: Pick<AgentJob, "id" | "creat
     queryFn: async () => {
       const known = queryClient.getQueryData<Body>(queryKey)?.events ?? [];
       const after = known.at(-1)?.n ?? 0;
-      const latest = await handleClientMethod(
+      const latest = await ask(
         client.GET("/api/agent-jobs/{id}", { params: { path: { id: job.id }, query: { after } } }),
       );
       return { job: latest.job, events: [...known, ...latest.events], run_log: latest.run_log };

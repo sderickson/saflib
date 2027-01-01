@@ -1,0 +1,33 @@
+type: object
+description: A repository's latest deploy from the dev site, or try at it.
+properties:
+  repo: { type: string, description: "Which product's repository, as `@<id>`." }
+  branch: { type: [ string, "null" ], description: Null for the main branch. }
+  status:
+    type: string
+    enum: [ checking, waiting, deploying, deployed, failed, cancelled ]
+    description: "`checking`: comparing it with production. `waiting`: for its plan to be confirmed."
+  plan:
+    description: What it would deploy, or did; null until that's known.
+    oneOf:
+      - type: "null"
+      - type: object
+        required: [ commit, deploys, skipped, warnings ]
+        properties:
+          commit: { type: string }
+          deploys:
+            type: array
+            description: What differs from production, in the order it's deployed. Empty when nothing does.
+            items:
+              type: object
+              required: [ dir, changes, from ]
+              properties:
+                dir: { type: string, description: The deploy package's folder. }
+                changes: { type: array, items: { type: string }, description: "The images that changed, and `settings`." }
+                from: { type: [ string, "null" ], description: The commit it was last deployed from. }
+          skipped: { type: array, items: { type: string }, description: "Deploy packages never deployed before, which are left out." }
+          warnings: { type: array, items: { type: string }, description: What to know before confirming. }
+  log: { type: string, description: What the deploy has printed. }
+  ended_at: { type: [ string, "null" ], format: date-time }
+required: [ repo, branch, status, plan, log, ended_at ]
+additionalProperties: false

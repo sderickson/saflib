@@ -4,7 +4,7 @@ Status: **started** (2026-12-29). Phase 1 is done.
 Phase 2 has the Jobs page: starting jobs, live conversations, replies, stop,
 delete, each job's memory. Of phase 3, any repository's job branches can be
 reviewed, the review sent to the agent, and the branch landed. The Jobs page
-shows where each branch is and what it needs (phase 5, up to deploying). Left in phase 2: `ops:ack`, stopping idle jobs by
+shows where each branch is and what it needs, and deploys it (phases 5 and 6). Left in phase 2: `ops:ack`, stopping idle jobs by
 itself, and starting a job from an ops item.
 
 ## Goal
@@ -104,25 +104,30 @@ production before it's merged.
   commit it's on. Deployed code runs with production's data and secrets, so it
   needs at least the review that landing does.
 - **How:** the runner checks that commit out in a temporary worktree, with its
-  submodules, and runs `saf-deploy release --if-changed` for each of the
-  product's deploys in order, the platform first. The tool comes from the
-  runner's own saflib, not the branch. The git-ignored secrets in
-  `remote-assets/` have to be brought along, and it stops if one is missing.
-  Nothing uncommitted is deployed.
+  submodules, and compares each of the product's deploys with production. It
+  shows what differs and waits for a yes, then runs `saf-deploy release` for
+  those, the platform first. The tool comes from the runner's own saflib, not
+  the branch. The git-ignored secrets in `remote-assets/` are brought along,
+  and it stops if one is missing. Nothing uncommitted is deployed.
+- **Nothing to deploy:** a branch that only changes docs or tests doesn't
+  change production, which goes on saying it runs the commit before. The runner
+  remembers the two are the same, so the branch counts as deployed.
 - **An unlanded branch in production is shown everywhere** that product is,
   until it lands or main is deployed over it. Deploying something that lacks
   commits production has asks first: that would take them out.
 - **Migrations don't roll back.** A branch that has one says so before it's
   deployed. Rolling back brings back the previous images only, and only for
   blue-green services.
-- One deploy per repository at a time, and not while it's landing. A deploy
-  can't be cancelled halfway; closing the page doesn't affect it.
+- One deploy per repository at a time, and not while it's landing. It can be
+  cancelled until production starts to change, which is when the new settings
+  are uploaded: containers that are running see those files. Closing the page
+  doesn't affect it.
 
 ## The Jobs page
 
 A sidebar with every job, and on each a bar that says what it needs (reply,
 review, land, deploy, delete) or what's happening (setting up, working, landing
-and at which step; later, deploying). Opening one shows its conversation.
+and at which step, deploying). Opening one shows its conversation.
 Whether it's deployed comes from what production says it runs
 (`/ops/deploys`), not from a button having been pressed, so deploys from a
 terminal count too. Failures stay until they're dealt with.
@@ -139,8 +144,8 @@ terminal count too. Failures stay until they're dealt with.
    repo the next one its neighbours don't use. Running a stack from a job's
    clone is done. Left: each product's repo getting its port as it takes this
    saflib.
-5. Where each branch is, on the Jobs page. Done, except for deploying.
-6. Deploy.
+5. Where each branch is, on the Jobs page. Done.
+6. Deploy. Done. Not deployed anything for real yet.
 
 ## Work outside containers
 

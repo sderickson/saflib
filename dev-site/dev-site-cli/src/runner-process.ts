@@ -25,12 +25,14 @@ export const runnerLogSize = (): number => statSync(runnerLog(), { throwIfNoEntr
 /** What the runner is in the middle of: "shop-1 is at work". Null when it's nothing, or there's no runner. */
 export async function runnerBusy(): Promise<string | null> {
   const client = runnerClient();
-  const [list, landings] = await Promise.all([client.list().catch(() => null), client.landings().catch(() => null)]);
+  const [list, landings, deployments] = await Promise.all([client.list().catch(() => null), client.landings().catch(() => null), client.deployments().catch(() => null)]);
   const jobs = list?.jobs.filter((job) => job.status === "working" || job.status === "preparing").map(({ id }) => id) ?? [];
   const landing = landings?.landings.filter(({ status }) => status === "running").map(({ branch }) => branch) ?? [];
+  const deploying = deployments?.deployments.filter(({ status }) => status === "checking" || status === "deploying").map(({ target }) => target) ?? [];
   const parts = [
     ...(jobs.length ? [`${jobs.join(", ")} ${jobs.length === 1 ? "is" : "are"} at work`] : []),
     ...(landing.length ? [`${landing.join(", ")} ${landing.length === 1 ? "is" : "are"} landing`] : []),
+    ...(deploying.length ? [`${deploying.join(", ")} ${deploying.length === 1 ? "is" : "are"} being deployed`] : []),
   ];
   return parts.join(", and ") || null;
 }
@@ -57,6 +59,7 @@ export async function startRunner(options: { repos: RunnerSettings["targets"]; t
     token,
     siteUrl: FLEET_SITE_URL,
     landCommand: [...node, path.join(saflibRoot(), "dev-site/dev-site-cli/bin/saf-dev-site/index.ts"), "review", "land", "--url", FLEET_SITE_URL, ...(options.githubTokenRef ? ["--github-token-ref", options.githubTokenRef] : [])],
+    deployCommand: [...node, path.join(saflibRoot(), "dev-site/dev-site-cli/bin/saf-dev-site/index.ts"), "deploy", "--url", FLEET_SITE_URL],
     targets: [
       ...options.repos,
       { id: "saflib", name: "saflib", repo: saflibRoot(), products: [] },

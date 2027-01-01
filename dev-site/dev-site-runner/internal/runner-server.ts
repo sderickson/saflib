@@ -1,16 +1,27 @@
 import { timingSafeEqual } from "node:crypto";
 import http from "node:http";
+import { deleteLandedBranch } from "./delete-branch.ts";
+import type { Deployments } from "./deployments.ts";
 import type { Landings } from "./landings.ts";
-import { RunnerError, type Runner } from "./runner.ts";
+import { RunnerError, type JobTarget, type Runner } from "./runner.ts";
 
 const MAX_BODY = 200_000;
+
+/** What the runner does, by what it does it to. */
+interface Services {
+  runner: Runner;
+  landings: Landings;
+  deployments: Deployments;
+  /** The repositories it may be asked about. */
+  repos: Pick<JobTarget, "id" | "repo">[];
+}
 
 /**
  * The runner's API, for the dev site's server only: it needs the secret
  * `saf-dev-site up` made, as a bearer token. These are all the things it can
  * be asked to do; none takes a command or a path.
  */
-export function createRunnerServer(runner: Runner, landings: Landings, secret: string): http.Server {
+export function createRunnerServer(services: Services, secret: string): http.Server {
   const expected = Buffer.from(`Bearer ${secret}`);
   return http.createServer((req, res) => {
     const send = (status: number, body: unknown) =>
@@ -20,7 +31,7 @@ export function createRunnerServer(runner: Runner, landings: Landings, secret: s
       send(401, { message: "Not allowed." });
       return;
     }
-    route(runner, landings, req).then(
+    route(services, req).then(
       (body) => send(200, body),
       (error: unknown) => {
         if (error instanceof RunnerError) return send(error.status, { message: error.message });
@@ -31,7 +42,7 @@ export function createRunnerServer(runner: Runner, landings: Landings, secret: s
   });
 }
 
-async function route(runner: Runner, landings: Landings, req: http.IncomingMessage): Promise<unknown> {
+async function route({ runner, landings, deployments, repos }: Services, req: http.IncomingMessage): Promise<unknown> {
   const url = new URL(req.url ?? "/", "http://runner");
   const [, root, id, action] = url.pathname.split("/");
   const is = (method: string, wanted?: string) => req.method === method && action === wanted;
@@ -39,12 +50,32 @@ async function route(runner: Runner, landings: Landings, req: http.IncomingMessa
     if (req.method === "GET") return { landings: landings.list() };
     if (req.method === "POST") {
       const body = await readBody(req);
-      return { landing: landings.start(text(body, "target"), text(body, "branch")) };
+      const target = text(body, "target");
+      if (deployments.isRunning(target)) throw new RunnerError(409, `${target} is being deployed. Wait for it to finish.`);
+      return { landing: landings.start(target, text(body, "branch")) };
     }
   }
   if (root === "landings" && id === "cancel" && req.method === "POST") {
     const body = await readBody(req);
     return { landing: landings.cancel(text(body, "target"), text(body, "branch")) };
+  }
+  if (root === "deployments") {
+    if (!id && req.method === "GET") return { deployments: deployments.list() };
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      const target = text(body, "target");
+      if (id === "confirm") return { deployment: deployments.confirm(target, text(body, "commit")) };
+      if (id === "cancel") return { deployment: deployments.cancel(target) };
+      const landing = landings.list().find((other) => other.target === target && other.status === "running");
+      if (landing) throw new RunnerError(409, `${landing.branch} is being landed. Wait for it to finish.`);
+      if (!id) return { deployment: deployments.start(target, typeof body.branch === "string" ? body.branch : null) };
+    }
+  }
+  if (root === "branches" && id === "delete" && req.method === "POST") {
+    const body = await readBody(req);
+    const target = text(body, "target");
+    await deleteLandedBranch(repos, { target, branch: text(body, "branch"), head: text(body, "head") });
+    return {};
   }
   if (root !== "jobs") throw new RunnerError(404, "No such route.");
   if (!id) {
