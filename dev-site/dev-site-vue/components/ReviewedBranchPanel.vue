@@ -11,7 +11,10 @@
       </div>
     </header>
 
-    <JobStageBar :subdomain="subdomain" :work="branch" :stage="branch.stage" />
+    <JobStageBar :subdomain="subdomain" :work="branch" :stage="branch.stage">
+      <v-btn v-if="branch.stage.name === 'done'" size="small" variant="flat" color="primary" :loading="remove.isPending.value" data-test="clean-up" title="Deletes the branch from your checkout. Its work is on the main branch." @click="remove.mutate({ target: branch.target, branch: branch.branch, head: branch.head })">Clean up</v-btn>
+    </JobStageBar>
+    <v-alert v-if="remove.error.value" type="warning" variant="tonal" density="compact" class="ma-2">{{ remove.error.value.message }}</v-alert>
 
     <div class="branch__notes">
       <p class="text-medium-emphasis">This branch isn't an agent job's: it's worked on in your checkout. These are its review notes.</p>
@@ -30,6 +33,7 @@
 /** A branch that isn't a job's: what's next for it, and what its review notes say it does. */
 import { computed } from "vue";
 import type { ReviewedBranch } from "@saflib/dev-site-spec";
+import { useDeleteLandedBranch } from "@saflib/dev-site-sdk/requests/agent-jobs/delete-branch";
 import { useReviewNarrative } from "@saflib/dev-site-sdk/requests/review/narrative";
 import { jobRepo, reviewLink } from "../agent-jobs.ts";
 import JobStageBar from "./JobStageBar.vue";
@@ -38,6 +42,7 @@ import ReviewMarkdown from "./review/ReviewMarkdown.vue";
 const props = defineProps<{ subdomain: string; branch: ReviewedBranch }>();
 defineEmits<{ hide: [] }>();
 
+const remove = useDeleteLandedBranch(props.subdomain);
 const query = useReviewNarrative(props.subdomain, "", () => props.branch.branch, () => jobRepo(props.branch));
 const narrative = computed(() => query.data.value?.narrative ?? null);
 </script>

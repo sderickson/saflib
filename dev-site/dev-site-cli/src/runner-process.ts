@@ -32,7 +32,7 @@ export async function runnerBusy(): Promise<string | null> {
   const parts = [
     ...(jobs.length ? [`${jobs.join(", ")} ${jobs.length === 1 ? "is" : "are"} at work`] : []),
     ...(landing.length ? [`${landing.join(", ")} ${landing.length === 1 ? "is" : "are"} landing`] : []),
-    ...(deploying.length ? [`${deploying.join(", ")} ${deploying.length === 1 ? "is" : "are"} being deployed (which gets to finish)`] : []),
+    ...(deploying.length ? [`${deploying.join(", ")} ${deploying.length === 1 ? "is" : "are"} being deployed`] : []),
   ];
   return parts.join(", and ") || null;
 }

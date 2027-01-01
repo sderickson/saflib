@@ -5,15 +5,16 @@
         <v-btn v-if="status !== 'waiting'" size="small" :variant="branch ? 'outlined' : 'flat'" color="primary" prepend-icon="mdi-rocket-launch-outline" :loading="start.isPending.value || status === 'checking' || status === 'deploying'" @click="check()">
           {{ status === "failed" || status === "cancelled" ? "Try again" : `Deploy${branch ? " without landing" : ""}` }}
         </v-btn>
-        <v-btn v-if="status === 'checking'" size="small" variant="text" :loading="cancel.isPending.value" @click="cancel.mutate({ repo })">Cancel</v-btn>
+        <v-btn v-if="status === 'checking' || status === 'deploying'" size="small" variant="text" :loading="cancel.isPending.value" :disabled="cancelling" data-test="cancel-deploy" @click="cancel.mutate({ repo })">{{ cancelling ? "Cancelling" : "Cancel" }}</v-btn>
       </template>
       <span class="text-body-2">
         <template v-if="other">{{ other }}</template>
+        <template v-else-if="cancelling">It stops as soon as it can. If production is being changed right now, that finishes first.</template>
         <template v-else-if="status === 'checking'">Comparing with production. Nothing is deployed until you say so.</template>
         <template v-else-if="status === 'waiting'">Nothing is deployed yet. This is what would be:</template>
-        <template v-else-if="status === 'deploying'">Deploying, which can't be stopped halfway. You can leave this page.</template>
+        <template v-else-if="status === 'deploying'">Deploying. You can leave this page.</template>
         <template v-else-if="status === 'deployed'"><v-icon icon="mdi-check" color="success" size="18" /> {{ deployment?.plan ? "Deployed." : "Production already runs this, so there was nothing to deploy." }}</template>
-        <template v-else-if="status === 'cancelled'">Cancelled, with nothing deployed.</template>
+        <template v-else-if="status === 'cancelled'">Cancelled.</template>
         <template v-else-if="status === 'failed'">It didn't finish. What happened is below.</template>
         <template v-else>Shows what would change in production first.</template>
       </span>
@@ -38,14 +39,14 @@
 
 <script setup lang="ts">
 /** Deploys an approved branch, or a repository's main one: checks what would change, asks, and shows how it's going. */
-import { computed } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { useCancelDeployment } from "@saflib/dev-site-sdk/requests/deployments/cancel";
 import { useConfirmDeployment } from "@saflib/dev-site-sdk/requests/deployments/confirm";
 import { useDeployments } from "@saflib/dev-site-sdk/requests/deployments/list";
 import { useStartDeployment } from "@saflib/dev-site-sdk/requests/deployments/start";
 
-/** `branch`: null for the main one, left out for whichever is being deployed. `repo`: null for the dev site's own repository, which isn't deployed. */
-const props = defineProps<{ subdomain: string; repo: string | null; branch?: string | null }>();
+/** `branch`: null for the main one, left out for whichever is being deployed. `autostart`: as if its button had been pressed. `repo`: null for the dev site's own repository, which isn't deployed. */
+const props = defineProps<{ subdomain: string; repo: string | null; branch?: string | null; autostart?: boolean }>();
 
 const query = useDeployments(props.subdomain);
 const start = useStartDeployment(props.subdomain);
@@ -73,6 +74,14 @@ const check = () => {
   cancel.reset();
   start.mutate({ repo: props.repo!, ...(props.branch ? { branch: props.branch } : {}) });
 };
+// Until it has stopped; then the next one starts afresh.
+const cancelling = computed(() => cancel.isSuccess.value && (status.value === "checking" || status.value === "deploying"));
+watch(() => latest.value?.ended_at, (ended) => {
+  if (ended) cancel.reset();
+});
+onMounted(() => {
+  if (props.autostart) check();
+});
 const problem = computed(() => (start.error.value ?? confirm.error.value ?? cancel.error.value)?.message);
 </script>
 

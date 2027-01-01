@@ -22,6 +22,19 @@
       </span>
       <span v-if="['land', 'landing', 'deploying'].includes(job.stage.name) && job.stage.detail" class="jobs-nav__detail">{{ job.stage.detail }}</span>
     </router-link>
+    <section v-if="landed.length" class="jobs-nav__deleted" aria-label="Landed branches" data-test="landed-branches">
+      <div class="d-flex align-center ga-2">
+        <strong>To clean up</strong>
+        <v-spacer />
+        <v-btn v-if="landed.length > 1" size="x-small" variant="text" :loading="cleaning" @click="cleanUp(landed)">All {{ landed.length }}</v-btn>
+      </div>
+      <div v-for="branch in landed" :key="branch.id" class="d-flex align-center ga-2" :title="`${branch.title}. ${branch.stage.detail ?? ''}`">
+        <span class="jobs-nav__id">{{ branch.target }}: {{ branch.branch }}</span>
+        <v-spacer />
+        <v-btn size="x-small" variant="text" :aria-label="`Clean up ${branch.branch}`" :disabled="cleaning" @click="cleanUp([branch])">Clean up</v-btn>
+      </div>
+      <p v-for="problem in problems" :key="problem" class="text-error mb-0">{{ problem }}</p>
+    </section>
     <section v-if="deleted.length" class="jobs-nav__deleted" aria-label="Deleted jobs" data-test="deleted-jobs">
       <div v-for="job in deleted" :key="job.id" class="d-flex align-center ga-2" :title="job.title">
         <span class="jobs-nav__id">Deleted {{ job.id }}</span>
@@ -35,8 +48,9 @@
 
 <script setup lang="ts">
 /** Every job, then the other branches under review, with what each needs or what it's doing on a colored bar. */
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import { useDeleteLandedBranch } from "@saflib/dev-site-sdk/requests/agent-jobs/delete-branch";
 import { useRestoreAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/restore";
 import type { DevSiteResponseBody, ReviewedBranch } from "@saflib/dev-site-spec";
 import { STAGES, type ListedJob } from "../agent-jobs.ts";
@@ -47,9 +61,23 @@ const router = useRouter();
 const restore = useRestoreAgentJob(props.subdomain);
 const undo = (id: string) => restore.mutate({ id }, { onSuccess: () => router.push(`/jobs/${id}`) });
 
+/** Nothing left to do for these but to delete them from the checkout. */
+const landed = computed(() => props.branches.filter(({ stage }) => stage.name === "done"));
+const remove = useDeleteLandedBranch(props.subdomain);
+const cleaning = ref(false);
+const problems = ref<string[]>([]);
+const cleanUp = async (branches: ReviewedBranch[]) => {
+  cleaning.value = true;
+  problems.value = [];
+  for (const { target, branch, head } of branches) {
+    await remove.mutateAsync({ target, branch, head }).catch((error: Error) => problems.value.push(error.message));
+  }
+  cleaning.value = false;
+};
+
 const work = computed(() => [
   ...props.jobs.map((job) => ({ ...job, name: job.id, corner: job.memory_mb === null ? null : `${job.memory_mb} MB`, cornerTitle: "Memory its containers use" })),
-  ...props.branches.map((branch) => ({ ...branch, name: branch.branch, corner: branch.target, cornerTitle: "A branch in your checkout of this repository, with no agent job" })),
+  ...props.branches.filter(({ stage }) => stage.name !== "done").map((branch) => ({ ...branch, name: branch.branch, corner: branch.target, cornerTitle: "A branch in your checkout of this repository, with no agent job" })),
 ]);
 </script>
 

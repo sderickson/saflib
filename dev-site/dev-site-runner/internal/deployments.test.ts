@@ -9,7 +9,7 @@ const COMMIT = "c0ffee";
 const COMMAND = `
   const plan = { commit: "${COMMIT}", deploys: [], skipped: [], warnings: [] };
   console.log(process.argv.slice(1).join(" "));
-  const stop = () => { console.log("cleaned up"); process.exit(1); };
+  const stop = () => { console.log("cleaned up"); process.send({ type: "cancelled" }, () => process.exit(1)); };
   process.on("SIGTERM", stop);
   process.on("message", (message) => {
     process.off("SIGTERM", stop);
@@ -39,7 +39,6 @@ describe("Deployments", () => {
     expect(() => all.confirm("shop", "another")).toThrow("isn't waiting any more");
     expect(all.confirm("shop", COMMIT).status).toBe("deploying");
     expect(() => all.confirm("shop", COMMIT)).toThrow("isn't waiting any more");
-    expect(() => all.cancel("shop")).toThrow("can't be stopped halfway");
     await reaches(all, "deployed");
     expect(all.list()[0]).toMatchObject({ commit: COMMIT, same: ["old"], log: "--repo=@shop --branch=topic\ndeploy\n" });
 
@@ -69,7 +68,15 @@ describe("Deployments", () => {
     expect(() => all.cancel("shop")).toThrow("isn't being deployed");
   });
 
-  it("lets what's being deployed finish when the runner stops", async () => {
+  it("says one failed that did so after it was asked to stop", async () => {
+    const all = deployments(`process.on("SIGTERM", () => process.exit(1)); console.log("ready"); setInterval(() => {}, 1000)`);
+    all.start("shop", null);
+    await vi.waitFor(() => expect(all.list()[0]!.log).toContain("ready"));
+    all.cancel("shop");
+    await reaches(all, "failed");
+  });
+
+  it("lets a change to production finish when the runner stops", async () => {
     const all = deployments();
     all.start("shop", null);
     await reaches(all, "waiting");

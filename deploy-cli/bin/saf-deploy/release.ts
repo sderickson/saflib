@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import { loadDeployConfig } from "../../src/config.ts";
+import { loadDeployConfig, registryImages } from "../../src/config.ts";
 import {
   action,
   buildProductionImages,
@@ -14,12 +14,15 @@ import {
   upScript,
 } from "../../src/remote.ts";
 
+/** The exit code after a SIGTERM that came in time, as a shell has it. */
+const STOPPED = 143;
+
 export const addReleaseCommand = (program: Command) => {
   imageOptions(
     program
       .command("release")
       .description(
-        "Full deploy: push images, sync remote-assets, pull images on the server, and bring the stack up.",
+        "Full deploy: push images, pull them on the server, sync remote-assets, and bring the stack up. A SIGTERM stops it until it gets to syncing, with production as it was; after that it finishes.",
       )
       .option(
         "--if-changed",
@@ -36,11 +39,24 @@ export const addReleaseCommand = (program: Command) => {
           return;
         }
       }
+      // Until the server's files change, stopping leaves production as it was.
+      let committed = false;
+      process.on("SIGTERM", () => {
+        if (committed) return console.log("Too late to stop: production is being changed.");
+        console.log("Stopped. Production is as it was.");
+        process.exit(STOPPED);
+      });
       console.log("== push");
       await buildProductionImages(config, { ...options, push: true });
+      const images = registryImages(config);
+      if (images.length) {
+        console.log("\n== pull");
+        await runRemote(config, readRemoteScript("pull"), { SAF_IMAGES: images.join(" ") });
+      }
+      committed = true;
       console.log("\n== sync");
       await syncAssets(config);
-      console.log("\n== pull");
+      // Any the compose files don't name outright.
       await runRemote(config, readRemoteScript("pull"));
       console.log("\n== up");
       await runRemote(config, upScript());

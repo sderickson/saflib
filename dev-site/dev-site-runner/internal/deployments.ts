@@ -76,6 +76,7 @@ export class Deployments {
     const child = spawn(program!, [...args, `--repo=@${targetId}`, ...(branch ? [`--branch=${branch}`] : [])], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe", "ipc"] });
     this.children.set(deployment, child);
     let done = false;
+    let stopped = false;
     const add = (chunk: string) => {
       deployment.log = (deployment.log + chunk).slice(-MAX_LOG);
     };
@@ -83,14 +84,15 @@ export class Deployments {
     child.stderr!.setEncoding("utf8").on("data", add);
     child.on("message", (message: DeployMessage) => {
       if (message.type === "plan") return this.wait(deployment, message.plan);
+      if (message.type === "cancelled") return void (stopped = true);
       done = true;
       deployment.commit = message.commit;
       deployment.same = message.same;
     });
     child.on("error", (error) => add(error.message));
-    child.on("close", (code) => {
+    child.on("close", (code, signal) => {
       this.children.delete(deployment);
-      deployment.status = code === 0 && done ? "deployed" : this.cancelled.has(deployment) ? "cancelled" : "failed";
+      deployment.status = code === 0 && done ? "deployed" : stopped || (signal === "SIGTERM" && this.cancelled.has(deployment)) ? "cancelled" : "failed";
       deployment.ended_at = new Date().toISOString();
       this.log(`${targetId}: ${{ deployed: "deployed", cancelled: "deploy cancelled" }[deployment.status as string] ?? "deploying failed"}`);
       void this.save();
@@ -109,22 +111,23 @@ export class Deployments {
     return deployment;
   }
 
-  /** Calls off one that hasn't started deploying. */
+  /** Asks one to stop. It finishes what it's changing in production first, so it can be `deploying` for a while yet. */
   cancel(targetId: string): Deployment {
     const deployment = this.latest.get(targetId);
     if (!deployment || over(deployment)) throw new RunnerError(409, `${targetId} isn't being deployed.`);
-    if (deployment.status === "deploying") throw new RunnerError(409, "It's deploying, which can't be stopped halfway.");
+    if (this.cancelled.has(deployment)) return deployment;
+    this.log(`${targetId}: cancelling the deploy`);
     this.cancelled.add(deployment);
     this.children.get(deployment)?.kill("SIGTERM");
     return deployment;
   }
 
-  /** For when the runner itself is stopping: calls off what it can, and waits for what's being deployed. */
+  /** For when the runner itself is stopping: cancels each, and waits for what it's changing in production. */
   async close(): Promise<void> {
     await Promise.allSettled(
       [...this.children].map(([deployment, child]) => {
         const closed = once(child, "close");
-        if (deployment.status !== "deploying") this.cancel(deployment.target);
+        this.cancel(deployment.target);
         return closed;
       }),
     );

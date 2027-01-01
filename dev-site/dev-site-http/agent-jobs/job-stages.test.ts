@@ -133,7 +133,7 @@ it("lists branches under review that aren't a job's, until they're done", async 
   running = { current: { started_at: "2026-01-04", release_commit_root: other }, deploys: [] };
   deployments = [{ target: "store", branch: null, status: "deployed", plan: null, log: "", commit: head, same: [other], ended_at }];
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 130_000 });
-  expect(await branches()).toEqual([]);
+  expect((await branches())[0].stage).toEqual({ name: "done", detail: "Running in Shop." });
   vi.useRealTimers();
 });
 
@@ -143,9 +143,10 @@ it("sees that a product runs it, deployed from here or not", async () => {
   await request(lease.app).put("/api/review/narrative").send({ repo: "@store", head: "again", markdown: `# Again\n\nWhy.\n\n## Fix: Thing\n\nCommits: ${head.slice(0, 8)}\n\nWhat.\n` });
   git("update-ref", "refs/remotes/origin/main", head);
   const branches = async () => (await listed()).branches;
-  expect((await branches())[0].stage.name).toBe("deploy");
+  const again = async () => (await branches()).find((listed: { branch: string }) => listed.branch === "again").stage.name;
+  expect(await again()).toBe("deploy");
   running = { current: { started_at: "2026-01-04", release_commit_root: head }, deploys: [] };
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 200_000 });
-  expect(await branches()).toEqual([]);
+  expect(await again()).toBe("done");
   vi.useRealTimers();
 });

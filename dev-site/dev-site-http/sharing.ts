@@ -109,7 +109,7 @@ export function createSharing(app: express.Express, options: { hostPort?: number
       return;
     }
     // Express matches paths without regard to case, so this must too.
-    if (/^\/api\/(ops|agent-jobs|landings|deployments)(\/|$)/i.test(req.path)) {
+    if (/^\/api\/(ops|agent-jobs|landed-branches|landings|deployments)(\/|$)/i.test(req.path)) {
       res.status(403).json({ message: "Production ops data and agent jobs aren't shared. They're only served on the owner's machine." });
       return;
     }

@@ -96,6 +96,14 @@ export function loadDeployConfig(
   };
 }
 
+/** The images of this deploy's own registry that its compose files name outright, for the server to pull. */
+export function registryImages(config: DeployConfig): string[] {
+  const registry = config.containerRegistry;
+  if (!registry) return [];
+  const named = config.composeFiles.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/^\s*image:\s*["']?([^\s"'#]+)/gm)].map((match) => match[1]!.replace(/\$(\{CONTAINER_REGISTRY\}|CONTAINER_REGISTRY\b)/, registry)));
+  return [...new Set(named)].filter((image) => image.startsWith(`${registry}/`) && !image.includes("$"));
+}
+
 /** How to name a config's target and host in output, e.g. `next (root@host)`. */
 export function describeTarget(config: DeployConfig): string {
   const host = config.env.SSH_HOSTNAME;

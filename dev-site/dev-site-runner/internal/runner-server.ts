@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import http from "node:http";
+import { deleteLandedBranch } from "./delete-branch.ts";
 import type { Deployments } from "./deployments.ts";
 import type { Landings } from "./landings.ts";
-import { RunnerError, type Runner } from "./runner.ts";
+import { RunnerError, type JobTarget, type Runner } from "./runner.ts";
 
 const MAX_BODY = 200_000;
 
@@ -11,6 +12,8 @@ interface Services {
   runner: Runner;
   landings: Landings;
   deployments: Deployments;
+  /** The repositories it may be asked about. */
+  repos: Pick<JobTarget, "id" | "repo">[];
 }
 
 /**
@@ -39,7 +42,7 @@ export function createRunnerServer(services: Services, secret: string): http.Ser
   });
 }
 
-async function route({ runner, landings, deployments }: Services, req: http.IncomingMessage): Promise<unknown> {
+async function route({ runner, landings, deployments, repos }: Services, req: http.IncomingMessage): Promise<unknown> {
   const url = new URL(req.url ?? "/", "http://runner");
   const [, root, id, action] = url.pathname.split("/");
   const is = (method: string, wanted?: string) => req.method === method && action === wanted;
@@ -67,6 +70,12 @@ async function route({ runner, landings, deployments }: Services, req: http.Inco
       if (landing) throw new RunnerError(409, `${landing.branch} is being landed. Wait for it to finish.`);
       if (!id) return { deployment: deployments.start(target, typeof body.branch === "string" ? body.branch : null) };
     }
+  }
+  if (root === "branches" && id === "delete" && req.method === "POST") {
+    const body = await readBody(req);
+    const target = text(body, "target");
+    await deleteLandedBranch(repos, { target, branch: text(body, "branch"), head: text(body, "head") });
+    return {};
   }
   if (root !== "jobs") throw new RunnerError(404, "No such route.");
   if (!id) {

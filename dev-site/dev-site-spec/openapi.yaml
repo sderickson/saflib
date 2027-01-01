@@ -104,6 +104,9 @@ paths:
       $ref: "./routes/agent-jobs/run.yaml#/runAgentJob"
     delete:
       $ref: "./routes/agent-jobs/stop-run.yaml#/stopAgentJobRun"
+  /api/landed-branches/delete:
+    put:
+      $ref: "./routes/agent-jobs/delete-branch.yaml#/deleteLandedBranch"
   /api/landings:
     get:
       $ref: "./routes/landings/list.yaml#/listLandings"

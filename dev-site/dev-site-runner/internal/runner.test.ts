@@ -61,7 +61,8 @@ beforeEach(async () => {
     jobMemory: vi.fn(async () => new Map([["shop-1", 75]])),
   };
 });
-afterEach(() => rm(dir, { recursive: true, force: true }));
+// A job may still be saving.
+afterEach(() => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }));
 
 const started = async (runner: Runner) => {
   await runner.create({ target: "shop", message: "fix it", model: "m", base: "main" });
@@ -333,7 +334,7 @@ describe("Runner", () => {
 
 describe("createRunnerServer", () => {
   it("answers only with the secret, and only its own routes", async () => {
-    const server = createRunnerServer({ runner: await makeRunner(), landings: new Landings([], []), deployments: new Deployments([], [], tmpdir()) }, "s3cret");
+    const server = createRunnerServer({ runner: await makeRunner(), landings: new Landings([], []), deployments: new Deployments([], [], tmpdir()), repos: [] }, "s3cret");
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const ask = (route: string, authorization: string, init: RequestInit = {}) => fetch(url + route, { ...init, headers: { authorization } });

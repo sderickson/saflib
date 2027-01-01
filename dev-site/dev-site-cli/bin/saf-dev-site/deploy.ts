@@ -1,7 +1,7 @@
 import type { Command } from "commander";
 import { createInterface } from "node:readline/promises";
 import { GO_AHEAD, type DeployMessage, type DeployPlan } from "@saflib/dev-site-runner/lib/deploy-messages";
-import { deployRepo } from "../../src/deploy-repo.ts";
+import { CancelledError, deployRepo } from "../../src/deploy-repo.ts";
 import { reviewSite, siteUrl } from "../../src/review-site.ts";
 
 /** `deploy`: compare with production, ask, then release what differs. */
@@ -16,10 +16,10 @@ export const addDeployCommand = (program: Command) => {
     .option("--url <url>", "The dev site the branch is approved on (default $DEV_SITE_URL or http://localhost:3099)")
     .action(async (options: { branch?: string; repo?: string; url?: string }) => {
       const stop = new AbortController();
-      let deploying = false;
       const cancel = () => {
-        if (deploying) return console.log("It's deploying, which can't be stopped halfway.");
-        stop.abort(new Error("Cancelled. Nothing was deployed."));
+        if (stop.signal.aborted) return;
+        console.log("Cancelling. If production is being changed right now, that finishes first.");
+        stop.abort(new CancelledError("Cancelled. Nothing was deployed."));
       };
       process.on("SIGTERM", cancel);
       process.on("SIGINT", cancel);
@@ -43,10 +43,12 @@ export const addDeployCommand = (program: Command) => {
             const yes = process.send ? goAhead(stop.signal) : askInTerminal(stop.signal);
             await tell({ type: "plan", plan });
             await yes;
-            deploying = true;
           },
         });
         await tell({ type: "deployed", ...result });
+      } catch (error) {
+        if (error instanceof CancelledError) await tell({ type: "cancelled" });
+        throw error;
       } finally {
         process.off("disconnect", cancel);
         // Or it would keep this process going.

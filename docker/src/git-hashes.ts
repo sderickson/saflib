@@ -88,6 +88,8 @@ function getGitHash(cwd: string): string | null {
 }
 
 function withDirtySuffix(cwd: string, hash: string): string {
+  // A checkout made to deploy from has only what's committed, and what builds generate in it.
+  if (process.env.SAF_CLEAN_CHECKOUT === "1") return hash;
   return hasUncommittedChanges(cwd) ? `${hash}-dirty` : hash;
 }
 

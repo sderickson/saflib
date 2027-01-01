@@ -19,6 +19,8 @@ export interface DeployPlan {
 /** What the deploy command tells the runner, over their IPC channel. */
 export type DeployMessage =
   | { type: "plan"; plan: DeployPlan }
+  /** It was asked to stop, and did. */
+  | { type: "cancelled" }
   /** `same`: other commits that the deployed one doesn't differ from, for what's deployed. */
   | { type: "deployed"; commit: string; same: string[] };
 

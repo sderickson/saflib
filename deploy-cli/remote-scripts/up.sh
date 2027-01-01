@@ -136,6 +136,8 @@ if [ -n "$new" ]; then
   echo "The $new color is live."
 fi
 
+rm -f .saf-unfinished
+
 if [ "${SAF_DEPLOY_LOCAL:-}" != 1 ]; then
   docker_cmd system prune -f
 fi

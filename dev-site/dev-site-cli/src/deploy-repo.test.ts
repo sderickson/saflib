@@ -191,6 +191,13 @@ describe("deployRepo", () => {
     expect((await deploy()).plan!.warnings).toEqual([expect.stringContaining("lib/db/migrations/1.sql")]);
   });
 
+  it("stops before the next deploy when it's cancelled during one, and says what's been deployed", async () => {
+    const stop = new AbortController();
+    const run = vi.fn(async () => stop.abort());
+    await expect(deploy({ signal: stop.signal, run })).rejects.toThrow("Cancelled. Deployed before that: deploy. As they were: blog/deploy, shop/deploy.");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("deploys nothing once it's called off", async () => {
     const stop = new AbortController();
     const run = vi.fn();

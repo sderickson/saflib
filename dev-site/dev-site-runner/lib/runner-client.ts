@@ -67,6 +67,9 @@ export class RunnerClient {
   confirmDeployment = (deployment: { target: string; commit: string }) => this.ask<{ deployment: Deployment }>("POST", "/deployments/confirm", deployment);
   cancelDeployment = (deployment: Pick<Deployment, "target">) => this.ask<{ deployment: Deployment }>("POST", "/deployments/cancel", deployment);
 
+  /** One that has landed, still at `head`. */
+  deleteBranch = (branch: { target: string; branch: string; head: string }) => this.ask<object>("POST", "/branches/delete", branch);
+
   private async address(): Promise<RunnerAddress> {
     try {
       return JSON.parse(await readFile(addressFile(this.dir), "utf8"));

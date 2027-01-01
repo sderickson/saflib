@@ -2,7 +2,7 @@ type: object
 description: >
   One product's ops status, from its own ops API (`GET /ops/digest` and
   `/ops/deploys`), for the row it gets in the table of all products.
-required: [ id, name, repo, api, admin, state, message, checked_at, tone, attention, tiles, last_deploy, saflib ]
+required: [ id, name, repo, api, admin, state, message, checked_at, tone, attention, tiles, last_deploy, target, saflib ]
 properties:
   id:
     type: string
@@ -57,11 +57,22 @@ properties:
     oneOf:
       - type: "null"
       - type: object
-        required: [ at, commit, landed ]
+        required: [ at, commit, compared ]
         properties:
           at: { type: string, format: date-time }
           commit: { type: [ string, "null" ], description: The product repository's commit. }
-          landed: { type: [ boolean, "null" ], description: "Whether that's on the repository's main branch, as last fetched; null when that can't be told." }
+          compared:
+            type: [ string, "null" ]
+            enum: [ current, behind, unlanded, uncommitted, null ]
+            description: >
+              With the repository's main branch, as last fetched. `current`: it
+              runs all of it. `behind`: main has more. `unlanded`: it isn't on
+              main, such as a branch being tried out. `uncommitted`: it was
+              deployed along with changes that weren't committed. Null when that
+              can't be told.
+  target:
+    type: [ string, "null" ]
+    description: "Its repository's id, as the job runner has it, to deploy it by; null without the runner."
   saflib:
     description: The saflib on its repository's main branch; null when that isn't known, such as without the job runner.
     oneOf:

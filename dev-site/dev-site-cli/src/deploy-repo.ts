@@ -10,6 +10,9 @@ import type { ReviewSite } from "./review-publish.ts";
 
 const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
+/** It was asked to stop, and did, with production in one piece. */
+export class CancelledError extends Error {}
+
 /** A repository's deploy, and what it needs from outside. */
 export interface DeployOptions {
   repo: string;
@@ -18,11 +21,11 @@ export interface DeployOptions {
   log: (line: string) => void;
   /** Whether to go on, having seen the plan. Rejects when it's called off. */
   confirm: (plan: DeployPlan) => Promise<void>;
-  /** Called off before anything is deployed. */
+  /** Asks it to stop, which it does where that leaves production in one piece: not in the middle of changing it. */
   signal?: AbortSignal;
   /** For tests: compares a deploy package with its server, and runs `saf-deploy` in one. */
   diff?: (deployDir: string) => Promise<DeployDiff>;
-  run?: (deployDir: string, args: string[]) => Promise<void>;
+  run?: (deployDir: string, args: string[], signal?: AbortSignal) => Promise<void>;
 }
 
 /**
@@ -68,11 +71,14 @@ export async function deployRepo(options: DeployOptions): Promise<{ commit: stri
 
     const done: string[] = [];
     for (const { dir, steps: commands } of steps) {
+      const left = steps.map((step) => step.dir).filter((other) => other !== dir && !done.includes(other));
+      const stopped = () => new CancelledError(done.length ? `Cancelled. Deployed before that: ${done.join(", ")}. As they were: ${[dir, ...left].join(", ")}.` : "Cancelled. Nothing was deployed.");
+      if (signal?.aborted) throw stopped();
       log(`\n== Deploying ${dir}`);
       try {
-        for (const args of commands) await run(path.join(checkout, dir), args);
+        for (const args of commands) await run(path.join(checkout, dir), args, args[0] === "release" ? signal : undefined);
       } catch (error) {
-        const left = steps.map((step) => step.dir).filter((other) => other !== dir && !done.includes(other));
+        if (error instanceof CancelledError) throw stopped();
         throw new Error(
           `Deploying ${dir} failed: ${error instanceof Error ? error.message : String(error)}. ${done.length ? `Deployed before it: ${done.join(", ")}. ` : ""}${left.length ? `Not started: ${left.join(", ")}. ` : ""}Look at how production is doing before you try again.`,
         );
@@ -118,14 +124,39 @@ const diffPackage = (deployDir: string) => diffDeploy(loadDeployConfig(deployDir
 
 const SAF_DEPLOY = "deploy-cli/bin/saf-deploy/index.ts";
 
+/** What `saf-deploy release` ends with when it was told to stop in time. */
+const STOPPED = 143;
+
 /** Runs this saflib's `saf-deploy` in a deploy package. */
-function runSafDeploy(deployDir: string, args: string[]): Promise<void> {
+function runSafDeploy(deployDir: string, args: string[], signal?: AbortSignal): Promise<void> {
   const child = spawn(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", path.join(saflibRoot(), SAF_DEPLOY), ...args], {
     cwd: deployDir,
+    env: { ...process.env, SAF_CLEAN_CHECKOUT: "1" },
     stdio: ["ignore", "inherit", "inherit"],
+    // A group of its own: a Ctrl-C isn't for it, and what it started can be ended with it.
+    detached: true,
   });
+  const stop = () => child.kill("SIGTERM");
+  signal?.addEventListener("abort", stop, { once: true });
   return new Promise((resolve, reject) => {
     child.on("error", reject);
-    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`\`saf-deploy ${args.join(" ")}\` ended with ${code}`))));
+    child.on("exit", (code, killed) => {
+      signal?.removeEventListener("abort", stop);
+      if (code === 0) return resolve();
+      if (signal?.aborted && (code === STOPPED || killed === "SIGTERM")) {
+        endGroup(child.pid!);
+        return reject(new CancelledError());
+      }
+      reject(new Error(`\`saf-deploy ${args.join(" ")}\` ended with ${code}`));
+    });
   });
+}
+
+/** Ends the image builds a stopped release leaves. */
+function endGroup(leader: number): void {
+  try {
+    process.kill(-leader, "SIGTERM");
+  } catch {
+    // There are none.
+  }
 }

@@ -154,6 +154,25 @@ describe("AgentJobsPage", () => {
     expect((await mount("other is being deployed", { selected: "shop-1" })).find("[data-test=deploy] button").exists()).toBe(false);
   });
 
+  it("cleans up branches that are all done, saying which can't be", async () => {
+    const branch = (name: string) => ({ id: `shop:${name}`, target: "shop", branch: name, title: name, head: `${name}-head`, stage: { name: "done" as const, detail: "Landed." } });
+    let branches = [branch("one"), branch("two")];
+    server.use(
+      http.get("*/api/agent-jobs", () => HttpResponse.json({ problem: null, targets: [], jobs: [], branches, deleted: [] })),
+      http.put("*/api/landed-branches/delete", async ({ request }) => {
+        const body = (await request.json()) as { branch: string; head: string };
+        if (body.branch === "two") return HttpResponse.json({ message: "two is checked out in /src/shop." }, { status: 409 });
+        branches = branches.filter(({ head }) => head !== body.head);
+        return HttpResponse.json({});
+      }),
+    );
+    const wrapper = await mount("To clean up");
+    expect(wrapper.findAll("[data-test=job-nav]")).toHaveLength(0);
+    await wrapper.find("[data-test=landed-branches] button").trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("[data-test=landed-branches]").text()).toContain("two is checked out in /src/shop."));
+    await vi.waitFor(() => expect(wrapper.find("[data-test=landed-branches]").text()).not.toContain("shop: one"));
+  });
+
   it("sends the agent what went wrong with its landing", async () => {
     const job = fakeAgentJob({ stage: { name: "land-failed", detail: "CI failed" } });
     const { handlers, sent } = agentJobsHandlers({ jobs: [job] });

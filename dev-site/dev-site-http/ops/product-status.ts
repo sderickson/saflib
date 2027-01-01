@@ -21,7 +21,7 @@ async function getJson<T>(opsDir: string, product: ListedProduct, path: string):
 }
 
 /** A product's row, but for what only its repository can tell. */
-type ProductStatus = Omit<OpsProduct, "saflib" | "last_deploy"> & { last_deploy: Omit<NonNullable<OpsProduct["last_deploy"]>, "landed"> | null };
+type ProductStatus = Omit<OpsProduct, "saflib" | "target" | "last_deploy"> & { last_deploy: Omit<NonNullable<OpsProduct["last_deploy"]>, "compared"> | null };
 
 function newestDeploy(deploys: Deploys | null): ProductStatus["last_deploy"] {
   // What's running can be newer than the list, which leaves out putting the same build out again.

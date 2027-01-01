@@ -20,8 +20,7 @@ npx --prefix saflib saf-dev-site run    # http://localhost:3098, until Ctrl-C
 
 That stays in the foreground and shows what the site and the agents' runner
 log, with errors in red and without every page load. To restart, press Ctrl-C and run it again. If an agent is at work or a
-branch is landing, it says so and waits for a second Ctrl-C. A deploy that has
-started gets to finish first. `up` starts the
+branch is landing or being deployed, it says so and waits for a second Ctrl-C. `up` starts the
 same in the background, and `down` stops it.
 
 `run` and `up` read `saf-products.json` there:
@@ -61,7 +60,8 @@ The dev site's Jobs page hands work on a repository to Claude agents. Its
 sidebar says what each one is doing or needs from you: a reply, a review,
 landing, deploying, or deleting when it's all done. Branches with review notes
 that no agent job works on are there too, until they're landed and deployed,
-so work in your own checkout is followed the same way. From the command line,
+so work in your own checkout is followed the same way. After that, "Clean up"
+deletes the branch from your checkout, unless it's checked out. From the command line,
 `saf-dev-site job` does the same, with the name of the repository's folder:
 
 ```bash
@@ -128,16 +128,22 @@ your SSH key in 1Password too.
 
 ### Deploying
 
-"Deploy" is on a branch that has landed, and, as "Deploy without landing", on
+"Deploy" is on the Ops page, for a product that's out of date with the main
+branch, and deploys everything in its repository. It's also on a branch that
+has landed, and, as "Deploy without landing", on
 one that's approved, to try it in production first. It compares each of the
 repository's deploys with production, then shows what would change and waits
 for your yes. Nothing is deployed before that. What differs is then deployed
 in order, the platform (`deploy/`) first; the rest is left alone.
 
+"Cancel" works until production starts to change: the images are built, and the
+server has pulled them, by then. A change that has started finishes, and the
+deploys after it aren't started.
+
 It warns you about work in production that this would take out, such as a
 branch being tried out, and about database migrations, which going back to an
 earlier version doesn't undo. Until such a branch lands, the products running
-it say "Not on main" on the Ops page.
+it say "Not on main" on the Ops page, rather than "Out of date".
 
 It works from a checkout of its own: the main branch as it is on GitHub, or
 the commit you approved. Your git-ignored files in each `remote-assets/`, and

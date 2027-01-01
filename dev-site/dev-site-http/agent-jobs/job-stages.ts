@@ -25,14 +25,14 @@ const SQUASHED = "-squashed";
 const RUNNING_MS = 60_000;
 const running = new Map<string, { at: number; commit: Promise<string | null> }>();
 
-/** Branches found to be done, which they stay: by repository, name and commit. */
-const done = new Set<string>();
+/** Where branches found to be done are, which they stay: by repository, name and commit. */
+const done = new Map<string, AgentJobStage>();
 
 /**
  * The branches with review notes that aren't a job's: someone's own, or that
- * of an agent in the developer's checkout. One that's done is left out, as is
- * one that's gone, such as after a rebase under another name, and the copy
- * of one that publishing it made for its PR.
+ * of an agent in the developer's checkout. One that's gone is left out, such as
+ * after a rebase under another name, and the copy of one that publishing it
+ * made for its PR.
  */
 export async function reviewedBranches(context: DevSiteHttpContext, { targets, jobs, landings, deployments }: Runs): Promise<ReviewedBranch[]> {
   const { result: narratives } = await listReviewNarratives(context.dbKey);
@@ -43,15 +43,15 @@ export async function reviewedBranches(context: DevSiteHttpContext, { targets, j
     const { target: id, branch } = parseNarrativeKey(key);
     const target = targets.find((listed) => listed.id === id);
     const head = heads.get(id)?.get(branch);
-    if (!target || !head || done.has(`${key} ${head}`) || jobs.some((job) => job.target === id && job.branch === branch)) return null;
+    if (!target || !head || jobs.some((job) => job.target === id && job.branch === branch)) return null;
+    const listed = { id: `${id}:${branch}`, target: id, branch, title: document.title, head };
+    const over = done.get(`${key} ${head}`);
+    if (over) return { ...listed, stage: over };
     const landing = landingOf(landings, id, branch);
     const facts = await branchFacts(context, targetRepo(id), branch, target.products, deploymentOf(deployments, id));
     const stage = jobStage({ status: "idle", turn_failed: false }, { landing, ...facts });
-    if (stage.name === "done") {
-      done.add(`${key} ${head}`);
-      return null;
-    }
-    return { id: `${id}:${branch}`, target: id, branch, title: document.title, head, stage };
+    if (stage.name === "done") done.set(`${key} ${head}`, stage);
+    return { ...listed, stage };
   });
   return (await Promise.all(found)).filter((branch) => branch !== null);
 }
@@ -137,7 +137,11 @@ async function runsCommit({ ops_dir }: DevSiteHttpContext, git: Git, id: string,
     running.set(product.api, known);
   }
   const deployed = await known.commit;
-  if (deployed === null) return false;
+  return deployed !== null && (await includesWork(git, deployed, commit, deployment));
+}
+
+/** Whether a product that says it runs one commit has another's work. */
+export async function includesWork(git: Git, deployed: string, commit: string, deployment: Pick<Deployment, "commit" | "same"> | null): Promise<boolean> {
   if (await hasWork(git, deployed, commit)) return true;
   // Nothing in it had to be deployed for this product, so it still says it runs what it did.
   return deployment?.commit != null && deployment.same.includes(deployed) && (await hasWork(git, deployment.commit, commit));

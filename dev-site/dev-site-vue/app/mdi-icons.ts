@@ -5,6 +5,7 @@
 import {
   mdiConsole,
   mdiSourceBranch,
+  mdiRocketLaunchOutline,
   mdiSourceMerge,
   mdiHelpCircleOutline,
   mdiAlert,
@@ -105,6 +106,7 @@ export const mdiIconPaths: Record<string, string> = {
   "mdi-home": mdiHome,
   "mdi-library-shelves": mdiLibraryShelves,
   "mdi-plus": mdiPlus,
+  "mdi-rocket-launch-outline": mdiRocketLaunchOutline,
   "mdi-source-merge": mdiSourceMerge,
   "mdi-message-text-outline": mdiMessageTextOutline,
   "mdi-package-variant-closed": mdiPackageVariantClosed,

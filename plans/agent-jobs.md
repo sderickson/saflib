@@ -118,8 +118,10 @@ production before it's merged.
 - **Migrations don't roll back.** A branch that has one says so before it's
   deployed. Rolling back brings back the previous images only, and only for
   blue-green services.
-- One deploy per repository at a time, and not while it's landing. A deploy
-  can't be cancelled halfway; closing the page doesn't affect it.
+- One deploy per repository at a time, and not while it's landing. It can be
+  cancelled until production starts to change, which is when the new settings
+  are uploaded: containers that are running see those files. Closing the page
+  doesn't affect it.
 
 ## The Jobs page
 

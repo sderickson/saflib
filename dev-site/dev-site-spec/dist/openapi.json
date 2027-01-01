@@ -2687,6 +2687,88 @@
         }
       }
     },
+    "/api/landed-branches/delete": {
+      "put": {
+        "summary": "Clean up a branch that has landed",
+        "operationId": "deleteLandedBranch",
+        "x-public": true,
+        "description": "Deletes it from the developer's checkout, along with the squashed copy its PR was made from. It's refused when the branch isn't on the main branch, is at another commit, or is checked out.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "target",
+                  "branch",
+                  "head"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The repository's id."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "head": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The commit it was seen at."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It's deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There's no such repository or branch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It can't be deleted as it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/landings": {
       "get": {
         "summary": "Branches being landed",
@@ -6186,6 +6268,7 @@
           "attention",
           "tiles",
           "last_deploy",
+          "target",
           "saflib"
         ],
         "properties": {
@@ -6292,7 +6375,7 @@
                 "required": [
                   "at",
                   "commit",
-                  "landed"
+                  "compared"
                 ],
                 "properties": {
                   "at": {
@@ -6306,16 +6389,30 @@
                     ],
                     "description": "The product repository's commit."
                   },
-                  "landed": {
+                  "compared": {
                     "type": [
-                      "boolean",
+                      "string",
                       "null"
                     ],
-                    "description": "Whether that's on the repository's main branch, as last fetched; null when that can't be told."
+                    "enum": [
+                      "current",
+                      "behind",
+                      "unlanded",
+                      "uncommitted",
+                      null
+                    ],
+                    "description": "With the repository's main branch, as last fetched. `current`: it runs all of it. `behind`: main has more. `unlanded`: it isn't on main, such as a branch being tried out. `uncommitted`: it was deployed along with changes that weren't committed. Null when that can't be told.\n"
                   }
                 }
               }
             ]
+          },
+          "target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its repository's id, as the job runner has it, to deploy it by; null without the runner."
           },
           "saflib": {
             "description": "The saflib on its repository's main branch; null when that isn't known, such as without the job runner.",

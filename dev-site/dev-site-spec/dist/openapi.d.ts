@@ -616,6 +616,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/landed-branches/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Clean up a branch that has landed
+         * @description Deletes it from the developer's checkout, along with the squashed copy its PR was made from. It's refused when the branch isn't on the main branch, is at another commit, or is checked out.
+         */
+        put: operations["deleteLandedBranch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/landings": {
         parameters: {
             query?: never;
@@ -1732,9 +1752,14 @@ export interface components {
                 at: string;
                 /** @description The product repository's commit. */
                 commit: string | null;
-                /** @description Whether that's on the repository's main branch, as last fetched; null when that can't be told. */
-                landed: boolean | null;
+                /**
+                 * @description With the repository's main branch, as last fetched. `current`: it runs all of it. `behind`: main has more. `unlanded`: it isn't on main, such as a branch being tried out. `uncommitted`: it was deployed along with changes that weren't committed. Null when that can't be told.
+                 * @enum {string|null}
+                 */
+                compared: "current" | "behind" | "unlanded" | "uncommitted" | null;
             };
+            /** @description Its repository's id, as the job runner has it, to deploy it by; null without the runner. */
+            target: string | null;
             /** @description The saflib on its repository's main branch; null when that isn't known, such as without the job runner. */
             saflib: components["schemas"]["saflib-version"] | null;
         };
@@ -3434,6 +3459,63 @@ export interface operations {
                 };
             };
             /** @description The job runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    deleteLandedBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The repository's id. */
+                    target: string;
+                    branch: string;
+                    /** @description The commit it was seen at. */
+                    head: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It's deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description There's no such repository or branch. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description It can't be deleted as it is. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
             503: {
                 headers: {
                     [name: string]: unknown;
