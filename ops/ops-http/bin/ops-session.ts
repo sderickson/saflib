@@ -47,12 +47,21 @@ export interface OpsSessionDeps {
 
 const execFileAsync = promisify(execFile);
 
-/** The real thing: `fetch`, `op read`, and sessions in ~/.cache/saf-ops. */
-export const defaultDeps = (): OpsSessionDeps => ({
+/**
+ * The real thing: `fetch`, `op read`, and sessions in ~/.cache/saf-ops.
+ * `staySignedIn`: leaves signing out of 1Password to the caller, who has more
+ * to read, each of which would otherwise ask again.
+ */
+export const defaultDeps = ({ staySignedIn = false } = {}): OpsSessionDeps => ({
   fetch: globalThis.fetch,
   readSecret: async (ref) => {
-    const { stdout } = await execFileAsync("op", ["read", "--no-newline", ref]);
-    return stdout.trim();
+    try {
+      const { stdout } = await execFileAsync("op", ["read", "--no-newline", ref]);
+      return stdout.trim();
+    } finally {
+      // An approval is for everything in the account, and lasts for what runs in this terminal next.
+      if (!staySignedIn) await execFileAsync("op", ["signout"]).catch(() => {});
+    }
   },
   sessionDir: path.join(homedir(), ".cache", "saf-ops"),
   now: Date.now,

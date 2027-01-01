@@ -15,6 +15,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { LandStep } from "@saflib/dev-site-runner/lib/land-messages";
 import { rewriteNarrativeCommits, squashByBundles, type SquashBundle, type SquashResult, type SubmoduleMap } from "./review-squash.ts";
 
 /** The narrative as the dev site returns it. */
@@ -55,6 +56,8 @@ export interface PublishOptions extends PublishTarget {
   remote?: string;
   /** Squash and print the plan; push nothing, open and comment nothing. */
   dryRun?: boolean;
+  /** Waits for a yes before each push. Omitted: pushes straight away. */
+  confirm?: (step: LandStep) => Promise<void>;
   gh?: GhRunner;
   log?: (line: string) => void;
 }
@@ -136,6 +139,27 @@ function push(repo: string, remote: string, branch: string, tip: string, dryRun:
   return known ? "updated" : "created";
 }
 
+/** A remote's repository on GitHub, as `owner/name`, or its address elsewhere. */
+export function repositoryOf(repo: string, remote: string): string {
+  const address = git(repo, ["remote", "get-url", "--push", remote]);
+  return /github\.com[:/](.+?)(?:\.git)?$/.exec(address)?.[1] ?? address;
+}
+
+/** What a push is about to do, for the developer to say yes to. */
+export function landStep(action: "push" | "merge", r: { repo: string; remote: string; branch: string; base: string; tip: string }, done: Partial<Pick<LandStep, "checks" | "pull_request">> = {}): LandStep {
+  const commits = git(r.repo, ["log", "--format=%H %s", `refs/remotes/${r.remote}/${r.base}..${r.tip}`]).split("\n").filter(Boolean);
+  return {
+    action,
+    repository: repositoryOf(r.repo, r.remote),
+    branch: r.branch,
+    base: r.base,
+    commit: r.tip,
+    commits: commits.map((line) => ({ hash: line.slice(0, line.indexOf(" ")), subject: line.slice(line.indexOf(" ") + 1) })),
+    checks: done.checks ?? [],
+    pull_request: done.pull_request ?? null,
+  };
+}
+
 /** Whether a push failed because the developer's SSH key wasn't used, going by what git printed. */
 export const keyRefused = (stderr: string): boolean => /signing failed|Permission denied \(publickey/.test(stderr);
 
@@ -169,7 +193,7 @@ function pointAtMerge(map: SubmoduleMap, tip: string, merge: string): SubmoduleM
 /** Squashes, pushes, opens the PR and keeps its review comment, for one repo. */
 async function publishOne(
   target: PublishTarget,
-  opts: { remote: string; dryRun: boolean; gh: GhRunner; log: (l: string) => void; submoduleMaps: Record<string, SubmoduleMap>; dependsOn: string[] },
+  opts: { remote: string; dryRun: boolean; confirm?: PublishOptions["confirm"]; gh: GhRunner; log: (l: string) => void; submoduleMaps: Record<string, SubmoduleMap>; dependsOn: string[] },
 ): Promise<PublishedRepo> {
   const { log, gh, remote, dryRun } = opts;
   const repo = git(target.repo, ["rev-parse", "--show-toplevel"]);
@@ -201,6 +225,9 @@ async function publishOne(
   await target.site.putNarrative(rewriteNarrativeCommits(narrative.markdown, squash.groups), branch);
   const comment = reviewCommentBody(await target.site.getExport(branch));
 
+  if (!dryRun && revParse(repo, `refs/remotes/${remote}/${branch}`) !== squash.tip) {
+    await opts.confirm?.(landStep("push", { repo, remote, branch, base: narrative.base, tip: squash.tip }));
+  }
   const pushed = push(repo, remote, branch, squash.tip, dryRun, log);
   log(`  Push: ${pushed}`);
 
@@ -272,7 +299,7 @@ function hasOwnCommits(repo: string, remote: string): boolean {
  */
 export async function publishReview(options: PublishOptions): Promise<PublishedRepo[]> {
   const log = options.log ?? (() => {});
-  const common = { remote: options.remote ?? "origin", dryRun: options.dryRun ?? false, gh: options.gh ?? defaultGh, log };
+  const common = { remote: options.remote ?? "origin", dryRun: options.dryRun ?? false, confirm: options.confirm, gh: options.gh ?? defaultGh, log };
   const repo = git(options.repo, ["rev-parse", "--show-toplevel"]);
   const results: PublishedRepo[] = [];
   const submoduleMaps: Record<string, SubmoduleMap> = {};

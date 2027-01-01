@@ -1,6 +1,8 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
+import { GO_AHEAD } from "../lib/deploy-messages.ts";
+import type { LandMessage, LandStep } from "../lib/land-messages.ts";
 import { RunnerError, type JobTarget } from "./runner.ts";
 
 /** A branch being landed, or the last attempt at it. */
@@ -8,6 +10,8 @@ export interface Landing {
   target: string;
   branch: string;
   status: "running" | "landed" | "failed" | "cancelled";
+  /** What it waits for the developer's yes to, while it's `running`. */
+  step: LandStep | null;
   /** What the land command has printed. */
   log: string;
 }
@@ -18,8 +22,8 @@ const CLOSE_MS = 30_000;
 
 /**
  * Lands branches on the dev site's request, one at a time per repository,
- * each in a process of its own. Remembers how each went until the runner
- * stops.
+ * each in a process of its own, which waits for a yes before each use of the
+ * developer's SSH key. Remembers how each went until the runner stops.
  */
 export class Landings {
   private readonly targets: Pick<JobTarget, "id" | "repo">[];
@@ -46,28 +50,45 @@ export class Landings {
     const running = this.list().find((other) => other.target === targetId && other.status === "running");
     if (running) throw new RunnerError(409, `${running.branch} is being landed. Wait for it to finish.`);
 
-    const landing: Landing = { target: targetId, branch, status: "running", log: "" };
+    const landing: Landing = { target: targetId, branch, status: "running", step: null, log: "" };
     this.landings.set(`${targetId} ${branch}`, landing);
     const [program, ...args] = this.command;
     const repo = targetId === "saflib" ? [] : [`--repo=@${targetId}`];
-    const child = spawn(program!, [...args, `--branch=${branch}`, ...repo], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(program!, [...args, `--branch=${branch}`, ...repo], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe", "ipc"] });
     this.children.set(landing, child);
     const add = (chunk: string) => {
       landing.log = (landing.log + chunk).slice(-MAX_LOG);
       for (const line of chunk.split("\n").filter((text) => text.trim())) this.log(`${branch}: ${line.trim()}`);
     };
-    child.stdout.setEncoding("utf8").on("data", add);
-    child.stderr.setEncoding("utf8").on("data", add);
+    child.stdout!.setEncoding("utf8").on("data", add);
+    child.stderr!.setEncoding("utf8").on("data", add);
+    child.on("message", ({ step }: LandMessage) => {
+      landing.step = step;
+      this.log(`${branch}: waiting for a yes to ${step.action}`);
+    });
     child.on("error", (error) => {
       add(error.message);
       landing.status = "failed";
     });
     child.on("close", (code) => {
       this.children.delete(landing);
+      landing.step = null;
       // One that was too far along to be cancelled has landed.
       landing.status = code === 0 ? "landed" : this.cancelled.has(landing) ? "cancelled" : "failed";
       this.log(`${branch}: ${{ landed: "landed", cancelled: "landing cancelled", failed: "landing failed" }[landing.status]}`);
     });
+    return landing;
+  }
+
+  /** Goes ahead with the step a landing waits with; `action` and `commit` are of the one the developer saw. */
+  confirm(targetId: string, branch: string, { action, commit }: Pick<LandStep, "action" | "commit">): Landing {
+    const landing = this.landings.get(`${targetId} ${branch}`);
+    if (!landing?.step || landing.step.action !== action || landing.step.commit !== commit || this.cancelled.has(landing)) {
+      throw new RunnerError(409, "That isn't waiting any more. Look at what it's doing now.");
+    }
+    landing.step = null;
+    this.log(`${branch}: told to ${action} ${commit.slice(0, 9)}`);
+    this.children.get(landing)!.send(GO_AHEAD);
     return landing;
   }
 

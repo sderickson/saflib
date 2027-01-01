@@ -120,6 +120,9 @@ paths:
   /api/review/landed:
     get:
       $ref: "./routes/review/list-landed.yaml#/listLandedReviews"
+  /api/landings/confirm:
+    put:
+      $ref: "./routes/landings/confirm.yaml#/confirmLanding"
   # END WORKFLOW AREA
 
 components:

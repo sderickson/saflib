@@ -3147,6 +3147,95 @@
           }
         }
       }
+    },
+    "/api/landings/confirm": {
+      "put": {
+        "summary": "Go ahead with what a landing waits with",
+        "operationId": "confirmLanding",
+        "x-public": true,
+        "description": "Lets a landing do its `step`: read the GitHub token, push the branch, or merge it. 1Password, or the developer's SSH agent, may ask them next.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "branch",
+                  "action",
+                  "commit"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^@[^/]+$",
+                    "description": "Which product, as `@<id>`. Left out for the dev site's own repository."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "sign-in",
+                      "push",
+                      "merge"
+                    ],
+                    "description": "The action of the step that was shown."
+                  },
+                  "commit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The commit of the step that was shown."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It is going ahead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "landing"
+                  ],
+                  "properties": {
+                    "landing": {
+                      "$ref": "#/components/schemas/landing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That step isn't waiting any more.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6416,6 +6505,87 @@
               "cancelled"
             ]
           },
+          "step": {
+            "description": "What it waits for the developer's yes to, while it's `running`; null when it isn't waiting.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "action",
+                  "repository",
+                  "branch",
+                  "base",
+                  "commit",
+                  "commits",
+                  "checks",
+                  "pull_request"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "sign-in",
+                      "push",
+                      "merge"
+                    ],
+                    "description": "`sign-in`: read the GitHub token from 1Password. `push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch."
+                  },
+                  "repository": {
+                    "type": "string",
+                    "description": "The repository on GitHub, as `owner/name`, or its address elsewhere."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "description": "The branch that's pushed, or merged and then deleted."
+                  },
+                  "base": {
+                    "type": "string",
+                    "description": "The main branch."
+                  },
+                  "commit": {
+                    "type": "string",
+                    "description": "The branch's last commit."
+                  },
+                  "commits": {
+                    "type": "array",
+                    "description": "What the branch adds to the main one, newest first; none to sign in.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "hash",
+                        "subject"
+                      ],
+                      "properties": {
+                        "hash": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "checks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "What passed in CI; none before a merge."
+                  },
+                  "pull_request": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The pull request's address; null before there is one."
+                  }
+                }
+              }
+            ]
+          },
           "log": {
             "type": "string",
             "description": "What the land has printed: its steps, the PR's address, and why it failed if it did."
@@ -6425,6 +6595,7 @@
           "repo",
           "branch",
           "status",
+          "step",
           "log"
         ],
         "additionalProperties": false

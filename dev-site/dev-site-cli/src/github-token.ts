@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { readSecret } from "./read-secret.ts";
 
 /** What {@link githubEnv} adds, for {@link withoutGithubToken} to take away. */
 const TOKEN_ENV = /^(GH_TOKEN|GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+))$/;
@@ -42,7 +42,7 @@ export function signInToGithub(ref: string, log: (line: string) => void): void {
   log("Asking 1Password for the GitHub token; approve it there");
   let token: string;
   try {
-    token = execFileSync("op", ["read", "--no-newline", ref], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 });
+    token = readSecret(ref);
   } catch (error) {
     const said = String((error as { stderr?: string }).stderr ?? "").trim();
     throw new Error(`1Password didn't give the GitHub token, so nothing was pushed or merged.${said ? ` It said: ${said}` : ""}`);

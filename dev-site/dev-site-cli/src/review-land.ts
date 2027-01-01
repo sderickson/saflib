@@ -14,7 +14,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { withoutGithubToken } from "./github-token.ts";
 import { appendFileSync } from "node:fs";
 import path from "node:path";
-import { KEY_REFUSED, keyRefused, publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
+import type { LandStep } from "@saflib/dev-site-runner/lib/land-messages";
+import { KEY_REFUSED, keyRefused, landStep, publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
 
 /** A local check: a shell command, run from the repo root, when its repo has changes (`repo` null: any repo). */
 export interface LandCheck {
@@ -54,6 +55,12 @@ export interface LandOptions {
    * min) while it goes on. Omitted: no approval needed.
    */
   approval?: { notify: (message: string) => void; renotifyMs?: number };
+  /**
+   * Waits for the developer's yes before each push: of a branch, then of its
+   * merge once CI has passed. Each uses their SSH key, whose own prompt
+   * doesn't say what for and doesn't wait long. Omitted: pushes straight away.
+   */
+  confirm?: (step: LandStep) => Promise<void>;
   log?: (line: string) => void;
   /** The clock, in ms (tests pass a fake). */
   now?: () => number;
@@ -225,7 +232,8 @@ const ANSI = /\x1b\[[\d;]*m/g;
  * Waits until the PR's head is `sha` and every check on that commit has finished.
  * When any failed, none appear within a few minutes, or time runs out, asks
  * `onFailure` (default: quit, which throws). Retry waits again, for jobs the
- * developer has re-run on GitHub; skip returns as if CI passed.
+ * developer has re-run on GitHub; skip returns as if CI passed. Returns the
+ * names of what passed: none when skipped.
  */
 async function waitForChecks(
   gh: GhRunner,
@@ -239,7 +247,7 @@ async function waitForChecks(
     log: (l: string) => void;
     onFailure: (failure: CiFailure) => Promise<CiFailureChoice>;
   },
-): Promise<void> {
+): Promise<string[]> {
   let started = Date.now();
   let said = "";
   // Checks just re-run: GitHub may report their old failure until the new run
@@ -283,7 +291,7 @@ async function waitForChecks(
         const said = failedLog(gh, repo, id);
         if (said) opts.log(`\nWhat failed in CI:\n${said}\n`);
       }
-      if (!(await ask({ url: pr.url, message, failed: failed.map(name) }))) return;
+      if (!(await ask({ url: pr.url, message, failed: failed.map(name) }))) return [];
       rerunning = new Set(failed.map(name));
       rerunAt = Date.now();
       started = Date.now();
@@ -293,20 +301,20 @@ async function waitForChecks(
     } else if (!checks.length) {
       if (elapsed > 5 * 60_000) {
         const message = `No CI checks appeared on ${pr.url} in 5 minutes`;
-        if (!(await ask({ url: pr.url, message, failed: [] }))) return;
+        if (!(await ask({ url: pr.url, message, failed: [] }))) return [];
         started = Date.now();
         continue;
       }
       state = "waiting for CI to start";
     } else if (!pending.length) {
       opts.log(`  CI passed on ${pr.url} (${checks.length} checks)`);
-      return;
+      return checks.map(name);
     } else state = `CI running: ${pending.map(name).join(", ")}`;
     if (state !== said) opts.log(`  ${state}`);
     said = state;
     if (elapsed > opts.timeoutMs) {
       const message = `Gave up waiting for CI on ${pr.url}`;
-      if (!(await ask({ url: pr.url, message, failed: [] }))) return;
+      if (!(await ask({ url: pr.url, message, failed: [] }))) return [];
       started = Date.now();
       continue;
     }
@@ -411,7 +419,11 @@ const MERGE_TRIES = 3;
  * push deletes the PR's branch, and is refused whole when that isn't at the
  * checked commit any more or the base has moved.
  */
-function merge(gh: GhRunner, r: PublishedRepo & { pr: NonNullable<PublishedRepo["pr"]> }, remote: string, log: (l: string) => void): void {
+async function merge(
+  gh: GhRunner,
+  r: PublishedRepo & { pr: NonNullable<PublishedRepo["pr"]> },
+  { remote, checks, confirm, log }: { remote: string; checks: string[]; confirm: LandOptions["confirm"]; log: (l: string) => void },
+): Promise<void> {
   const { repo, pr, tip, branch, base } = r;
   const { title, body } = JSON.parse(gh(["pr", "view", String(pr.number), "--json", "title,body"], repo)) as { title: string; body: string };
   const upstream = `refs/remotes/${remote}/${base}`;
@@ -419,8 +431,9 @@ function merge(gh: GhRunner, r: PublishedRepo & { pr: NonNullable<PublishedRepo[
     git(repo, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
     return git(repo, ["rev-parse", upstream]);
   };
-  let onto = fetchBase();
   for (let tries = 1; ; tries++) {
+    await confirm?.(landStep("merge", { repo, remote, branch, base, tip }, { checks, pull_request: pr.url }));
+    const onto = fetchBase();
     const files = mergeConflicts(repo, onto, tip);
     if (files.length) throw new Error(`${pr.url} conflicts with ${remote}/${base} in ${files.join(", ")} now. It wasn't merged.`);
     const tree = git(repo, ["merge-tree", "--write-tree", "--no-messages", onto, tip]);
@@ -442,7 +455,6 @@ function merge(gh: GhRunner, r: PublishedRepo & { pr: NonNullable<PublishedRepo[
     }
     if (now === onto || tries === MERGE_TRIES) throw new Error(`Pushing the merge of ${pr.url} was refused, so it wasn't merged: ${pushed.stderr.trim()}`);
     log(`  ${base} moved on meanwhile; merging again`);
-    onto = now;
   }
 }
 
@@ -480,7 +492,7 @@ async function landSteps(
     onFailure: options.onCiFailure ?? (async (): Promise<CiFailureChoice> => "quit"),
   };
   const publish = () =>
-    publishReview({ repo: root, site: options.site, submodules: options.submodules, remote: options.remote, gh, log });
+    publishReview({ repo: root, site: options.site, submodules: options.submodules, remote: options.remote, confirm: options.confirm, gh, log });
 
   step("publish");
   log("Publishing, so each PR is its branch's current squash");
@@ -520,7 +532,8 @@ async function landSteps(
 
   step("CI");
   log("\nWaiting for CI on every PR before merging any");
-  for (const r of open) await waitForChecks(gh, r.repo, r.pr, r.tip, wait);
+  const passed = new Map<string, string[]>();
+  for (const r of open) passed.set(r.repo, await waitForChecks(gh, r.repo, r.pr, r.tip, wait));
 
   const siteOf = (r: PublishedRepo) => (r.repo === root ? options.site : options.submodules?.[relative(root, r)]);
   if (options.approval) {
@@ -536,7 +549,7 @@ async function landSteps(
   if (subs.length) step("merge submodules");
   for (const r of subs) {
     log(`\nLanding ${relative(root, r)}`);
-    merge(gh, r, remote, log);
+    await merge(gh, r, { remote, checks: passed.get(r.repo) ?? [], confirm: options.confirm, log });
     merged.push({ repo: relative(root, r), url: r.pr.url, commit: r.tip });
   }
 
@@ -563,10 +576,10 @@ async function landSteps(
         log("  Only the submodule pointers moved, to merges with the files CI already checked: not waiting for CI again");
       } else {
         if (subs.length) step("CI again");
-        await waitForChecks(gh, own.repo, own.pr, own.tip, wait);
+        passed.set(root, await waitForChecks(gh, own.repo, own.pr, own.tip, wait));
       }
       step("merge");
-      merge(gh, { ...own, pr: own.pr }, remote, log);
+      await merge(gh, { ...own, pr: own.pr }, { remote, checks: passed.get(root) ?? [], confirm: options.confirm, log });
       merged.push({ repo: ".", url: own.pr.url, commit: own.tip });
     }
   }

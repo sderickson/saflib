@@ -1,0 +1,40 @@
+confirmLanding:
+  summary: Go ahead with what a landing waits with
+  operationId: confirmLanding
+  x-public: true
+  description: >
+    Lets a landing do its `step`: read the GitHub token, push the branch, or
+    merge it. 1Password, or the developer's SSH agent, may ask them next.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [ branch, action, commit ]
+          additionalProperties: false
+          properties:
+            repo: { type: string, pattern: "^@[^/]+$", description: "Which product, as `@<id>`. Left out for the dev site's own repository." }
+            branch: { type: string, minLength: 1 }
+            action: { type: string, enum: [ sign-in, push, merge ], description: "The action of the step that was shown." }
+            commit: { type: string, minLength: 1, description: "The commit of the step that was shown." }
+  responses:
+    "200":
+      description: It is going ahead.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ landing ]
+            properties:
+              landing: { $ref: "../../schemas/landing.yaml" }
+    "409":
+      description: That step isn't waiting any more.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
+    "503":
+      description: The runner isn't running.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

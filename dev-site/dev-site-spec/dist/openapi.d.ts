@@ -698,6 +698,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/landings/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Go ahead with what a landing waits with
+         * @description Lets a landing do its `step`: read the GitHub token, push the branch, or merge it. 1Password, or the developer's SSH agent, may ask them next.
+         */
+        put: operations["confirmLanding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1730,6 +1750,31 @@ export interface components {
             branch: string;
             /** @enum {string} */
             status: "running" | "landed" | "failed" | "cancelled";
+            /** @description What it waits for the developer's yes to, while it's `running`; null when it isn't waiting. */
+            step: null | {
+                /**
+                 * @description `sign-in`: read the GitHub token from 1Password. `push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch.
+                 * @enum {string}
+                 */
+                action: "sign-in" | "push" | "merge";
+                /** @description The repository on GitHub, as `owner/name`, or its address elsewhere. */
+                repository: string;
+                /** @description The branch that's pushed, or merged and then deleted. */
+                branch: string;
+                /** @description The main branch. */
+                base: string;
+                /** @description The branch's last commit. */
+                commit: string;
+                /** @description What the branch adds to the main one, newest first; none to sign in. */
+                commits: {
+                    hash: string;
+                    subject: string;
+                }[];
+                /** @description What passed in CI; none before a merge. */
+                checks: string[];
+                /** @description The pull request's address; null before there is one. */
+                pull_request: string | null;
+            };
             /** @description What the land has printed: its steps, the PR's address, and why it failed if it did. */
             log: string;
         };
@@ -3676,6 +3721,61 @@ export interface operations {
             };
             /** @description Unknown repository. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    confirmLanding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Which product, as `@<id>`. Left out for the dev site's own repository. */
+                    repo?: string;
+                    branch: string;
+                    /**
+                     * @description The action of the step that was shown.
+                     * @enum {string}
+                     */
+                    action: "sign-in" | "push" | "merge";
+                    /** @description The commit of the step that was shown. */
+                    commit: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It is going ahead. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        landing: components["schemas"]["landing"];
+                    };
+                };
+            };
+            /** @description That step isn't waiting any more. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

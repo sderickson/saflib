@@ -125,6 +125,9 @@ stops when no CI starts within five minutes, rather than take that for a pass.
 Landing pushes over SSH, so your SSH key is what can change `main`. With the key
 in 1Password, have its SSH agent ask "Every time" (Settings > Developer): then
 each landing asks twice, to push the branch and, once CI has passed, to merge.
+1Password doesn't say what for, and gives up in a minute, so landing first shows
+what it's about to do and waits for your click (or Enter, with `npm run land`).
+Refuse a request you didn't just start that way.
 
 The rest needs only a fine-grained GitHub token that can't push or merge: "Pull
 requests" read and write, and "Contents", "Actions" and "Commit statuses" read.

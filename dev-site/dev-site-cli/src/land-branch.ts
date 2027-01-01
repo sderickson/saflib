@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { repositoryOf } from "./review-publish.ts";
 import { landReview, MergedElsewhereError, type LandOptions } from "./review-land.ts";
 
 const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -49,10 +50,10 @@ function moveCheckout(sub: string, from: string, to: string): boolean {
  * copy of an agent's work.
  */
 export async function landBranch(
-  options: Pick<LandOptions, "repo" | "site" | "remote" | "gh" | "sleep"> & {
+  options: Pick<LandOptions, "repo" | "site" | "remote" | "gh" | "sleep" | "confirm"> & {
     branch: string;
     log: (line: string) => void;
-    /** Signs in to GitHub, once the branch is known to be approved. */
+    /** Signs in to GitHub, once the branch is known to be approved and the developer has said yes to being asked. */
     signIn?: () => void;
   },
 ): Promise<void> {
@@ -62,9 +63,12 @@ export async function landBranch(
   if (!narrative) throw new Error(`${branch} has no review notes yet, and they're what its PR and commits are made from.`);
   const head = git(root, ["rev-parse", "--verify", `refs/heads/${branch}`]);
   if (narrative.approval?.head !== head) throw new Error(`Approve ${branch} as it is now (${head.slice(0, 8)}) first.`);
-  options.signIn?.();
-
   const { base } = narrative;
+  if (options.signIn) {
+    await options.confirm?.({ action: "sign-in", repository: repositoryOf(root, remote), branch, base, commit: head, commits: [], checks: [], pull_request: null });
+    options.signIn();
+  }
+
   git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
   const moved = movedSubmodules(root, `refs/remotes/${remote}/${base}...${head}`);
   const unlanded = moved.find(({ sub, from, to }) => !movesForwardOnMain(path.join(root, sub), remote, from, to));

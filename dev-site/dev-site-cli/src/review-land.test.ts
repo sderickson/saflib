@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { LandStep } from "@saflib/dev-site-runner/lib/land-messages";
 import { landBranch } from "./land-branch.ts";
 import { landReview, MergedElsewhereError, onlyRepointedToSameFiles } from "./review-land.ts";
 import { REVIEW_COMMENT_MARKER, type GhRunner, type ReviewSite } from "./review-publish.ts";
@@ -217,6 +218,33 @@ describe("landReview", () => {
     await expect(landReview({ repo: dir, site, gh: beforeMerge(github.gh, other), sleep: noSleep })).rejects.toThrow(/refused, so it wasn't merged/);
     expect(github.merges).toEqual([]);
     expect(git("ls-remote", "--heads", "origin", "topic-squashed")).not.toBe("");
+  });
+
+  it("waits for a yes before pushing the branch and, once CI has passed, before merging", async () => {
+    const { dir, git, site } = setup();
+    const github = fakeGh([passed]);
+    const asked: { step: LandStep; onGithub: string; merges: number }[] = [];
+    const confirm = async (step: LandStep) => void asked.push({ step, onGithub: git("ls-remote", "--heads", "origin", "topic-squashed"), merges: github.merges.length });
+    const { merged } = await landReview({ repo: dir, site, gh: github.gh, confirm, sleep: noSleep });
+    const tip = merged[0]!.commit;
+    const both = { branch: "topic-squashed", base: "main", commit: tip, commits: [{ hash: tip, subject: "A" }] };
+    expect(asked.map(({ step }) => step)).toMatchObject([
+      { ...both, action: "push", checks: [], pull_request: null },
+      { ...both, action: "merge", checks: ["unit-tests"], pull_request: "https://github.com/acme/widget/pull/1" },
+    ]);
+    expect(asked[0]!.onGithub).toBe("");
+    expect(asked[1]!.merges).toBe(0);
+  });
+
+  it.each(["push", "merge"])("does nothing more when the answer to a %s is no", async (action) => {
+    const { dir, git, site } = setup();
+    const github = fakeGh([passed]);
+    const confirm = async (step: LandStep) => {
+      if (step.action === action) throw new Error("Cancelled.");
+    };
+    await expect(landReview({ repo: dir, site, gh: github.gh, confirm, sleep: noSleep })).rejects.toThrow("Cancelled.");
+    expect(github.merges).toEqual([]);
+    expect(git("ls-remote", "--heads", "origin", "topic-squashed") === "").toBe(action === "push");
   });
 
   it("says so when the developer's key wasn't released for the merge", async () => {
@@ -495,6 +523,19 @@ describe("landBranch", () => {
     await expect(landBranch({ repo: dir, branch: "topic", site: approved, gh: github.gh, sleep, log: () => {} })).rejects.toThrow("Cancelled.");
     expect(github.merges).toEqual([]);
     expect(git("worktree", "list").split("\n")).toHaveLength(1);
+  });
+
+  it("waits for a yes before it signs in, and pushes nothing when that's no", async () => {
+    const { dir, git, github, signIn } = approvedSetup();
+    const asked: LandStep[] = [];
+    const confirm = async (step: LandStep) => {
+      asked.push(step);
+      throw new Error("Cancelled.");
+    };
+    const site = { ...setup().site, getNarrative: async () => ({ base: "main", approval: { head: git("rev-parse", "topic") } }) as never };
+    await expect(landBranch({ signIn, confirm, repo: dir, branch: "topic", site, gh: github.gh, sleep: noSleep, log: () => {} })).rejects.toThrow("Cancelled.");
+    expect(asked).toMatchObject([{ action: "sign-in", branch: "topic", base: "main" }]);
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it("pushes nothing when it can't sign in", async () => {
