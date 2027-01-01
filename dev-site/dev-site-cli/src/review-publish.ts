@@ -126,6 +126,7 @@ function push(repo: string, remote: string, branch: string, tip: string, dryRun:
   const lease = `--force-with-lease=refs/heads/${branch}:${known ?? ""}`;
   const r = spawnSync("git", ["push", "--quiet", lease, remote, `${tip}:refs/heads/${branch}`], { cwd: repo, encoding: "utf8" });
   if (r.status !== 0) {
+    if (keyRefused(r.stderr)) throw new Error(`${branch} wasn't pushed: ${KEY_REFUSED}`);
     throw new Error(
       `Pushing ${branch} was refused: ${r.stderr.trim()}\nIf someone else pushed to it, fold their change into the original branch first; to replace it anyway, delete ${remote}/${branch} and run again.`,
     );
@@ -134,6 +135,12 @@ function push(repo: string, remote: string, branch: string, tip: string, dryRun:
   git(repo, ["update-ref", `refs/remotes/${remote}/${branch}`, tip]);
   return known ? "updated" : "created";
 }
+
+/** Whether a push failed because the developer's SSH key wasn't used, going by what git printed. */
+export const keyRefused = (stderr: string): boolean => /signing failed|Permission denied \(publickey/.test(stderr);
+
+/** What to do about {@link keyRefused}. */
+export const KEY_REFUSED = "the use of your SSH key wasn't approved. 1Password stops asking after about a minute. Try again when you're at your computer.";
 
 /**
  * The commit on `base` that brought `tip` in (the oldest merge between

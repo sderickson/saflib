@@ -1,4 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { githubEnv, withoutGithubToken } from "./github-token.ts";
 
@@ -8,6 +11,14 @@ const git = (args: string[], input = "") => execFileSync("git", args, { env, inp
 describe("githubEnv", () => {
   it.each(["git@github.com:shop/shop.git", "ssh://git@github.com/shop/shop.git"])("reaches %s over HTTPS", (url) => {
     expect(git(["ls-remote", "--get-url", url])).toBe("https://github.com/shop/shop.git");
+  });
+
+  it.each(["git@github.com:shop/shop.git", "ssh://git@github.com/shop/shop.git", "https://github.com/shop/shop.git"])("pushes to %s over SSH", (url) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "github-env-"));
+    git(["init", "--quiet", dir]);
+    git(["-C", dir, "remote", "add", "origin", url]);
+    expect(git(["-C", dir, "remote", "get-url", "--push", "origin"])).toBe("git@github.com:shop/shop.git");
+    rmSync(dir, { recursive: true });
   });
 
   it("gives git the token for GitHub, and nothing else", () => {

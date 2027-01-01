@@ -13,7 +13,7 @@ export const addReviewLandCommand = (review: Command) => {
   review
     .command("land")
     .description(
-      "Merge the branch's PRs, on this machine with your git and gh: publish (so each PR is the current squash), run the local checks for the repos with changes, wait for CI on every PR, wait for your approval on the Review page of the head that was published (with a notification and a sound), then merge with merge commits, submodules first, repointing this repository at each submodule's merge and waiting for its CI again (unless the merge has exactly the files CI checked). Nothing merges unless every check passed or you chose to skip a failure (in a terminal, a CI failure asks: retry, skip or quit); each merge is pinned to the commit checked. Then both checkouts go back to the base branch.",
+      "Merge the branch's PRs, on this machine with your git and gh: publish (so each PR is the current squash), run the local checks for the repos with changes, wait for CI on every PR, wait for your approval on the Review page of the head that was published (with a notification and a sound), then push a merge commit for each, submodules first, repointing this repository at each submodule's merge and waiting for its CI again (unless the merge has exactly the files CI checked). Nothing merges unless every check passed or you chose to skip a failure (in a terminal, a CI failure asks: retry, skip or quit); each merge is pinned to the commit checked. Then both checkouts go back to the base branch.",
     )
     .option("--url <url>", "This repo's dev site (default $DEV_SITE_URL or http://localhost:3099)")
     .option(
@@ -86,7 +86,7 @@ function notifyReviewer(message: string): void {
 
 /** Asks in the terminal what to do about a CI failure: [r]etry, [s]kip or [q]uit. */
 async function askAboutCiFailure(failure: CiFailure): Promise<CiFailureChoice> {
-  const retry = failure.canRerun ? "[r]e-run the failed jobs" : "[r]etry (keep waiting)";
+  const retry = failure.failed.length ? "Re-run the failed jobs on GitHub, then [r]etry" : "[r]etry (keep waiting)";
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
     for (;;) {

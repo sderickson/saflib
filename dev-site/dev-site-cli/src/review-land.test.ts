@@ -22,6 +22,8 @@ function setup() {
     git("commit", "--quiet", "--no-verify", "-m", `change ${file}`);
     return git("rev-parse", "HEAD");
   };
+  git("config", "user.name", "t");
+  git("config", "user.email", "t@example.com");
   commit("a.txt", "a\n");
   git("remote", "add", "origin", remote);
   git("push", "--quiet", "-u", "origin", "main");
@@ -44,16 +46,17 @@ function setup() {
   return { dir, git, site, commit };
 }
 
-/** GitHub stand-in: PRs, comments, CI results to hand out in turn, and merges. */
+/** GitHub stand-in: PRs, comments, and CI results to hand out in turn. `merges` is what main has had merged, newest first. */
 function fakeGh(ci: Array<Array<Record<string, string>>>) {
   const prs: { number: number; url: string; head: string; sha: string }[] = [];
-  const merges: string[][] = [];
-  const reruns: string[] = [];
   const comments: { id: number; body: string }[] = [];
   const valueAfter = (args: string[], flag: string) => args[args.indexOf(flag) + 1]!;
   let dir = "";
+  let origin = "";
+  let jobs: Array<Record<string, string>> = [];
   const gh: GhRunner = (args, cwd) => {
     dir = cwd;
+    origin ||= execFileSync("git", ["remote", "get-url", "origin"], { cwd, encoding: "utf8" }).trim();
     if (args[0] === "pr" && args[1] === "list") return JSON.stringify(prs.filter((p) => p.head === valueAfter(args, "--head")));
     if (args[0] === "pr" && args[1] === "create") {
       const number = prs.length + 1;
@@ -65,10 +68,14 @@ function fakeGh(ci: Array<Array<Record<string, string>>>) {
       comments.push({ id: comments.length + 100, body: readFileSync(valueAfter(args, "--body-file"), "utf8") });
       return "";
     }
-    if (args[0] === "api" && /\/commits\/[0-9a-f]+\/check-runs$/.test(args[2]!)) {
-      const runs = ci.length > 1 ? ci.shift()! : ci[0]!;
-      return runs.map((r) => JSON.stringify(r)).join("\n");
+    if (args[0] === "api" && /\/actions\/runs\?head_sha=[0-9a-f]+$/.test(args[2]!)) {
+      jobs = ci.length > 1 ? ci.shift()! : ci[0]!;
+      if (!jobs.length) return "";
+      const done = jobs.every((j) => j.status === "completed");
+      const conclusion = !done ? null : jobs.every((j) => j.conclusion === "success") ? "success" : "failure";
+      return JSON.stringify({ id: 42, name: "CI", status: done ? "completed" : "in_progress", conclusion });
     }
+    if (args[0] === "api" && args[2] === "repos/{owner}/{repo}/actions/runs/42/jobs") return jobs.map((j) => JSON.stringify(j)).join("\n");
     if (args[0] === "api" && /\/commits\/[0-9a-f]+\/statuses$/.test(args[2]!)) return "";
     if (args[0] === "api" && args.includes("--paginate")) {
       return comments.filter((c) => c.body.startsWith(REVIEW_COMMENT_MARKER)).map((c) => JSON.stringify(c)).join("\n");
@@ -77,28 +84,23 @@ function fakeGh(ci: Array<Array<Record<string, string>>>) {
       const pr = prs.find((p) => String(p.number) === args[2])!;
       const sha = execFileSync("git", ["rev-parse", `refs/remotes/origin/${pr.head}`], { cwd: dir, encoding: "utf8" }).trim();
       // GitHub's rollup can come from a commit other than the head (the PR's last by date): land mustn't read it.
-      return JSON.stringify({ headRefOid: sha, statusCheckRollup: [] });
+      return JSON.stringify({ headRefOid: sha, statusCheckRollup: [], title: "Topic", body: "Why.\n" });
     }
     if (args[0] === "run" && args[1] === "view") {
       return ["npm ci", "\u001b[31ma.ts(1,2): error TS1\u001b[0m"].map((said) => `unit-tests\tRun tests\t2026-01-02T03:04:05.678Z ${said}`).join("\n");
     }
-    if (args[0] === "run" && args[1] === "rerun") {
-      reruns.push(args[2]!);
-      return "";
-    }
-    if (args[0] === "pr" && args[1] === "merge") {
-      merges.push(args);
-      // Merge for real: the base moves to the PR's head (a fast-forward here).
-      const pr = prs.find((p) => String(p.number) === args[2])!;
-      execFileSync("git", ["push", "--quiet", "origin", `refs/remotes/origin/${pr.head}:refs/heads/main`], { cwd: dir });
-      return "";
-    }
     throw new Error(`unexpected gh ${args.join(" ")}`);
   };
-  return { gh, prs, merges, reruns };
+  return {
+    gh,
+    prs,
+    get merges() {
+      return origin ? execFileSync("git", ["rev-list", "--merges", "--first-parent", "main"], { cwd: origin, encoding: "utf8" }).split("\n").filter(Boolean) : [];
+    },
+  };
 }
 
-// Check runs on the head commit, as the REST API reports them.
+// Jobs of the head commit's run, as the REST API reports them.
 const passed = [{ name: "unit-tests", status: "completed", conclusion: "success" }];
 const running = [{ name: "unit-tests", status: "in_progress", conclusion: "" }];
 const failed = [{ name: "unit-tests", status: "completed", conclusion: "failure" }];
@@ -114,7 +116,8 @@ describe("landReview", () => {
     };
     const lines: string[] = [];
     const { merged } = await landReview({ repo: dir, site: { ...site, saveLanded }, gh: fakeGh([passed]).gh, sleep: noSleep, log: (l) => lines.push(l) });
-    expect(mainWhenSaved).toEqual([merged[0]!.commit]);
+    expect(mainWhenSaved).toEqual([git("rev-parse", "origin/main")]);
+    expect(git("rev-parse", "origin/main^2")).toBe(merged[0]!.commit);
     expect(lines.join("\n")).toContain("Couldn't save .'s review: the site is gone");
     expect(git("branch", "--show-current")).toBe("main");
   });
@@ -136,11 +139,15 @@ describe("landReview", () => {
       sleep: noSleep,
     });
     expect(ran).toEqual(["typecheck", "unit tests"]);
-    const tip = git("rev-parse", "refs/remotes/origin/topic-squashed");
-    expect(github.merges).toEqual([["pr", "merge", "1", "--merge", "--match-head-commit", tip, "--delete-branch"]]);
+    const before = git("rev-parse", "main^1");
+    const tip = git("rev-parse", "main^2");
+    expect(github.merges).toEqual([git("rev-parse", "main")]);
+    expect(git("log", "-1", "--format=%P", tip)).toBe(before);
+    expect(git("log", "-1", "--format=%B", "main")).toBe("Topic (#1)\n\nWhy.");
+    expect(git("ls-remote", "--heads", "origin", "topic-squashed")).toBe("");
     expect(result.merged).toEqual([{ repo: ".", url: "https://github.com/acme/widget/pull/1", commit: tip }]);
     expect(git("branch", "--show-current")).toBe("main");
-    expect(git("rev-parse", "main")).toBe(tip);
+    expect(git("rev-parse", "main")).toBe(git("rev-parse", "origin/main"));
     expect(git("branch", "--list", "topic", "topic-squashed")).toBe("");
   });
 
@@ -172,7 +179,7 @@ describe("landReview", () => {
     const gh: GhRunner = (args, cwd) => {
       const out = github.gh(args, cwd);
       // A commit made on the branch while land waits on CI, after it published.
-      if (args[1] === "merge" && !landedOnce) {
+      if (args.includes("title,body") && !landedOnce) {
         landedOnce = true;
         commit("b.txt", "b\n");
       }
@@ -183,6 +190,56 @@ describe("landReview", () => {
     expect(git("branch", "--show-current")).toBe("main");
     expect(readFileSync(path.join(dir, "a.txt"), "utf8")).toBe("work in progress\n");
     expect(git("branch", "--list", "topic")).toContain("topic");
+  });
+
+  /** Runs `act` in the middle of landing, just before the merge is made. */
+  const beforeMerge = (gh: GhRunner, act: () => void): GhRunner => (args, cwd) => {
+    if (args.includes("title,body")) act();
+    return gh(args, cwd);
+  };
+
+  it("merges onto what landed on main while it waited", async () => {
+    const { dir, git, site } = setup();
+    const github = fakeGh([passed]);
+    const other = () => {
+      const tree = execFileSync("git", ["rev-parse", "main^{tree}"], { cwd: dir, encoding: "utf8" }).trim();
+      git("push", "--quiet", "origin", `${git("commit-tree", tree, "-p", "main", "-m", "meanwhile")}:refs/heads/main`);
+    };
+    await landReview({ repo: dir, site, gh: beforeMerge(github.gh, other), sleep: noSleep });
+    expect(git("log", "-1", "--format=%s", "origin/main^1")).toBe("meanwhile");
+    expect(git("show", "origin/main:a.txt")).toBe("a1");
+  });
+
+  it("merges nothing, and keeps the PR's branch, when that has moved past what CI checked", async () => {
+    const { dir, git, site } = setup();
+    const github = fakeGh([passed]);
+    const other = () => void git("push", "--quiet", "--force", `${dir}/../remote.git`, "main:refs/heads/topic-squashed");
+    await expect(landReview({ repo: dir, site, gh: beforeMerge(github.gh, other), sleep: noSleep })).rejects.toThrow(/refused, so it wasn't merged/);
+    expect(github.merges).toEqual([]);
+    expect(git("ls-remote", "--heads", "origin", "topic-squashed")).not.toBe("");
+  });
+
+  it("says so when the developer's key wasn't released for the merge", async () => {
+    const { dir, site } = setup();
+    const github = fakeGh([passed]);
+    const noKey = () => {
+      const hook = path.join(dir, "../remote.git/hooks/pre-receive");
+      writeFileSync(hook, '#!/bin/sh\necho "sign_and_send_pubkey: signing failed for ED25519 from agent" >&2\nexit 1\n', { mode: 0o755 });
+    };
+    await expect(landReview({ repo: dir, site, gh: beforeMerge(github.gh, noKey), sleep: noSleep })).rejects.toThrow(/wasn't merged: the use of your SSH key wasn't approved/);
+    expect(github.merges).toEqual([]);
+  });
+
+  it("doesn't take a run for passed while a job of it is yet to start", async () => {
+    const { dir, site } = setup();
+    const github = fakeGh([passed]);
+    let polls = 0;
+    const gh: GhRunner = (args, cwd) => {
+      const out = github.gh(args, cwd);
+      return args[2]?.includes("?head_sha=") && ++polls < 3 ? JSON.stringify({ ...JSON.parse(out), status: "in_progress", conclusion: null }) : out;
+    };
+    await landReview({ repo: dir, site, gh, sleep: noSleep });
+    expect(polls).toBeGreaterThanOrEqual(3);
   });
 
   it("stops waiting for CI when someone merges the PR themselves", async () => {
@@ -238,7 +295,7 @@ describe("landReview", () => {
   });
 
   const failedInRun = [
-    { name: "smoke-test", status: "completed", conclusion: "failure", details_url: "https://github.com/acme/widget/actions/runs/42/job/7" },
+    { name: "smoke-test", status: "completed", conclusion: "failure" },
   ];
 
   it("says what failed in CI, without GitHub's prefixes and colors", async () => {
@@ -248,9 +305,9 @@ describe("landReview", () => {
     expect(said).toContain("\nWhat failed in CI:\nnpm ci\na.ts(1,2): error TS1\n");
   });
 
-  it("on retry, re-runs the failed Actions jobs and merges once they pass", async () => {
+  it("on retry, waits for the jobs re-run on GitHub and merges once they pass", async () => {
     const { dir, site } = setup();
-    // The old failure is still reported right after the re-run: it mustn't ask again.
+    // The old failure is still reported right after that: it mustn't ask again.
     const github = fakeGh([failedInRun, failedInRun, running, passed]);
     const asked: string[] = [];
     await landReview({
@@ -262,7 +319,6 @@ describe("landReview", () => {
     });
     expect(asked).toHaveLength(1);
     expect(asked[0]).toMatch(/CI failed on .*smoke-test/);
-    expect(github.reruns).toEqual(["42"]);
     expect(github.merges).toHaveLength(1);
   });
 

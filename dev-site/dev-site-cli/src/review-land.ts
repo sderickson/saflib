@@ -3,7 +3,7 @@
  * developer's machine with their own git and `gh`: publish (so each PR is
  * the branch's current squash), check each squash merges cleanly into its
  * base (GitHub runs no CI on a conflicting PR), run the local checks for the repos with
- * changes, wait for CI on every PR, then merge with merge commits,
+ * changes, wait for CI on every PR, then push a merge commit for each,
  * submodules first, repointing the product at each submodule's merge commit
  * (and waiting for its CI again, unless the merge has exactly the files CI
  * checked) before merging it. Finally both checkouts
@@ -14,7 +14,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { withoutGithubToken } from "./github-token.ts";
 import { appendFileSync } from "node:fs";
 import path from "node:path";
-import { publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
+import { KEY_REFUSED, keyRefused, publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
 
 /** A local check: a shell command, run from the repo root, when its repo has changes (`repo` null: any repo). */
 export interface LandCheck {
@@ -41,8 +41,8 @@ export interface LandOptions {
   noCleanup?: boolean;
   /**
    * Asked when a PR's CI fails, no checks appear, or the wait runs out:
-   * `retry` re-runs the failed GitHub Actions jobs (or keeps waiting) and
-   * waits again, `skip` goes on as if CI passed, `quit` stops with nothing
+   * `retry` waits again, for jobs the developer has re-run on GitHub (the
+   * token here can't), `skip` goes on as if CI passed, `quit` stops with nothing
    * merged. Default: quit.
    */
   onCiFailure?: (failure: CiFailure) => Promise<CiFailureChoice>;
@@ -70,11 +70,9 @@ export interface CiFailure {
   message: string;
   /** The checks that failed (empty when none appeared or time ran out). */
   failed: string[];
-  /** Whether retry can re-run anything (failed GitHub Actions jobs); otherwise it waits again. */
-  canRerun: boolean;
 }
 
-/** An answer to a CI failure: re-run and wait again, merge anyway, or stop. */
+/** An answer to a CI failure: wait again, merge anyway, or stop. */
 export type CiFailureChoice = "retry" | "skip" | "quit";
 
 export interface LandResult {
@@ -133,11 +131,11 @@ function reportTimings(root: string, timings: LandTiming[], outcome: string, log
   }
 }
 
-/** One check on a commit: a check run (Actions and other apps) or a commit status. */
+/** One check on a commit: a GitHub Actions job, or a commit status. */
 interface Check {
   name: string;
   outcome: "pending" | "passed" | "failed";
-  /** The GitHub Actions run a check run belongs to, when it's one. */
+  /** The GitHub Actions run a job belongs to. */
   runId?: string;
 }
 
@@ -150,19 +148,35 @@ const lines = <T>(out: string): T[] =>
     .filter((l) => l.trim())
     .map((l) => JSON.parse(l) as T);
 
+interface Run {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+}
+
+const outcomeOf = ({ status, conclusion }: Pick<Run, "status" | "conclusion">): Check["outcome"] =>
+  status !== "completed" ? "pending" : PASSED.has(conclusion ?? "") ? "passed" : "failed";
+
+/** A run's jobs, and the run itself when they don't tell how it stands: some haven't started, or it failed without any. */
+function checksOfRun(gh: GhRunner, repo: string, run: Run): Check[] {
+  const runId = String(run.id);
+  const jobs = lines<Pick<Run, "name" | "status" | "conclusion">>(
+    gh(["api", "--paginate", `repos/{owner}/{repo}/actions/runs/${runId}/jobs`, "--jq", ".jobs[] | {name, status, conclusion}"], repo),
+  ).map((job): Check => ({ name: job.name, outcome: outcomeOf(job), runId }));
+  const own = outcomeOf(run);
+  return own === "passed" || jobs.some(({ outcome }) => outcome === own) ? jobs : [...jobs, { name: run.name, outcome: own, runId }];
+}
+
 /**
- * The checks on commit `sha`: its check runs and its commit statuses, read
- * from the commit itself. Not the PR's `statusCheckRollup`: GitHub takes that
- * from the PR's last commit by date, and a squash branch's commits keep their
- * bundles' dates, so the head isn't always last.
+ * The checks on commit `sha`: its GitHub Actions jobs and its commit
+ * statuses. Not its check runs, which a fine-grained token can't read, nor
+ * the PR's `statusCheckRollup`: GitHub takes that from the PR's last commit
+ * by date, and a squash branch's commits keep their bundles' dates, so the
+ * head isn't always last.
  */
 function checksOn(gh: GhRunner, repo: string, sha: string): Check[] {
-  const runs = lines<{ name: string; status: string; conclusion: string | null; details_url?: string | null }>(
-    gh(
-      ["api", "--paginate", `repos/{owner}/{repo}/commits/${sha}/check-runs`, "--jq", ".check_runs[] | {name, status, conclusion, details_url}"],
-      repo,
-    ),
-  );
+  const runs = lines<Run>(gh(["api", "--paginate", `repos/{owner}/{repo}/actions/runs?head_sha=${sha}`, "--jq", ".workflow_runs[] | {id, name, status, conclusion}"], repo));
   const statuses = lines<{ context: string; state: string }>(
     gh(["api", "--paginate", `repos/{owner}/{repo}/commits/${sha}/statuses`, "--jq", ".[] | {context, state}"], repo),
   );
@@ -170,11 +184,7 @@ function checksOn(gh: GhRunner, repo: string, sha: string): Check[] {
   const latest = new Map<string, string>();
   for (const s of statuses) if (!latest.has(s.context)) latest.set(s.context, s.state);
   return [
-    ...runs.map((r): Check => ({
-      name: r.name,
-      outcome: r.status !== "completed" ? "pending" : PASSED.has(r.conclusion ?? "") ? "passed" : "failed",
-      runId: /\/actions\/runs\/(\d+)/.exec(r.details_url ?? "")?.[1],
-    })),
+    ...runs.flatMap((run) => checksOfRun(gh, repo, run)),
     ...[...latest].map(([name, state]): Check => ({
       name,
       outcome: state === "pending" ? "pending" : state === "success" ? "passed" : "failed",
@@ -214,8 +224,8 @@ const ANSI = /\x1b\[[\d;]*m/g;
 /**
  * Waits until the PR's head is `sha` and every check on that commit has finished.
  * When any failed, none appear within a few minutes, or time runs out, asks
- * `onFailure` (default: quit, which throws). Retry re-runs the failed Actions
- * jobs and waits again; skip returns as if CI passed.
+ * `onFailure` (default: quit, which throws). Retry waits again, for jobs the
+ * developer has re-run on GitHub; skip returns as if CI passed.
  */
 async function waitForChecks(
   gh: GhRunner,
@@ -273,11 +283,7 @@ async function waitForChecks(
         const said = failedLog(gh, repo, id);
         if (said) opts.log(`\nWhat failed in CI:\n${said}\n`);
       }
-      if (!(await ask({ url: pr.url, message, failed: failed.map(name), canRerun: runIds.length > 0 }))) return;
-      for (const id of runIds) {
-        gh(["run", "rerun", id, "--failed"], repo);
-        opts.log(`  Re-running the failed jobs of run ${id}`);
-      }
+      if (!(await ask({ url: pr.url, message, failed: failed.map(name) }))) return;
       rerunning = new Set(failed.map(name));
       rerunAt = Date.now();
       started = Date.now();
@@ -287,7 +293,7 @@ async function waitForChecks(
     } else if (!checks.length) {
       if (elapsed > 5 * 60_000) {
         const message = `No CI checks appeared on ${pr.url} in 5 minutes`;
-        if (!(await ask({ url: pr.url, message, failed: [], canRerun: false }))) return;
+        if (!(await ask({ url: pr.url, message, failed: [] }))) return;
         started = Date.now();
         continue;
       }
@@ -300,7 +306,7 @@ async function waitForChecks(
     said = state;
     if (elapsed > opts.timeoutMs) {
       const message = `Gave up waiting for CI on ${pr.url}`;
-      if (!(await ask({ url: pr.url, message, failed: [], canRerun: false }))) return;
+      if (!(await ask({ url: pr.url, message, failed: [] }))) return;
       started = Date.now();
       continue;
     }
@@ -395,10 +401,49 @@ export async function waitForApproval(
   }
 }
 
-/** Merges with a merge commit, only if the PR's head is still `sha`, and deletes its branch. */
-function merge(gh: GhRunner, repo: string, pr: { number: number; url: string }, sha: string, log: (l: string) => void) {
-  gh(["pr", "merge", String(pr.number), "--merge", "--match-head-commit", sha, "--delete-branch"], repo);
-  log(`  Merged ${pr.url}`);
+/** How often to merge again when the base moves between making the merge and pushing it. */
+const MERGE_TRIES = 3;
+
+/**
+ * Merges a PR by pushing: makes the merge commit here, from the commit that
+ * was checked, and pushes it to the base branch with the developer's own git
+ * (so over SSH, with their key). GitHub then marks the PR as merged. The same
+ * push deletes the PR's branch, and is refused whole when that isn't at the
+ * checked commit any more or the base has moved.
+ */
+function merge(gh: GhRunner, r: PublishedRepo & { pr: NonNullable<PublishedRepo["pr"]> }, remote: string, log: (l: string) => void): void {
+  const { repo, pr, tip, branch, base } = r;
+  const { title, body } = JSON.parse(gh(["pr", "view", String(pr.number), "--json", "title,body"], repo)) as { title: string; body: string };
+  const upstream = `refs/remotes/${remote}/${base}`;
+  const fetchBase = () => {
+    git(repo, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
+    return git(repo, ["rev-parse", upstream]);
+  };
+  let onto = fetchBase();
+  for (let tries = 1; ; tries++) {
+    const files = mergeConflicts(repo, onto, tip);
+    if (files.length) throw new Error(`${pr.url} conflicts with ${remote}/${base} in ${files.join(", ")} now. It wasn't merged.`);
+    const tree = git(repo, ["merge-tree", "--write-tree", "--no-messages", onto, tip]);
+    const commit = git(repo, ["commit-tree", tree, "-p", onto, "-p", tip, "-m", `${title} (#${pr.number})`, ...(body.trim() ? ["-m", body.trim()] : [])]);
+    log(`  Pushing the merge to ${base}; approve the use of your SSH key if you're asked`);
+    const lease = `--force-with-lease=refs/heads/${branch}:${tip}`;
+    // No hooks: what's pushed has been checked already.
+    const pushed = spawnSync("git", ["-c", "core.hooksPath=/dev/null", "push", "--quiet", "--atomic", lease, remote, `${commit}:refs/heads/${base}`, `:refs/heads/${branch}`], { cwd: repo, encoding: "utf8" });
+    if (pushed.status === 0) {
+      log(`  Merged ${pr.url}`);
+      return;
+    }
+    if (keyRefused(pushed.stderr)) throw new Error(`${pr.url} wasn't merged: ${KEY_REFUSED}`);
+    const now = fetchBase();
+    // It may have got there although the connection then failed.
+    if (tryGit(repo, ["merge-base", "--is-ancestor", commit, now])) {
+      log(`  Merged ${pr.url}`);
+      return;
+    }
+    if (now === onto || tries === MERGE_TRIES) throw new Error(`Pushing the merge of ${pr.url} was refused, so it wasn't merged: ${pushed.stderr.trim()}`);
+    log(`  ${base} moved on meanwhile; merging again`);
+    onto = now;
+  }
 }
 
 const relative = (root: string, r: PublishedRepo) => path.relative(root, r.repo) || ".";
@@ -491,7 +536,7 @@ async function landSteps(
   if (subs.length) step("merge submodules");
   for (const r of subs) {
     log(`\nLanding ${relative(root, r)}`);
-    merge(gh, r.repo, r.pr, r.tip, log);
+    merge(gh, r, remote, log);
     merged.push({ repo: relative(root, r), url: r.pr.url, commit: r.tip });
   }
 
@@ -521,7 +566,7 @@ async function landSteps(
         await waitForChecks(gh, own.repo, own.pr, own.tip, wait);
       }
       step("merge");
-      merge(gh, own.repo, own.pr, own.tip, log);
+      merge(gh, { ...own, pr: own.pr }, remote, log);
       merged.push({ repo: ".", url: own.pr.url, commit: own.tip });
     }
   }

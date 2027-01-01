@@ -5,14 +5,18 @@ const TOKEN_ENV = /^(GH_TOKEN|GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+))$/;
 
 /**
  * The environment in which `gh` and `git` use a token for GitHub, whatever
- * else is signed in on this machine. An SSH remote is reached over HTTPS, so
- * no SSH key is asked for, and no hooks run, as they'd have the token too.
+ * else is signed in on this machine. An SSH remote is read over HTTPS, so no
+ * SSH key is asked for, but pushed to over SSH, as the token needn't be able
+ * to. No hooks run, as they'd have the token too.
  * The token is in no argument, where other programs could see it.
  */
 export function githubEnv(token: string): Record<string, string> {
   const config = [
     ["url.https://github.com/.insteadOf", "git@github.com:"],
     ["url.https://github.com/.insteadOf", "ssh://git@github.com/"],
+    ["url.git@github.com:.pushInsteadOf", "git@github.com:"],
+    ["url.git@github.com:.pushInsteadOf", "ssh://git@github.com/"],
+    ["url.git@github.com:.pushInsteadOf", "https://github.com/"],
     // Empty first: it drops the machine's own helpers, which could answer instead or save the token.
     ["credential.helper", ""],
     ["credential.https://github.com.helper", ""],
