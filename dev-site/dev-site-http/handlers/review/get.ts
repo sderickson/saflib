@@ -5,7 +5,7 @@ import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestBase, requestTarget } from "./_target.ts";
 import { getBranchReview } from "@saflib/review/branch/build-review";
-import { dbFactStore } from "../../analyze-commit.ts";
+import { dbFactStore } from "../../lib/fact-store.ts";
 
 export const getBranchReviewHandler = createHandler(async (req, res) => {
   const { dbKey } = getDevSiteHttpContext();

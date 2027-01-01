@@ -1,5 +1,5 @@
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/listScanJobs";
-import type { ScanJob } from "../../scan-dispatch.ts";
+import type { ScanJob } from "../../lib/checkout/scan-dispatch.ts";
 
 type ApiScanJob = ResponseBody["listScanJobs"][200]["scan_jobs"][number];
 

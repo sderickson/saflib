@@ -4,7 +4,7 @@ import type {
   RequestBody,
 } from "@saflib/dev-site-spec/operations/executeScan";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { enqueueScan } from "../../scan-dispatch.ts";
+import { enqueueScan } from "../../lib/checkout/scan-dispatch.ts";
 import { toApiScanJob } from "./_helpers.ts";
 
 export const executeScanHandler = createHandler(async (req, res) => {

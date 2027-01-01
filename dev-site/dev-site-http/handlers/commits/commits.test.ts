@@ -17,7 +17,7 @@ import { createDevSiteHttpApp } from "../../http.ts";
 import { releaseSlimRouteTest } from "#test/slim-route-test.ts";
 import type { DevSiteHttpAppLease } from "../../http.ts";
 import { devSiteDbManager } from "@saflib/dev-site-db/instances";
-import { scanCommits } from "../../scan.ts";
+import { scanCommits } from "../../lib/checkout/scan.ts";
 
 function git(repo_root: string, args: string[]): string {
   return execFileSync("git", args, {

@@ -1,6 +1,6 @@
 import createError from "http-errors";
 import { RunnerRequestError, type RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
-import { getDevSiteHttpContext } from "../../context.ts";
+import { getDevSiteHttpContext } from "../context.ts";
 
 /** Asks the job runner, passing on its answer when it turns a request down. */
 export async function askRunner<T>(ask: (runner: RunnerClient) => Promise<T>): Promise<T> {

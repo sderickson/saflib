@@ -1,7 +1,7 @@
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { defaultBase } from "../../review/narrative.ts";
-import { reviewTarget, UnknownRepoError, type ReviewTarget } from "../../review/review-target.ts";
+import { defaultBase } from "../../lib/review/narrative.ts";
+import { reviewTarget, UnknownRepoError, type ReviewTarget } from "../../lib/review/review-target.ts";
 
 /** The request's review target (`repo`, see {@link reviewTarget}); 400 for an unknown one. */
 export function requestTarget(repo: string | undefined): ReviewTarget {

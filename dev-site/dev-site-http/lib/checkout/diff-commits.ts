@@ -12,7 +12,7 @@ import {
   assemblePackageDbInventory,
   flattenInventoryTables,
 } from "./assemble-package-db-inventory.ts";
-import type { RepoReadOptions } from "./context.ts";
+import type { RepoReadOptions } from "../../context.ts";
 import {
   loadPackageManifests,
   manifestByPackageName,

@@ -3,7 +3,7 @@ import type { ResponseBody } from "@saflib/dev-site-spec/operations/getCheckout"
 import createError from "http-errors";
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { getCheckoutStatus } from "../../checkout.ts";
+import { getCheckoutStatus } from "../../lib/checkout/checkout.ts";
 
 export const getCheckoutHandler = createHandler(async (req, res) => {
   const { dbKey, repo_root, product_root, mainRef } = getDevSiteHttpContext();

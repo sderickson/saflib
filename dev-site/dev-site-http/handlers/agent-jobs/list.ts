@@ -2,9 +2,9 @@ import { createHandler } from "@saflib/express";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/listAgentJobs";
 import { RunnerRequestError, type RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
 import createError from "http-errors";
-import { jobStages, reviewedBranches } from "../../agent-jobs/job-stages.ts";
+import { jobStages, reviewedBranches } from "../../lib/agent-jobs/job-stages.ts";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { askRunner } from "./_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 
 /** None from a runner that's older than the site, as one with an agent at work is left running. */
 const knownDeployments = (runner: RunnerClient) =>

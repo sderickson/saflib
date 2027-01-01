@@ -12,7 +12,7 @@ import {
   exportUsedByKey,
   type ExportUsedBy,
 } from "./assemble-export-used-by.ts";
-import type { RepoReadOptions } from "./context.ts";
+import type { RepoReadOptions } from "../../context.ts";
 import type { PackageDbInventory } from "./assemble-package-db-inventory.ts";
 import {
   assemblePackageSpecInventory,

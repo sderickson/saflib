@@ -4,7 +4,7 @@ import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestBase, requestTarget } from "./_target.ts";
-import { approveBranch, StaleApprovalError } from "../../review/narrative.ts";
+import { approveBranch, StaleApprovalError } from "../../lib/review/narrative.ts";
 
 /** Approve the branch to land at the head the reviewer saw, or withdraw the approval. */
 export const putReviewApprovalHandler = createHandler(async (req, res) => {

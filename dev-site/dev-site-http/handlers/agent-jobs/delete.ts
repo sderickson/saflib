@@ -1,5 +1,5 @@
 import { createHandler } from "@saflib/express";
-import { askRunner } from "./_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 
 /** Delete an agent job, its clone and its conversation; it can be restored for a day. */
 export const deleteAgentJobHandler = createHandler(async (req, res) => {

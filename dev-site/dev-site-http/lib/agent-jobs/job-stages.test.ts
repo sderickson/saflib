@@ -8,9 +8,9 @@ import request from "supertest";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
 import { releaseSlimRouteTest } from "#test/slim-route-test.ts";
-import { createAgentJobsRouter } from "../handlers/agent-jobs/index.ts";
-import { createReviewRouter } from "../handlers/review/index.ts";
-import { createDevSiteHttpApp, type DevSiteHttpAppLease } from "../http.ts";
+import { createAgentJobsRouter } from "../../handlers/agent-jobs/index.ts";
+import { createReviewRouter } from "../../handlers/review/index.ts";
+import { createDevSiteHttpApp, type DevSiteHttpAppLease } from "../../http.ts";
 
 let root: string;
 let repo: string;

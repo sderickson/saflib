@@ -7,8 +7,9 @@ import { WorkflowRunNotFoundError } from "@saflib/workflows-db";
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { previewWorkflowDiff } from "../../preview-diff.ts";
-import { registry, getWorkflowsDbKey } from "../workflows/index.ts";
+import { previewWorkflowDiff } from "../../lib/checkout/preview-diff.ts";
+import { registry } from "@saflib/workflows-cli/registry";
+import { getWorkflowsDbKey } from "../../lib/workflows-db.ts";
 
 /**
  * Matches `preview-workflow-diff.yaml`'s (optional) requestBody schema —

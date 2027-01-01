@@ -25,7 +25,7 @@ import type {
 } from "@saflib/dev-site-db/types";
 import { createHash } from "node:crypto";
 import { getBranchReview, type BuildReviewOptions, type BuiltReview } from "@saflib/review/branch/build-review";
-import { dbFactStore } from "../analyze-commit.ts";
+import { dbFactStore } from "../fact-store.ts";
 import { claimByTrailers, parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
 import { bundleTrailers } from "./bundle-trailers.ts";
 import { verifyNote, type VerifyResult } from "./verify-notes.ts";

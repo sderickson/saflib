@@ -1,7 +1,7 @@
 import { createHandler } from "@saflib/express";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/listDeployments";
 import createError from "http-errors";
-import { askRunner } from "../agent-jobs/_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 import { toDeployment } from "./_deployment.ts";
 
 /** Each repository's latest deploy from here, or why there can't be any. */

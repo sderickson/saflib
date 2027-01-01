@@ -280,7 +280,7 @@ export interface paths {
         get: operations["getReviewNarrative"];
         /**
          * Write the branch's review narrative
-         * @description Replace the narrative with `markdown` in the authoring format (see `dev-site-http/review/narrative-format.ts`). Commit prefixes must name commits on the branch. Commits may also claim a bundle themselves with a `Bundle: <slug>` trailer.
+         * @description Replace the narrative with `markdown` in the authoring format (see `dev-site-http/lib/review/narrative-format.ts`). Commit prefixes must name commits on the branch. Commits may also claim a bundle themselves with a `Bundle: <slug>` trailer.
          */
         put: operations["putReviewNarrative"];
         post?: never;

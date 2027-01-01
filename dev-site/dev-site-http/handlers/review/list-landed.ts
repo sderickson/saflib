@@ -3,9 +3,9 @@ import type { QueryParams, ResponseBody } from "@saflib/dev-site-spec/operations
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { savedReviews } from "../../review/landed-review.ts";
-import { listLandings } from "../../review/landings.ts";
-import { otherRepos } from "../../review/review-target.ts";
+import { savedReviews } from "../../lib/review/landed-review.ts";
+import { listLandings } from "../../lib/review/landings.ts";
+import { otherRepos } from "../../lib/review/review-target.ts";
 import { requestTarget } from "./_target.ts";
 
 /** A repository's landed branches, newest first. Saves the review of each that has one and wasn't saved yet. */

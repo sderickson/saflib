@@ -1,19 +1,16 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import type { AgentJobStage, ReviewedBranch } from "@saflib/dev-site-spec";
-import { hasWork, landedAs, type Git } from "@saflib/dev-site-runner/lib/landed-as";
+import { landedAs, type Git } from "@saflib/dev-site-runner/lib/landed-as";
 import type { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
 import { getReviewApproval } from "@saflib/dev-site-db/queries/review-approval/get";
 import { listReviewNarratives } from "@saflib/dev-site-db/queries/review-narratives/list";
-import { gitDirEnv } from "@saflib/git/refs/git-dir-env";
-import type { DevSiteHttpContext } from "../context.ts";
+import type { DevSiteHttpContext } from "../../context.ts";
+import { includesWork } from "../ops/includes-work.ts";
 import { readListedProducts } from "../ops/product-api.ts";
 import { runningCommit } from "../ops/product-status.ts";
 import { SQUASHED } from "../review/landed-review.ts";
-import { narrativeKey, reviewTarget } from "../review/review-target.ts";
+import { repoGit } from "../repo-git.ts";
+import { narrativeKey } from "../review/review-target.ts";
 import { jobStage, type BranchFacts } from "./job-stage.ts";
-
-const exec = promisify(execFile);
 
 type Target = Runs["targets"][number];
 type Runs = Pick<Awaited<ReturnType<RunnerClient["list"]>>, "targets" | "jobs"> & Awaited<ReturnType<RunnerClient["landings"]>> & Awaited<ReturnType<RunnerClient["deployments"]>>;
@@ -110,20 +107,6 @@ async function branchFacts(
   };
 }
 
-/** Git in a repository; null for one that's no longer in the products file. */
-export function repoGit(context: DevSiteHttpContext, repo: string | null): Git | null {
-  try {
-    return gitIn(reviewTarget(context, repo).repo_root);
-  } catch {
-    return null;
-  }
-}
-
-const gitIn = (repoRoot: string): Git => {
-  const env = { ...process.env, ...gitDirEnv(repoRoot) };
-  return (args) => exec("git", args, { cwd: repoRoot, env, maxBuffer: 16 * 1024 * 1024 }).then(({ stdout }) => stdout.trim(), () => null);
-};
-
 /** Whether what a product runs includes a commit's work. False when it can't be told. */
 async function runsCommit({ ops_dir }: DevSiteHttpContext, git: Git, id: string, commit: string, deployment: Deployment | null): Promise<boolean> {
   const product = (await readListedProducts(ops_dir))?.find((listed) => listed.id === id);
@@ -136,11 +119,4 @@ async function runsCommit({ ops_dir }: DevSiteHttpContext, git: Git, id: string,
   }
   const deployed = await known.commit;
   return deployed !== null && (await includesWork(git, deployed, commit, deployment));
-}
-
-/** Whether a product that says it runs one commit has another's work. */
-export async function includesWork(git: Git, deployed: string, commit: string, deployment: Pick<Deployment, "commit" | "same"> | null): Promise<boolean> {
-  if (await hasWork(git, deployed, commit)) return true;
-  // Nothing in it had to be deployed for this product, so it still says it runs what it did.
-  return deployment?.commit != null && deployment.same.includes(deployed) && (await hasWork(git, deployment.commit, commit));
 }

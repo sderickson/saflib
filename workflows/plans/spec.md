@@ -31,7 +31,7 @@ are other workflows. What we actually want, and don't have, is:
   diff before touching the filesystem, iterate, then run it with the
   ability to watch progress, pause, and inject prompts — mirroring the
   commit-diffing UX `dev-site-http`/`dev-site-vue` already have
-  (`dev-site/dev-site-http/diff-commits.ts`,
+  (`dev-site/dev-site-http/lib/checkout/diff-commits.ts`,
   `dev-site/dev-site-vue/package-compare.ts`), but for a plan that hasn't
   been applied yet.
 

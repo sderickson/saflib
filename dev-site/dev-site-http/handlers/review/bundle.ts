@@ -4,10 +4,10 @@ import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestBase, requestTarget } from "./_target.ts";
-import { readNarrative } from "../../review/narrative.ts";
-import { bundleFiles } from "../../review/bundle-files.ts";
-import { bundleRoutes } from "../../review/bundle-routes.ts";
-import { bundleItems } from "../../review/bundle-items.ts";
+import { readNarrative } from "../../lib/review/narrative.ts";
+import { bundleFiles } from "../../lib/review/bundle-files.ts";
+import { bundleRoutes } from "../../lib/review/bundle-routes.ts";
+import { bundleItems } from "../../lib/review/bundle-items.ts";
 
 export const getReviewBundleItemsHandler = createHandler(async (req, res) => {
   const { dbKey } = getDevSiteHttpContext();

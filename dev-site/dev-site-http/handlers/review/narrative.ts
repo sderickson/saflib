@@ -5,8 +5,8 @@ import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestBase, requestTarget } from "./_target.ts";
-import { submoduleRepos } from "../../review/review-target.ts";
-import { NarrativeProblemsError, readNarrative, writeNarrative } from "../../review/narrative.ts";
+import { submoduleRepos } from "../../lib/review/review-target.ts";
+import { NarrativeProblemsError, readNarrative, writeNarrative } from "../../lib/review/narrative.ts";
 
 export const getReviewNarrativeHandler = createHandler(async (req, res) => {
   const { dbKey } = getDevSiteHttpContext();

@@ -4,7 +4,7 @@ import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestBase, requestTarget } from "./_target.ts";
-import { addComment, BundleNotFoundError } from "../../review/narrative.ts";
+import { addComment, BundleNotFoundError } from "../../lib/review/narrative.ts";
 
 /** Add the reviewer's comment on one bundle of the branch's narrative. */
 export const createReviewCommentHandler = createHandler(async (req, res) => {

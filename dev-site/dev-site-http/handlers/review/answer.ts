@@ -4,7 +4,7 @@ import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestBase, requestTarget } from "./_target.ts";
-import { answerQuestion, InvalidChoiceError, QuestionNotFoundError } from "../../review/narrative.ts";
+import { answerQuestion, InvalidChoiceError, QuestionNotFoundError } from "../../lib/review/narrative.ts";
 
 /** Save or clear the reviewer's answer to one question in the branch's narrative. */
 export const putReviewAnswerHandler = createHandler(async (req, res) => {

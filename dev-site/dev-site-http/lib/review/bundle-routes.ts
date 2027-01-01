@@ -14,7 +14,7 @@ import {
   manifestByPackageName,
   specPackageNamesFromDeps,
 } from "@saflib/review/packages/package-manifests";
-import { assemblePackageSpecInventory } from "../assemble-package-spec-inventory.ts";
+import { assemblePackageSpecInventory } from "../checkout/assemble-package-spec-inventory.ts";
 import type { BundleFile } from "./bundle-files.ts";
 
 /** One route a bundle touched (matches the spec's `review-bundle-route`). */

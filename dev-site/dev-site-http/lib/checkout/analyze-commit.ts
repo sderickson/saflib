@@ -26,9 +26,8 @@ import {
 import { linkTestSubjects } from "@saflib/review/packages/link-test-subjects";
 import type { PhaseReporter } from "./scan-progress.ts";
 
-import { getByHashes } from "@saflib/dev-site-db/queries/blob-facts/get-by-hashes";
-import { ensureBlobFacts as ensureBlobFactsInStore, type BlobFactStore } from "@saflib/review/facts/blob-facts";
-import { upsertMany } from "@saflib/dev-site-db/queries/blob-facts/upsert-many";
+import { dbFactStore } from "../fact-store.ts";
+import { ensureBlobFacts as ensureBlobFactsInStore } from "@saflib/review/facts/blob-facts";
 export { ANALYZER_VERSION };
 
 export interface AnalyzeCommitOptions {
@@ -73,22 +72,6 @@ function stripProductRoot(path: string, product_root: string): string {
   return path;
 }
 
-/** The dev site's database as a fact store (one per database, so the in-process memo is shared). */
-const storesByDb = new Map<DbKey, BlobFactStore>();
-function dbFactStore(dbKey: DbKey): BlobFactStore {
-  let store = storesByDb.get(dbKey);
-  if (!store) {
-    store = {
-      getByHashes: async (hashes) => (await getByHashes(dbKey, hashes)).result!,
-      upsertMany: async (facts) => {
-        await upsertMany(dbKey, facts);
-      },
-    };
-    storesByDb.set(dbKey, store);
-  }
-  return store;
-}
-
 /**
  * Ensure blob_facts rows exist for the given hashes (current analyzer version).
  * Returns a map of blob_hash → fact.
@@ -103,8 +86,6 @@ export async function ensureBlobFacts(
   const { log } = makeSubsystemReporters("http", "analyze");
   return ensureBlobFactsInStore(dbFactStore(dbKey), repo_root, blobHashes, { onParsed, log: (m) => log.info(m) });
 }
-
-export { dbFactStore };
 
 /**
  * Build a full static-analysis snapshot for one commit from git plumbing + blob_facts.

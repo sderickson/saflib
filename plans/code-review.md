@@ -1,6 +1,6 @@
 # Code review: one engine for facts about a codebase (plan)
 
-Status: **agreed** (2027-01-01). Phases 1 and 3 are done. Decisions are at the end.
+Status: **agreed** (2027-01-01). Phases 1 to 3 are done. Decisions are at the end.
 
 ## Goal
 
@@ -23,7 +23,7 @@ doesn't justify building for codebases we don't have.
 
 | | Checkout, History | Review | Command line |
 |---|---|---|---|
-| Code | `dev-site-http`, top level | `@saflib/review` | `@saflib/imports`, `@saflib/monorepo` |
+| Code | `dev-site-http/lib/checkout` | `@saflib/review` | `@saflib/imports`, `@saflib/monorepo` |
 | Reads | a commit, scanned first | any two commits | the files on disk |
 | Finds users with | `assembleUsedBy` | `buildUsageIndex` | `assembleUsedBy` |
 | Reads OpenAPI with | `spec-inventory-build.ts` | `spec-items.ts` | a pattern for `$ref` |
@@ -221,7 +221,7 @@ What happens to the existing ones:
 | `dev-tools` | `saf-verify`, `saf-typecheck`, `saf-analyze-package`, now on the engine | |
 | `dev-site-db` | Review notes, answers, comments, approvals; the fact cache; landed reviews | Scanned commits, metrics, issue counts |
 | `dev-site-spec`, `-sdk` | The API and its client, matching the above | Commit and scan routes |
-| `dev-site-http` | Handlers; narratives and bundles; the ops proxy; what each job needs next | Analysis: most of its top level |
+| `dev-site-http` | Handlers; narratives and bundles; the ops proxy; what each job needs next | Analysis: `lib/checkout` |
 | `dev-site-vue` | The pages | The three history pages |
 | `dev-site-runner`, `-cli`, `-docker` | Everything | |
 
@@ -262,8 +262,9 @@ Each lands on its own and leaves every page and command working.
 
 1. **Done: delete** the three history pages and what only they use, and code with no
    callers.
-2. **Tidy `dev-site-http`**: each operation in its handler, shared code in
-   `lib/`. No change in behavior. Signing in to the dev site comes next.
+2. **Done: tidy `dev-site-http`**: each operation in its handler, shared code in
+   `lib/`, and what phases 6 and 7 replace together in `lib/checkout/`. Signing
+   in to the dev site comes next.
 3. **Done: landed reviews**, saved as they land and listed on the History page.
 4. **Make the packages.** First add the folder rule to `saf-imports boundaries`,
    and fix what it flags, so it guards what follows. Then `review` becomes

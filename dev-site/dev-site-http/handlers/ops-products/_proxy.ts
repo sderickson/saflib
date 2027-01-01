@@ -1,6 +1,6 @@
 import type express from "express";
-import { getDevSiteHttpContext } from "../context.ts";
-import { getFromProduct, readListedProducts } from "./product-api.ts";
+import { getDevSiteHttpContext } from "../../context.ts";
+import { getFromProduct, readListedProducts } from "../../lib/ops/product-api.ts";
 
 /** The parts of a product's ops API its detail pages read. */
 const SECTIONS = new Set([

@@ -10,7 +10,7 @@ import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import { listWorkingTreeFiles } from "@saflib/git/working-tree/list-working-tree-files";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { readWorkingTreeFiles } from "../../lib/working-tree-files.ts";
-import { matchesPathPrefix } from "../../repo-path-prefix.ts";
+import { matchesPathPrefix } from "../../lib/repo-path-prefix.ts";
 
 function normalizePrefix(prefix: string | undefined): string {
   if (!prefix) return "";

@@ -4,7 +4,7 @@ import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
 import { requestTarget } from "./_target.ts";
-import { CommentNotFoundError, removeComment } from "../../review/narrative.ts";
+import { CommentNotFoundError, removeComment } from "../../lib/review/narrative.ts";
 
 /** Delete one of the reviewer's comments on the branch's narrative. */
 export const deleteReviewCommentHandler = createHandler(async (req, res) => {

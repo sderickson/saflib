@@ -2,10 +2,11 @@ import { createHandler } from "@saflib/express";
 import type { OpsProduct } from "@saflib/dev-site-spec";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/listOpsProducts";
 import { landedAs } from "@saflib/dev-site-runner/lib/landed-as";
-import { includesWork, repoGit } from "../../agent-jobs/job-stages.ts";
+import { includesWork } from "../../lib/ops/includes-work.ts";
+import { repoGit } from "../../lib/repo-git.ts";
 import { getDevSiteHttpContext, type DevSiteHttpContext } from "../../context.ts";
-import { readListedProducts } from "../../ops/product-api.ts";
-import { productStatus, worstFirst } from "../../ops/product-status.ts";
+import { readListedProducts } from "../../lib/ops/product-api.ts";
+import { productStatus, worstFirst } from "../../lib/ops/product-status.ts";
 
 export const listOpsProductsHandler = createHandler(async (_req, res) => {
   const context = getDevSiteHttpContext();
