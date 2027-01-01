@@ -29,6 +29,8 @@ import { dbFactStore } from "../analyze-commit.ts";
 import { claimByTrailers, parseNarrative, renderNarrative, resolveBundleCommits } from "./narrative-format.ts";
 import { bundleTrailers } from "./bundle-trailers.ts";
 import { verifyNote, type VerifyResult } from "./verify-notes.ts";
+import { savedReviews } from "./landed-review.ts";
+import { landingOf, type LandedBundle, type Landing } from "./landings.ts";
 import { narrativeKey, remoteDefaultBranch } from "./review-target.ts";
 
 /** What to review: the repository, and the submodule path when it is one. */
@@ -58,7 +60,9 @@ export interface CommentView {
   created_at: string;
 }
 
-export interface BundleView extends Omit<ReviewBundle, "questions"> {
+export interface BundleView extends Omit<ReviewBundle, "kind" | "questions"> {
+  /** Null only on a landed branch whose notes weren't saved. */
+  kind: ReviewBundle["kind"] | null;
   questions: QuestionView[];
   comments: CommentView[];
   /** What saf-verify recorded on the bundle's last commit. */
@@ -77,6 +81,13 @@ export interface NarrativeView {
   head_sha: string;
   /** The reviewer's approval to land; it covers the branch only while its `head` is `head_sha`. */
   approval: ApprovalView | null;
+  /** Set when the branch landed, so its review can't change any more. */
+  landed: LandedView | null;
+}
+
+/** Where a landed branch landed, and whether its review was saved or is only what its commits say. */
+export interface LandedView extends Pick<Landing, "merge" | "landed_at" | "pull_request"> {
+  saved: boolean;
 }
 
 /** The reviewer's approval of a branch to land, at one head commit. */
@@ -142,13 +153,18 @@ const answerKey = (bundle: string, question: string) => `${bundle}\u0000${questi
 
 const commentView = (c: ReviewCommentEntity): CommentView => ({ id: c.id, body: c.body, created_at: c.created_at.toISOString() });
 
+/** The notes a view is made from: a stored narrative, or what a landed branch's commits say. */
+interface NotesRow extends Pick<ReviewNarrativeEntity, "base" | "updated_at"> {
+  document: { title: string; overview: string; bundles: Array<ReviewBundle | LandedBundle> };
+}
+
 function toView(
-  row: ReviewNarrativeEntity,
+  row: NotesRow,
   answers: ReviewAnswerEntity[],
   comments: ReviewCommentEntity[],
   branch: string,
   repoRoot: string,
-  approval: { head_sha: string; approval: ApprovalView | null },
+  standing: Pick<NarrativeView, "head_sha" | "approval"> & { landed?: LandedView },
 ): NarrativeView {
   const byKey = new Map(answers.map((a) => [answerKey(a.bundle, a.question), a]));
   const lastCommitVerify = (commits: string[]) => (commits.length ? verifyNote(repoRoot, commits.at(-1)!) : null);
@@ -159,14 +175,29 @@ function toView(
     overview: row.document.overview,
     bundles: row.document.bundles.map((b) => ({
       ...b,
-      questions: (b.questions ?? []).map((q) => questionView(q, byKey.get(answerKey(b.slug, q.id)))),
+      questions: (("questions" in b && b.questions) || []).map((q) => questionView(q, byKey.get(answerKey(b.slug, q.id)))),
       comments: comments.filter((c) => c.bundle === b.slug).map(commentView),
       verify: lastCommitVerify(b.commits),
     })),
     markdown: renderNarrative(row.document),
     updated_at: row.updated_at.toISOString(),
-    ...approval,
+    landed: null,
+    ...standing,
   };
+}
+
+/** The review of a branch that landed: as it was saved, else what its commits say. */
+async function landedView(dbKey: DbKey, options: Target, landing: Landing): Promise<NarrativeView> {
+  const saved = (await savedReviews(dbKey, options, [landing])).get(landing.merge);
+  const { merge, head, landed_at, pull_request } = landing;
+  const answers = (saved?.answers ?? []).map((a) => ({ ...a, branch: saved!.branch, answered_at: new Date(a.answered_at) }));
+  const comments = (saved?.comments ?? []).map((c) => ({ ...c, branch: saved!.branch, created_at: new Date(c.created_at) }));
+  const row = { base: landing.base, updated_at: saved?.saved_at ?? new Date(landed_at), document: saved?.document ?? landing };
+  return toView(row, answers, comments, saved?.branch ?? head, options.repo_root, {
+    head_sha: head,
+    approval: saved?.approval ?? null,
+    landed: { merge, landed_at, pull_request, saved: saved !== undefined },
+  });
 }
 
 async function answersFor(dbKey: DbKey, branch: string): Promise<ReviewAnswerEntity[]> {
@@ -177,8 +208,8 @@ async function commentsFor(dbKey: DbKey, branch: string): Promise<ReviewCommentE
   return (await listReviewComments(dbKey, { branch })).result ?? [];
 }
 
-function unassignedOf(row: ReviewNarrativeEntity | undefined, review: BuiltReview): string[] {
-  const claimed = new Set(row?.document.bundles.flatMap((b) => b.commits) ?? []);
+function unassignedOf(notes: { bundles: { commits: string[] }[] } | undefined, review: BuiltReview): string[] {
+  const claimed = new Set(notes?.bundles.flatMap((b) => b.commits) ?? []);
   return review.review.commits.map((c) => c.hash).filter((h) => !claimed.has(h));
 }
 
@@ -197,6 +228,11 @@ export async function readNarrative(
 ): Promise<ReturnsError<{ narrative: NarrativeView | null; unassigned: string[]; review: BuiltReview }, GitCommandError>> {
   const review = await getBranchReview(dbFactStore(dbKey), options, baseRef, headRef);
   if (review.error) return { error: review.error };
+  const landing = landingOf(options.repo_root, headRef);
+  if (landing) {
+    const narrative = await landedView(dbKey, options, landing);
+    return { result: { narrative, unassigned: unassignedOf(narrative, review.result), review: review.result } };
+  }
   const branch = reviewBranchName(options.repo_root, headRef, review.result.review.head.hash);
   const key = narrativeKey(options, branch);
   const stored = (await getReviewNarrative(dbKey, key)).result;
@@ -205,7 +241,7 @@ export async function readNarrative(
   const narrative = row
     ? toView(row, await answersFor(dbKey, key), await commentsFor(dbKey, key), branch, options.repo_root, approval)
     : null;
-  return { result: { narrative, unassigned: unassignedOf(row, review.result), review: review.result } };
+  return { result: { narrative, unassigned: unassignedOf(row?.document, review.result), review: review.result } };
 }
 
 export async function writeNarrative(
@@ -231,7 +267,7 @@ export async function writeNarrative(
         head_sha: review.result.review.head.hash,
         approval: await approvalFor(dbKey, key),
       }),
-      unassigned: unassignedOf(row, review.result),
+      unassigned: unassignedOf(row.document, review.result),
       stubs,
     },
   };

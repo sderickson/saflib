@@ -57,6 +57,13 @@
       "when": 1797466280538,
       "tag": "0007_volatile_night_nurse",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798834833606,
+      "tag": "0008_right_marauders",
+      "breakpoints": true
     }
   ]
 }

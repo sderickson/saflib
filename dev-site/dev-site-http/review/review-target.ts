@@ -4,7 +4,7 @@
  * products, a product (`?repo=@shop`) or its submodule (`?repo=@shop/saflib`).
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { gitDirEnv } from "@saflib/git/refs/git-dir-env";
 import type { BuildReviewOptions } from "@saflib/review/branch/build-review";
@@ -41,6 +41,13 @@ export function submoduleRepos(repos: ReviewRepos, repo: string | null | undefin
   if (repo && (!repo.startsWith("@") || repo.includes("/"))) return [];
   const names = submodules(reviewTarget(repos, repo).repo_root).map((s) => (repo ? `${repo}/${s.path}` : s.path));
   return names.filter((name) => hasCommit(reviewTarget(repos, name).repo_root, head));
+}
+
+/** What to pass as `repo` for every other repository there is: the checkout's submodules, then each product. */
+export function otherRepos(repos: ReviewRepos): string[] {
+  const own = submodules(repos.repo_root).filter((s) => existsSync(path.join(repos.repo_root, s.path, ".git")));
+  const products = repos.products_dir && existsSync(repos.products_dir) ? readdirSync(repos.products_dir).sort() : [];
+  return [...own.map((s) => s.path), ...products.map((id) => `@${id}`)];
 }
 
 function hasCommit(repoRoot: string, ref: string): boolean {

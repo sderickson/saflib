@@ -678,6 +678,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/landed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Branches that landed
+         * @description A repository's landed branches, newest first: the merge commits on its main branch. Each is reviewed again by asking the other review routes for its `base` and `head`. Listing them also saves the notes, answers, comments and approval of any that landed since, before another branch takes the name.
+         */
+        get: operations["listLandedReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -723,6 +743,7 @@ export interface components {
         Landing: components["schemas"]["landing"];
         Deployment: components["schemas"]["deployment"];
         SaflibVersion: components["schemas"]["saflib-version"];
+        LandedReview: components["schemas"]["landed-review"];
         /** @description Per-kind issue counts for a commit or package (all kinds count as debt). */
         "issue-counts-by-kind": {
             "dead-code": number;
@@ -1406,8 +1427,11 @@ export interface components {
         "review-bundle": {
             /** @description Stable id within the branch. */
             slug: string;
-            /** @enum {string} */
-            kind: "feature" | "fix" | "refactor" | "chore";
+            /**
+             * @description Null only on a landed branch whose notes weren't saved, where its commit doesn't say.
+             * @enum {string|null}
+             */
+            kind: "feature" | "fix" | "refactor" | "chore" | null;
             title: string;
             /** @description Markdown: what it does and why. */
             summary: string;
@@ -1455,6 +1479,17 @@ export interface components {
             head_sha: string;
             /** @description The reviewer's approval to land, or null. It covers the branch only while `approval.head` equals `head_sha`. */
             approval: components["schemas"]["review-approval"] | null;
+            /** @description Set when this is the review of a branch that landed, which can't be changed any more. */
+            landed: null | {
+                /** @description The merge commit. */
+                merge: string;
+                /** Format: date-time */
+                landed_at: string;
+                /** @description The pull request's number on GitHub, when the merge commit names one. */
+                pull_request: number | null;
+                /** @description Whether its notes, answers, comments and approval were saved. Otherwise this is what its commits say. */
+                saved: boolean;
+            };
         };
         /** @description A file one bundle's commits touched: its change over those commits, and its content at head, so a "reviewed" mark can lapse when the file changes again. */
         "review-bundle-file": {
@@ -1730,6 +1765,37 @@ export interface components {
             log: string;
             /** Format: date-time */
             ended_at: string | null;
+        };
+        /** @description A branch that landed (a merge commit on the repository's main branch), as the list of past reviews shows it. */
+        "landed-review": {
+            /** @description The merge commit. */
+            merge: string;
+            /** @description Where the branch forked from main: the `base` to review it with. */
+            base: string;
+            /** @description The last commit it merged: the `head` to review it with. */
+            head: string;
+            title: string;
+            /** @description The pull request's number on GitHub, when the merge commit names one. */
+            pull_request: number | null;
+            /** Format: date-time */
+            landed_at: string;
+            /** @description Its features, fixes, refactorings and chores. */
+            bundles: {
+                /**
+                 * @description Null when only the commit is left to tell, and it doesn't say.
+                 * @enum {string|null}
+                 */
+                kind: "feature" | "fix" | "refactor" | "chore" | null;
+                title: string;
+            }[];
+            /** @description Whether its notes, answers, comments and approval were saved. Otherwise there's only what its commits say. */
+            saved: boolean;
+            /** @description How many questions its notes asked. */
+            questions: number;
+            /** @description How many comments the reviewer left. */
+            comments: number;
+            /** Format: date-time */
+            approved_at: string | null;
         };
         login: {
             /** @enum {string} */
@@ -3571,6 +3637,45 @@ export interface operations {
             };
             /** @description The runner isn't running. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listLandedReviews: {
+        parameters: {
+            query?: {
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`); omitted, the dev site's own repository. */
+                repo?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The landed branches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        landed: components["schemas"]["landed-review"][];
+                        /** @description Whether there are older ones than these. */
+                        more: boolean;
+                        /** @description The other repositories this dev site has, each what to pass as `repo`. */
+                        repos: string[];
+                    };
+                };
+            };
+            /** @description Unknown repository. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

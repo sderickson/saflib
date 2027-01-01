@@ -210,11 +210,16 @@ export function renderQuestion(q: ReviewQuestionDefinition): string[] {
   return lines;
 }
 
-/** Back to the authoring format (hashes shortened). */
-export function renderNarrative(doc: ReviewNarrativeDocument): string {
+/** What {@link renderNarrative} writes: a narrative, or what's known of one. */
+interface RenderedNarrative extends Pick<ReviewNarrativeDocument, "title" | "overview"> {
+  bundles: Array<Omit<ReviewNarrativeDocument["bundles"][number], "kind"> & { kind: ReviewBundleKind | null }>;
+}
+
+/** Back to the authoring format (hashes shortened). A bundle of an unknown kind has only its title. */
+export function renderNarrative(doc: RenderedNarrative): string {
   const parts = [`# ${doc.title}`, "", doc.overview, ""];
   for (const b of doc.bundles) {
-    parts.push(`## ${KIND_LABELS[b.kind]}: ${b.title} {#${b.slug}}`, "");
+    parts.push(`## ${b.kind ? `${KIND_LABELS[b.kind]}: ` : ""}${b.title} {#${b.slug}}`, "");
     if (b.commits.length) parts.push(`Commits: ${b.commits.map((c) => c.slice(0, 8)).join(" ")}`, "");
     if (b.summary) parts.push(b.summary, "");
     for (const q of b.questions ?? []) parts.push(...renderQuestion(q), "");

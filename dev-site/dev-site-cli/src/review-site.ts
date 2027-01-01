@@ -62,6 +62,10 @@ export function reviewSite(url: string, repo?: string, head?: string): ReviewSit
       await call(`${url}/api/review/narrative`, { method: "PUT", body: JSON.stringify({ markdown, head, ...r }) });
     },
     getExport: async (head) => (await call(`${url}/api/review/export?${new URLSearchParams({ head, ...r })}`)).markdown as string,
+    // Listing them saves them.
+    saveLanded: async () => {
+      await call(`${url}/api/review/landed?${new URLSearchParams(r)}`);
+    },
   };
 }
 

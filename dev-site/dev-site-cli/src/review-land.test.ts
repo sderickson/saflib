@@ -39,6 +39,7 @@ function setup() {
     }),
     putNarrative: async () => {},
     getExport: async (head) => `# Review of ${head}\n`,
+    saveLanded: async () => {},
   };
   return { dir, git, site, commit };
 }
@@ -104,6 +105,20 @@ const failed = [{ name: "unit-tests", status: "completed", conclusion: "failure"
 const noSleep = async () => {};
 
 describe("landReview", () => {
+  it("has the site save the review once it's merged, and lands all the same when that fails", async () => {
+    const { dir, git, site } = setup();
+    const mainWhenSaved: string[] = [];
+    const saveLanded = async () => {
+      mainWhenSaved.push(git("rev-parse", "origin/main"));
+      throw new Error("the site is gone");
+    };
+    const lines: string[] = [];
+    const { merged } = await landReview({ repo: dir, site: { ...site, saveLanded }, gh: fakeGh([passed]).gh, sleep: noSleep, log: (l) => lines.push(l) });
+    expect(mainWhenSaved).toEqual([merged[0]!.commit]);
+    expect(lines.join("\n")).toContain("Couldn't save .'s review: the site is gone");
+    expect(git("branch", "--show-current")).toBe("main");
+  });
+
   it("publishes, runs the checks, waits for CI, merges pinned to the checked commit, and goes back to main", async () => {
     const { dir, git, site } = setup();
     const github = fakeGh([running, passed]);
@@ -143,7 +158,7 @@ describe("landReview", () => {
       now: () => clock,
       log: (line) => lines.push(line),
     });
-    expect(result.timings.map((t) => t.step)).toEqual(["publish", "conflict check", "local checks", "CI", "merge", "clean up"]);
+    expect(result.timings.map((t) => t.step)).toEqual(["publish", "conflict check", "local checks", "CI", "merge", "save reviews", "clean up"]);
     expect(result.timings.find((t) => t.step === "local checks")?.ms).toBe(90_000);
     expect(lines.at(-1)).toMatch(/^\nTime: .*local checks 1m 30s.* total 1m 30s$/);
     const recorded = readFileSync(path.join(dir, git("rev-parse", "--git-dir"), "saf-land-timings.jsonl"), "utf8");

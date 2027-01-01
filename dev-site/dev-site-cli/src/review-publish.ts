@@ -36,6 +36,8 @@ export interface ReviewSite {
   putNarrative(markdown: string, head: string): Promise<void>;
   /** The review export (PR comment markdown) for a branch. */
   getExport(head: string): Promise<string>;
+  /** Save the review of whatever landed since it was last asked, before another branch takes the name. */
+  saveLanded(): Promise<void>;
 }
 
 /** Runs `gh` in a directory and returns its stdout. */

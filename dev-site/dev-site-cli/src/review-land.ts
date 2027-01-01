@@ -477,9 +477,9 @@ async function landSteps(
   log("\nWaiting for CI on every PR before merging any");
   for (const r of open) await waitForChecks(gh, r.repo, r.pr, r.tip, wait);
 
+  const siteOf = (r: PublishedRepo) => (r.repo === root ? options.site : options.submodules?.[relative(root, r)]);
   if (options.approval) {
     step("approval");
-    const siteOf = (r: PublishedRepo) => (r.repo === root ? options.site : options.submodules?.[relative(root, r)]);
     await waitForApproval(
       open.map((r) => ({ name: relative(root, r), repo: r.repo, source: r.source, site: siteOf(r) ?? options.site })),
       { ...options.approval, sleep: wait.sleep, pollMs: wait.pollMs, now: options.now ?? Date.now, log },
@@ -524,6 +524,13 @@ async function landSteps(
       merge(gh, own.repo, own.pr, own.tip, log);
       merged.push({ repo: ".", url: own.pr.url, commit: own.tip });
     }
+  }
+
+  step("save reviews");
+  for (const r of open) {
+    spawnSync("git", ["fetch", "--quiet", remote, r.base], { cwd: r.repo });
+    // It has landed whatever happens here, and the site's History page saves what this doesn't.
+    await siteOf(r)?.saveLanded().catch((error: unknown) => log(`  Couldn't save ${relative(root, r)}'s review: ${error instanceof Error ? error.message : String(error)}`));
   }
 
   step("clean up");

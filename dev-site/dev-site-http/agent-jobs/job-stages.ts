@@ -9,6 +9,7 @@ import { gitDirEnv } from "@saflib/git/refs/git-dir-env";
 import type { DevSiteHttpContext } from "../context.ts";
 import { readListedProducts } from "../ops/product-api.ts";
 import { runningCommit } from "../ops/product-status.ts";
+import { SQUASHED } from "../review/landed-review.ts";
 import { narrativeKey, reviewTarget } from "../review/review-target.ts";
 import { jobStage, type BranchFacts } from "./job-stage.ts";
 
@@ -17,9 +18,6 @@ const exec = promisify(execFile);
 type Target = Runs["targets"][number];
 type Runs = Pick<Awaited<ReturnType<RunnerClient["list"]>>, "targets" | "jobs"> & Awaited<ReturnType<RunnerClient["landings"]>> & Awaited<ReturnType<RunnerClient["deployments"]>>;
 type Deployment = Runs["deployments"][number];
-
-/** Ends the name of the branch a PR is made from: the reviewed one, squashed. */
-const SQUASHED = "-squashed";
 
 /** What each product runs is asked over the internet, so an answer is kept this long. */
 const RUNNING_MS = 60_000;

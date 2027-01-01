@@ -1,0 +1,34 @@
+listLandedReviews:
+  summary: Branches that landed
+  operationId: listLandedReviews
+  x-public: true
+  description: >
+    A repository's landed branches, newest first: the merge commits on its main
+    branch. Each is reviewed again by asking the other review routes for its
+    `base` and `head`. Listing them also saves the notes, answers, comments and
+    approval of any that landed since, before another branch takes the name.
+  parameters:
+    - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`); omitted, the dev site's own repository." }
+    - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 1000, default: 30 } }
+  responses:
+    "200":
+      description: The landed branches.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ landed, more, repos ]
+            properties:
+              landed:
+                type: array
+                items: { $ref: "../../schemas/landed-review.yaml" }
+              more: { type: boolean, description: "Whether there are older ones than these." }
+              repos:
+                type: array
+                items: { type: string }
+                description: The other repositories this dev site has, each what to pass as `repo`.
+    "400":
+      description: Unknown repository.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

@@ -13,7 +13,8 @@ export interface ExportQuestion {
 }
 
 export interface ExportBundle {
-  kind: string;
+  /** Null when it isn't known. */
+  kind: string | null;
   title: string;
   summary: string;
   commits: string[];
@@ -69,7 +70,7 @@ export function renderReviewExport(input: ExportInput): string {
   const commitLine = (hash: string) => `- \`${hash.slice(0, 8)}\` ${subject.get(hash) ?? ""}`.trimEnd();
   const out: string[] = [`# ${input.title}`, "", unwrap(input.overview.trim())];
   for (const b of input.bundles) {
-    out.push("", `## ${KIND_LABELS[b.kind] ?? b.kind}: ${b.title}`, "");
+    out.push("", `## ${b.kind ? `${KIND_LABELS[b.kind] ?? b.kind}: ` : ""}${b.title}`, "");
     if (b.summary.trim()) out.push(unwrap(b.summary.trim()), "");
     if (b.questions?.length) {
       out.push("**Decisions**", "", ...b.questions.map((q) => `- **${q.prompt}** ${unwrap(decisionOf(q))}`), "");

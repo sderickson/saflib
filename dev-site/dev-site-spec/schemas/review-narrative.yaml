@@ -16,4 +16,17 @@ properties:
     oneOf:
       - $ref: "./review-approval.yaml"
       - type: "null"
-required: [ branch, base, title, overview, bundles, markdown, updated_at, head_sha, approval ]
+  landed:
+    description: Set when this is the review of a branch that landed, which can't be changed any more.
+    oneOf:
+      - type: "null"
+      - type: object
+        properties:
+          merge: { type: string, description: "The merge commit." }
+          landed_at: { type: string, format: date-time }
+          pull_request:
+            type: [ integer, "null" ]
+            description: The pull request's number on GitHub, when the merge commit names one.
+          saved: { type: boolean, description: "Whether its notes, answers, comments and approval were saved. Otherwise this is what its commits say." }
+        required: [ merge, landed_at, pull_request, saved ]
+required: [ branch, base, title, overview, bundles, markdown, updated_at, head_sha, approval, landed ]

@@ -117,6 +117,9 @@ paths:
   /api/deployments/cancel:
     put:
       $ref: "./routes/deployments/cancel.yaml#/cancelDeployment"
+  /api/review/landed:
+    get:
+      $ref: "./routes/review/list-landed.yaml#/listLandedReviews"
   # END WORKFLOW AREA
 
 components:
@@ -206,4 +209,6 @@ components:
       $ref: "./schemas/deployment.yaml"
     SaflibVersion:
       $ref: "./schemas/saflib-version.yaml"
+    LandedReview:
+      $ref: "./schemas/landed-review.yaml"
     # END WORKFLOW AREA
