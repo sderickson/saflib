@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import HistoryPage from "./HistoryPage.vue";
 import HubPage from "./HubPage.vue";
 import CheckoutPage from "./CheckoutPage.vue";
 import PlansPage from "./PlansPage.vue";
@@ -19,6 +20,7 @@ export const router = createRouter({
       }),
     },
     { path: "/review", component: ReviewPage },
+    { path: "/history", component: HistoryPage },
     { path: "/ops", component: OpsPage },
     // The product page is mounted by its test, so here its pages are the top level.
     ...OPS_PAGES.map(({ path, component }) => ({ path: `/ops/:product/${path}`, component })),

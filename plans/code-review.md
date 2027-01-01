@@ -1,6 +1,6 @@
 # Code review: one engine for facts about a codebase (plan)
 
-Status: **agreed** (2027-01-01). Phase 1 is done. Decisions are at the end.
+Status: **agreed** (2027-01-01). Phases 1 and 3 are done. Decisions are at the end.
 
 ## Goal
 
@@ -247,9 +247,11 @@ its message. The review is that side against where it forked.
 
 **Saved when it lands:** the narrative, answers, comments and approval, as they
 were, under the merge commit. They're kept by branch name today, so reusing a
-name would mix two up. The command that lands a branch saves them. For one
-merged by hand, the dev site can tell which branch a commit on main was
-(`landedAs`) and save them when it notices.
+name would mix two up. Listing a repository's landings saves any that weren't:
+the command that lands a branch asks for the list once it has merged, and the
+History page does for one merged by hand. Which notes are about a landing comes
+from the commits they name, all of which it brought in, so landings from before
+this get their notes back too, where the site still has them.
 
 Older landings have no saved answers or comments, and show what git has. Where
 the squash had to combine bundles, they share a commit with a heading each.
@@ -262,8 +264,7 @@ Each lands on its own and leaves every page and command working.
    callers.
 2. **Tidy `dev-site-http`**: each operation in its handler, shared code in
    `lib/`. No change in behavior. Signing in to the dev site comes next.
-3. **Landed reviews.** Needs only phase 1. The sooner it's in, the more
-   answers and comments are kept.
+3. **Done: landed reviews**, saved as they land and listed on the History page.
 4. **Make the packages.** First add the folder rule to `saf-imports boundaries`,
    and fix what it flags, so it guards what follows. Then `review` becomes
    `code-review-engine` with its vocabulary, and the facts packages come out of

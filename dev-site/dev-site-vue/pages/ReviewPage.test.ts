@@ -232,6 +232,67 @@ describe("ReviewPage narrative", () => {
   });
 });
 
+describe("ReviewPage of a branch that landed", () => {
+  stubGlobals();
+  const head = "d".repeat(40);
+  const asked: string[] = [];
+  const bundle = {
+    slug: "thing",
+    kind: "fix",
+    title: "Thing",
+    summary: "What.",
+    commits: [head],
+    questions: [
+      {
+        id: "keep",
+        prompt: "Keep it?",
+        context: "",
+        options: [{ id: "yes", label: "Yes", current: true }],
+        current_text: null,
+        answer: { choice: "yes", text: "For now", answered_at: "2026-12-29T00:00:00.000Z" },
+        status: "settled",
+      },
+    ],
+    comments: [{ id: "c1", body: "Nice", created_at: "2026-12-29T00:00:00.000Z" }],
+    verify: null,
+  };
+  const narrative = {
+    branch: "topic",
+    base: "e".repeat(40),
+    title: "Topic",
+    overview: "Why.",
+    bundles: [bundle],
+    markdown: "",
+    updated_at: "2026-12-30T00:00:00.000Z",
+    head_sha: head,
+    approval: { head: "f".repeat(40), approved_at: "2026-12-30T00:00:00.000Z" },
+    landed: { merge: "1234567890", landed_at: "2026-12-30T01:00:00.000Z", pull_request: 7, saved: true },
+  };
+  setupMockServer([
+    http.get("http://test.localhost:3000/api/review", () => HttpResponse.json(review)),
+    http.get("http://test.localhost:3000/api/review/bundle", () => HttpResponse.json({ items: [], files: [], routes: [] })),
+    http.get("http://test.localhost:3000/api/review/narrative", ({ request }) => {
+      asked.push(new URL(request.url).searchParams.get("repo") ?? "");
+      return HttpResponse.json({ narrative, unassigned: [], submodules: [] });
+    }),
+  ]);
+
+  it("shows what was said, with nothing to change, for whichever repository has the commit", async () => {
+    await router.push(`/review?repo=@shop/lib&base=${narrative.base}&head=${head}`);
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.find('[data-test="landed"]').exists()).toBe(true));
+    expect(new Set(asked)).toEqual(new Set(["@shop/lib"]));
+    expect(wrapper.find('[data-test="landed"]').text()).toMatch(/^Landed .* as #7, in 12345678\. You approved it /);
+    expect(wrapper.find('[data-test="question-answer"]').text()).toBe("Your note: For now");
+    expect(wrapper.find('[data-comment="c1"]').text()).toContain("Nice");
+    for (const control of ["question-save", "question-text", "comment-input", "delete-comment", "approval", "approve", "copy-for-pr"]) {
+      expect(wrapper.find(`[data-test="${control}"]`).exists(), control).toBe(false);
+    }
+    expect(wrapper.find('[data-test="to-history"]').attributes("href")).toBe("/history?repo=@shop/lib");
+    wrapper.unmount();
+  });
+});
+
 describe("ReviewPage features: files to review, and a submodule's review", () => {
   stubGlobals();
   // A page left mounted would answer the keyboard test's keys too.

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import AgentJobsPage from "../pages/AgentJobsPage.vue";
+import HistoryPage from "../pages/HistoryPage.vue";
 import HubPage from "../pages/HubPage.vue";
 import CheckoutPage from "../pages/CheckoutPage.vue";
 import PlansPage from "../pages/PlansPage.vue";
@@ -74,6 +75,11 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
       {
         path: "/review",
         component: ReviewPage,
+        props: { subdomain: apiSubdomain },
+      },
+      {
+        path: "/history",
+        component: HistoryPage,
         props: { subdomain: apiSubdomain },
       },
       {

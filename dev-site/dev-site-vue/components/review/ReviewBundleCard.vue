@@ -2,7 +2,7 @@
   <section class="review-bundle" :data-bundle="bundle.slug">
     <div class="review-bundle__feature">
       <div class="review-bundle__head">
-        <span class="review-bundle__kind" :class="`review-bundle__kind--${bundle.kind}`">{{ bundle.kind }}</span>
+        <span v-if="bundle.kind" class="review-bundle__kind" :class="`review-bundle__kind--${bundle.kind}`">{{ bundle.kind }}</span>
         <h3>{{ bundle.title }}</h3>
         <span
           v-if="bundle.verify"
@@ -28,15 +28,17 @@
         :base-ref="baseRef"
         :head-ref="headRef"
         :repo="repo"
+        :landed="landed"
       />
       <ReviewComments
-        v-if="bundle.slug !== 'unassigned'"
+        v-if="bundle.slug !== 'unassigned' && (!landed || bundle.comments.length)"
         :comments="bundle.comments"
         :bundle="bundle.slug"
         :subdomain="subdomain"
         :base-ref="baseRef"
         :head-ref="headRef"
         :repo="repo"
+        :landed="landed"
       />
       <details class="review-bundle__commits">
         <summary>{{ bundle.commits.length }} commit{{ bundle.commits.length === 1 ? "" : "s" }}</summary>
@@ -128,6 +130,8 @@ const props = defineProps<{
   headRef: string;
   base: string;
   head: string;
+  /** The branch landed: what was said stays as it was. */
+  landed?: boolean;
 }>();
 const context = inject<ComputedRef<CommitContext>>(COMMIT_CONTEXT_KEY)!;
 provide(BUNDLE_COMMITS_KEY, computed(() => props.bundle.commits));

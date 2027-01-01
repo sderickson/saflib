@@ -6,7 +6,8 @@
         <button v-if="keysActive" type="button" class="review-page__keys-hint" data-test="keys-hint" @click="cursor.helpOpen.value = true">
           <kbd>?</kbd> keyboard shortcuts
         </button>
-        <form class="review-page__refs" @submit.prevent="applyRefs">
+        <router-link v-if="ownNarrative.data.value?.narrative?.landed" :to="{ path: '/history', query: product ? { repo: product } : {} }" data-test="to-history">All past reviews</router-link>
+        <form v-else class="review-page__refs" @submit.prevent="applyRefs">
           <v-text-field v-model="headInput" density="compact" variant="outlined" hide-details label="Branch" class="review-page__ref" />
           <span class="text-medium-emphasis">since its fork from</span>
           <v-text-field v-model="baseInput" density="compact" variant="outlined" hide-details label="Base" :placeholder="review?.base.ref" persistent-placeholder class="review-page__ref" />
@@ -127,8 +128,14 @@ const baseRef = computed(() => q("base") ?? "");
 const headRef = computed(() => q("head") ?? "HEAD");
 /** The repository the Packages tab and package view are about: a submodule, a product (`@shop`) or its submodule (null: the dev site's own). */
 const repo = computed(() => q("repo"));
-/** The product the page is about, when it isn't the dev site's own repository. */
-const product = computed(() => (repo.value?.startsWith("@") ? repo.value.split("/")[0]! : null));
+/**
+ * The repository the page is about, when it isn't the dev site's own: a product,
+ * or, when the head is a commit rather than a branch, whichever one has it.
+ */
+const product = computed(() => {
+  if (/^[0-9a-f]{40}$/.test(headRef.value)) return repo.value;
+  return repo.value?.startsWith("@") ? repo.value.split("/")[0]! : null;
+});
 const packageName = computed(() => q("package"));
 const focusItem = computed(() => q("item"));
 

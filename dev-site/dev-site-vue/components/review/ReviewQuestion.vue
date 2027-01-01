@@ -9,7 +9,7 @@
     </div>
     <ReviewMarkdown v-if="question.context" :source="question.context" class="review-question__context" />
 
-    <v-radio-group v-if="question.options.length" v-model="choice" density="compact" hide-details class="review-question__options">
+    <v-radio-group v-if="question.options.length" v-model="choice" density="compact" hide-details :readonly="landed" class="review-question__options">
       <v-radio v-for="o in question.options" :key="o.id" :value="o.id" :data-option="o.id">
         <template #label>
           <span>{{ o.label }}</span>
@@ -21,7 +21,11 @@
       <span class="text-medium-emphasis">Current:</span> {{ question.current_text }}
     </p>
 
+    <p v-if="landed && question.answer?.text" class="review-question__current" data-test="question-answer">
+      <span class="text-medium-emphasis">Your {{ question.options.length ? "note" : "answer" }}:</span> {{ question.answer.text }}
+    </p>
     <v-textarea
+      v-if="!landed"
       v-model="text"
       :label="question.options.length ? 'Note (optional)' : 'Your answer'"
       rows="1"
@@ -33,7 +37,7 @@
       data-test="question-text"
     />
 
-    <div class="review-question__actions">
+    <div v-if="!landed" class="review-question__actions">
       <v-btn size="small" variant="tonal" color="primary" :disabled="!dirty || empty" :loading="saving" data-test="question-save" @click="save">
         Save
       </v-btn>
@@ -63,9 +67,9 @@ import type { ReviewQuestion } from "../../review-format.ts";
 /**
  * A question the branch's author poses in a bundle, answered inline: pick an
  * option (the author marks which is current) and/or write a note, or answer a
- * free-form question in text.
+ * free-form question in text. On a branch that landed, it shows what was answered.
  */
-const props = defineProps<{ question: ReviewQuestion; bundle: string; subdomain: string; baseRef: string; headRef: string; repo?: string | null }>();
+const props = defineProps<{ question: ReviewQuestion; bundle: string; subdomain: string; baseRef: string; headRef: string; repo?: string | null; landed?: boolean }>();
 
 const STATUS: Record<ReviewQuestion["status"], { label: string; color: string }> = {
   unanswered: { label: "Unanswered", color: "warning" },

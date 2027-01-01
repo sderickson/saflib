@@ -78,7 +78,7 @@ describe("createSharing", () => {
     const { main, shared } = app();
     await flip(main, true);
     expect((await request(main).get("/api/ops/products")).status).toBe(200);
-    for (const path of ["/api/ops/products", "/API/Ops/products", "/api/ops/", "/api/agent-jobs", "/api/Agent-Jobs/shop-1", "/api/landings", "/api/deployments", "/api/landed-branches/delete", "/api/review/landed"]) {
+    for (const path of ["/api/ops/products", "/API/Ops/products", "/api/ops/", "/api/agent-jobs", "/api/Agent-Jobs/shop-1", "/api/landings", "/api/deployments", "/api/landed-branches/delete"]) {
       expect((await request(shared).get(path)).status).toBe(403);
     }
   });

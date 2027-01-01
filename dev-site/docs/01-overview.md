@@ -189,6 +189,17 @@ Once a submodule's PR is merged (with a merge commit), publishing the
 product again leaves the submodule alone and points the product's last
 commit at the merge commit on the submodule's base.
 
+### Past reviews
+
+The History page lists each repository's landed branches (the merge commits on
+its main branch). Each opens on the Review page as it was: its notes, your
+answers, comments and approval, with nothing left to change. They're saved
+under the merge commit when `review land` merges, or when History is next
+opened for a branch merged another way, so a later branch can reuse the name.
+One whose notes weren't on this dev site shows what its commits say. A branch
+merged by squashing or rebasing on GitHub has no merge commit, so it isn't
+listed.
+
 ### Landing
 
 `review land` merges what `publish` opened, on your machine with your own
