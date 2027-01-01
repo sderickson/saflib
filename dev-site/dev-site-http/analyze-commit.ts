@@ -10,9 +10,7 @@ import {
   blobFactTestCases,
 } from "@saflib/dev-site-db/types";
 
-import {
-  ANALYZER_VERSION,
-} from "@saflib/imports";
+import { ANALYZER_VERSION } from "@saflib/imports";
 import type { ReturnsError } from "@saflib/utils";
 import type { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { makeSubsystemReporters } from "@saflib/node";
