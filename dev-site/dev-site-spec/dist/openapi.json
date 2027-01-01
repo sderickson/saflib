@@ -6,116 +6,6 @@
     "description": "API specification for the dev-site service"
   },
   "paths": {
-    "/api/commits": {
-      "get": {
-        "summary": "List analyzed commits (newest first)",
-        "operationId": "listCommits",
-        "x-public": true,
-        "description": "Paginated list of analyzed commits with rollup summary metrics for timeline display. Does not include per-package / export / test-case inventories — fetch those via GET /commits/{hash}.\n",
-        "parameters": [
-          {
-            "name": "cursor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Opaque pagination cursor (commit hash of the last item from the previous page). Omit for the first page.\n"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 50
-            },
-            "description": "Max commits to return."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A page of analyzed commits.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "commits"
-                  ],
-                  "properties": {
-                    "commits": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/commit-summary"
-                      }
-                    },
-                    "next_cursor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Pass as `cursor` on the next request. Null when there are no more pages.\n"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/commits/{hash}": {
-      "get": {
-        "summary": "Get the full analysis snapshot for a commit",
-        "operationId": "getCommits",
-        "x-public": true,
-        "description": "Returns commit metadata plus per-package metrics, exports, and test cases for a single analyzed commit.\n",
-        "parameters": [
-          {
-            "name": "hash",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Full 40-char commit object hash."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Full commit analysis snapshot.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "commit_detail"
-                  ],
-                  "properties": {
-                    "commit_detail": {
-                      "$ref": "#/components/schemas/commit-detail"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No analysis snapshot found for this commit hash.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/commits/{hash}/diff/{other_hash}": {
       "get": {
         "summary": "Diff two analyzed commits",
@@ -675,7 +565,7 @@
         "summary": "Read a file at a commit",
         "operationId": "getRepoFile",
         "x-public": true,
-        "description": "Read the UTF-8 contents of one blob at a commit by repo-relative path. Returns 404 when the path is missing at that ref.\n",
+        "description": "Read the UTF-8 contents of one blob at a commit by repo-relative path. Returns 404 when the path is missing at that ref. At HEAD, the working tree's version is returned, so edits show before they're committed. Files git ignores (`.env`) are never returned.\n",
         "parameters": [
           {
             "name": "ref",
@@ -886,69 +776,6 @@
           },
           "404": {
             "description": "No workflow run with that id.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/workflow-runs/{runId}/reflect-diff": {
-      "get": {
-        "summary": "A workflow run's actual effect as a commit diff",
-        "operationId": "reflectWorkflowRunDiff",
-        "x-public": true,
-        "description": "Diffs `base_commit_hash` (the repo's HEAD when the run started) against `completion_hash` (the run's one commit, made when it finished). Both are fixed, so this stays correct whatever else lands in the repo since. For a run that hasn't finished yet, diffs to the tree its latest step staged (or live HEAD when nothing is staged yet); `is_final: false` on the result marks that as a still-moving view.\n",
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The run's actual diff (or its so-far progress, if not done).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "commit_diff",
-                    "is_final"
-                  ],
-                  "properties": {
-                    "commit_diff": {
-                      "$ref": "#/components/schemas/commit-diff"
-                    },
-                    "is_final": {
-                      "type": "boolean",
-                      "description": "True when this reflects the run's fixed `completion_hash`; false when the run hasn't finished, so this is its staged work so far.\n"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No workflow run with that id.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "This run has no base_commit_hash to diff from.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3254,9 +3081,6 @@
       "ProductEvent": {
         "$ref": "#/components/schemas/index"
       },
-      "Commit": {
-        "$ref": "#/components/schemas/commit"
-      },
       "OpsProduct": {
         "$ref": "#/components/schemas/ops-product"
       },
@@ -3293,9 +3117,6 @@
       "ReviewBundle": {
         "$ref": "#/components/schemas/review-bundle"
       },
-      "CommitSummary": {
-        "$ref": "#/components/schemas/commit-summary"
-      },
       "PackageMetrics": {
         "$ref": "#/components/schemas/package-metrics"
       },
@@ -3308,14 +3129,8 @@
       "TestCase": {
         "$ref": "#/components/schemas/test-case"
       },
-      "CommitDetail": {
-        "$ref": "#/components/schemas/commit-detail"
-      },
       "CommitDiff": {
         "$ref": "#/components/schemas/commit-diff"
-      },
-      "CommitRef": {
-        "$ref": "#/components/schemas/commit-ref"
       },
       "DbInventory": {
         "$ref": "#/components/schemas/db-inventory"
@@ -3383,34 +3198,6 @@
       "SaflibVersion": {
         "$ref": "#/components/schemas/saflib-version"
       },
-      "commit-ref": {
-        "type": "object",
-        "description": "A branch or tag pointer observed at scan time for a commit.",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Ref name without the `refs/heads/` or `refs/tags/` prefix.",
-            "example": "main"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "branch",
-              "tag"
-            ],
-            "description": "Whether this ref is a branch or a tag."
-          },
-          "is_main_ancestor": {
-            "type": "boolean",
-            "description": "True when this commit is an ancestor of the configured main branch (including main itself). Used to distinguish mainline history from feature-branch tips.\n"
-          }
-        },
-        "required": [
-          "name",
-          "type",
-          "is_main_ancestor"
-        ]
-      },
       "issue-counts-by-kind": {
         "type": "object",
         "description": "Per-kind issue counts for a commit or package (all kinds count as debt).",
@@ -3432,188 +3219,6 @@
           "dead-code",
           "oversized-file",
           "package-layout"
-        ]
-      },
-      "commit-summary": {
-        "type": "object",
-        "description": "List-friendly commit row — same metadata as Commit, without the nested inventory payloads. Used by GET /commits.\n",
-        "properties": {
-          "hash": {
-            "type": "string",
-            "description": "Full 40-char commit object hash.",
-            "example": "a1b2c3d4e5f6789012345678901234567890abcd"
-          },
-          "parent_hashes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "authored_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "message": {
-            "type": "string",
-            "description": "Full commit message (subject + body)."
-          },
-          "refs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/commit-ref"
-            }
-          },
-          "analyzer_version": {
-            "type": "string"
-          },
-          "computed_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "complete",
-              "failed"
-            ]
-          },
-          "summary_metrics": {
-            "type": "object",
-            "description": "Rollup counts across all packages at this commit, for timeline health indicators without fetching CommitDetail.\n",
-            "properties": {
-              "package_count": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "source_files": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "source_lines": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "test_files": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "test_lines": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "export_count": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "test_case_count": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "issue_counts_by_kind": {
-                "$ref": "#/components/schemas/issue-counts-by-kind"
-              },
-              "debt_count": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "Sum of all issue kinds (dead-code + oversized-file + package-layout).\n"
-              },
-              "has_issue_stats": {
-                "type": "boolean",
-                "description": "True when package_issue_stats were computed for this commit (including a zero-debt sentinel). False for commits scanned before issue stats.\n"
-              }
-            },
-            "required": [
-              "package_count",
-              "source_files",
-              "source_lines",
-              "test_files",
-              "test_lines",
-              "export_count",
-              "test_case_count",
-              "issue_counts_by_kind",
-              "debt_count",
-              "has_issue_stats"
-            ]
-          }
-        },
-        "required": [
-          "hash",
-          "parent_hashes",
-          "authored_at",
-          "message",
-          "refs",
-          "analyzer_version",
-          "computed_at",
-          "status",
-          "summary_metrics"
-        ]
-      },
-      "commit": {
-        "type": "object",
-        "description": "Analyzed commit metadata — one row per scanned commit. Does not include per-package / export / test-case payloads (see CommitDetail for those).\n",
-        "properties": {
-          "hash": {
-            "type": "string",
-            "description": "Full 40-char commit object hash.",
-            "example": "a1b2c3d4e5f6789012345678901234567890abcd"
-          },
-          "parent_hashes": {
-            "type": "array",
-            "description": "Parent commit hashes (empty for the root commit).",
-            "items": {
-              "type": "string"
-            }
-          },
-          "authored_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Author date from the commit (`%aI`).",
-            "example": "2026-08-12T10:00:00-07:00"
-          },
-          "message": {
-            "type": "string",
-            "description": "Full commit message (subject + body).",
-            "example": "Add inventory for package metrics"
-          },
-          "refs": {
-            "type": "array",
-            "description": "Branch/tag pointers that currently resolve to this commit.",
-            "items": {
-              "$ref": "#/components/schemas/commit-ref"
-            }
-          },
-          "analyzer_version": {
-            "type": "string",
-            "description": "Version string of the analyzer that produced this snapshot.",
-            "example": "1"
-          },
-          "computed_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When this snapshot was written to the database.",
-            "example": "2026-08-12T11:00:00-07:00"
-          },
-          "status": {
-            "type": "string",
-            "description": "Analysis status for this commit.",
-            "enum": [
-              "pending",
-              "complete",
-              "failed"
-            ],
-            "example": "complete"
-          }
-        },
-        "required": [
-          "hash",
-          "parent_hashes",
-          "authored_at",
-          "message",
-          "refs",
-          "analyzer_version",
-          "computed_at",
-          "status"
         ]
       },
       "package-metrics": {
@@ -3855,53 +3460,6 @@
           "full_name"
         ]
       },
-      "commit-detail": {
-        "type": "object",
-        "description": "Full static-analysis snapshot for one commit — metadata plus per-package metrics, exports, and test cases.\n",
-        "properties": {
-          "commit": {
-            "$ref": "#/components/schemas/commit"
-          },
-          "package_metrics": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/package-metrics"
-            }
-          },
-          "exports": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/export-entry"
-            }
-          },
-          "test_cases": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/test-case"
-            }
-          }
-        },
-        "required": [
-          "commit",
-          "package_metrics",
-          "exports",
-          "test_cases"
-        ]
-      },
-      "error": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "A short, machine-readable error code, for when HTTP status codes are not sufficient."
-          },
-          "message": {
-            "type": "string",
-            "description": "A human-readable description of the error.",
-            "example": "The requested resource could not be found."
-          }
-        }
-      },
       "db-schema-table": {
         "type": "object",
         "description": "A drizzle table identity for schema diffs.",
@@ -4140,6 +3698,20 @@
           "test_cases",
           "db_schemas"
         ]
+      },
+      "error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "A short, machine-readable error code, for when HTTP status codes are not sufficient."
+          },
+          "message": {
+            "type": "string",
+            "description": "A human-readable description of the error.",
+            "example": "The requested resource could not be found."
+          }
+        }
       },
       "package-graph": {
         "type": "object",
@@ -4695,20 +4267,6 @@
                               "description": "Repo-relative path for source links."
                             }
                           }
-                        }
-                      },
-                      "enqueues": {
-                        "type": "array",
-                        "description": "operation_ids this op may enqueue (product job trigger map). Present only when the HTTP app was configured with a map.\n",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "enqueued_by": {
-                        "type": "array",
-                        "description": "operation_ids or `cron:…` keys that may enqueue this op. Present only when the HTTP app was configured with a map.\n",
-                        "items": {
-                          "type": "string"
                         }
                       }
                     }

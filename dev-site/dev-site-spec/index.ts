@@ -14,14 +14,10 @@ export const jsonSpec = castJson(json);
 export type { paths };
 
 export type Error = components["schemas"]["Error"];
-export type Commit = components["schemas"]["Commit"];
-export type CommitSummary = components["schemas"]["CommitSummary"];
-export type CommitDetail = components["schemas"]["CommitDetail"];
 export type CommitDiff = components["schemas"]["CommitDiff"];
 export type PackageMetrics = components["schemas"]["PackageMetrics"];
 export type ExportEntry = components["schemas"]["ExportEntry"];
 export type TestCase = components["schemas"]["TestCase"];
-export type CommitRef = components["schemas"]["CommitRef"];
 /** One product's row in the table of every product's ops status. */
 export type OpsProduct = components["schemas"]["OpsProduct"];
 /** A branch's review notes: an overview, and bundles of commits with their questions and comments. */

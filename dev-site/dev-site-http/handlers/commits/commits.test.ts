@@ -116,44 +116,6 @@ describe("commits routes", () => {
     );
   });
 
-  it("GET /api/commits lists summaries newest-first", async () => {
-    const response = await request(lease.app).get("/api/commits");
-    expect(response.status).toBe(200);
-    expect(response.body.commits.map((c: { hash: string }) => c.hash)).toEqual(
-      [commit2, commit1],
-    );
-    expect(response.body.commits[0].summary_metrics).toMatchObject({
-      export_count: 2,
-      test_case_count: 2,
-      debt_count: expect.any(Number),
-      has_issue_stats: true,
-      issue_counts_by_kind: {
-        "dead-code": expect.any(Number),
-        "oversized-file": expect.any(Number),
-        "package-layout": expect.any(Number),
-      },
-    });
-  });
-
-  it("GET /api/commits/:hash returns commit detail", async () => {
-    const response = await request(lease.app).get(`/api/commits/${commit2}`);
-    expect(response.status).toBe(200);
-    expect(response.body.commit_detail.commit.hash).toBe(commit2);
-    expect(
-      response.body.commit_detail.exports
-        .map((e: { name: string }) => e.name)
-        .sort(),
-    ).toEqual(["ZERO", "add"].sort());
-  });
-
-  it("GET /api/commits/:hash returns 404 for unknown hash", async () => {
-    const response = await request(lease.app).get(
-      "/api/commits/cccccccccccccccccccccccccccccccccccccccc",
-    );
-    expect(response.status).toBe(404);
-    expect(response.body.code).toBe("COMMIT_NOT_FOUND");
-  });
-
   it("GET /api/commits/:hash/packages/:package_name returns package detail", async () => {
     const encoded = encodeURIComponent("@fixture/root");
     const response = await request(lease.app).get(

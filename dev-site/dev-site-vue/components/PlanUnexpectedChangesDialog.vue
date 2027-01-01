@@ -10,13 +10,9 @@
           <div class="unexpected-change__step">
             <span class="unexpected-change__phase">{{ phaseName(change.workflow_ref) }}</span>
             · step {{ change.step_index + 1 }}<template v-if="change.label">: {{ change.label }}</template>
-            <router-link
-              v-if="change.commit_hash"
-              :to="`/history/commits/${change.commit_hash}`"
-              class="unexpected-change__commit"
-            >
+            <span v-if="change.commit_hash" class="unexpected-change__commit">
               {{ change.commit_hash.slice(0, 9) }}
-            </router-link>
+            </span>
           </div>
           <ul class="unexpected-change__files">
             <li v-for="file in change.files" :key="file">{{ file }}</li>

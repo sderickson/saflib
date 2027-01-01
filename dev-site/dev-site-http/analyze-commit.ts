@@ -12,8 +12,6 @@ import {
 
 import {
   ANALYZER_VERSION,
-  buildFileSpecialty,
-  type FileSpecialty,
 } from "@saflib/imports";
 import type { ReturnsError } from "@saflib/utils";
 import type { GitCommandError } from "@saflib/git/errors/git-command-error";
@@ -75,11 +73,6 @@ function stripProductRoot(path: string, product_root: string): string {
     return path.slice(product_root.length + 1);
   }
   return path;
-}
-
-/** Parse exports/imports(/tests/tables) from source text — no git or DB. */
-export function parseSourceSpecialty(source: string): FileSpecialty {
-  return buildFileSpecialty(source);
 }
 
 /** The dev site's database as a fact store (one per database, so the in-process memo is shared). */

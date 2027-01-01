@@ -189,8 +189,6 @@ interface SpecOperation {
   request_schemas: string[];
   response_schemas: string[];
   used_by: SpecUsedBy[];
-  enqueues?: string[];
-  enqueued_by?: string[];
   change?: "added" | "removed" | "modified";
 }
 
@@ -497,8 +495,6 @@ function normalizeOp(op: SpecOperation): RouteCardOperation {
     request_schemas: op.request_schemas,
     response_schemas: op.response_schemas,
     used_by: op.used_by ?? [],
-    enqueues: op.enqueues,
-    enqueued_by: op.enqueued_by,
   };
 }
 

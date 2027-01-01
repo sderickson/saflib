@@ -41,7 +41,6 @@ function devSitePublicHttpUrls(
 
 /**
  * Boot the dev-site HTTP service (API + optional SPA static) from typed env.
- * Product job trigger maps are intentionally omitted; add later if needed.
  */
 export async function startDevSiteService(
   typedEnv: DevSiteHttpEnvSchema,

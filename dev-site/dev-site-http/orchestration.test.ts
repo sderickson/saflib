@@ -14,9 +14,7 @@ import type { DbKey } from "@saflib/drizzle";
 import { throwError } from "@saflib/utils";
 import { devSiteDb, devSiteDbManager } from "@saflib/dev-site-db/instances";
 import { scanCommits } from "./scan.ts";
-import { getCommit, listCommitSummaries } from "./get-commit.ts";
 import { diffCommits } from "./diff-commits.ts";
-import { ANALYZER_VERSION } from "./analyze-commit.ts";
 
 function git(repo_root: string, args: string[]): string {
   return execFileSync("git", args, {
@@ -143,40 +141,6 @@ describe("orchestration", () => {
     );
     expect(second.scanned).toEqual([commit1]);
     expect(second.skipped).toEqual([commit2]);
-  });
-
-  it("getCommit returns metrics, exports, and test cases", async () => {
-    await throwError(scanCommits(dbKey, { repo_root, mainRef: "main" }));
-
-    const detail = await throwError(
-      getCommit(dbKey, commit2, { repo_root, mainRef: "main" }),
-    );
-    expect(detail.commit.hash).toBe(commit2);
-    expect(detail.commit.analyzer_version).toBe(ANALYZER_VERSION);
-    expect(detail.commit.status).toBe("complete");
-    expect(detail.package_metrics.length).toBeGreaterThan(0);
-    expect(detail.exports.map((e) => e.name).sort()).toEqual(["ZERO", "add"]);
-    expect(detail.test_cases.map((t) => t.full_name).sort()).toEqual([
-      "math > adds",
-      "math > zero",
-    ]);
-  });
-
-  it("listCommitSummaries pages newest-first with rollups", async () => {
-    await throwError(scanCommits(dbKey, { repo_root, mainRef: "main" }));
-
-    const page = await throwError(listCommitSummaries(dbKey, { limit: 1 }));
-    expect(page.commits).toHaveLength(1);
-    expect(page.commits[0].hash).toBe(commit2);
-    expect(page.commits[0].summary_metrics.export_count).toBe(2);
-    expect(page.commits[0].summary_metrics.test_case_count).toBe(2);
-    expect(page.next_cursor).toBe(commit2);
-
-    const page2 = await throwError(
-      listCommitSummaries(dbKey, { cursor: commit2, limit: 10 }),
-    );
-    expect(page2.commits.map((c) => c.hash)).toEqual([commit1]);
-    expect(page2.next_cursor).toBeNull();
   });
 
   it("diffCommits reports added exports and test cases", async () => {

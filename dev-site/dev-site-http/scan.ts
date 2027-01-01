@@ -16,12 +16,9 @@ import {
 
 import { insert } from "@saflib/dev-site-db/queries/analyzed-commits/insert";
 import { getByHash } from "@saflib/dev-site-db/queries/analyzed-commits/get-by-hash";
-import { list as listAnalyzedCommits } from "@saflib/dev-site-db/queries/analyzed-commits/list";
 import { insertMany } from "@saflib/dev-site-db/queries/package-metrics/insert-many";
-import { listByCommit as listPackageMetrics } from "@saflib/dev-site-db/queries/package-metrics/list-by-commit";
 import { insertMany as insertIssueStats } from "@saflib/dev-site-db/queries/package-issue-stats/insert-many";
 import { deleteByCommit as deleteIssueStats } from "@saflib/dev-site-db/queries/package-issue-stats/delete-by-commit";
-import { listByCommit as listIssueStats } from "@saflib/dev-site-db/queries/package-issue-stats/list-by-commit";
 
 export interface ScanOptions {
   repo_root: string;
@@ -52,12 +49,6 @@ export interface ScanFailure {
 
 export interface ScanResult {
   scanned: string[];
-  skipped: string[];
-  failed: ScanFailure[];
-}
-
-export interface RecomputeIssueStatsResult {
-  recomputed: string[];
   skipped: string[];
   failed: ScanFailure[];
 }
@@ -375,122 +366,4 @@ export async function scanCommits(
     `Scan finished in ${Date.now() - runStarted}ms: scanned=${scanned.length} skipped=${skipped.length} failed=${failed.length}`,
   );
   return { result: { scanned, skipped, failed } };
-}
-
-/**
- * Recompute `package_issue_stats` for already-analyzed commits (backfill / analyzer bumps).
- * Skips commits that already have issue rows unless `force` is set.
- */
-export async function recomputeIssueStats(
-  dbKey: DbKey,
-  options: {
-    repo_root: string;
-    product_root?: string;
-    mainRef?: string;
-    /** Only this commit (must already be analyzed). */
-    commit_hash?: string;
-    /** Max commits to recompute this run (newest first). */
-    limit?: number;
-    /** Replace existing issue stats even when present. */
-    force?: boolean;
-  },
-): Promise<ReturnsError<RecomputeIssueStatsResult, ScanError>> {
-  const { log: scanLog } = makeSubsystemReporters("http", "scan");
-  const mainRef = options.mainRef ?? "main";
-  const recomputed: string[] = [];
-  const skipped: string[] = [];
-  const failed: ScanFailure[] = [];
-  const runStarted = Date.now();
-
-  const targets: string[] = [];
-  if (options.commit_hash) {
-    const existing = await getByHash(dbKey, options.commit_hash);
-    if (!existing.result) {
-      return {
-        result: {
-          recomputed: [],
-          skipped: [],
-          failed: [
-            {
-              hash: options.commit_hash,
-              message: "Commit not analyzed yet — run scan first",
-            },
-          ],
-        },
-      };
-    }
-    targets.push(options.commit_hash);
-  } else {
-    let cursor: string | undefined;
-    const limit = options.limit ?? 50;
-    while (targets.length < limit) {
-      const page = await listAnalyzedCommits(dbKey, {
-        cursor,
-        limit: Math.min(50, limit - targets.length),
-      });
-      if (page.error) {
-        return {
-          result: {
-            recomputed,
-            skipped,
-            failed: [
-              ...failed,
-              { hash: cursor ?? "", message: page.error.message },
-            ],
-          },
-        };
-      }
-      for (const c of page.result.commits) {
-        targets.push(c.hash);
-        if (targets.length >= limit) break;
-      }
-      if (!page.result.next_cursor || page.result.commits.length === 0) break;
-      cursor = page.result.next_cursor;
-    }
-  }
-
-  scanLog.info(
-    `Recompute issue stats: ${targets.length} commit(s)` +
-      (options.force ? " (force)" : " (skip if present)") +
-      ` product_root=${options.product_root ?? ""}`,
-  );
-
-  for (let i = 0; i < targets.length; i++) {
-    const hash = targets[i]!;
-    const label = `${i + 1}/${targets.length} ${shortHash(hash)}`;
-    if (!options.force) {
-      const existingStats = await listIssueStats(dbKey, hash);
-      if ((existingStats.result?.length ?? 0) > 0) {
-        skipped.push(hash);
-        scanLog.info(`Skip ${label} — issue stats already present`);
-        continue;
-      }
-    }
-
-    const metrics = (await listPackageMetrics(dbKey, hash)).result ?? [];
-    scanLog.info(`Recomputing ${label}`);
-    const started = Date.now();
-    const outcome = await persistIssueStatsForCommit(dbKey, hash, {
-      repo_root: options.repo_root,
-      product_root: options.product_root,
-      mainRef,
-      packages: metrics.map((m) => ({
-        package_name: m.package_name,
-        directory: m.directory,
-      })),
-    });
-    const ms = Date.now() - started;
-    if (outcome.error) {
-      failed.push({ hash, message: outcome.error.message });
-      scanLog.warn(`Failed ${label} after ${ms}ms: ${outcome.error.message}`);
-      continue;
-    }
-    recomputed.push(hash);
-    scanLog.info(`Done ${label} in ${ms}ms`);
-  }
-
-  scanLog.info(
-    `Recompute finished in ${Date.now() - runStarted}ms: recomputed=${recomputed.length} skipped=${skipped.length} failed=${failed.length}`,
-  );
-  return { result: { recomputed, skipped, failed } };
 }

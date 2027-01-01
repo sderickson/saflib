@@ -474,38 +474,3 @@ export async function assemblePackageSpecInventory(
   inventory.package_directory = targetRoot.directory;
   return { result: inventory };
 }
-
-/** Flatten operations for future commit diffs. */
-export function flattenInventoryOperations(
-  package_name: string,
-  inventory: PackageSpecInventory,
-): Array<{
-  package_name: string;
-  operation_id: string;
-  method: string;
-  path: string;
-  yaml_path: string;
-  summary: string | null;
-}> {
-  const out: Array<{
-    package_name: string;
-    operation_id: string;
-    method: string;
-    path: string;
-    yaml_path: string;
-    summary: string | null;
-  }> = [];
-  for (const e of inventory.entities) {
-    for (const op of e.operations) {
-      out.push({
-        package_name,
-        operation_id: op.operation_id,
-        method: op.method,
-        path: op.path,
-        yaml_path: op.yaml_path,
-        summary: op.summary,
-      });
-    }
-  }
-  return out;
-}

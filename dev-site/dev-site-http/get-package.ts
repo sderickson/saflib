@@ -12,7 +12,7 @@ import {
   exportUsedByKey,
   type ExportUsedBy,
 } from "./assemble-export-used-by.ts";
-import type { RepoReadOptions } from "./get-commit.ts";
+import type { RepoReadOptions } from "./context.ts";
 import type { PackageDbInventory } from "./assemble-package-db-inventory.ts";
 import {
   assemblePackageSpecInventory,
@@ -24,8 +24,6 @@ import {
   type ApiPackageIssue,
   type ApiUsedBy,
 } from "./wire-maps.ts";
-import { annotateSpecInventoryJobEdges } from "./annotate-spec-inventory-jobs.ts";
-import { devSiteHttpStorage } from "./context.ts";
 import {
   loadPackageManifests,
   manifestByPackageName,
@@ -34,15 +32,6 @@ import {
 
 import { getByHash } from "@saflib/dev-site-db/queries/analyzed-commits/get-by-hash";
 import { listByCommit } from "@saflib/dev-site-db/queries/package-metrics/list-by-commit";
-
-function annotateJobsIfConfigured(
-  inventory: PackageSpecInventory | undefined,
-): void {
-  if (!inventory) return;
-  const triggerMap = devSiteHttpStorage.getStore()?.jobTriggerMap;
-  if (!triggerMap) return;
-  annotateSpecInventoryJobEdges(inventory, triggerMap);
-}
 
 function joinRepoPath(...parts: Array<string | undefined>): string {
   return parts
@@ -203,7 +192,6 @@ export async function getCommitPackage(
     );
     if (!inv.error) {
       spec_inventory = inv.result;
-      annotateJobsIfConfigured(spec_inventory);
     }
   } else if (isHttp || isSdk) {
     const specName = specPackageNamesFromDeps(byName, pkgManifest)[0];
@@ -216,7 +204,6 @@ export async function getCommitPackage(
       );
       if (!inv.error) {
         spec_inventory = inv.result;
-        annotateJobsIfConfigured(spec_inventory);
       }
     }
   } else if (isSpa || hasVue) {
@@ -237,7 +224,6 @@ export async function getCommitPackage(
       );
       if (!inv.error) {
         spec_inventory = inv.result;
-        annotateJobsIfConfigured(spec_inventory);
       }
     }
   }

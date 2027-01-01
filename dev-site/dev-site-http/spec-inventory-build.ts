@@ -56,15 +56,6 @@ export interface SpecInventoryOperation {
   response_schemas: string[];
   /** Non-test product files importing the SDK request module for this route. */
   used_by: SpecInventoryUsedBy[];
-  /**
-   * operation_ids this op may enqueue (product trigger map), when annotated.
-   * Empty when unknown / not a caller.
-   */
-  enqueues?: string[];
-  /**
-   * operation_ids (or `cron:…` keys) that may enqueue this op, when annotated.
-   */
-  enqueued_by?: string[];
 }
 
 export interface SpecInventorySchema {
