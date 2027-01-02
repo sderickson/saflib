@@ -72,11 +72,11 @@ const landed = computed(() => query.data.value?.landed ?? []);
 const repos = computed(() => [{ value: OWN, title: "This repository" }, ...(query.data.value?.repos ?? []).map((name) => ({ value: name, title: name.replace(/^@/, "") }))]);
 const setRepo = (name: string) => void router.push({ path: route.path, query: name === OWN ? {} : { repo: name } });
 
-/** What was kept of its review: "Approved · 2 questions · 1 comment". */
+/** What was kept of its review: "2 questions · 1 comment". */
 function said(l: DevSiteResponseBody["listLandedReviews"][200]["landed"][number]): string {
   if (!l.saved) return "No review notes kept, only its commits";
   const count = (n: number, what: string) => (n ? [`${n} ${what}${n === 1 ? "" : "s"}`] : []);
-  return [l.approved_at ? "Approved" : "No approval recorded", ...count(l.questions, "question"), ...count(l.comments, "comment")].join(" · ");
+  return [...count(l.questions, "question"), ...count(l.comments, "comment")].join(" · ") || "No questions or comments";
 }
 </script>
 

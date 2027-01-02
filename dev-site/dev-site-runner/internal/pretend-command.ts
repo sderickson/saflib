@@ -1,7 +1,7 @@
 /**
  * Stands in for `saf-dev-site review land` and `deploy` in
  * `npm run dev-site:try`: says and asks what they would, and does nothing.
- * Arguments: `land` or `deploy`, `--repo`, `--branch`, and `--fail`.
+ * Arguments: `land` or `deploy`, `--repo`, `--branch`, `--commit`, and `--fail`.
  */
 import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 import { GO_AHEAD, type DeployMessage } from "../lib/deploy-messages.ts";
 import type { LandMessage, LandStep } from "../lib/land-messages.ts";
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { repo: { type: "string" }, branch: { type: "string" }, fail: { type: "boolean" } } });
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { repo: { type: "string" }, branch: { type: "string" }, commit: { type: "string" }, fail: { type: "boolean" } } });
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
 /** Long enough to see each screen. */

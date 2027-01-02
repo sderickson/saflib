@@ -76,7 +76,7 @@ await put({ repo: "@shop", head: notes.branch, markdown: notes.markdown });
 const branch = execFileSync("git", ["branch", "--show-current"], { cwd: root, encoding: "utf8" }).trim();
 const copied = branch && (await copyNotes(branch));
 console.log(`\nTry the dev site at ${url}. Nothing lands or deploys from it.`);
-console.log(`  A branch to approve, land and deploy: ${url}/review?repo=@shop&head=${notes.branch}`);
+console.log(`  A branch to review, land and deploy: ${url}/review?repo=@shop&head=${notes.branch}`);
 if (copied) console.log(`  This branch's review, copied from ${values.notes}: ${url}/review?head=${encodeURIComponent(branch)}`);
 console.log("Ctrl-C stops it and throws its data away.\n");
 

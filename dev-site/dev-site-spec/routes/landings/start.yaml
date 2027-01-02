@@ -1,23 +1,24 @@
 startLanding:
-  summary: Land an approved branch
+  summary: Land a branch as it was reviewed
   operationId: startLanding
   x-public: true
   description: >
     Pushes the branch as one commit per bundle, opens its PR, waits for CI and
     merges it, on the developer's machine with their own git and gh. The
-    checkout is left alone. It fails, with nothing pushed, when the branch
-    isn't approved as it is now.
+    checkout is left alone. `commit` is the last one the reviewer was shown:
+    asking to land it is their approval of it, and of nothing later.
   requestBody:
     required: true
     content:
       application/json:
         schema:
           type: object
-          required: [ branch ]
+          required: [ branch, commit ]
           additionalProperties: false
           properties:
             repo: { type: string, pattern: "^@[^/]+$", description: "Which product, as `@<id>`. Left out for the dev site's own repository." }
             branch: { type: string, minLength: 1 }
+            commit: { type: string, minLength: 1, description: "The full sha of the branch's head, as the reviewer saw it." }
   responses:
     "200":
       description: It has started.
@@ -34,7 +35,7 @@ startLanding:
         application/json:
           schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
     "409":
-      description: Another branch of the repository is being landed.
+      description: The branch isn't at `commit` any more, or another of the repository is being landed.
       content:
         application/json:
           schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

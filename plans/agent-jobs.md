@@ -97,11 +97,11 @@ site itself stays out of its reach. Built, except for:
 
 ## Deploy
 
-A Deploy button, separate from Land, so an approved branch can be tried in
+A Deploy button, separate from Land, so a reviewed branch can be tried in
 production before it's merged.
 
-- **What can be deployed:** the main branch, or a branch approved at the
-  commit it's on. Deployed code runs with production's data and secrets, so it
+- **What can be deployed:** the main branch, or a branch at the commit its
+  Review page showed. Deployed code runs with production's data and secrets, so it
   needs at least the review that landing does.
 - **How:** the runner checks that commit out in a temporary worktree, with its
   submodules, and compares each of the product's deploys with production. It
@@ -202,13 +202,17 @@ starts a branch of its own.
   its checkout, which holds local secrets. `repo=@<product>` reviews it.
 - 2026-12-29: agents write review notes to a file and the runner publishes
   them, so the agent needs no access to the dev site.
-- 2026-12-29: the runner lands approved branches from a temporary worktree and
+- 2026-12-29: the runner lands reviewed branches from a temporary worktree and
   leaves testing to CI, so an agent's code never runs on the host and nothing
   has to be installed. Landing changes made in a submodule still takes
   `npm run land`; moving one forward along its main branch doesn't.
 - 2026-12-30: no Touch ID on the Land button. Whatever runs as the developer
   can go around the page or change what it trusts, so the lock belongs on the
   credential now, and on a server agents can't change later.
+- 2027-01-01: no Approve button, and no sign-in for the dev site. Pressing Land
+  or Deploy approves the commit the page shows, and each use of the SSH key
+  needs the developer. Look at a sign-in again if the site runs anywhere but the
+  developer's own machine.
 - 2026-12-30: every new job gets saflib's main branch, and updating to it is
   the agent's first task, since that can mean a merge and changes in the
   product. A job that's under way doesn't get a newer one.

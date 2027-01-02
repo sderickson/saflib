@@ -27,8 +27,6 @@ export interface PublishNarrative {
   overview: string;
   markdown: string;
   bundles: SquashBundle[];
-  /** The reviewer's approval to land: the branch head they approved (see `land`). */
-  approval?: { head: string; approved_at: string } | null;
 }
 
 /** What publishing needs from a repo's dev site. */
@@ -49,6 +47,8 @@ export interface PublishTarget {
   /** The repository (any directory in it). */
   repo: string;
   site: ReviewSite;
+  /** The head that was reviewed: publishing any other is refused. Omitted: whatever the head is. */
+  commit?: string;
 }
 
 export interface PublishOptions extends PublishTarget {
@@ -67,7 +67,7 @@ export interface PublishedRepo {
   repo: string;
   /** The squashed branch pushed for the PR (`<branch>-squashed`). */
   branch: string;
-  /** The branch's head that was squashed: what a reviewer approves. */
+  /** The branch's head that was squashed: what was reviewed. */
   source: string;
   /** The branch the PR merges into (the narrative's base), as fetched from the remote. */
   base: string;
@@ -159,6 +159,10 @@ export function landStep(action: "push" | "merge", r: { repo: string; remote: st
   };
 }
 
+/** Why a branch at `head` isn't landed or deployed when it was reviewed at `commit`. */
+export const movedOn = (branch: string, head: string, commit: string): string =>
+  `${branch} is at ${head.slice(0, 9)} now, not ${commit.slice(0, 9)} as it was reviewed. Review what's new first.`;
+
 /** What kept a push from using the developer's SSH key and what to do about it, going by what git printed; null when it was something else. */
 export function keyProblem(stderr: string): string | null {
   // A key that isn't approved is refused by the server too, so this comes first.
@@ -204,11 +208,12 @@ async function publishOne(
   if (!narrative) throw new Error(`No narrative for ${repo}'s branch yet: write one and \`saf-dev-site review narrative put <file>\`.`);
   const branch = `${narrative.branch}-squashed`;
   const source = git(repo, ["rev-parse", "HEAD"]);
+  if (target.commit && source !== target.commit) throw new Error(movedOn(narrative.branch, source, target.commit));
   log(`${path.basename(repo)}: squashing ${narrative.branch} into ${branch}`);
   const squash = squashByBundles({
     repo,
     base: narrative.base,
-    head: "HEAD",
+    head: source,
     bundles: narrative.bundles,
     branch,
     submodules: opts.submoduleMaps,
@@ -320,6 +325,6 @@ export async function publishReview(options: PublishOptions): Promise<PublishedR
     if (sub.pr) dependsOn.push(sub.pr.url);
     results.push(sub);
   }
-  results.push(await publishOne({ repo, site: options.site }, { ...common, submoduleMaps, dependsOn }));
+  results.push(await publishOne({ repo, site: options.site, commit: options.commit }, { ...common, submoduleMaps, dependsOn }));
   return results;
 }

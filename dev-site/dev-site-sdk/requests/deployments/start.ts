@@ -11,5 +11,7 @@ export function useStartDeployment(subdomain: string) {
   return useMutation<DevSiteResponseBody["startDeployment"][200], TanstackError, DevSiteRequestBody["startDeployment"]>({
     mutationFn: (body) => ask(client.POST("/api/deployments", { body })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["dev-site", "deployments"] }),
+    // Refused, perhaps, as the branch has moved on: show what's new.
+    onError: () => Promise.all(["review", "review-narrative"].map((name) => queryClient.invalidateQueries({ queryKey: ["dev-site", name] }))),
   });
 }

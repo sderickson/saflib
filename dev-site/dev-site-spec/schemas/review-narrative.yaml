@@ -11,11 +11,6 @@ properties:
   markdown: { type: string, description: "The whole narrative in its authoring format." }
   updated_at: { type: string, format: date-time }
   head_sha: { type: string, description: "The full sha of the branch's head this view was built at." }
-  approval:
-    description: The reviewer's approval to land, or null. It covers the branch only while `approval.head` equals `head_sha`.
-    oneOf:
-      - $ref: "./review-approval.yaml"
-      - type: "null"
   landed:
     description: Set when this is the review of a branch that landed, which can't be changed any more.
     oneOf:
@@ -27,6 +22,6 @@ properties:
           pull_request:
             type: [ integer, "null" ]
             description: The pull request's number on GitHub, when the merge commit names one.
-          saved: { type: boolean, description: "Whether its notes, answers, comments and approval were saved. Otherwise this is what its commits say." }
+          saved: { type: boolean, description: "Whether its notes, answers and comments were saved. Otherwise this is what its commits say." }
         required: [ merge, landed_at, pull_request, saved ]
-required: [ branch, base, title, overview, bundles, markdown, updated_at, head_sha, approval, landed ]
+required: [ branch, base, title, overview, bundles, markdown, updated_at, head_sha, landed ]

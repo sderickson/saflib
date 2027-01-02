@@ -3,6 +3,7 @@ description: A branch on its way into its repository's main branch, or the last 
 properties:
   repo: { type: [ string, "null" ], description: "Which product, as `@<id>`; null for the dev site's own repository." }
   branch: { type: string }
+  commit: { type: string, description: "The branch's head it was asked to land." }
   status:
     type: string
     enum: [ running, landed, failed, cancelled ]
@@ -20,7 +21,7 @@ properties:
           commit: { type: string, description: The branch's last commit. }
           commits:
             type: array
-            description: What the branch adds to the main one, newest first; none to sign in.
+            description: What the branch adds to the main one, newest first.
             items:
               type: object
               required: [ hash, subject ]
@@ -30,5 +31,5 @@ properties:
           checks: { type: array, items: { type: string }, description: What passed in CI; none before a merge. }
           pull_request: { type: [ string, "null" ], description: The pull request's address; null before there is one. }
   log: { type: string, description: "What the land has printed: its steps, the PR's address, and why it failed if it did." }
-required: [ repo, branch, status, step, log ]
+required: [ repo, branch, commit, status, step, log ]
 additionalProperties: false

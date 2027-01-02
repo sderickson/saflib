@@ -28,10 +28,12 @@ const row = {
 };
 const side = (title: string) => ({ file_path: "a/lib.ts", line: 2, end_line: 2, title, body: title, doc: "Adds.", kind: "function", entry_points: ["."], fingerprint: title });
 
+/** The head of the branch under review. */
+const HEAD = "b".repeat(40);
 const review: Review = {
   review: {
     base: { ref: "main", hash: "a".repeat(40) },
-    head: { ref: "HEAD", hash: "b".repeat(40) },
+    head: { ref: "HEAD", hash: HEAD },
     analyzer_version: "12",
     built_ms: 12,
     commits: [{ hash: "c".repeat(40), subject: "Add b to add", authored_at: "2026-11-01T00:00:00Z", files: 2 }],
@@ -128,8 +130,6 @@ describe("ReviewPage", () => {
 
 describe("ReviewPage narrative", () => {
   stubGlobals();
-  let approval: { head: string; approved_at: string } | null = null;
-  const approvals: unknown[] = [];
   const markdown = "# Faster digest\n\nWhy.\n\n## Feature: Recorded totals {#digest-speed}\n\nCommits: 67e8d78c\n\nWhat.\n";
   const server = setupMockServer([
     http.get("http://test.localhost:3000/api/landings", () => HttpResponse.json({ problem: "No runner.", landings: [] })),
@@ -157,17 +157,10 @@ describe("ReviewPage narrative", () => {
           markdown,
           updated_at: "2026-11-30T00:00:00.000Z",
           head_sha: "bbbbbbbbbbbb",
-          approval,
         },
         unassigned: [],
       }),
     ),
-    http.put("http://test.localhost:3000/api/review/approval", async ({ request }) => {
-      const body = (await request.json()) as { approved: boolean; head_sha: string };
-      approvals.push(body);
-      approval = body.approved ? { head: body.head_sha, approved_at: "2026-12-16T00:00:00.000Z" } : null;
-      return HttpResponse.json({ approval });
-    }),
     http.get("http://test.localhost:3000/api/review/export", () => HttpResponse.json({ markdown: "# Faster digest\n\nThe PR description.\n" })),
   ]);
 
@@ -183,46 +176,56 @@ describe("ReviewPage narrative", () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="copy-for-pr"]').text()).toContain("Copied"));
   });
 
-  it("approves the head the page shows, and says when new commits came after an approval", async () => {
-    approval = { head: "aaaaaaaaaaaa", approved_at: "2026-12-15T00:00:00.000Z" };
-    await router.push("/review");
-    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
-    await vi.waitFor(() => expect(wrapper.find('[data-test="approval-chip"]').text()).toContain("New commits since your approval"));
-    await wrapper.find('[data-test="approve"]').trigger("click");
-    await vi.waitFor(() => expect(wrapper.find('[data-test="approval-chip"]').text()).toContain("Approved to land"));
-    expect(approvals).toEqual([expect.objectContaining({ approved: true, head_sha: "bbbbbbbbbbbb" })]);
-    await wrapper.find('[data-test="withdraw"]').trigger("click");
-    await vi.waitFor(() => expect(wrapper.find('[data-test="approve"]').exists()).toBe(true));
-    expect(wrapper.find('[data-test="approval-chip"]').exists()).toBe(false);
-    approval = null;
-  });
-
-  it("offers to land once approved, and shows how that goes", async () => {
+  it("lands the commit it shows, and says how that goes", async () => {
     const landings: DevSiteResponseBody["listLandings"][200]["landings"] = [];
     const asked: unknown[] = [];
     server.use(
       http.get("http://test.localhost:3000/api/landings", () => HttpResponse.json({ problem: null, landings })),
       http.post("http://test.localhost:3000/api/landings", async ({ request }) => {
         asked.push(await request.json());
-        const landing = { repo: "@shop", branch: "b", status: "failed" as const, step: null, log: "Opened https://github.com/acme/shop/pull/7\nCI failed" };
+        const landing = { repo: "@shop", branch: "b", commit: HEAD, status: "failed" as const, step: null, log: "Opened https://github.com/acme/shop/pull/7\nCI failed" };
         landings.push(landing);
         return HttpResponse.json({ landing });
       }),
     );
     await router.push("/review?repo=@shop");
     const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
-    await vi.waitFor(() => expect(wrapper.find('[data-test="approve"]').exists()).toBe(true));
-    expect(wrapper.find('[data-test="land"]').exists()).toBe(false);
-    await wrapper.find('[data-test="approve"]').trigger("click");
     await vi.waitFor(() => expect(wrapper.find('[data-test="land"] button').text()).toBe("Land into main"));
     await wrapper.find('[data-test="land"] button').trigger("click");
     await vi.waitFor(() => expect(wrapper.find('[data-test="land"]').text()).toContain("CI failed"));
-    expect(asked).toEqual([{ repo: "@shop", branch: "b" }]);
+    expect(asked).toEqual([{ repo: "@shop", branch: "b", commit: HEAD }]);
     expect(useLandSheet().pick(landings)?.branch).toBe("b");
     useLandSheet().close(landings[0]!);
     expect(wrapper.find('[data-test="land"] a').attributes("href")).toBe("https://github.com/acme/shop/pull/7");
     expect(wrapper.find('[data-test="land"] button').text()).toBe("Try again");
-    approval = null;
+  });
+
+  it("when the branch has moved on, shows what's new, and lands that only once it's been looked at", async () => {
+    const later = { ...review.review.commits[0]!, hash: "d".repeat(40), subject: "Slip this in" };
+    const first = { ...review.review.commits[0]!, hash: HEAD };
+    let commits = [first];
+    const asked: unknown[] = [];
+    server.use(
+      http.get("http://test.localhost:3000/api/landings", () => HttpResponse.json({ problem: null, landings: [] })),
+      http.get("http://test.localhost:3000/api/review", () => HttpResponse.json({ review: { ...review.review, commits, head: { ref: "b", hash: commits.at(-1)!.hash } } })),
+      http.post("http://test.localhost:3000/api/landings", async ({ request }) => {
+        asked.push(await request.json());
+        commits = [first, later];
+        return HttpResponse.json({ message: "b is at ddddddddd now." }, { status: 409 });
+      }),
+    );
+    await router.push("/review?head=b");
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    const land = () => wrapper.find('[data-test="land"] button');
+    await vi.waitFor(() => expect(land().exists()).toBe(true));
+    await land().trigger("click");
+    await vi.waitFor(() => expect(wrapper.find('[data-test="moved-on"]').text()).toMatch(/1 new commit since you opened this page:\s*ddddddddd Slip this in/));
+    expect(land().attributes("disabled")).toBeDefined();
+    await wrapper.find('[data-test="seen"]').trigger("click");
+    expect(wrapper.find('[data-test="moved-on"]').exists()).toBe(false);
+    await land().trigger("click");
+    await vi.waitFor(() => expect(asked).toEqual([{ branch: "b", commit: HEAD }, { branch: "b", commit: later.hash }]));
+    wrapper.unmount();
   });
 
   it("says when saf-verify failed on a bundle's last commit, and which checks", async () => {
@@ -268,7 +271,6 @@ describe("ReviewPage of a branch that landed", () => {
     markdown: "",
     updated_at: "2026-12-30T00:00:00.000Z",
     head_sha: head,
-    approval: { head: "f".repeat(40), approved_at: "2026-12-30T00:00:00.000Z" },
     landed: { merge: "1234567890", landed_at: "2026-12-30T01:00:00.000Z", pull_request: 7, saved: true },
   };
   setupMockServer([
@@ -285,10 +287,10 @@ describe("ReviewPage of a branch that landed", () => {
     const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
     await vi.waitFor(() => expect(wrapper.find('[data-test="landed"]').exists()).toBe(true));
     expect(new Set(asked)).toEqual(new Set(["@shop/lib"]));
-    expect(wrapper.find('[data-test="landed"]').text()).toMatch(/^Landed .* as #7, in 12345678\. You approved it /);
+    expect(wrapper.find('[data-test="landed"]').text()).toMatch(/^Landed .* as #7, in 12345678\.$/);
     expect(wrapper.find('[data-test="question-answer"]').text()).toBe("Your note: For now");
     expect(wrapper.find('[data-comment="c1"]').text()).toContain("Nice");
-    for (const control of ["question-save", "question-text", "comment-input", "delete-comment", "approval", "approve", "copy-for-pr"]) {
+    for (const control of ["question-save", "question-text", "comment-input", "delete-comment", "land-box", "copy-for-pr"]) {
       expect(wrapper.find(`[data-test="${control}"]`).exists(), control).toBe(false);
     }
     expect(wrapper.find('[data-test="to-history"]').attributes("href")).toBe("/history?repo=@shop/lib");
@@ -309,7 +311,6 @@ describe("ReviewPage features: files to review, and a submodule's review", () =>
     markdown: `# ${title}\n`,
     updated_at: "2026-11-30T00:00:00.000Z",
     head_sha: "cccccccccccc",
-    approval: null,
   });
   const diffed: Record<string, string>[] = [];
   const posted: Array<Record<string, unknown>> = [];
@@ -449,7 +450,6 @@ describe("ReviewPage features: routes", () => {
           markdown: "# Things\n",
           updated_at: "2026-11-30T00:00:00.000Z",
           head_sha: "cccccccccccc",
-          approval: null,
         },
         unassigned: [],
         submodules: [],

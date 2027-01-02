@@ -40,7 +40,7 @@ describe("LandSheet", () => {
   // A branch for each test, as what was closed is remembered.
   const mount = (branch: string, step: Step | null) => {
     asked.length = 0;
-    landing = { repo: "@shop", branch, status: "running", step, log: "" };
+    landing = { repo: "@shop", branch, commit: "abc", status: "running", step, log: "" };
     const wrapper = mountTestApp(LandSheet, { propsData: { subdomain: "test" } });
     onTestFinished(() => useLandSheet().close(landing));
     return wrapper;

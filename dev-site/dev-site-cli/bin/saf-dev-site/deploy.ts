@@ -10,12 +10,13 @@ export const addDeployCommand = (program: Command) => {
   program
     .command("deploy")
     .description(
-      "Deploy this repository's main branch as it is on origin, or an approved branch, from a clean checkout with your git-ignored secrets: asks, compares each deploy package with production, shows what would change and what to know first (work it would take out, migrations), and once you say yes, runs `saf-deploy release` for those that differ, the platform first.",
+      "Deploy this repository's main branch as it is on origin, or a reviewed branch, from a clean checkout with your git-ignored secrets: asks, compares each deploy package with production, shows what would change and what to know first (work it would take out, migrations), and once you say yes, runs `saf-deploy release` for those that differ, the platform first.",
     )
-    .option("--branch <branch>", "An approved branch to deploy, rather than the main one")
+    .option("--branch <branch>", "A branch to deploy, rather than the main one")
+    .option("--commit <sha>", "With --branch: its head as you reviewed it; refused if it has moved on. Default: the one it has now")
     .option("--repo <name>", "What the dev site calls this repository, when it isn't its own (e.g. @shop)")
-    .option("--url <url>", "The dev site the branch is approved on (default $DEV_SITE_URL or http://localhost:3099)")
-    .action(async (options: { branch?: string; repo?: string; url?: string }) => {
+    .option("--url <url>", "The dev site the branch is reviewed on (default $DEV_SITE_URL or http://localhost:3099)")
+    .action(async (options: { branch?: string; commit?: string; repo?: string; url?: string }) => {
       const stop = new AbortController();
       const cancel = () => {
         if (stop.signal.aborted) return;
@@ -36,7 +37,7 @@ export const addDeployCommand = (program: Command) => {
       try {
         const result = await deployRepo({
           repo: process.cwd(),
-          branch: options.branch ? { name: options.branch, site: reviewSite(siteUrl(options), options.repo, options.branch) } : null,
+          branch: options.branch ? { name: options.branch, commit: options.commit, site: reviewSite(siteUrl(options), options.repo, options.branch) } : null,
           log: (line) => console.log(line),
           signal: stop.signal,
           confirmCompare: async (comparison) => {

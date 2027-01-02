@@ -387,26 +387,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/review/approval": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Approve the branch to land, or withdraw the approval
-         * @description Approve the branch at `head_sha`, the head commit the Review page showed, replacing any earlier approval; `approved: false` withdraws it. Land merges only while the branch's head is still the approved commit, so a commit made after approving needs another approval. If the branch's head has moved past `head_sha` the approval is refused, so the reviewer approves only what they saw.
-         */
-        put: operations["putReviewApproval"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/ops/products": {
         parameters: {
             query?: never;
@@ -587,8 +567,8 @@ export interface paths {
         get: operations["listLandings"];
         put?: never;
         /**
-         * Land an approved branch
-         * @description Pushes the branch as one commit per bundle, opens its PR, waits for CI and merges it, on the developer's machine with their own git and gh. The checkout is left alone. It fails, with nothing pushed, when the branch isn't approved as it is now.
+         * Land a branch as it was reviewed
+         * @description Pushes the branch as one commit per bundle, opens its PR, waits for CI and merges it, on the developer's machine with their own git and gh. The checkout is left alone. `commit` is the last one the reviewer was shown: asking to land it is their approval of it, and of nothing later.
          */
         post: operations["startLanding"];
         delete?: never;
@@ -629,7 +609,7 @@ export interface paths {
         put?: never;
         /**
          * Check what a deploy would change
-         * @description Checks the commit out on its own and compares each of the repository's deploys with production. Nothing is deployed until its plan is confirmed. It fails when a branch isn't approved as it is now.
+         * @description Checks the commit out on its own and compares each of the repository's deploys with production. Nothing is deployed until its plan is confirmed.
          */
         post: operations["startDeployment"];
         delete?: never;
@@ -687,7 +667,7 @@ export interface paths {
         };
         /**
          * Branches that landed
-         * @description A repository's landed branches, newest first: the merge commits on its main branch. Each is reviewed again by asking the other review routes for its `base` and `head`. Listing them also saves the notes, answers, comments and approval of any that landed since, before another branch takes the name.
+         * @description A repository's landed branches, newest first: the merge commits on its main branch. Each is reviewed again by asking the other review routes for its `base` and `head`. Listing them also saves the notes, answers and comments of any that landed since, before another branch takes the name.
          */
         get: operations["listLandedReviews"];
         put?: never;
@@ -753,7 +733,6 @@ export interface components {
         ScanProgress: components["schemas"]["scan-progress"];
         ScanResult: components["schemas"]["scan-result"];
         ReviewQuestion: components["schemas"]["review-question"];
-        ReviewApproval: components["schemas"]["review-approval"];
         ReviewComment: components["schemas"]["review-comment"];
         ReviewBundleRoute: components["schemas"]["review-bundle-route"];
         AgentJob: components["schemas"]["agent-job"];
@@ -1476,13 +1455,6 @@ export interface components {
                 failed: string[];
             };
         };
-        /** @description The reviewer's approval of a branch to land: the head commit they approved. Land merges only while the branch's head is still that commit. */
-        "review-approval": {
-            /** @description The full sha of the approved head. */
-            head: string;
-            /** Format: date-time */
-            approved_at: string;
-        };
         /** @description The author's account of a branch for review (the PR description), and its bundles. */
         "review-narrative": {
             branch: string;
@@ -1497,8 +1469,6 @@ export interface components {
             updated_at: string;
             /** @description The full sha of the branch's head this view was built at. */
             head_sha: string;
-            /** @description The reviewer's approval to land, or null. It covers the branch only while `approval.head` equals `head_sha`. */
-            approval: components["schemas"]["review-approval"] | null;
             /** @description Set when this is the review of a branch that landed, which can't be changed any more. */
             landed: null | {
                 /** @description The merge commit. */
@@ -1507,7 +1477,7 @@ export interface components {
                 landed_at: string;
                 /** @description The pull request's number on GitHub, when the merge commit names one. */
                 pull_request: number | null;
-                /** @description Whether its notes, answers, comments and approval were saved. Otherwise this is what its commits say. */
+                /** @description Whether its notes, answers and comments were saved. Otherwise this is what its commits say. */
                 saved: boolean;
             };
         };
@@ -1657,10 +1627,10 @@ export interface components {
         /** @description Where a job's branch is on its way to production, and so what's next. */
         "agent-job-stage": {
             /**
-             * @description Something is going on: `setting-up`, `working` (the agent), `landing`, `deploying`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet, or deploying it failed partway). Nothing left: `done` (delete it), `failed` (it couldn't be set up).
+             * @description Something is going on: `setting-up`, `working` (the agent), `landing`, `deploying`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review` (then land it), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet, or deploying it failed partway). Nothing left: `done` (delete it), `failed` (it couldn't be set up).
              * @enum {string}
              */
-            name: "setting-up" | "working" | "reply" | "review" | "land" | "landing" | "land-failed" | "deploy" | "deploying" | "done" | "failed";
+            name: "setting-up" | "working" | "reply" | "review" | "landing" | "land-failed" | "deploy" | "deploying" | "done" | "failed";
             /** @description More about it, such as what a landing is waiting for, or which products run it, whether it has landed or not. */
             detail: string | null;
         };
@@ -1748,6 +1718,8 @@ export interface components {
             /** @description Which product, as `@<id>`; null for the dev site's own repository. */
             repo: string | null;
             branch: string;
+            /** @description The branch's head it was asked to land. */
+            commit: string;
             /** @enum {string} */
             status: "running" | "landed" | "failed" | "cancelled";
             /** @description What it waits for the developer's yes to, while it's `running`; null when it isn't waiting. */
@@ -1765,7 +1737,7 @@ export interface components {
                 base: string;
                 /** @description The branch's last commit. */
                 commit: string;
-                /** @description What the branch adds to the main one, newest first; none to sign in. */
+                /** @description What the branch adds to the main one, newest first. */
                 commits: {
                     hash: string;
                     subject: string;
@@ -1841,14 +1813,12 @@ export interface components {
                 kind: "feature" | "fix" | "refactor" | "chore" | null;
                 title: string;
             }[];
-            /** @description Whether its notes, answers, comments and approval were saved. Otherwise there's only what its commits say. */
+            /** @description Whether its notes, answers and comments were saved. Otherwise there's only what its commits say. */
             saved: boolean;
             /** @description How many questions its notes asked. */
             questions: number;
             /** @description How many comments the reviewer left. */
             comments: number;
-            /** Format: date-time */
-            approved_at: string | null;
         };
         login: {
             /** @enum {string} */
@@ -2784,58 +2754,6 @@ export interface operations {
             };
         };
     };
-    putReviewApproval: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    approved: boolean;
-                    /** @description The full sha of the head the reviewer saw. */
-                    head_sha: string;
-                    base?: string;
-                    head?: string;
-                    /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own. */
-                    repo?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description The approval, or null once withdrawn. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        approval: components["schemas"]["review-approval"] | null;
-                    };
-                };
-            };
-            /** @description Unknown refs. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description The branch's head has moved past `head_sha`; reload and review what's new. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-        };
-    };
     listOpsProducts: {
         parameters: {
             query?: never;
@@ -3411,6 +3329,8 @@ export interface operations {
                     /** @description Which product, as `@<id>`. Left out for the dev site's own repository. */
                     repo?: string;
                     branch: string;
+                    /** @description The full sha of the branch's head, as the reviewer saw it. */
+                    commit: string;
                 };
             };
         };
@@ -3435,7 +3355,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description Another branch of the repository is being landed. */
+            /** @description The branch isn't at `commit` any more, or another of the repository is being landed. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3539,8 +3459,10 @@ export interface operations {
                 "application/json": {
                     /** @description Which product's repository, as `@<id>`. */
                     repo: string;
-                    /** @description An approved branch. Left out for the main branch, as it is on the remote. */
+                    /** @description Left out for the main branch, as it is on the remote. */
                     branch?: string;
+                    /** @description With `branch`, which needs it: the full sha of its head, as the reviewer saw it. */
+                    commit?: string;
                 };
             };
         };
@@ -3556,6 +3478,15 @@ export interface operations {
                     };
                 };
             };
+            /** @description There's a branch without the commit that was reviewed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
             /** @description There's no such product, or nothing of it to deploy. */
             404: {
                 headers: {
@@ -3565,7 +3496,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description The repository is already being deployed, or a branch of it landed. */
+            /** @description The branch isn't at `commit` any more, or the repository is already being deployed, or a branch of it landed. */
             409: {
                 headers: {
                     [name: string]: unknown;

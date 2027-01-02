@@ -23,10 +23,11 @@ describe("deployments", () => {
     runner.confirmDeployment = vi.fn(async () => ({ deployment }));
     runner.cancelDeployment = vi.fn(async () => ({ deployment }));
     expect((await request(lease.app).post("/api/deployments").send({ repo: "@shop" })).body).toEqual({ deployment: seen });
-    await request(lease.app).post("/api/deployments").send({ repo: "@shop", branch: "topic" });
+    await request(lease.app).post("/api/deployments").send({ repo: "@shop", branch: "topic", commit: "abc" });
+    expect((await request(lease.app).post("/api/deployments").send({ repo: "@shop", branch: "topic" })).status).toBe(400);
     await request(lease.app).put("/api/deployments/confirm").send({ repo: "@shop", action: "deploy", commit: "abc" });
     await request(lease.app).put("/api/deployments/cancel").send({ repo: "@shop" });
-    expect(vi.mocked(runner.deploy).mock.calls).toEqual([[{ target: "shop", branch: null }], [{ target: "shop", branch: "topic" }]]);
+    expect(vi.mocked(runner.deploy).mock.calls).toEqual([[{ target: "shop", branch: null }], [{ target: "shop", branch: "topic", commit: "abc" }]]);
     expect(runner.confirmDeployment).toHaveBeenCalledWith({ target: "shop", action: "deploy", commit: "abc" });
     expect(runner.cancelDeployment).toHaveBeenCalledWith({ target: "shop" });
   });

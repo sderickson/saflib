@@ -79,7 +79,7 @@ async function deploy(options: Partial<DeployOptions> = {}) {
   return { result, ran, plan: plans[0], checkout };
 }
 
-const approved = (head: string) => ({ name: "topic", site: { getNarrative: async () => ({ base: "main", approval: { head } }) as never } });
+const reviewed = (commit: string) => ({ name: "topic", commit, site: { getNarrative: async () => ({ base: "main" }) as never } });
 
 describe("deployRepo", () => {
   it("deploys what changed, the platform first, from a clean checkout with the developer's secrets", async () => {
@@ -122,23 +122,25 @@ describe("deployRepo", () => {
     expect(ran.join()).not.toContain("blog/deploy");
   });
 
-  it("deploys a branch only as it was approved, even if that's withdrawn during the check", async () => {
-    await expect(deploy({ branch: approved("") })).rejects.toThrow("There's no branch topic");
+  it("deploys a branch only as it was reviewed, even if it moves on during the check", async () => {
+    await expect(deploy({ branch: reviewed("") })).rejects.toThrow("There's no branch topic");
     git("checkout", "-q", "-b", "topic");
     write("shop/new.ts", "");
     const head = commit("topic");
-    await expect(deploy({ branch: approved(production.deploy!) })).rejects.toThrow("Approve topic as it is now");
-    expect((await deploy({ branch: approved(head) })).plan!.commit).toBe(head);
-    let approval = head;
-    const branch = { name: "topic", site: { getNarrative: async () => ({ base: "main", approval: { head: approval } }) as never } };
-    await expect(deploy({ branch, confirm: async () => void (approval = "") })).rejects.toThrow("Nothing was deployed");
+    await expect(deploy({ branch: reviewed(production.deploy!) })).rejects.toThrow("as it was reviewed");
+    expect((await deploy({ branch: reviewed(head) })).plan!.commit).toBe(head);
+    const moveOn = async () => {
+      write("shop/later.ts", "");
+      commit("later");
+    };
+    await expect(deploy({ branch: reviewed(head), confirm: moveOn })).rejects.toThrow("Nothing was deployed");
   });
 
   it("warns about migrations, work it would take out, and uncommitted changes in production", async () => {
     git("checkout", "-q", "-b", "topic");
     write("shop/db/migrations/0002_orders.sql", "");
     const head = commit("orders");
-    expect((await deploy({ branch: approved(head) })).plan!.warnings).toEqual([expect.stringMatching(/changes a database.*0002_orders\.sql/)]);
+    expect((await deploy({ branch: reviewed(head) })).plan!.warnings).toEqual([expect.stringMatching(/changes a database.*0002_orders\.sql/)]);
 
     // Main, while the branch is being tried out.
     production["shop/deploy"] = `${head}-dirty`;

@@ -219,7 +219,7 @@ What happens to the existing ones:
 | `imports` | Generating tsconfig references; measuring what an import costs to load (snapshots, SPA bundles, the test reporter) | Facts, issues, boundaries, used-by and import resolution |
 | `monorepo` | Workspaces, generating `exports`, lockfiles, updates, presets | Package kinds and layout checks. Takes in finding the workspace's root and packages from `imports`, which ends the cycle |
 | `dev-tools` | `saf-verify`, `saf-typecheck`, `saf-analyze-package`, now on the engine | |
-| `dev-site-db` | Review notes, answers, comments, approvals; the fact cache; landed reviews | Scanned commits, metrics, issue counts |
+| `dev-site-db` | Review notes, answers, comments; the fact cache; landed reviews | Scanned commits, metrics, issue counts |
 | `dev-site-spec`, `-sdk` | The API and its client, matching the above | Commit and scan routes |
 | `dev-site-http` | Handlers; narratives and bundles; the ops proxy; what each job needs next | Analysis: `lib/checkout` |
 | `dev-site-vue` | The pages | The three history pages |
@@ -245,7 +245,7 @@ history lists landed reviews, each opening on the Review page.
 merged has a commit for each bundle, with the bundle's title and review text as
 its message. The review is that side against where it forked.
 
-**Saved when it lands:** the narrative, answers, comments and approval, as they
+**Saved when it lands:** the narrative, answers and comments, as they
 were, under the merge commit. They're kept by branch name today, so reusing a
 name would mix two up. Listing a repository's landings saves any that weren't:
 the command that lands a branch asks for the list once it has merged, and the
@@ -263,8 +263,7 @@ Each lands on its own and leaves every page and command working.
 1. **Done: delete** the three history pages and what only they use, and code with no
    callers.
 2. **Done: tidy `dev-site-http`**: each operation in its handler, shared code in
-   `lib/`, and what phases 6 and 7 replace together in `lib/checkout/`. Signing
-   in to the dev site comes next.
+   `lib/`, and what phases 6 and 7 replace together in `lib/checkout/`.
 3. **Done: landed reviews**, saved as they land and listed on the History page.
 4. **Make the packages.** First add the folder rule to `saf-imports boundaries`,
    and fix what it flags, so it guards what follows. Then `review` becomes

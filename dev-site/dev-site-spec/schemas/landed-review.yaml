@@ -23,10 +23,7 @@ properties:
       required: [ kind, title ]
   saved:
     type: boolean
-    description: Whether its notes, answers, comments and approval were saved. Otherwise there's only what its commits say.
+    description: Whether its notes, answers and comments were saved. Otherwise there's only what its commits say.
   questions: { type: integer, description: "How many questions its notes asked." }
   comments: { type: integer, description: "How many comments the reviewer left." }
-  approved_at:
-    type: [ string, "null" ]
-    format: date-time
-required: [ merge, base, head, title, pull_request, landed_at, bundles, saved, questions, comments, approved_at ]
+required: [ merge, base, head, title, pull_request, landed_at, bundles, saved, questions, comments ]

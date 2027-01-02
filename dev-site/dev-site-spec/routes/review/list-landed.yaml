@@ -5,8 +5,8 @@ listLandedReviews:
   description: >
     A repository's landed branches, newest first: the merge commits on its main
     branch. Each is reviewed again by asking the other review routes for its
-    `base` and `head`. Listing them also saves the notes, answers, comments and
-    approval of any that landed since, before another branch takes the name.
+    `base` and `head`. Listing them also saves the notes, answers and
+    comments of any that landed since, before another branch takes the name.
   parameters:
     - { name: repo, in: query, required: false, schema: { type: string }, description: "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`); omitted, the dev site's own repository." }
     - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 1000, default: 30 } }

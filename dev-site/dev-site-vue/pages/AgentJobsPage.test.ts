@@ -140,17 +140,10 @@ describe("AgentJobsPage", () => {
     close(deployment);
   });
 
-  it("offers to deploy an approved branch before it lands, unless another is on its way", async () => {
-    const waiting = { repo: "@shop", branch: "other", status: "deploying", comparison: null, plan: null, log: "", ended_at: null };
-    let latest: object[] = [];
-    server.use(
-      ...agentJobsHandlers({ jobs: [fakeAgentJob({ stage: { name: "land", detail: "Running in Shop, without having landed." } })] }).handlers,
-      http.get("*/api/deployments", () => HttpResponse.json({ problem: null, deployments: latest })),
-    );
-    const wrapper = await mount("Deploy without landing", { selected: "shop-1" });
-    expect(wrapper.find("[data-test=job-stage]").text()).toContain("Running in Shop, without having landed.");
-    latest = [waiting];
-    expect((await mount("other is being deployed", { selected: "shop-1" })).find("[data-test=deploy] button").exists()).toBe(false);
+  it("says when a branch to review is being tried out in production", async () => {
+    server.use(...agentJobsHandlers({ jobs: [fakeAgentJob({ stage: { name: "review", detail: "Running in Shop, without having landed." } })] }).handlers);
+    const wrapper = await mount("Running in Shop, without having landed.", { selected: "shop-1" });
+    expect(wrapper.find("[data-test=job-stage] a").text()).toBe("Review");
   });
 
   it("cleans up branches that are all done, saying which can't be", async () => {

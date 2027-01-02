@@ -3,12 +3,15 @@ import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 import { GO_AHEAD } from "../lib/deploy-messages.ts";
 import type { LandMessage, LandStep } from "../lib/land-messages.ts";
+import { requireCommit } from "./require-commit.ts";
 import { RunnerError, type JobTarget } from "./runner.ts";
 
 /** A branch being landed, or the last attempt at it. */
 export interface Landing {
   target: string;
   branch: string;
+  /** The branch's head, as the developer reviewed it. */
+  commit: string;
   status: "running" | "landed" | "failed" | "cancelled";
   /** What it waits for the developer's yes to, while it's `running`. */
   step: LandStep | null;
@@ -44,17 +47,19 @@ export class Landings {
     return [...this.landings.values()];
   }
 
-  start(targetId: string, branch: string): Landing {
+  /** `commit`: the branch's head the developer was shown. Refused when it has moved on. */
+  start(targetId: string, branch: string, commit: string): Landing {
     const target = this.targets.find(({ id }) => id === targetId);
     if (!target) throw new RunnerError(404, `There's no repository "${targetId}".`);
     const running = this.list().find((other) => other.target === targetId && other.status === "running");
     if (running) throw new RunnerError(409, `${running.branch} is being landed. Wait for it to finish.`);
+    requireCommit(target.repo, branch, commit);
 
-    const landing: Landing = { target: targetId, branch, status: "running", step: null, log: "" };
+    const landing: Landing = { target: targetId, branch, commit, status: "running", step: null, log: "" };
     this.landings.set(`${targetId} ${branch}`, landing);
     const [program, ...args] = this.command;
     const repo = targetId === "saflib" ? [] : [`--repo=@${targetId}`];
-    const child = spawn(program!, [...args, `--branch=${branch}`, ...repo], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe", "ipc"] });
+    const child = spawn(program!, [...args, `--branch=${branch}`, `--commit=${commit}`, ...repo], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe", "ipc"] });
     this.children.set(landing, child);
     const add = (chunk: string) => {
       landing.log = (landing.log + chunk).slice(-MAX_LOG);

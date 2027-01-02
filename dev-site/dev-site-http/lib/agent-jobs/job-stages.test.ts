@@ -75,9 +75,6 @@ it("follows a branch from nothing to production, however it's merged", async () 
 
   const markdown = `# Work\n\nWhy.\n\n## Fix: Thing\n\nCommits: ${first.slice(0, 8)}\n\nWhat.\n`;
   await request(lease.app).put("/api/review/narrative").send({ repo: "@store", head: branch, markdown });
-  const approval = { repo: "@store", head: branch, approved: true, head_sha: git("rev-parse", "HEAD") };
-  expect((await request(lease.app).put("/api/review/approval").send(approval)).status).toBe(200);
-  expect((await stage()).name).toBe("land");
 
   // Tried out in production first.
   const head = git("rev-parse", "HEAD");
@@ -85,7 +82,7 @@ it("follows a branch from nothing to production, however it's merged", async () 
   const deployed = { target: "store", branch, status: "deployed" as const, comparison: null, plan: null, log: "", commit: head, same: [], compared_at: null, ended_at: new Date(Date.now() + 1).toISOString() };
   deployments = [deployed];
   await new Promise((resolve) => setTimeout(resolve, 5));
-  expect(await stage()).toEqual({ name: "land", detail: "Running in Shop, without having landed." });
+  expect(await stage()).toEqual({ name: "review", detail: "Running in Shop, without having landed." });
   running = { current: null, deploys: [] };
   deployments = [{ ...deployed, ended_at: new Date(Date.now() + 1).toISOString() }];
   await new Promise((resolve) => setTimeout(resolve, 5));
@@ -95,7 +92,7 @@ it("follows a branch from nothing to production, however it's merged", async () 
   git("checkout", "-q", "main");
   commitFile("other");
   git("merge", "-q", "--no-ff", "-m", "Merge", squash);
-  expect((await stage()).name).toBe("land");
+  expect((await stage()).name).toBe("review");
   git("update-ref", "refs/remotes/origin/main", "main");
   expect(await stage()).toEqual({ name: "deploy", detail: null });
 

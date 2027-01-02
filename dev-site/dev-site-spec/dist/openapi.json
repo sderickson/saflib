@@ -1638,94 +1638,6 @@
         }
       }
     },
-    "/api/review/approval": {
-      "put": {
-        "summary": "Approve the branch to land, or withdraw the approval",
-        "operationId": "putReviewApproval",
-        "x-public": true,
-        "description": "Approve the branch at `head_sha`, the head commit the Review page showed, replacing any earlier approval; `approved: false` withdraws it. Land merges only while the branch's head is still the approved commit, so a commit made after approving needs another approval. If the branch's head has moved past `head_sha` the approval is refused, so the reviewer approves only what they saw.\n",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "approved",
-                  "head_sha"
-                ],
-                "properties": {
-                  "approved": {
-                    "type": "boolean"
-                  },
-                  "head_sha": {
-                    "type": "string",
-                    "description": "The full sha of the head the reviewer saw."
-                  },
-                  "base": {
-                    "type": "string"
-                  },
-                  "head": {
-                    "type": "string"
-                  },
-                  "repo": {
-                    "type": "string",
-                    "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`) to review that repository instead; omitted, the dev site's own."
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The approval, or null once withdrawn.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "approval"
-                  ],
-                  "properties": {
-                    "approval": {
-                      "oneOf": [
-                        {
-                          "$ref": "#/components/schemas/review-approval"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Unknown refs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The branch's head has moved past `head_sha`; reload and review what's new.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/ops/products": {
       "get": {
         "summary": "Every product's ops status",
@@ -2634,10 +2546,10 @@
         }
       },
       "post": {
-        "summary": "Land an approved branch",
+        "summary": "Land a branch as it was reviewed",
         "operationId": "startLanding",
         "x-public": true,
-        "description": "Pushes the branch as one commit per bundle, opens its PR, waits for CI and merges it, on the developer's machine with their own git and gh. The checkout is left alone. It fails, with nothing pushed, when the branch isn't approved as it is now.\n",
+        "description": "Pushes the branch as one commit per bundle, opens its PR, waits for CI and merges it, on the developer's machine with their own git and gh. The checkout is left alone. `commit` is the last one the reviewer was shown: asking to land it is their approval of it, and of nothing later.\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -2645,7 +2557,8 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "branch"
+                  "branch",
+                  "commit"
                 ],
                 "additionalProperties": false,
                 "properties": {
@@ -2657,6 +2570,11 @@
                   "branch": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "commit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The full sha of the branch's head, as the reviewer saw it."
                   }
                 }
               }
@@ -2693,7 +2611,7 @@
             }
           },
           "409": {
-            "description": "Another branch of the repository is being landed.",
+            "description": "The branch isn't at `commit` any more, or another of the repository is being landed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2829,7 +2747,7 @@
         "summary": "Check what a deploy would change",
         "operationId": "startDeployment",
         "x-public": true,
-        "description": "Checks the commit out on its own and compares each of the repository's deploys with production. Nothing is deployed until its plan is confirmed. It fails when a branch isn't approved as it is now.\n",
+        "description": "Checks the commit out on its own and compares each of the repository's deploys with production. Nothing is deployed until its plan is confirmed.\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -2849,7 +2767,12 @@
                   "branch": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "An approved branch. Left out for the main branch, as it is on the remote."
+                    "description": "Left out for the main branch, as it is on the remote."
+                  },
+                  "commit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "With `branch`, which needs it: the full sha of its head, as the reviewer saw it."
                   }
                 }
               }
@@ -2875,6 +2798,16 @@
               }
             }
           },
+          "400": {
+            "description": "There's a branch without the commit that was reviewed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "There's no such product, or nothing of it to deploy.",
             "content": {
@@ -2886,7 +2819,7 @@
             }
           },
           "409": {
-            "description": "The repository is already being deployed, or a branch of it landed.",
+            "description": "The branch isn't at `commit` any more, or the repository is already being deployed, or a branch of it landed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3086,7 +3019,7 @@
         "summary": "Branches that landed",
         "operationId": "listLandedReviews",
         "x-public": true,
-        "description": "A repository's landed branches, newest first: the merge commits on its main branch. Each is reviewed again by asking the other review routes for its `base` and `head`. Listing them also saves the notes, answers, comments and approval of any that landed since, before another branch takes the name.\n",
+        "description": "A repository's landed branches, newest first: the merge commits on its main branch. Each is reviewed again by asking the other review routes for its `base` and `head`. Listing them also saves the notes, answers and comments of any that landed since, before another branch takes the name.\n",
         "parameters": [
           {
             "name": "repo",
@@ -3340,9 +3273,6 @@
       },
       "ReviewQuestion": {
         "$ref": "#/components/schemas/review-question"
-      },
-      "ReviewApproval": {
-        "$ref": "#/components/schemas/review-approval"
       },
       "ReviewComment": {
         "$ref": "#/components/schemas/review-comment"
@@ -5646,24 +5576,6 @@
           "verify"
         ]
       },
-      "review-approval": {
-        "type": "object",
-        "description": "The reviewer's approval of a branch to land: the head commit they approved. Land merges only while the branch's head is still that commit.\n",
-        "properties": {
-          "head": {
-            "type": "string",
-            "description": "The full sha of the approved head."
-          },
-          "approved_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "head",
-          "approved_at"
-        ]
-      },
       "review-narrative": {
         "type": "object",
         "description": "The author's account of a branch for review (the PR description), and its bundles.",
@@ -5699,17 +5611,6 @@
             "type": "string",
             "description": "The full sha of the branch's head this view was built at."
           },
-          "approval": {
-            "description": "The reviewer's approval to land, or null. It covers the branch only while `approval.head` equals `head_sha`.",
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/review-approval"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "landed": {
             "description": "Set when this is the review of a branch that landed, which can't be changed any more.",
             "oneOf": [
@@ -5736,7 +5637,7 @@
                   },
                   "saved": {
                     "type": "boolean",
-                    "description": "Whether its notes, answers, comments and approval were saved. Otherwise this is what its commits say."
+                    "description": "Whether its notes, answers and comments were saved. Otherwise this is what its commits say."
                   }
                 },
                 "required": [
@@ -5758,7 +5659,6 @@
           "markdown",
           "updated_at",
           "head_sha",
-          "approval",
           "landed"
         ]
       },
@@ -6216,7 +6116,6 @@
               "working",
               "reply",
               "review",
-              "land",
               "landing",
               "land-failed",
               "deploy",
@@ -6224,7 +6123,7 @@
               "done",
               "failed"
             ],
-            "description": "Something is going on: `setting-up`, `working` (the agent), `landing`, `deploying`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review`, `land` (it's approved as it is now), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet, or deploying it failed partway). Nothing left: `done` (delete it), `failed` (it couldn't be set up).\n"
+            "description": "Something is going on: `setting-up`, `working` (the agent), `landing`, `deploying`. Yours to do: `reply` (there's nothing to review, or its last turn failed), `review` (then land it), `land-failed`, `deploy` (it's on the main branch, and no product in the repository runs it yet, or deploying it failed partway). Nothing left: `done` (delete it), `failed` (it couldn't be set up).\n"
           },
           "detail": {
             "type": [
@@ -6504,6 +6403,10 @@
           "branch": {
             "type": "string"
           },
+          "commit": {
+            "type": "string",
+            "description": "The branch's head it was asked to land."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -6558,7 +6461,7 @@
                   },
                   "commits": {
                     "type": "array",
-                    "description": "What the branch adds to the main one, newest first; none to sign in.",
+                    "description": "What the branch adds to the main one, newest first.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -6601,6 +6504,7 @@
         "required": [
           "repo",
           "branch",
+          "commit",
           "status",
           "step",
           "log"
@@ -6822,7 +6726,7 @@
           },
           "saved": {
             "type": "boolean",
-            "description": "Whether its notes, answers, comments and approval were saved. Otherwise there's only what its commits say."
+            "description": "Whether its notes, answers and comments were saved. Otherwise there's only what its commits say."
           },
           "questions": {
             "type": "integer",
@@ -6831,13 +6735,6 @@
           "comments": {
             "type": "integer",
             "description": "How many comments the reviewer left."
-          },
-          "approved_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
           }
         },
         "required": [
@@ -6850,8 +6747,7 @@
           "bundles",
           "saved",
           "questions",
-          "comments",
-          "approved_at"
+          "comments"
         ]
       },
       "login": {

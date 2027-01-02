@@ -13,7 +13,7 @@ export const addReviewLandCommand = (review: Command) => {
   review
     .command("land")
     .description(
-      "Merge the branch's PRs, on this machine with your git and gh: publish (so each PR is the current squash), run the local checks for the repos with changes, wait for CI on every PR, wait for your approval on the Review page of the head that was published (with a notification and a sound), then push a merge commit for each, submodules first, repointing this repository at each submodule's merge and waiting for its CI again (unless the merge has exactly the files CI checked). Nothing merges unless every check passed or you chose to skip a failure (in a terminal, a CI failure asks: retry, skip or quit); each merge is pinned to the commit checked. Then both checkouts go back to the base branch.",
+      "Merge the branch's PRs, on this machine with your git and gh: publish (so each PR is the current squash), run the local checks for the repos with changes, wait for CI on every PR, then push a merge commit for each, submodules first, repointing this repository at each submodule's merge and waiting for its CI again (unless the merge has exactly the files CI checked). Nothing merges unless every check passed or you chose to skip a failure (in a terminal, a CI failure asks: retry, skip or quit); each merge is pinned to the commit checked, and each push shows what it is and waits for your Enter. Then both checkouts go back to the base branch.",
     )
     .option("--url <url>", "This repo's dev site (default $DEV_SITE_URL or http://localhost:3099)")
     .option(
@@ -30,10 +30,10 @@ export const addReviewLandCommand = (review: Command) => {
     )
     .option("--remote <name>", "Remote", "origin")
     .option("--no-cleanup", "Leave the checkouts where they are afterwards")
-    .option("--no-approval", "Merge without waiting for an approval on the Review page")
-    .option("--branch <branch>", "Land this approved branch rather than the one checked out, leaving the checkout alone. CI runs the tests: --check and --submodule don't apply")
+    .option("--branch <branch>", "Land this branch rather than the one checked out, leaving the checkout alone. CI runs the tests: --check and --submodule don't apply")
+    .option("--commit <sha>", "With --branch: its head as you reviewed it; refused if it has moved on. Default: the one it has now")
     .option("--repo <name>", "With --branch: what the dev site calls this repository, when it isn't its own (e.g. @shop)")
-    .action(async (options: { branch?: string; repo?: string; url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean; approval: boolean }) => {
+    .action(async (options: { branch?: string; commit?: string; repo?: string; url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean }) => {
       if (options.branch) {
         const site = reviewSite(siteUrl(options), options.repo, options.branch);
         // Asked to stop, it does where it waits, which is never once it's merging.
@@ -45,7 +45,7 @@ export const addReviewLandCommand = (review: Command) => {
         const sleep = (ms: number) => setTimeout(ms, undefined, { signal: stop.signal }).then(() => {}, () => stop.signal.throwIfAborted());
         const confirm = process.send ? (step: LandStep) => confirmFromSite(step, stop.signal) : confirmInTerminal;
         try {
-          await landBranch({ sleep, confirm, repo: process.cwd(), branch: options.branch, site, remote: options.remote, log: (line) => console.log(line) });
+          await landBranch({ sleep, confirm, repo: process.cwd(), branch: options.branch, commit: options.commit, site, remote: options.remote, log: (line) => console.log(line) });
         } finally {
           process.off("disconnect", cancel);
           // Or it would keep this process going.
@@ -67,7 +67,6 @@ export const addReviewLandCommand = (review: Command) => {
         remote: options.remote,
         noCleanup: !options.cleanup,
         confirm: confirmInTerminal,
-        ...(options.approval ? { approval: { notify: notifyReviewer } } : {}),
         log: (line) => console.log(line),
         ...(process.stdin.isTTY ? { onCiFailure: askAboutCiFailure } : {}),
       });
@@ -110,7 +109,7 @@ function notifyReviewer(message: string): void {
   process.stdout.write("\u0007");
   if (process.platform !== "darwin") return;
   const quoted = JSON.stringify(message);
-  spawnSync("osascript", ["-e", `display notification ${quoted} with title "Land waiting for your review" sound name "Glass"`], { stdio: "ignore" });
+  spawnSync("osascript", ["-e", `display notification ${quoted} with title "Landing is waiting for you" sound name "Glass"`], { stdio: "ignore" });
 }
 
 /** Asks in the terminal what to do about a CI failure: [r]etry, [s]kip or [q]uit. */

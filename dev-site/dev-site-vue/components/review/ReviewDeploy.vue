@@ -2,10 +2,10 @@
   <div v-if="repo && query.data.value && !query.data.value.problem" class="review-deploy" data-test="deploy">
     <div class="d-flex flex-wrap align-center ga-3">
       <template v-if="!other">
-        <v-btn v-if="status !== 'waiting'" size="small" :variant="branch ? 'outlined' : branch === null ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-rocket-launch-outline" :loading="start.isPending.value || status === 'checking' || status === 'deploying'" @click="check()">
+        <v-btn v-if="status !== 'waiting' && (startable || busy)" size="small" :disabled="Boolean(branch) && !commit" :variant="branch ? 'outlined' : branch === null ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-rocket-launch-outline" :loading="start.isPending.value || busy" @click="check()">
           {{ (status === "failed" || status === "cancelled") && deployment?.branch === (branch ?? null) ? "Try again" : `Deploy${branch ? " without landing" : ""}` }}
         </v-btn>
-        <v-btn v-else size="small" color="primary" data-test="deploy-next" @click="sheet.open({ repo })">{{ deployment?.comparison ? "Compare with production" : "See what it would deploy" }}…</v-btn>
+        <v-btn v-if="status === 'waiting'" size="small" color="primary" data-test="deploy-next" @click="sheet.open({ repo })">{{ deployment?.comparison ? "Compare with production" : "See what it would deploy" }}…</v-btn>
         <v-btn v-if="status && ['checking', 'waiting', 'deploying'].includes(status)" size="small" variant="text" :loading="cancel.isPending.value" :disabled="cancelling" data-test="cancel-deploy" @click="cancel.mutate({ repo })">{{ cancelling ? "Cancelling" : "Cancel" }}</v-btn>
       </template>
       <span class="text-body-2">
@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-/** Deploys an approved branch, or a repository's main one, and shows how it's going. `DeploySheet` asks before each time it connects to production. */
+/** Deploys a branch as it was reviewed, or a repository's main one, and shows how it's going. `DeploySheet` asks before each time it connects to production. */
 import { computed, watch } from "vue";
 import { useCancelDeployment } from "@saflib/dev-site-sdk/requests/deployments/cancel";
 import { useDeployments } from "@saflib/dev-site-sdk/requests/deployments/list";
@@ -37,8 +37,8 @@ import type { Deployment } from "@saflib/dev-site-spec";
 import { useDeploySheet } from "../../sheets.ts";
 import CommandLog from "./CommandLog.vue";
 
-/** `branch`: null for the main one, left out for whichever is being deployed. `repo`: null for the dev site's own repository, which isn't deployed. */
-const props = defineProps<{ subdomain: string; repo: string | null; branch?: string | null }>();
+/** `branch`: null for the main one, left out for whichever is being deployed. `repo`: null for the dev site's own repository, which isn't deployed. `commit`: the branch's head the reviewer has seen, null while there's more to see. */
+const props = defineProps<{ subdomain: string; repo: string | null; branch?: string | null; commit?: string | null }>();
 
 type DeployPlan = NonNullable<Deployment["plan"]>;
 
@@ -58,13 +58,16 @@ const deployment = computed(() => {
   return old && latest.value?.status !== "failed" ? null : latest.value;
 });
 const status = computed(() => deployment.value?.status ?? null);
+const busy = computed(() => status.value === "checking" || status.value === "deploying");
+/** Whether this knows what to deploy: a branch is started again from its Review page. */
+const startable = computed(() => props.branch !== undefined || !deployment.value?.branch);
 const other = computed(() => {
   if (deployment.value || !latest.value || latest.value.ended_at) return null;
   return `${latest.value.branch ?? "The main branch"} is being deployed. This can be once that's done.`;
 });
 const check = () => {
   cancel.reset();
-  start.mutate({ repo: props.repo!, ...(props.branch ? { branch: props.branch } : {}) }, { onSuccess: () => sheet.open({ repo: props.repo! }) });
+  start.mutate({ repo: props.repo!, ...(props.branch ? { branch: props.branch, commit: props.commit! } : {}) }, { onSuccess: () => sheet.open({ repo: props.repo! }) });
 };
 // Until it has stopped; then the next one starts afresh.
 const cancelling = computed(() => cancel.isSuccess.value && (status.value === "checking" || status.value === "waiting" || status.value === "deploying"));

@@ -4,10 +4,8 @@ import type { AgentJob, AgentJobStage } from "@saflib/dev-site-spec";
 export interface BranchFacts {
   /** The branch's commit in the checkout; null when there's nothing on it yet. */
   head: string | null;
-  /** The commit the reviewer approved, if any. */
-  approved: string | null;
-  /** The latest try at landing it, since the runner started. */
-  landing: { status: "running" | "landed" | "failed" | "cancelled"; log: string } | null;
+  /** The latest try at landing it, since the runner started: as it was at `commit`. */
+  landing: { commit: string; status: "running" | "landed" | "failed" | "cancelled"; log: string } | null;
   /** Whether the main branch has it. */
   landed: boolean;
   /** The latest deploy of it, on its own or with the main branch. */
@@ -34,9 +32,8 @@ export function jobStage(job: Pick<AgentJob, "status"> & { turn_failed: boolean 
   if (facts.landing?.status === "running") return stage("landing", lastLine(facts.landing.log));
   if (job.turn_failed) return stage("reply", "Its last turn didn't finish.");
   if (!facts.head) return stage("reply");
-  if (facts.approved !== facts.head) return stage("review");
-  if (facts.landing?.status === "failed") return stage("land-failed", lastLine(facts.landing.log));
-  return stage("land", facts.products.running.length ? `Running in ${list(facts.products.running)}, without having landed.` : null);
+  if (facts.landing?.status === "failed" && facts.landing.commit === facts.head) return stage("land-failed", lastLine(facts.landing.log));
+  return stage("review", facts.products.running.length ? `Running in ${list(facts.products.running)}, without having landed.` : null);
 }
 
 const list = (names: string[]) => new Intl.ListFormat("en").format(names);

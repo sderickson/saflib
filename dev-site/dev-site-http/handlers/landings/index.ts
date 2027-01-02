@@ -12,7 +12,7 @@ import { operationJsonSpec as confirmLandingOperationJsonSpec } from "@saflib/de
 import { confirmLandingHandler } from "./confirm.ts";
 // END WORKFLOW AREA
 
-/** Approved branches on their way into their main branches, landed by the runner on the host. */
+/** Branches on their way into their main branches, landed by the runner on the host. */
 export function createLandingsRouter(): IRouter {
   const router = express.Router();
 

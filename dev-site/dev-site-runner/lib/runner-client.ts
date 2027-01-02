@@ -58,14 +58,15 @@ export class RunnerClient {
   restore = (id: string) => this.ask<{ job: JobSummary }>("POST", `${jobPath(id)}/restore`);
 
   landings = () => this.ask<{ landings: Landing[] }>("GET", "/landings");
-  land = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings", landing);
+  /** Starts landing a branch whose head, as the developer saw it, is `commit`. */
+  land = (landing: Pick<Landing, "target" | "branch" | "commit">) => this.ask<{ landing: Landing }>("POST", "/landings", landing);
   /** Goes ahead with what a landing waits with; `action` and `commit` are of the step the developer saw. */
   confirmLanding = (landing: Pick<Landing, "target" | "branch"> & Pick<LandStep, "action" | "commit">) => this.ask<{ landing: Landing }>("POST", "/landings/confirm", landing);
   cancelLanding = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings/cancel", landing);
 
   deployments = () => this.ask<{ deployments: Deployment[] }>("GET", "/deployments");
-  /** Starts deploying a branch (null: the main one). It waits for {@link confirmDeployment} to compare it with production, and again to change that. */
-  deploy = (deployment: Pick<Deployment, "target" | "branch">) => this.ask<{ deployment: Deployment }>("POST", "/deployments", deployment);
+  /** Starts deploying a branch whose head, as the developer saw it, is `commit`, or the main one (null). It waits for {@link confirmDeployment} to compare it with production, and again to change that. */
+  deploy = (deployment: { target: string; branch: string; commit: string } | { target: string; branch: null }) => this.ask<{ deployment: Deployment }>("POST", "/deployments", deployment);
   /** Goes ahead with what a deploy waits with: to compare, or to deploy, whichever the developer saw. */
   confirmDeployment = (deployment: { target: string; action: "compare" | "deploy"; commit: string }) => this.ask<{ deployment: Deployment }>("POST", "/deployments/confirm", deployment);
   cancelDeployment = (deployment: Pick<Deployment, "target">) => this.ask<{ deployment: Deployment }>("POST", "/deployments/cancel", deployment);

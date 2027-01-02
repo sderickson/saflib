@@ -6,6 +6,7 @@
         size="small"
         color="primary"
         prepend-icon="mdi-source-merge"
+        :disabled="!reviewed"
         :loading="start.isPending.value || landing?.status === 'running'"
         @click="land()"
       >
@@ -35,7 +36,7 @@
 </template>
 
 <script setup lang="ts">
-/** Lands an approved branch from the Review page, and shows how that's going. */
+/** Lands a branch from the Review page, as it was reviewed, and shows how that's going. */
 import { computed, watch } from "vue";
 import { useCancelLanding } from "@saflib/dev-site-sdk/requests/landings/cancel";
 import { useLandings } from "@saflib/dev-site-sdk/requests/landings/list";
@@ -43,7 +44,8 @@ import { useStartLanding } from "@saflib/dev-site-sdk/requests/landings/start";
 import { useLandSheet } from "../../sheets.ts";
 import CommandLog from "./CommandLog.vue";
 
-const props = defineProps<{ subdomain: string; repo: string | null; branch: string; base?: string }>();
+/** `commit`: the head the reviewer has seen, null while there's more to see; left out to try again with the one that was being landed. */
+const props = defineProps<{ subdomain: string; repo: string | null; branch: string; base?: string; commit?: string | null }>();
 
 const query = useLandings(props.subdomain);
 const cancel = useCancelLanding(props.subdomain);
@@ -55,7 +57,8 @@ watch(() => landing.value?.status, (status) => {
   if (status !== "running") cancel.reset();
 });
 const sheet = useLandSheet();
-const land = () => start.mutate({ branch: props.branch, ...(props.repo ? { repo: props.repo } : {}) }, { onSuccess: () => sheet.open(props) });
+const reviewed = computed(() => (props.commit === undefined ? landing.value?.commit : props.commit));
+const land = () => start.mutate({ branch: props.branch, commit: reviewed.value!, ...(props.repo ? { repo: props.repo } : {}) }, { onSuccess: () => sheet.open(props) });
 const pullRequest = computed(() => /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/.exec(landing.value?.log ?? "")?.[0] ?? null);
 </script>
 

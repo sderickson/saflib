@@ -5,7 +5,7 @@ startDeployment:
   description: >
     Checks the commit out on its own and compares each of the repository's
     deploys with production. Nothing is deployed until its plan is
-    confirmed. It fails when a branch isn't approved as it is now.
+    confirmed.
   requestBody:
     required: true
     content:
@@ -16,7 +16,8 @@ startDeployment:
           additionalProperties: false
           properties:
             repo: { type: string, pattern: "^@[^/]+$", description: "Which product's repository, as `@<id>`." }
-            branch: { type: string, minLength: 1, description: "An approved branch. Left out for the main branch, as it is on the remote." }
+            branch: { type: string, minLength: 1, description: "Left out for the main branch, as it is on the remote." }
+            commit: { type: string, minLength: 1, description: "With `branch`, which needs it: the full sha of its head, as the reviewer saw it." }
   responses:
     "200":
       description: It has started.
@@ -27,13 +28,18 @@ startDeployment:
             required: [ deployment ]
             properties:
               deployment: { $ref: "../../schemas/deployment.yaml" }
+    "400":
+      description: There's a branch without the commit that was reviewed.
+      content:
+        application/json:
+          schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
     "404":
       description: There's no such product, or nothing of it to deploy.
       content:
         application/json:
           schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
     "409":
-      description: The repository is already being deployed, or a branch of it landed.
+      description: The branch isn't at `commit` any more, or the repository is already being deployed, or a branch of it landed.
       content:
         application/json:
           schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

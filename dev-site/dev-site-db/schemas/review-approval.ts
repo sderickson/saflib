@@ -2,10 +2,8 @@ import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import type { Expect, Equal } from "@saflib/drizzle";
 
 /**
- * The reviewer's approval of a branch's review to land: the head commit the
- * Review page showed when they approved. Land merges only when the branch's
- * head is still that commit, so anything committed after the approval needs
- * another one. One row per narrative, replaced on each approval.
+ * Unused: landing a branch is its approval now. It stays until a later release
+ * drops it, as the release before this one still reads it.
  */
 export interface ReviewApprovalEntity {
   /** The narrative's key: the branch, or `<submodule path>:<branch>` for a submodule's. */

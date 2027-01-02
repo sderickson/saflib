@@ -22,12 +22,6 @@
             {{ copied ? "Copied" : "Copy for PR" }}
           </v-btn>
           <v-chip v-if="narrative.landed" size="small" color="success" prepend-icon="mdi-source-merge" data-test="landed-chip">Landed</v-chip>
-          <v-chip v-else-if="approvalState === 'approved'" size="small" color="success" prepend-icon="mdi-check-decagram" data-test="approval-chip">
-            Approved to land
-          </v-chip>
-          <v-chip v-else-if="approvalState === 'stale'" size="small" color="warning" prepend-icon="mdi-alert" data-test="approval-chip">
-            New commits since your approval
-          </v-chip>
         </div>
         <ReviewMarkdown :source="narrative.overview" />
         <p v-if="questionCounts.total" class="review-repo__questions text-body-2" data-test="question-counts">
@@ -54,45 +48,26 @@
         :landed="!!narrative?.landed"
       />
       <p v-if="narrative?.landed" class="text-body-2" data-test="landed">{{ landedSummary }}</p>
-      <div v-else-if="narrative" class="review-repo__approve" data-test="approval">
-        <template v-if="approvalState === 'approved'">
-          <span class="text-body-2">
-            <v-icon icon="mdi-check-decagram" color="success" size="18" />
-            You approved {{ shortHead }} to land {{ approvedAt }}.
-          </span>
-          <v-btn size="small" variant="text" :loading="approve.isPending.value" data-test="withdraw" @click="setApproved(false)">
-            Withdraw
-          </v-btn>
-          <ReviewLand v-if="main" :subdomain="subdomain" :repo="repo" :branch="narrative.branch" :base="narrative.base" />
-          <ReviewDeploy v-if="main" :subdomain="subdomain" :repo="repo" :branch="narrative.branch" />
-        </template>
-        <template v-else>
-          <span class="text-body-2">
-            <template v-if="approvalState === 'stale'">
-              You approved {{ narrative.approval?.head.slice(0, 8) }}; the branch is now at {{ shortHead }}. Land waits for you to approve
-              what's new.
-            </template>
-            <template v-else>Land waits until you approve the branch as it is now ({{ shortHead }}).</template>
-          </span>
-          <v-btn
-            size="small"
-            color="primary"
-            prepend-icon="mdi-check"
-            :loading="approve.isPending.value"
-            data-test="approve"
-            @click="setApproved(true)"
-          >
-            Approve to land
-          </v-btn>
-        </template>
-        <v-alert v-if="approveError" type="warning" variant="tonal" density="compact" class="mt-2">{{ approveError }}</v-alert>
+      <div v-else-if="narrative && main" class="review-repo__land" data-test="land-box">
+        <v-alert v-if="movedOn" type="warning" variant="tonal" density="compact" data-test="moved-on">
+          {{ movedOn.length ? `${movedOn.length} new ${movedOn.length === 1 ? "commit" : "commits"} since you opened this page:` : "The branch has been rewritten since you opened this page." }}
+          <ul v-if="movedOn.length">
+            <li v-for="commit in movedOn" :key="commit.hash"><code>{{ commit.hash.slice(0, 9) }}</code> {{ commit.subject }}</li>
+          </ul>
+          <template #append>
+            <v-btn size="small" variant="text" data-test="seen" @click="seen = review.head.hash">I've looked</v-btn>
+          </template>
+        </v-alert>
+        <ReviewLand :subdomain="subdomain" :repo="repo" :branch="narrative.branch" :base="narrative.base" :commit="movedOn ? null : seen" />
+        <ReviewDeploy :subdomain="subdomain" :repo="repo" :branch="narrative.branch" :commit="movedOn ? null : seen" />
+        <span class="text-body-2 text-medium-emphasis">Either one is your approval of {{ seen?.slice(0, 9) }}, and nothing after it.</span>
       </div>
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, provide, ref } from "vue";
+import { computed, provide, ref, watch } from "vue";
 import ReviewBundleCard from "./ReviewBundleCard.vue";
 import ReviewDeploy from "./ReviewDeploy.vue";
 import ReviewLand from "./ReviewLand.vue";
@@ -100,7 +75,6 @@ import ReviewMarkdown from "./ReviewMarkdown.vue";
 import { fetchReviewExport } from "@saflib/dev-site-sdk/requests/review/export";
 import { useBranchReview } from "@saflib/dev-site-sdk/requests/review/get";
 import { useReviewNarrative } from "@saflib/dev-site-sdk/requests/review/narrative";
-import { usePutReviewApproval } from "@saflib/dev-site-sdk/requests/review/approval";
 import { COMMIT_CONTEXT_KEY, REVIEW_REPO_KEY, buildCommitContext, type ReviewBundle } from "../../review-format.ts";
 
 /**
@@ -115,43 +89,24 @@ const review = computed(() => reviewQuery.data.value?.review ?? null);
 const narrativeQuery = useReviewNarrative(props.subdomain, () => props.baseRef, () => props.headRef, () => props.repo);
 const narrative = computed(() => narrativeQuery.data.value?.narrative ?? null);
 
-/** Whether the reviewer approved the branch to land: at its current head, at an earlier one, or not at all. */
-const approvalState = computed<"approved" | "stale" | "none">(() => {
-  const n = narrative.value;
-  if (!n?.approval) return "none";
-  return n.approval.head === n.head_sha ? "approved" : "stale";
+/** The head the reviewer has seen, so the one they land: the page can come to show a later one by itself. */
+const seen = ref<string | null>(null);
+watch(() => review.value?.head.hash, (head) => (seen.value ??= head ?? null), { immediate: true });
+/** What the branch has that the reviewer hasn't seen, oldest first; empty when what they saw isn't in it any more, null when it hasn't moved. */
+const movedOn = computed(() => {
+  if (!review.value || !seen.value || seen.value === review.value.head.hash) return null;
+  const at = review.value.commits.findIndex(({ hash }) => hash === seen.value);
+  return at < 0 ? [] : review.value.commits.slice(at + 1);
 });
-const shortHead = computed(() => narrative.value?.head_sha.slice(0, 8) ?? "");
 const when = (at: string) => new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-const approvedAt = computed(() => (narrative.value?.approval ? when(narrative.value.approval.approved_at) : ""));
 /** When it landed, and what was kept of its review. */
 const landedSummary = computed(() => {
   const landed = narrative.value?.landed;
   if (!landed) return "";
   const parts = [`Landed ${when(landed.landed_at)}${landed.pull_request ? ` as #${landed.pull_request}` : ""}, in ${landed.merge.slice(0, 8)}.`];
   if (!landed.saved) parts.push("Its review notes weren't kept, so this is what its commits say.");
-  else if (approvedAt.value) parts.push(`You approved it ${approvedAt.value}.`);
   return parts.join(" ");
 });
-const approve = usePutReviewApproval(props.subdomain);
-const approveError = ref("");
-/** Approve the head this page shows (refused if the branch moved on since it loaded), or withdraw. */
-async function setApproved(approved: boolean) {
-  if (!narrative.value) return;
-  approveError.value = "";
-  try {
-    await approve.mutateAsync({
-      approved,
-      head_sha: narrative.value.head_sha,
-      base: props.baseRef,
-      head: props.headRef,
-      ...(props.repo ? { repo: props.repo } : {}),
-    });
-  } catch (e) {
-    approveError.value = e instanceof Error ? e.message : String(e);
-  }
-}
-
 const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 /** The review as a PR description (what `saf-dev-site review export` prints), on the clipboard. */
@@ -211,7 +166,7 @@ provide(
   margin-bottom: 16px;
   max-width: 900px;
 }
-.review-repo__approve {
+.review-repo__land {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -1,7 +1,6 @@
 import type { AgentJobStage, ReviewedBranch } from "@saflib/dev-site-spec";
 import { landedAs, type Git } from "@saflib/dev-site-runner/lib/landed-as";
 import type { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
-import { getReviewApproval } from "@saflib/dev-site-db/queries/review-approval/get";
 import { listReviewNarratives } from "@saflib/dev-site-db/queries/review-narratives/list";
 import type { DevSiteHttpContext } from "../../context.ts";
 import { includesWork } from "../ops/includes-work.ts";
@@ -9,7 +8,6 @@ import { readListedProducts } from "../ops/product-api.ts";
 import { runningCommit } from "../ops/product-status.ts";
 import { SQUASHED } from "../review/landed-review.ts";
 import { repoGit } from "../repo-git.ts";
-import { narrativeKey } from "../review/review-target.ts";
 import { jobStage, type BranchFacts } from "./job-stage.ts";
 
 type Target = Runs["targets"][number];
@@ -90,16 +88,15 @@ async function branchFacts(
   products: { id: string; name: string }[],
   deployment: Deployment | null,
 ): Promise<Omit<BranchFacts, "landing">> {
-  const nothing = { head: null, approved: null, landed: false, deployment: null, products: { running: [], others: [] } };
+  const nothing = { head: null, landed: false, deployment: null, products: { running: [], others: [] } };
   const git = repoGit(context, repo);
   if (!git) return nothing;
   const head = await git(["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]);
   if (!head) return nothing;
   const landed = await landedAs(git, head);
-  const approval = (await getReviewApproval(context.dbKey, narrativeKey({ repo }, branch))).result;
-  const facts = { head, approved: approval?.head ?? null, landed: landed !== null, deployment: deployment?.branch === (landed ? null : branch) ? deployment : null };
-  // One that hasn't landed may be running all the same: an approved branch can be deployed.
-  const wanted = landed ?? (facts.approved === head ? head : null);
+  const facts = { head, landed: landed !== null, deployment: deployment?.branch === (landed ? null : branch) ? deployment : null };
+  // One that hasn't landed runs only where it was deployed from here, to try it out.
+  const wanted = landed ?? (facts.deployment ? head : null);
   const runs = await Promise.all(products.map(({ id }) => wanted !== null && runsCommit(context, git, id, wanted, deployment)));
   return {
     ...facts,
