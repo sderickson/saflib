@@ -647,8 +647,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Deploy what was checked
-         * @description Deploys what the plan lists, one after the other. It can't be stopped after this.
+         * Go ahead with what a deploy waits with
+         * @description `compare` connects to production and sees what would change. `deploy` deploys what the plan lists, one after the other. Each uses the developer's SSH key, so their SSH agent may ask them next.
          */
         put: operations["confirmDeployment"];
         post?: never;
@@ -1785,10 +1785,16 @@ export interface components {
             /** @description Null for the main branch. */
             branch: string | null;
             /**
-             * @description `checking`: comparing it with production. `waiting`: for its plan to be confirmed.
+             * @description `checking`: getting ready, or comparing it with production. `waiting`: for a yes to its `comparison`, or else to its `plan`.
              * @enum {string}
              */
             status: "checking" | "waiting" | "deploying" | "deployed" | "failed" | "cancelled";
+            /** @description What it waits for a yes to connect to, to see what would change; null when it isn't waiting for that. */
+            comparison: null | {
+                commit: string;
+                /** @description The servers. The developer's SSH key is used once for each. */
+                servers: string[];
+            };
             /** @description What it would deploy, or did; null until that's known. */
             plan: null | {
                 commit: string;
@@ -1801,6 +1807,8 @@ export interface components {
                     /** @description The commit it was last deployed from. */
                     from: string | null;
                 }[];
+                /** @description The servers it changes. The developer's SSH key is used once more for each. */
+                servers: string[];
                 /** @description Deploy packages never deployed before, which are left out. */
                 skipped: string[];
                 /** @description What to know before confirming. */
@@ -3589,13 +3597,18 @@ export interface operations {
                 "application/json": {
                     /** @description Which product's repository, as `@<id>`. */
                     repo: string;
-                    /** @description The commit whose plan was shown. */
+                    /**
+                     * @description What was shown: what it connects to, or its plan.
+                     * @enum {string}
+                     */
+                    action: "compare" | "deploy";
+                    /** @description The commit that was shown. */
                     commit: string;
                 };
             };
         };
         responses: {
-            /** @description It is being deployed. */
+            /** @description It is going ahead. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3615,7 +3628,7 @@ export interface operations {
                     "application/json": components["schemas"]["error"];
                 };
             };
-            /** @description That plan isn't waiting any more. */
+            /** @description That isn't waiting any more. */
             409: {
                 headers: {
                     [name: string]: unknown;

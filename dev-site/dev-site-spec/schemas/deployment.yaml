@@ -6,13 +6,22 @@ properties:
   status:
     type: string
     enum: [ checking, waiting, deploying, deployed, failed, cancelled ]
-    description: "`checking`: comparing it with production. `waiting`: for its plan to be confirmed."
+    description: "`checking`: getting ready, or comparing it with production. `waiting`: for a yes to its `comparison`, or else to its `plan`."
+  comparison:
+    description: What it waits for a yes to connect to, to see what would change; null when it isn't waiting for that.
+    oneOf:
+      - type: "null"
+      - type: object
+        required: [ commit, servers ]
+        properties:
+          commit: { type: string }
+          servers: { type: array, items: { type: string }, description: The servers. The developer's SSH key is used once for each. }
   plan:
     description: What it would deploy, or did; null until that's known.
     oneOf:
       - type: "null"
       - type: object
-        required: [ commit, deploys, skipped, warnings ]
+        required: [ commit, deploys, servers, skipped, warnings ]
         properties:
           commit: { type: string }
           deploys:
@@ -25,9 +34,10 @@ properties:
                 dir: { type: string, description: The deploy package's folder. }
                 changes: { type: array, items: { type: string }, description: "The images that changed, and `settings`." }
                 from: { type: [ string, "null" ], description: The commit it was last deployed from. }
+          servers: { type: array, items: { type: string }, description: The servers it changes. The developer's SSH key is used once more for each. }
           skipped: { type: array, items: { type: string }, description: "Deploy packages never deployed before, which are left out." }
           warnings: { type: array, items: { type: string }, description: What to know before confirming. }
   log: { type: string, description: What the deploy has printed. }
   ended_at: { type: [ string, "null" ], format: date-time }
-required: [ repo, branch, status, plan, log, ended_at ]
+required: [ repo, branch, status, comparison, plan, log, ended_at ]
 additionalProperties: false

@@ -51,6 +51,10 @@ async function land(branch: string) {
 async function deploy() {
   const commit = git("rev-parse", values.branch ?? "main");
   console.log(`Checking what ${values.branch ?? "main"} (${commit.slice(0, 9)}) changes in production`);
+  const servers = ["root@pretend.example"];
+  const compare = goAhead();
+  await send({ type: "compare", comparison: { commit, servers } });
+  await compare;
   await sleep(SHORT_MS);
   const yes = goAhead();
   await send({
@@ -58,6 +62,7 @@ async function deploy() {
     plan: {
       commit,
       deploys: [{ dir: "deploy", changes: ["settings"], from: git("rev-parse", "main~1") }, { dir: "shop/deploy", changes: ["shop-http", "shop-web"], from: git("rev-parse", "main~1") }],
+      servers,
       skipped: [],
       warnings: ["It changes a database, which going back to an earlier version doesn't undo: shop/db/migrations/0002_tags.sql."],
     },

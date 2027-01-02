@@ -1,7 +1,7 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import path from "node:path";
-import { diffDeploy, loadDeployConfig, type DeployDiff } from "@saflib/deploy-cli";
-import type { DeployPlan } from "@saflib/dev-site-runner/lib/deploy-messages";
+import { diffDeploy, loadDeployConfig, openConnections, type DeployDiff } from "@saflib/deploy-cli";
+import type { DeployComparison, DeployPlan } from "@saflib/dev-site-runner/lib/deploy-messages";
 import { deployDirs, missingAssets, withDeployCheckout } from "./deploy-checkout.ts";
 import { deploySteps, planDeploy, type CheckedDeploy } from "./deploy-plan.ts";
 import { saflibRoot } from "./fleet-compose.ts";
@@ -19,10 +19,14 @@ export interface DeployOptions {
   /** An approved branch, and where its approval is; null for the main branch. */
   branch: { name: string; site: Pick<ReviewSite, "getNarrative"> } | null;
   log: (line: string) => void;
+  /** Whether to connect to production, to compare. That uses the developer's SSH key. Rejects when it's called off. */
+  confirmCompare: (comparison: DeployComparison) => Promise<void>;
   /** Whether to go on, having seen the plan. Rejects when it's called off. */
   confirm: (plan: DeployPlan) => Promise<void>;
   /** Asks it to stop, which it does where that leaves production in one piece: not in the middle of changing it. */
   signal?: AbortSignal;
+  /** For tests: connects to servers once for all that follows, until what it returns is called. */
+  connect?: typeof openConnections;
   /** For tests: compares a deploy package with its server, and runs `saf-deploy` in one. */
   diff?: (deployDir: string) => Promise<DeployDiff>;
   run?: (deployDir: string, args: string[], signal?: AbortSignal) => Promise<void>;
@@ -30,13 +34,13 @@ export interface DeployOptions {
 
 /**
  * Deploys a repository's main branch, or an approved one, from a checkout of
- * its own: compares each of its deploy packages with production, asks, then
- * releases those that differ, one after the other. The tools are this
+ * its own: asks, compares each of its deploy packages with production, asks again,
+ * then releases those that differ, one after the other. The tools are this
  * saflib's, not the branch's. Returns the commit, and those it's no
  * different from where nothing had to be deployed.
  */
 export async function deployRepo(options: DeployOptions): Promise<{ commit: string; same: string[] }> {
-  const { branch, log, confirm, signal, diff = diffPackage, run = runSafDeploy } = options;
+  const { branch, log, confirmCompare, confirm, signal, connect = openConnections, diff = diffPackage, run = runSafDeploy } = options;
   const root = git(options.repo, ["rev-parse", "--show-toplevel"]);
   const commit = branch ? await approvedCommit(root, branch) : fetchedMain(root);
   log(`Checking what ${branch?.name ?? "main"} (${commit.slice(0, 9)}) changes in production`);
@@ -44,13 +48,25 @@ export async function deployRepo(options: DeployOptions): Promise<{ commit: stri
   return withDeployCheckout(root, commit, async (checkout) => {
     const dirs = deployDirs(checkout);
     if (!dirs.length) throw new Error("This repository has nothing to deploy: no folder has an env.remote and a remote-assets/docker-compose.prod.yaml.");
+    const serversOf = (some: string[]) => [...new Set(some.flatMap((dir) => loadDeployConfig(path.join(checkout, dir)).env.SSH_HOSTNAME ?? []))];
+    const servers = serversOf(dirs);
+    signal?.throwIfAborted();
+    await confirmCompare({ commit, servers });
+    signal?.throwIfAborted();
+    log(`Connecting to ${servers.join(" and ")}; approve the use of your SSH key if you're asked`);
     const checked: CheckedDeploy[] = [];
-    for (const dir of dirs) {
-      signal?.throwIfAborted();
-      log(`  ${dir}`);
-      checked.push({ dir, diff: await diff(path.join(checkout, dir)) });
+    const disconnect = await connect(servers);
+    try {
+      for (const dir of dirs) {
+        signal?.throwIfAborted();
+        log(`  ${dir}`);
+        checked.push({ dir, diff: await diff(path.join(checkout, dir)) });
+      }
+    } finally {
+      await disconnect();
     }
-    const plan = await planDeploy(root, commit, checked);
+    const planned = await planDeploy(root, commit, checked);
+    const plan: DeployPlan = { ...planned, servers: serversOf(planned.deploys.map(({ dir }) => dir)) };
     const steps = plan.deploys.map(({ dir }) => ({ dir, steps: stepsFor(checkout, dir) }));
     if (plan.skipped.length) log(`Never deployed, so left out: ${plan.skipped.join(", ")}. Do its first deploy from a terminal.`);
 
@@ -69,21 +85,28 @@ export async function deployRepo(options: DeployOptions): Promise<{ commit: stri
     // It may have been withdrawn, or the branch moved on, while the plan was waiting.
     if (branch && (await approvedCommit(root, branch)) !== commit) throw new Error(`${branch.name} has changed since. Nothing was deployed.`);
 
+    log(`Connecting to ${plan.servers.join(" and ")}; approve the use of your SSH key if you're asked`);
+    // Before the images are built, which can take longer than the key's agent waits.
     const done: string[] = [];
-    for (const { dir, steps: commands } of steps) {
-      const left = steps.map((step) => step.dir).filter((other) => other !== dir && !done.includes(other));
-      const stopped = () => new CancelledError(done.length ? `Cancelled. Deployed before that: ${done.join(", ")}. As they were: ${[dir, ...left].join(", ")}.` : "Cancelled. Nothing was deployed.");
-      if (signal?.aborted) throw stopped();
-      log(`\n== Deploying ${dir}`);
-      try {
-        for (const args of commands) await run(path.join(checkout, dir), args, args[0] === "release" ? signal : undefined);
-      } catch (error) {
-        if (error instanceof CancelledError) throw stopped();
-        throw new Error(
-          `Deploying ${dir} failed: ${error instanceof Error ? error.message : String(error)}. ${done.length ? `Deployed before it: ${done.join(", ")}. ` : ""}${left.length ? `Not started: ${left.join(", ")}. ` : ""}Look at how production is doing before you try again.`,
-        );
+    const end = await connect(plan.servers, { ownGroup: true });
+    try {
+      for (const { dir, steps: commands } of steps) {
+        const left = steps.map((step) => step.dir).filter((other) => other !== dir && !done.includes(other));
+        const stopped = () => new CancelledError(done.length ? `Cancelled. Deployed before that: ${done.join(", ")}. As they were: ${[dir, ...left].join(", ")}.` : "Cancelled. Nothing was deployed.");
+        if (signal?.aborted) throw stopped();
+        log(`\n== Deploying ${dir}`);
+        try {
+          for (const args of commands) await run(path.join(checkout, dir), args, args[0] === "release" ? signal : undefined);
+        } catch (error) {
+          if (error instanceof CancelledError) throw stopped();
+          throw new Error(
+            `Deploying ${dir} failed: ${error instanceof Error ? error.message : String(error)}. ${done.length ? `Deployed before it: ${done.join(", ")}. ` : ""}${left.length ? `Not started: ${left.join(", ")}. ` : ""}Look at how production is doing before you try again.`,
+          );
+        }
+        done.push(dir);
       }
-      done.push(dir);
+    } finally {
+      await end();
     }
     log(`\nDeployed ${done.join(", ")} at ${commit.slice(0, 9)}.`);
     return { commit, same };

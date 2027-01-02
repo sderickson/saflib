@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { GO_AHEAD, type DeployMessage, type DeployPlan } from "../lib/deploy-messages.ts";
+import { GO_AHEAD, type DeployComparison, type DeployMessage, type DeployPlan } from "../lib/deploy-messages.ts";
 import { RunnerError, type JobTarget } from "./runner.ts";
 
 /** The latest deploy of a repository, or try at it. */
@@ -10,8 +10,10 @@ export interface Deployment {
   target: string;
   /** Null for the main branch. */
   branch: string | null;
-  /** `waiting`: for the developer's yes to its plan. */
+  /** `waiting`: for the developer's yes, to its `comparison` or else to its `plan`. */
   status: "checking" | "waiting" | "deploying" | "deployed" | "failed" | "cancelled";
+  /** What it waits to connect to; null once it may. */
+  comparison: DeployComparison | null;
   plan: DeployPlan | null;
   /** What the deploy command has printed. */
   log: string;
@@ -30,8 +32,8 @@ const over = (deployment: Deployment) => ["deployed", "failed", "cancelled"].inc
 
 /**
  * Deploys repositories on the dev site's request, each in a process of its
- * own and one at a time per repository: that compares it with production
- * first, and waits for a yes. What was last deployed is remembered when the
+ * own and one at a time per repository: that waits for a yes, compares it with
+ * production, and waits for another to change that. What was last deployed is remembered when the
  * runner stops.
  */
 export class Deployments {
@@ -52,7 +54,11 @@ export class Deployments {
 
   async load(): Promise<void> {
     const saved = await readFile(this.file, "utf8").then((text) => JSON.parse(text) as Deployment[], () => []);
-    for (const deployment of saved) this.latest.set(deployment.target, deployment);
+    for (const deployment of saved) {
+      // One saved before these were kept.
+      const plan = deployment.plan && { ...deployment.plan, servers: deployment.plan.servers ?? [] };
+      this.latest.set(deployment.target, { ...deployment, comparison: null, plan });
+    }
   }
 
   list(): Deployment[] {
@@ -70,7 +76,7 @@ export class Deployments {
     if (this.isRunning(targetId)) throw new RunnerError(409, `${targetId} is already being deployed. Wait for it to finish, or cancel it.`);
 
     const previous = this.latest.get(targetId);
-    const deployment: Deployment = { target: targetId, branch, status: "checking", plan: null, log: "", commit: previous?.commit ?? null, same: previous?.same ?? [], ended_at: null };
+    const deployment: Deployment = { target: targetId, branch, status: "checking", comparison: null, plan: null, log: "", commit: previous?.commit ?? null, same: previous?.same ?? [], ended_at: null };
     this.latest.set(targetId, deployment);
     const [program, ...args] = this.command;
     const child = spawn(program!, [...args, `--repo=@${targetId}`, ...(branch ? [`--branch=${branch}`] : [])], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe", "ipc"] });
@@ -83,6 +89,11 @@ export class Deployments {
     child.stdout!.setEncoding("utf8").on("data", add);
     child.stderr!.setEncoding("utf8").on("data", add);
     child.on("message", (message: DeployMessage) => {
+      if (message.type === "compare") {
+        deployment.comparison = message.comparison;
+        deployment.status = "waiting";
+        return this.log(`${targetId}: waiting for a yes to compare it with production`);
+      }
       if (message.type === "plan") return this.wait(deployment, message.plan);
       if (message.type === "cancelled") return void (stopped = true);
       done = true;
@@ -92,6 +103,7 @@ export class Deployments {
     child.on("error", (error) => add(error.message));
     child.on("close", (code, signal) => {
       this.children.delete(deployment);
+      deployment.comparison = null;
       deployment.status = code === 0 && done ? "deployed" : stopped || (signal === "SIGTERM" && this.cancelled.has(deployment)) ? "cancelled" : "failed";
       deployment.ended_at = new Date().toISOString();
       this.log(`${targetId}: ${{ deployed: "deployed", cancelled: "deploy cancelled" }[deployment.status as string] ?? "deploying failed"}`);
@@ -101,12 +113,17 @@ export class Deployments {
     return deployment;
   }
 
-  /** Goes ahead with a plan that's waiting; `commit` is the one whose plan the developer saw. */
-  confirm(targetId: string, commit: string): Deployment {
+  /** Goes ahead with what one waits with: `compare` or `deploy`, whichever the developer saw, of `commit`. */
+  confirm(targetId: string, action: "compare" | "deploy", commit: string): Deployment {
     const deployment = this.latest.get(targetId);
-    if (deployment?.status !== "waiting" || deployment.plan?.commit !== commit) throw new RunnerError(409, "That plan isn't waiting any more. Start again to see what would be deployed now.");
-    deployment.status = "deploying";
-    this.log(`${targetId}: deploying ${deployment.branch ?? "main"} at ${commit.slice(0, 9)}`);
+    const waiting = deployment?.comparison ? "compare" : "deploy";
+    const shown = deployment?.comparison ?? deployment?.plan;
+    if (deployment?.status !== "waiting" || this.cancelled.has(deployment) || waiting !== action || shown?.commit !== commit) {
+      throw new RunnerError(409, "That isn't waiting any more. Look at what it's doing now, or start again.");
+    }
+    deployment.comparison = null;
+    deployment.status = action === "compare" ? "checking" : "deploying";
+    this.log(`${targetId}: ${action === "compare" ? "comparing" : "deploying"} ${deployment.branch ?? "main"} at ${commit.slice(0, 9)}`);
     this.children.get(deployment)!.send(GO_AHEAD);
     return deployment;
   }

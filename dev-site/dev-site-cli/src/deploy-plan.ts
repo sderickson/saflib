@@ -24,7 +24,7 @@ export interface CheckedDeploy {
 const isNew = ({ diff }: CheckedDeploy) => diff.assets.deployed === null && diff.images.every(({ deployed }) => deployed.length === 0);
 
 /** What deploying a commit would do, and what to know before it does. */
-export async function planDeploy(root: string, commit: string, checked: CheckedDeploy[]): Promise<DeployPlan> {
+export async function planDeploy(root: string, commit: string, checked: CheckedDeploy[]): Promise<Omit<DeployPlan, "servers">> {
   const changed = checked.filter((deploy) => deploy.diff.changed && !isNew(deploy));
   const from = [...new Set(changed.flatMap(({ diff }) => diff.deployedCommit ?? []))];
   return {

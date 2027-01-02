@@ -1,3 +1,4 @@
+import { useDeploySheet } from "../sheets.ts";
 import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { agentJobsHandlers, fakeAgentJob } from "@saflib/dev-site-sdk/requests/agent-jobs/index.fakes";
@@ -118,31 +119,29 @@ describe("AgentJobsPage", () => {
     expect(asked).toHaveBeenCalledWith({ repo: "@shop", branch: job.branch });
   });
 
-  it("deploys what has landed, once its plan has been seen", async () => {
-    const plan = { commit: "c0ffee0000", deploys: [{ dir: "shop/deploy", changes: ["shop-http"], from: "abc123" }], skipped: [], warnings: ["It changes a database."] };
-    const deployment = { repo: "@shop", branch: null, status: "waiting", plan, log: "", ended_at: null as string | null };
+  it("starts deploying what has landed, and brings up what that asks", async () => {
+    const deployment = { repo: "@shop", branch: null, status: "waiting" as const, comparison: { commit: "c0ffee0000", servers: ["box"] }, plan: null, log: "", ended_at: null };
     let latest: (typeof deployment)[] = [];
     const asked: unknown[] = [];
     server.use(
       ...agentJobsHandlers({ jobs: [fakeAgentJob({ stage: { name: "deploy", detail: null } })] }).handlers,
       http.get("*/api/deployments", () => HttpResponse.json({ problem: null, deployments: latest })),
       http.post("*/api/deployments", async ({ request }) => (asked.push(await request.json()), (latest = [deployment]), HttpResponse.json({ deployment }))),
-      http.put("*/api/deployments/confirm", async ({ request }) => {
-        asked.push(await request.json());
-        latest = [{ ...deployment, status: "deployed", ended_at: new Date().toISOString() }];
-        return HttpResponse.json({ deployment: latest[0] });
-      }),
     );
     const wrapper = await mount("Shows what would change", { selected: "shop-1" });
     await wrapper.find("[data-test=deploy] button").trigger("click");
-    await vi.waitFor(() => expect(wrapper.find("[data-test=deploy-plan]").text()).toMatch(/shop\/deploy: shop-http.*changes a database/s));
-    await wrapper.find("[data-test=confirm-deploy]").trigger("click");
-    await vi.waitFor(() => expect(wrapper.find("[data-test=deploy]").text()).toContain("Deployed."));
-    expect(asked).toEqual([{ repo: "@shop" }, { repo: "@shop", commit: "c0ffee0000" }]);
+    await vi.waitFor(() => expect(wrapper.find("[data-test=deploy-next]").text()).toBe("Compare with production…"));
+    expect(asked).toEqual([{ repo: "@shop" }]);
+    const { pick, close } = useDeploySheet();
+    close(deployment);
+    expect(pick([deployment])).toBeNull();
+    await wrapper.find("[data-test=deploy-next]").trigger("click");
+    expect(pick([deployment])).toEqual(deployment);
+    close(deployment);
   });
 
   it("offers to deploy an approved branch before it lands, unless another is on its way", async () => {
-    const waiting = { repo: "@shop", branch: "other", status: "deploying", plan: null, log: "", ended_at: null };
+    const waiting = { repo: "@shop", branch: "other", status: "deploying", comparison: null, plan: null, log: "", ended_at: null };
     let latest: object[] = [];
     server.use(
       ...agentJobsHandlers({ jobs: [fakeAgentJob({ stage: { name: "land", detail: "Running in Shop, without having landed." } })] }).handlers,

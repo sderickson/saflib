@@ -64,10 +64,10 @@ export class RunnerClient {
   cancelLanding = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings/cancel", landing);
 
   deployments = () => this.ask<{ deployments: Deployment[] }>("GET", "/deployments");
-  /** Compares a branch (null: the main one) with production; {@link confirmDeployment} then deploys it. */
+  /** Starts deploying a branch (null: the main one). It waits for {@link confirmDeployment} to compare it with production, and again to change that. */
   deploy = (deployment: Pick<Deployment, "target" | "branch">) => this.ask<{ deployment: Deployment }>("POST", "/deployments", deployment);
-  /** `commit` is the one whose plan the developer saw. */
-  confirmDeployment = (deployment: { target: string; commit: string }) => this.ask<{ deployment: Deployment }>("POST", "/deployments/confirm", deployment);
+  /** Goes ahead with what a deploy waits with: to compare, or to deploy, whichever the developer saw. */
+  confirmDeployment = (deployment: { target: string; action: "compare" | "deploy"; commit: string }) => this.ask<{ deployment: Deployment }>("POST", "/deployments/confirm", deployment);
   cancelDeployment = (deployment: Pick<Deployment, "target">) => this.ask<{ deployment: Deployment }>("POST", "/deployments/cancel", deployment);
 
   /** One that has landed, still at `head`. */

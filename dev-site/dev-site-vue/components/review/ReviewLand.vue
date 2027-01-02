@@ -40,7 +40,7 @@ import { computed, watch } from "vue";
 import { useCancelLanding } from "@saflib/dev-site-sdk/requests/landings/cancel";
 import { useLandings } from "@saflib/dev-site-sdk/requests/landings/list";
 import { useStartLanding } from "@saflib/dev-site-sdk/requests/landings/start";
-import { useLandSheet } from "../../land-sheet.ts";
+import { useLandSheet } from "../../sheets.ts";
 
 const props = defineProps<{ subdomain: string; repo: string | null; branch: string; base?: string }>();
 

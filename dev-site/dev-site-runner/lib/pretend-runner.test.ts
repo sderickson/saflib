@@ -32,5 +32,9 @@ it("goes through the steps of landing, and waits for each yes", async () => {
   await vi.waitFor(async () => expect((await client.landings()).landings[0]!.status).toBe("cancelled"), WAIT);
 
   await client.deploy({ target: "shop", branch: null });
-  await vi.waitFor(async () => expect((await client.deployments()).deployments[0]).toMatchObject({ status: "waiting", plan: { skipped: [] } }), WAIT);
+  const deployWaits = (shown: object) => vi.waitFor(async () => expect((await client.deployments()).deployments[0]).toMatchObject({ status: "waiting", ...shown }), WAIT);
+  await deployWaits({ comparison: { servers: ["root@pretend.example"] }, plan: null });
+  const { commit } = (await client.deployments()).deployments[0]!.comparison!;
+  await client.confirmDeployment({ target: "shop", action: "compare", commit });
+  await deployWaits({ comparison: null, plan: { commit, skipped: [] } });
 }, 40_000);

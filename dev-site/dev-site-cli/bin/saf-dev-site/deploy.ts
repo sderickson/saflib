@@ -1,6 +1,7 @@
 import type { Command } from "commander";
 import { createInterface } from "node:readline/promises";
-import { GO_AHEAD, type DeployMessage, type DeployPlan } from "@saflib/dev-site-runner/lib/deploy-messages";
+import type { DeployMessage, DeployPlan } from "@saflib/dev-site-runner/lib/deploy-messages";
+import { goAhead } from "../../src/go-ahead.ts";
 import { CancelledError, deployRepo } from "../../src/deploy-repo.ts";
 import { reviewSite, siteUrl } from "../../src/review-site.ts";
 
@@ -9,7 +10,7 @@ export const addDeployCommand = (program: Command) => {
   program
     .command("deploy")
     .description(
-      "Deploy this repository's main branch as it is on origin, or an approved branch, from a clean checkout with your git-ignored secrets: compares each deploy package with production, shows what would change and what to know first (work it would take out, migrations), and once you say yes, runs `saf-deploy release` for those that differ, the platform first.",
+      "Deploy this repository's main branch as it is on origin, or an approved branch, from a clean checkout with your git-ignored secrets: asks, compares each deploy package with production, shows what would change and what to know first (work it would take out, migrations), and once you say yes, runs `saf-deploy release` for those that differ, the platform first.",
     )
     .option("--branch <branch>", "An approved branch to deploy, rather than the main one")
     .option("--repo <name>", "What the dev site calls this repository, when it isn't its own (e.g. @shop)")
@@ -38,9 +39,14 @@ export const addDeployCommand = (program: Command) => {
           branch: options.branch ? { name: options.branch, site: reviewSite(siteUrl(options), options.repo, options.branch) } : null,
           log: (line) => console.log(line),
           signal: stop.signal,
+          confirmCompare: async (comparison) => {
+            const yes = process.send ? goAhead(stop.signal) : askInTerminal(`\nConnect to ${comparison.servers.join(" and ")} with your SSH key, to compare? Nothing is changed. [y/N] `, stop.signal);
+            await tell({ type: "compare", comparison });
+            await yes;
+          },
           confirm: async (plan) => {
             console.log(describePlan(plan));
-            const yes = process.send ? goAhead(stop.signal) : askInTerminal(stop.signal);
+            const yes = process.send ? goAhead(stop.signal) : askInTerminal("\nDeploy it to production? Your SSH key is asked for again. [y/N] ", stop.signal);
             await tell({ type: "plan", plan });
             await yes;
           },
@@ -65,19 +71,11 @@ function describePlan(plan: DeployPlan): string {
   ].join("\n");
 }
 
-/** Resolves once the runner passes on the developer's yes. */
-function goAhead(signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    process.on("message", (message) => message === GO_AHEAD && resolve());
-    signal.addEventListener("abort", () => reject(signal.reason as Error), { once: true });
-  });
-}
-
-async function askInTerminal(signal: AbortSignal): Promise<void> {
+async function askInTerminal(question: string, signal: AbortSignal): Promise<void> {
   if (!process.stdin.isTTY) throw new Error("There's nobody to ask. Run this in a terminal, or deploy from the dev site. Nothing was deployed.");
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
-    const answer = await rl.question("\nDeploy it to production? [y/N] ", { signal });
+    const answer = await rl.question(question, { signal });
     if (!/^y(es)?$/i.test(answer.trim())) throw new Error("Nothing was deployed.");
   } finally {
     rl.close();

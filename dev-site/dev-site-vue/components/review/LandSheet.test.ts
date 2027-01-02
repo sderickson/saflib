@@ -4,7 +4,7 @@ import type { Landing } from "@saflib/dev-site-spec";
 import { setupMockServer } from "@saflib/sdk/testing/mock";
 import { stubGlobals } from "@saflib/vue/testing";
 import { autoUnmountEachTest, mountTestApp } from "../../test-app.ts";
-import { useLandSheet } from "../../land-sheet.ts";
+import { useLandSheet } from "../../sheets.ts";
 import LandSheet from "./LandSheet.vue";
 import ReviewLand from "./ReviewLand.vue";
 

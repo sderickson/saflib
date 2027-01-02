@@ -2910,10 +2910,10 @@
     },
     "/api/deployments/confirm": {
       "put": {
-        "summary": "Deploy what was checked",
+        "summary": "Go ahead with what a deploy waits with",
         "operationId": "confirmDeployment",
         "x-public": true,
-        "description": "Deploys what the plan lists, one after the other. It can't be stopped after this.\n",
+        "description": "`compare` connects to production and sees what would change. `deploy` deploys what the plan lists, one after the other. Each uses the developer's SSH key, so their SSH agent may ask them next.\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -2922,6 +2922,7 @@
                 "type": "object",
                 "required": [
                   "repo",
+                  "action",
                   "commit"
                 ],
                 "additionalProperties": false,
@@ -2931,10 +2932,18 @@
                     "pattern": "^@[^/]+$",
                     "description": "Which product's repository, as `@<id>`."
                   },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "compare",
+                      "deploy"
+                    ],
+                    "description": "What was shown: what it connects to, or its plan."
+                  },
                   "commit": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "The commit whose plan was shown."
+                    "description": "The commit that was shown."
                   }
                 }
               }
@@ -2943,7 +2952,7 @@
         },
         "responses": {
           "200": {
-            "description": "It is being deployed.",
+            "description": "It is going ahead.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2971,7 +2980,7 @@
             }
           },
           "409": {
-            "description": "That plan isn't waiting any more.",
+            "description": "That isn't waiting any more.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6625,7 +6634,34 @@
               "failed",
               "cancelled"
             ],
-            "description": "`checking`: comparing it with production. `waiting`: for its plan to be confirmed."
+            "description": "`checking`: getting ready, or comparing it with production. `waiting`: for a yes to its `comparison`, or else to its `plan`."
+          },
+          "comparison": {
+            "description": "What it waits for a yes to connect to, to see what would change; null when it isn't waiting for that.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "commit",
+                  "servers"
+                ],
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "servers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The servers. The developer's SSH key is used once for each."
+                  }
+                }
+              }
+            ]
           },
           "plan": {
             "description": "What it would deploy, or did; null until that's known.",
@@ -6638,6 +6674,7 @@
                 "required": [
                   "commit",
                   "deploys",
+                  "servers",
                   "skipped",
                   "warnings"
                 ],
@@ -6677,6 +6714,13 @@
                       }
                     }
                   },
+                  "servers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The servers it changes. The developer's SSH key is used once more for each."
+                  },
                   "skipped": {
                     "type": "array",
                     "items": {
@@ -6711,6 +6755,7 @@
           "repo",
           "branch",
           "status",
+          "comparison",
           "plan",
           "log",
           "ended_at"

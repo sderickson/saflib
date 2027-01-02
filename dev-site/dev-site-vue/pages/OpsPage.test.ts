@@ -64,7 +64,7 @@ describe("OpsPage", () => {
 
   it("shows a deploy that's going on already", async () => {
     server.use(http.get("*/api/deployments", () => HttpResponse.json({ problem: null, deployments: [{ repo: "@store", branch: "topic", status: "deploying", plan: null, log: "== up", ended_at: null }] })));
-    const wrapper = await mount("Deploying. You can leave this page.");
+    const wrapper = await mount("Deploying. You can look at other things.");
     expect(wrapper.find("[data-test=cancel-deploy]").text()).toBe("Cancel");
   });
 
