@@ -27,8 +27,6 @@ export interface PublishNarrative {
   overview: string;
   markdown: string;
   bundles: SquashBundle[];
-  /** The reviewer's approval to land: the branch head they approved (see `land`). */
-  approval?: { head: string; approved_at: string } | null;
 }
 
 /** What publishing needs from a repo's dev site. */
@@ -49,6 +47,8 @@ export interface PublishTarget {
   /** The repository (any directory in it). */
   repo: string;
   site: ReviewSite;
+  /** The head that was reviewed: publishing any other is refused. Omitted: whatever the head is. */
+  commit?: string;
 }
 
 export interface PublishOptions extends PublishTarget {
@@ -67,7 +67,7 @@ export interface PublishedRepo {
   repo: string;
   /** The squashed branch pushed for the PR (`<branch>-squashed`). */
   branch: string;
-  /** The branch's head that was squashed: what a reviewer approves. */
+  /** The branch's head that was squashed: what was reviewed. */
   source: string;
   /** The branch the PR merges into (the narrative's base), as fetched from the remote. */
   base: string;
@@ -127,7 +127,8 @@ function push(repo: string, remote: string, branch: string, tip: string, dryRun:
   const lease = `--force-with-lease=refs/heads/${branch}:${known ?? ""}`;
   const r = spawnSync("git", ["-c", "core.hooksPath=/dev/null", "push", "--quiet", lease, remote, `${tip}:refs/heads/${branch}`], { cwd: repo, encoding: "utf8" });
   if (r.status !== 0) {
-    if (keyRefused(r.stderr)) throw new Error(`${branch} wasn't pushed: ${KEY_REFUSED}`);
+    const problem = keyProblem(r.stderr);
+    if (problem) throw new Error(`${branch} wasn't pushed: ${problem}`);
     throw new Error(
       `Pushing ${branch} was refused: ${r.stderr.trim()}\nIf someone else pushed to it, fold their change into the original branch first; to replace it anyway, delete ${remote}/${branch} and run again.`,
     );
@@ -158,11 +159,19 @@ export function landStep(action: "push" | "merge", r: { repo: string; remote: st
   };
 }
 
-/** Whether a push failed because the developer's SSH key wasn't used, going by what git printed. */
-export const keyRefused = (stderr: string): boolean => /signing failed|Permission denied \(publickey/.test(stderr);
+/** Why a branch at `head` isn't landed or deployed when it was reviewed at `commit`. */
+export const movedOn = (branch: string, head: string, commit: string): string =>
+  `${branch} is at ${head.slice(0, 9)} now, not ${commit.slice(0, 9)} as it was reviewed. Review what's new first.`;
 
-/** What to do about {@link keyRefused}. */
-export const KEY_REFUSED = "the use of your SSH key wasn't approved. 1Password stops asking after about a minute. Try again when you're at your computer.";
+/** What kept a push from using the developer's SSH key and what to do about it, going by what git printed; null when it was something else. */
+export function keyProblem(stderr: string): string | null {
+  // A key that isn't approved is refused by the server too, so this comes first.
+  if (/signing failed/.test(stderr)) return "the use of your SSH key wasn't approved. 1Password stops asking after about a minute. Try again when you're at your computer.";
+  if (/Permission denied \(publickey/.test(stderr)) {
+    return "GitHub doesn't know your SSH key, or wasn't offered one. Check that the key is in your GitHub account (Settings > SSH and GPG keys) and that your SSH agent, such as 1Password, is running. Revoking an app there deletes the keys added through it.";
+  }
+  return null;
+}
 
 /**
  * The commit on `base` that brought `tip` in (the oldest merge between
@@ -199,11 +208,12 @@ async function publishOne(
   if (!narrative) throw new Error(`No narrative for ${repo}'s branch yet: write one and \`saf-dev-site review narrative put <file>\`.`);
   const branch = `${narrative.branch}-squashed`;
   const source = git(repo, ["rev-parse", "HEAD"]);
+  if (target.commit && source !== target.commit) throw new Error(movedOn(narrative.branch, source, target.commit));
   log(`${path.basename(repo)}: squashing ${narrative.branch} into ${branch}`);
   const squash = squashByBundles({
     repo,
     base: narrative.base,
-    head: "HEAD",
+    head: source,
     bundles: narrative.bundles,
     branch,
     submodules: opts.submoduleMaps,
@@ -315,6 +325,6 @@ export async function publishReview(options: PublishOptions): Promise<PublishedR
     if (sub.pr) dependsOn.push(sub.pr.url);
     results.push(sub);
   }
-  results.push(await publishOne({ repo, site: options.site }, { ...common, submoduleMaps, dependsOn }));
+  results.push(await publishOne({ repo, site: options.site, commit: options.commit }, { ...common, submoduleMaps, dependsOn }));
   return results;
 }

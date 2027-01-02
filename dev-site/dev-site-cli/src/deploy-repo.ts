@@ -6,7 +6,7 @@ import { deployDirs, missingAssets, withDeployCheckout } from "./deploy-checkout
 import { deploySteps, planDeploy, type CheckedDeploy } from "./deploy-plan.ts";
 import { saflibRoot } from "./fleet-compose.ts";
 import { movedSubmodules, movesForwardOnMain } from "./land-branch.ts";
-import type { ReviewSite } from "./review-publish.ts";
+import { movedOn, type ReviewSite } from "./review-publish.ts";
 
 const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
@@ -16,8 +16,8 @@ export class CancelledError extends Error {}
 /** A repository's deploy, and what it needs from outside. */
 export interface DeployOptions {
   repo: string;
-  /** An approved branch, and where its approval is; null for the main branch. */
-  branch: { name: string; site: Pick<ReviewSite, "getNarrative"> } | null;
+  /** A branch, the head of it that was reviewed (omitted: the one it has now), and where its review is; null for the main branch. */
+  branch: { name: string; commit?: string; site: Pick<ReviewSite, "getNarrative"> } | null;
   log: (line: string) => void;
   /** Whether to connect to production, to compare. That uses the developer's SSH key. Rejects when it's called off. */
   confirmCompare: (comparison: DeployComparison) => Promise<void>;
@@ -33,7 +33,7 @@ export interface DeployOptions {
 }
 
 /**
- * Deploys a repository's main branch, or an approved one, from a checkout of
+ * Deploys a repository's main branch, or a reviewed one, from a checkout of
  * its own: asks, compares each of its deploy packages with production, asks again,
  * then releases those that differ, one after the other. The tools are this
  * saflib's, not the branch's. Returns the commit, and those it's no
@@ -42,7 +42,7 @@ export interface DeployOptions {
 export async function deployRepo(options: DeployOptions): Promise<{ commit: string; same: string[] }> {
   const { branch, log, confirmCompare, confirm, signal, connect = openConnections, diff = diffPackage, run = runSafDeploy } = options;
   const root = git(options.repo, ["rev-parse", "--show-toplevel"]);
-  const commit = branch ? await approvedCommit(root, branch) : fetchedMain(root);
+  const commit = branch ? await reviewedCommit(root, branch) : fetchedMain(root);
   log(`Checking what ${branch?.name ?? "main"} (${commit.slice(0, 9)}) changes in production`);
 
   return withDeployCheckout(root, commit, async (checkout) => {
@@ -82,8 +82,8 @@ export async function deployRepo(options: DeployOptions): Promise<{ commit: stri
     signal?.throwIfAborted();
     await confirm(plan);
     signal?.throwIfAborted();
-    // It may have been withdrawn, or the branch moved on, while the plan was waiting.
-    if (branch && (await approvedCommit(root, branch)) !== commit) throw new Error(`${branch.name} has changed since. Nothing was deployed.`);
+    // It may have moved on while the plan was waiting.
+    if (branch) await reviewedCommit(root, { ...branch, commit });
 
     log(`Connecting to ${plan.servers.join(" and ")}; approve the use of your SSH key if you're asked`);
     // Before the images are built, which can take longer than the key's agent waits.
@@ -132,12 +132,13 @@ function fetchedMain(root: string): string {
   return git(root, ["rev-parse", `refs/remotes/origin/${main}`]);
 }
 
-/** A branch's commit, once it's known to be approved as it is, with no submodule work that isn't on that one's main branch. */
-async function approvedCommit(root: string, { name, site }: NonNullable<DeployOptions["branch"]>): Promise<string> {
+/** A branch's commit, once it's known to be the one that was reviewed, with no submodule work that isn't on that one's main branch. */
+async function reviewedCommit(root: string, { name, commit, site }: NonNullable<DeployOptions["branch"]>): Promise<string> {
   if (spawnSync("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${name}`], { cwd: root }).status !== 0) throw new Error(`There's no branch ${name} in ${root}. Nothing was deployed.`);
   const head = git(root, ["rev-parse", `refs/heads/${name}`]);
+  if (commit && head !== commit) throw new Error(`${movedOn(name, head, commit)} Nothing was deployed.`);
   const narrative = await site.getNarrative();
-  if (narrative?.approval?.head !== head) throw new Error(`Approve ${name} as it is now (${head.slice(0, 9)}) first. Nothing was deployed.`);
+  if (!narrative) throw new Error(`${name} has no review notes yet. Nothing was deployed.`);
   const unlanded = movedSubmodules(root, `refs/remotes/origin/${narrative.base}...${head}`).find(({ sub, from, to }) => !movesForwardOnMain(path.join(root, sub), "origin", from, to));
   if (unlanded) throw new Error(`${name} moves ${unlanded.sub} to a commit that isn't further along its main branch. Land that first. Nothing was deployed.`);
   return head;

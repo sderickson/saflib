@@ -105,7 +105,8 @@ notes its agent wrote. Comment on them and answer their questions there, then
 "Send my review to the agent". For this, the dev site has each product's git
 directory, read-only, and none of the files that aren't in git.
 
-Once you approve a branch, "Land" on its Review page pushes it, opens its PR,
+"Land" on a branch's Review page is your approval of the commit it shows you; if
+the branch has moved on, it shows you what's new first. It pushes it, opens its PR,
 waits for CI, then makes the merge commit and pushes that, with your git and
 `gh`. The merge has to be on top of the remote's main branch and bring in the
 commit CI checked, or GitHub refuses the push. It works from a temporary
@@ -145,7 +146,8 @@ Landing has `gh` use the token git has for the repository. Any program you run
 could read these files, and the repositories with them, but not change a
 repository. Your key only guards `main` once nothing else on your machine can
 push: sign `gh` out of any token that can (`gh auth logout`, and revoke it on
-GitHub).
+GitHub). Revoking the GitHub CLI app there also deletes the SSH keys that were
+added with `gh`, so add your key to your account again afterwards.
 
 To be asked only when something is pushed, have git read over HTTPS, in
 `~/.gitconfig`, with a `credential` section for each owner, spelled as it is in
@@ -168,8 +170,8 @@ the address of its repositories:
 
 "Deploy" is on the Ops page, for a product that's out of date with the main
 branch, and deploys everything in its repository. It's also on a branch that
-has landed, and, as "Deploy without landing", on
-one that's approved, to try it in production first. A full-screen sheet asks
+has landed, and, as "Deploy without landing", on a
+branch's Review page, to try the commit it shows you in production first. A full-screen sheet asks
 before it connects to production; it then compares each of the repository's
 deploys with what's running, and a second sheet shows what would change and
 waits for your yes. Nothing is deployed before that. Each yes uses your SSH key
@@ -189,7 +191,7 @@ earlier version doesn't undo. Until such a branch lands, the products running
 it say "Not on main" on the Ops page, rather than "Out of date".
 
 It works from a checkout of its own: the main branch as it is on GitHub, or
-the commit you approved. Your git-ignored files in each `remote-assets/`, and
+the commit you reviewed. Your git-ignored files in each `remote-assets/`, and
 the secrets that builds name, are copied into it, and nothing else that isn't
 committed. It uses your SSH and container registry sign-ins, and this saflib's
 `saf-deploy`. In each deploy package it does what the `full-deploy` script

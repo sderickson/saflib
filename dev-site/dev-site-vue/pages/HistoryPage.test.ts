@@ -20,7 +20,6 @@ const landed = (n: number, patch: Partial<Landed["landed"][number]> = {}): Lande
   saved: true,
   questions: 2,
   comments: 1,
-  approved_at: "2026-12-30T11:00:00Z",
   ...patch,
 });
 
@@ -32,7 +31,7 @@ describe("HistoryPage", () => {
       const query = new URL(request.url).searchParams;
       const repos = ["saflib", "@shop"];
       if (query.get("repo") === "@shop") return HttpResponse.json({ landed: [landed(9, { title: "Shop work" })], more: false, repos } satisfies Landed);
-      const all = [landed(2), landed(1, { saved: false, approved_at: null, questions: 0, comments: 0, pull_request: null, bundles: [{ kind: null, title: "Old" }] })];
+      const all = [landed(2), landed(1, { saved: false, questions: 0, comments: 0, pull_request: null, bundles: [{ kind: null, title: "Old" }] })];
       const more = query.get("limit") === "30";
       return HttpResponse.json({ landed: more ? all.slice(0, 1) : all, more, repos } satisfies Landed);
     }),
@@ -45,7 +44,7 @@ describe("HistoryPage", () => {
     const first = wrapper.find('[data-test="landed-review"]');
     expect(first.find("a").attributes("href")).toBe("/review?base=base2&head=head2");
     expect(first.text()).toContain("#2");
-    expect(first.find('[data-test="landed-said"]').text()).toBe("Approved · 2 questions · 1 comment");
+    expect(first.find('[data-test="landed-said"]').text()).toBe("2 questions · 1 comment");
 
     await wrapper.find('[data-test="history-more"]').trigger("click");
     await vi.waitFor(() => expect(wrapper.findAll('[data-test="landed-said"]').at(1)?.text()).toBe("No review notes kept, only its commits"));

@@ -65,9 +65,6 @@ paths:
   /api/review/comments/{id}:
     delete:
       $ref: "./routes/review/delete-comment.yaml#/deleteReviewComment"
-  /api/review/approval:
-    put:
-      $ref: "./routes/review/approval.yaml#/putReviewApproval"
   /api/ops/products:
     get:
       $ref: "./routes/ops-products/list.yaml#/listOpsProducts"
@@ -192,8 +189,6 @@ components:
       $ref: "./schemas/scan-result.yaml"
     ReviewQuestion:
       $ref: "./schemas/review-question.yaml"
-    ReviewApproval:
-      $ref: "./schemas/review-approval.yaml"
     ReviewComment:
       $ref: "./schemas/review-comment.yaml"
     ReviewBundleRoute:

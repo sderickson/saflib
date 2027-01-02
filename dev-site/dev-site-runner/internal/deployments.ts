@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { GO_AHEAD, type DeployComparison, type DeployMessage, type DeployPlan } from "../lib/deploy-messages.ts";
+import { requireCommit } from "./require-commit.ts";
 import { RunnerError, type JobTarget } from "./runner.ts";
 
 /** The latest deploy of a repository, or try at it. */
@@ -72,16 +73,19 @@ export class Deployments {
     return latest !== undefined && !over(latest);
   }
 
-  start(targetId: string, branch: string | null): Deployment {
+  /** `reviewed`: a branch, at the head the developer was shown, or null for the main one. Refused when the branch has moved on. */
+  start(targetId: string, reviewed: { branch: string; commit: string } | null): Deployment {
     const target = this.targets.find(({ id }) => id === targetId);
     if (!target?.products.length) throw new RunnerError(404, `There's no repository "${targetId}" with products to deploy.`);
     if (this.isRunning(targetId)) throw new RunnerError(409, `${targetId} is already being deployed. Wait for it to finish, or cancel it.`);
+    if (reviewed) requireCommit(target.repo, reviewed.branch, reviewed.commit);
+    const branch = reviewed?.branch ?? null;
 
     const previous = this.latest.get(targetId);
     const deployment: Deployment = { target: targetId, branch, status: "checking", comparison: null, plan: null, log: "", commit: previous?.commit ?? null, same: previous?.same ?? [], compared_at: previous?.compared_at ?? null, ended_at: null };
     this.latest.set(targetId, deployment);
     const [program, ...args] = this.command;
-    const child = spawn(program!, [...args, `--repo=@${targetId}`, ...(branch ? [`--branch=${branch}`] : [])], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe", "ipc"] });
+    const child = spawn(program!, [...args, `--repo=@${targetId}`, ...(reviewed ? [`--branch=${reviewed.branch}`, `--commit=${reviewed.commit}`] : [])], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe", "ipc"] });
     this.children.set(deployment, child);
     let done = false;
     let stopped = false;

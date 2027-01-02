@@ -33,7 +33,6 @@ export const listLandedReviewsHandler = createHandler(async (req, res) => {
         saved: review !== undefined,
         questions: review?.document.bundles.reduce((n, b) => n + (b.questions?.length ?? 0), 0) ?? 0,
         comments: review?.comments.length ?? 0,
-        approved_at: review?.approval?.approved_at ?? null,
       };
     }),
     more: result.more,

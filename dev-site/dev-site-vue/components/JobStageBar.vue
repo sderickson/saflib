@@ -3,9 +3,7 @@
     <div class="d-flex flex-wrap align-center ga-3">
       <v-progress-circular v-if="look.kind === 'busy' && !landable && stage.name !== 'deploying'" indeterminate size="16" width="2" />
       <template v-if="landable">
-        <span v-if="stage.name === 'land' && stage.detail" class="stage-bar__next">{{ stage.detail }}</span>
         <ReviewLand :subdomain="subdomain" :repo="jobRepo(work)" :branch="work.branch"><slot /></ReviewLand>
-        <ReviewDeploy v-if="stage.name !== 'landing'" :subdomain="subdomain" :repo="jobRepo(work)" :branch="work.branch" />
       </template>
       <template v-else>
         <span v-if="stage.name !== 'deploying'" class="stage-bar__next">{{ NEXT[stage.name] }} {{ stage.detail }}</span>
@@ -34,7 +32,6 @@ const NEXT: Record<AgentJobStage["name"], string> = {
   working: "The agent is working.",
   reply: "It's waiting for you.",
   review: "Ready for you to review.",
-  land: "Approved.",
   landing: "Landing.",
   "land-failed": "Landing failed.",
   deploy: "Landed, and not in production yet.",
@@ -44,7 +41,7 @@ const NEXT: Record<AgentJobStage["name"], string> = {
 };
 
 const look = computed(() => STAGES[props.stage.name]);
-const landable = computed(() => ["land", "landing", "land-failed"].includes(props.stage.name));
+const landable = computed(() => ["landing", "land-failed"].includes(props.stage.name));
 </script>
 
 <style scoped>

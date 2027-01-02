@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -24,14 +25,20 @@ const COMMAND = `
 `;
 
 let dir: string;
+let topic: { branch: string; commit: string };
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "deployments-"));
+  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" }).trim();
+  git("init", "--quiet");
+  git("commit", "--quiet", "--allow-empty", "-m", "first");
+  git("branch", "topic");
+  topic = { branch: "topic", commit: git("rev-parse", "HEAD") };
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 const deployments = (script = COMMAND) =>
-  new Deployments([{ id: "shop", repo: tmpdir(), products: [{ id: "shop", name: "Shop" }] }, { id: "saflib", repo: tmpdir(), products: [] }], [process.execPath, "-e", script, "--"], dir);
+  new Deployments([{ id: "shop", repo: dir, products: [{ id: "shop", name: "Shop" }] }, { id: "saflib", repo: tmpdir(), products: [] }], [process.execPath, "-e", script, "--"], dir);
 /** Says yes to comparing, and waits for the plan. */
 const compared = async (all: Deployments) => {
   await reaches(all, "waiting");
@@ -43,7 +50,7 @@ const reaches = (all: Deployments, status: string) => vi.waitFor(() => expect(al
 describe("Deployments", () => {
   it("shows what would be deployed, and deploys that once told to", async () => {
     const all = deployments();
-    expect(all.start("shop", "topic").status).toBe("checking");
+    expect(all.start("shop", topic).status).toBe("checking");
     await reaches(all, "waiting");
     expect(all.list()[0]).toMatchObject({ comparison: { commit: COMMIT, servers: ["box"] }, plan: null });
     // A yes to one thing isn't a yes to the other.
@@ -55,7 +62,7 @@ describe("Deployments", () => {
     expect(all.confirm("shop", "deploy", COMMIT).status).toBe("deploying");
     expect(() => all.confirm("shop", "deploy", COMMIT)).toThrow("isn't waiting any more");
     await reaches(all, "deployed");
-    expect(all.list()[0]).toMatchObject({ commit: COMMIT, same: ["old"], log: "--repo=@shop --branch=topic\ndeploy\n" });
+    expect(all.list()[0]).toMatchObject({ commit: COMMIT, same: ["old"], log: `--repo=@shop --branch=topic --commit=${topic.commit}\ndeploy\n` });
 
     // Another runner knows it too, and a try that comes to nothing doesn't change it.
     const next = deployments("process.exit(1)");
@@ -65,10 +72,16 @@ describe("Deployments", () => {
     expect(next.list()[0]).toMatchObject({ branch: null, commit: COMMIT, same: ["old"], compared_at: expect.any(String) });
   });
 
+  it("only deploys a branch as the developer was shown it", () => {
+    const all = deployments();
+    expect(() => all.start("shop", { ...topic, commit: "0123456789" })).toThrow("not 012345678 as you were shown");
+    expect(all.list()).toEqual([]);
+  });
+
   it("deploys one thing in a repository at a time, and only where there are products", async () => {
     const all = deployments();
     all.start("shop", null);
-    expect(() => all.start("shop", "topic")).toThrow("already being deployed");
+    expect(() => all.start("shop", topic)).toThrow("already being deployed");
     expect(() => all.start("saflib", null)).toThrow("with products to deploy");
     await all.close();
   });

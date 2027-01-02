@@ -27,7 +27,7 @@ export interface LandedComment {
   created_at: string;
 }
 
-/** The approval the branch landed with. */
+/** The approval the branch landed with, when that was given apart from landing it. */
 export interface LandedApproval {
   /** The head commit (full sha) the reviewer approved, from before the squash. */
   head: string;
@@ -37,8 +37,8 @@ export interface LandedApproval {
 
 /**
  * What was said in a branch's review, kept under the merge commit that landed
- * it. The narrative, answers, comments and approval of a branch are stored by
- * its name, which a later branch can take; this copy is never changed.
+ * it. The narrative, answers and comments of a branch are stored by its name,
+ * which a later branch can take; this copy is never changed.
  */
 export interface LandedReviewEntity {
   /** The repository as requests name it (`saflib`, `@shop`); empty for the dev site's own. */
@@ -51,6 +51,7 @@ export interface LandedReviewEntity {
   document: ReviewNarrativeDocument;
   answers: LandedAnswer[];
   comments: LandedComment[];
+  /** Unused, and null for new ones. It stays until a later release drops it. */
   approval: LandedApproval | null;
   saved_at: Date;
 }

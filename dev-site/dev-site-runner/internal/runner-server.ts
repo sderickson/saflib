@@ -52,7 +52,7 @@ async function route({ runner, landings, deployments, repos }: Services, req: ht
       const body = await readBody(req);
       const target = text(body, "target");
       if (deployments.isRunning(target)) throw new RunnerError(409, `${target} is being deployed. Wait for it to finish.`);
-      return { landing: landings.start(target, text(body, "branch")) };
+      return { landing: landings.start(target, text(body, "branch"), text(body, "commit")) };
     }
   }
   if (root === "landings" && id === "confirm" && req.method === "POST") {
@@ -78,7 +78,7 @@ async function route({ runner, landings, deployments, repos }: Services, req: ht
       if (id === "cancel") return { deployment: deployments.cancel(target) };
       const landing = landings.list().find((other) => other.target === target && other.status === "running");
       if (landing) throw new RunnerError(409, `${landing.branch} is being landed. Wait for it to finish.`);
-      if (!id) return { deployment: deployments.start(target, typeof body.branch === "string" ? body.branch : null) };
+      if (!id) return { deployment: deployments.start(target, typeof body.branch === "string" ? { branch: body.branch, commit: text(body, "commit") } : null) };
     }
   }
   if (root === "branches" && id === "delete" && req.method === "POST") {

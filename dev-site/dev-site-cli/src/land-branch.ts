@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { movedOn } from "./review-publish.ts";
 import { landReview, MergedElsewhereError, type LandOptions } from "./review-land.ts";
 
 const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -55,7 +56,7 @@ async function withoutHooks(run: () => Promise<void>): Promise<void> {
 }
 
 /**
- * Lands an approved branch without checking it out where the developer is
+ * Lands a branch as it was reviewed without checking it out where the developer is
  * working: from a temporary worktree of its own. That has nothing installed
  * and none of the branch's code runs here, which may be an agent's: the
  * PR's CI is what tests it. While it lands, the branch can't be moved by a
@@ -66,6 +67,8 @@ export const landBranch = (options: LandBranchOptions): Promise<void> => without
 /** What {@link landBranch} needs: the branch, and what landing any needs. */
 export type LandBranchOptions = Pick<LandOptions, "repo" | "site" | "remote" | "gh" | "sleep" | "confirm"> & {
   branch: string;
+  /** The head that was reviewed. Omitted: the one it has now. */
+  commit?: string;
   log: (line: string) => void;
 };
 
@@ -75,7 +78,7 @@ async function land(options: LandBranchOptions): Promise<void> {
   const narrative = await site.getNarrative();
   if (!narrative) throw new Error(`${branch} has no review notes yet, and they're what its PR and commits are made from.`);
   const head = git(root, ["rev-parse", "--verify", `refs/heads/${branch}`]);
-  if (narrative.approval?.head !== head) throw new Error(`Approve ${branch} as it is now (${head.slice(0, 8)}) first.`);
+  if (options.commit && head !== options.commit) throw new Error(movedOn(branch, head, options.commit));
   const { base } = narrative;
 
   git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
@@ -91,9 +94,8 @@ async function land(options: LandBranchOptions): Promise<void> {
     await landReview({
       ...options,
       repo: worktree,
+      commit: head,
       noCleanup: true,
-      // Approved above; this only waits if that was withdrawn since.
-      approval: { notify: () => {} },
     });
   } catch (error) {
     if (!(error instanceof MergedElsewhereError)) throw error;

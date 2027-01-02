@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -23,7 +24,8 @@ it("goes through the steps of landing, and waits for each yes", async () => {
     return step!;
   }, WAIT);
 
-  await client.land({ target: "shop", branch });
+  const commit = execFileSync("git", ["rev-parse", branch], { cwd: shop, encoding: "utf8" }).trim();
+  await client.land({ target: "shop", branch, commit });
   const push = await waits("push");
   expect(push.commits.map(({ subject }) => subject)).toEqual(["Say how tags work", "Add tags to products"]);
   await client.cancelLanding({ target: "shop", branch });
@@ -32,7 +34,7 @@ it("goes through the steps of landing, and waits for each yes", async () => {
   await client.deploy({ target: "shop", branch: null });
   const deployWaits = (shown: object) => vi.waitFor(async () => expect((await client.deployments()).deployments[0]).toMatchObject({ status: "waiting", ...shown }), WAIT);
   await deployWaits({ comparison: { servers: ["root@pretend.example"] }, plan: null });
-  const { commit } = (await client.deployments()).deployments[0]!.comparison!;
-  await client.confirmDeployment({ target: "shop", action: "compare", commit });
-  await deployWaits({ comparison: null, plan: { commit, skipped: [] } });
+  const { commit: main } = (await client.deployments()).deployments[0]!.comparison!;
+  await client.confirmDeployment({ target: "shop", action: "compare", commit: main });
+  await deployWaits({ comparison: null, plan: { commit: main, skipped: [] } });
 }, 40_000);

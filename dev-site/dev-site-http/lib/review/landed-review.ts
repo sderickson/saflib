@@ -1,12 +1,11 @@
 /**
- * What was said in the review of a branch that landed. Notes, answers,
- * comments and the approval are stored by the branch's name, which a later
- * branch can take, so they're copied under the merge commit once it's there.
+ * What was said in the review of a branch that landed. Notes, answers and
+ * comments are stored by the branch's name, which a later branch can take, so
+ * they're copied under the merge commit once it's there.
  */
 import type { DbKey } from "@saflib/drizzle";
 import { insertLandedReview } from "@saflib/dev-site-db/queries/landed-review/insert";
 import { listLandedReviews } from "@saflib/dev-site-db/queries/landed-review/list";
-import { getReviewApproval } from "@saflib/dev-site-db/queries/review-approval/get";
 import { listReviewAnswers } from "@saflib/dev-site-db/queries/review-answer/list";
 import { listReviewComments } from "@saflib/dev-site-db/queries/review-comment/list";
 import { listReviewNarratives } from "@saflib/dev-site-db/queries/review-narratives/list";
@@ -78,7 +77,6 @@ async function saveReview(dbKey: DbKey, target: Target, landing: Landing, notes:
   const inTime = (at: Date) => at.getTime() <= until;
   const answers = (await listReviewAnswers(dbKey, { branch: key })).result!.filter((a) => inTime(a.answered_at));
   const comments = (await listReviewComments(dbKey, { branch: key })).result!.filter((c) => inTime(c.created_at));
-  const approval = (await getReviewApproval(dbKey, key)).result;
   await insertLandedReview(dbKey, {
     repo: target.repo ?? "",
     merge: landing.merge,
@@ -86,6 +84,6 @@ async function saveReview(dbKey: DbKey, target: Target, landing: Landing, notes:
     document: claimByTrailers(notes.document, landing.commits, bundleTrailers(target.repo_root, landing.base, landing.head)).document,
     answers: answers.map(({ branch: _, answered_at, ...a }) => ({ ...a, answered_at: answered_at.toISOString() })),
     comments: comments.map(({ branch: _, created_at, ...c }) => ({ ...c, created_at: created_at.toISOString() })),
-    approval: approval && inTime(approval.approved_at) ? { head: approval.head, approved_at: approval.approved_at.toISOString() } : null,
+    approval: null,
   });
 }

@@ -15,7 +15,7 @@ import { runGh } from "./run-gh.ts";
 import { appendFileSync } from "node:fs";
 import path from "node:path";
 import type { LandStep } from "@saflib/dev-site-runner/lib/land-messages";
-import { KEY_REFUSED, keyRefused, landStep, publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
+import { keyProblem, landStep, publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
 
 /** A local check: a shell command, run from the repo root, when its repo has changes (`repo` null: any repo). */
 export interface LandCheck {
@@ -47,14 +47,8 @@ export interface LandOptions {
    * merged. Default: quit.
    */
   onCiFailure?: (failure: CiFailure) => Promise<CiFailureChoice>;
-  /**
-   * Before merging anything, wait until the reviewer has approved each
-   * repo's branch on the Review page at the head that was published (an
-   * approval from before later commits doesn't count). `notify` gets a
-   * message when the wait starts and again every `renotifyMs` (default 10
-   * min) while it goes on. Omitted: no approval needed.
-   */
-  approval?: { notify: (message: string) => void; renotifyMs?: number };
+  /** The branch's head that was reviewed: nothing later is landed. Omitted: the head it has when this starts. */
+  commit?: string;
   /**
    * Waits for the developer's yes before each push: of a branch, then of its
    * merge once CI has passed. Each uses their SSH key, whose own prompt
@@ -360,52 +354,6 @@ export function onlyRepointedToSameFiles(
   }
 }
 
-/**
- * Waits until each repo's narrative is approved at the head that was
- * published (`source`), notifying the reviewer when the wait starts and
- * every `renotifyMs` after. Throws when an approval can't come: the
- * reviewer approved a later head (commits made after publishing, which the
- * PR doesn't have), so land has to publish again.
- */
-export async function waitForApproval(
-  repos: Array<{ name: string; repo: string; source: string; site: ReviewSite }>,
-  opts: {
-    notify: (message: string) => void;
-    renotifyMs?: number;
-    sleep: (ms: number) => Promise<void>;
-    pollMs: number;
-    now: () => number;
-    log: (line: string) => void;
-  },
-): Promise<void> {
-  const renotifyMs = opts.renotifyMs ?? 10 * 60_000;
-  let notifiedAt: number | null = null;
-  for (;;) {
-    const pending: string[] = [];
-    for (const r of repos) {
-      const approved = (await r.site.getNarrative())?.approval?.head ?? null;
-      if (approved === r.source) continue;
-      if (approved && approved !== r.source && git(r.repo, ["rev-parse", "HEAD"]) === approved) {
-        throw new Error(
-          `${r.name}: you approved ${approved.slice(0, 8)}, which has commits the published PR (${r.source.slice(0, 8)}) doesn't. Land again to publish them. Nothing was merged.`,
-        );
-      }
-      pending.push(`${r.name} at ${r.source.slice(0, 8)}`);
-    }
-    if (!pending.length) {
-      if (notifiedAt !== null) opts.log("  Approved");
-      return;
-    }
-    if (notifiedAt === null || opts.now() - notifiedAt >= renotifyMs) {
-      const message = `Ready to land: approve ${pending.join(" and ")} on the Review page`;
-      if (notifiedAt === null) opts.log(`\n${message}. Waiting…`);
-      opts.notify(message);
-      notifiedAt = opts.now();
-    }
-    await opts.sleep(opts.pollMs);
-  }
-}
-
 /** How often to merge again when the base moves between making the merge and pushing it. */
 const MERGE_TRIES = 3;
 
@@ -443,7 +391,8 @@ async function merge(
       log(`  Merged ${pr.url}`);
       return;
     }
-    if (keyRefused(pushed.stderr)) throw new Error(`${pr.url} wasn't merged: ${KEY_REFUSED}`);
+    const problem = keyProblem(pushed.stderr);
+    if (problem) throw new Error(`${pr.url} wasn't merged: ${problem}`);
     const now = fetchBase();
     // It may have got there although the connection then failed.
     if (tryGit(repo, ["merge-base", "--is-ancestor", commit, now])) {
@@ -488,8 +437,8 @@ async function landSteps(
     log,
     onFailure: options.onCiFailure ?? (async (): Promise<CiFailureChoice> => "quit"),
   };
-  const publish = () =>
-    publishReview({ repo: root, site: options.site, submodules: options.submodules, remote: options.remote, confirm: options.confirm, gh, log });
+  const publish = (commit = options.commit) =>
+    publishReview({ repo: root, commit, site: options.site, submodules: options.submodules, remote: options.remote, confirm: options.confirm, gh, log });
 
   step("publish");
   log("Publishing, so each PR is its branch's current squash");
@@ -533,14 +482,6 @@ async function landSteps(
   for (const r of open) passed.set(r.repo, await waitForChecks(gh, r.repo, r.pr, r.tip, wait));
 
   const siteOf = (r: PublishedRepo) => (r.repo === root ? options.site : options.submodules?.[relative(root, r)]);
-  if (options.approval) {
-    step("approval");
-    await waitForApproval(
-      open.map((r) => ({ name: relative(root, r), repo: r.repo, source: r.source, site: siteOf(r) ?? options.site })),
-      { ...options.approval, sleep: wait.sleep, pollMs: wait.pollMs, now: options.now ?? Date.now, log },
-    );
-  }
-
   const merged: LandResult["merged"] = [];
   const subs = open.filter((r) => r.repo !== root);
   if (subs.length) step("merge submodules");
@@ -554,7 +495,7 @@ async function landSteps(
     if (subs.length) {
       step("republish");
       log("\nPointing this repository at the merged submodules");
-      published = await publish();
+      published = await publish(open.find((r) => r.repo === root)!.source);
     }
     const own = published[published.length - 1]!;
     if (own.pushed !== "merged" && own.pr) {

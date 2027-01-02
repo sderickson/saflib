@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { LandStep } from "@saflib/dev-site-runner/lib/land-messages";
-import { landBranch } from "./land-branch.ts";
+import { landBranch, type LandBranchOptions } from "./land-branch.ts";
 import { landReview, MergedElsewhereError, onlyRepointedToSameFiles } from "./review-land.ts";
 import { REVIEW_COMMENT_MARKER, type GhRunner, type ReviewSite } from "./review-publish.ts";
 
@@ -247,14 +247,17 @@ describe("landReview", () => {
     expect(git("ls-remote", "--heads", "origin", "topic-squashed") === "").toBe(action === "push");
   });
 
-  it("says so when the developer's key wasn't released for the merge", async () => {
+  it.each([
+    ["wasn't released", "sign_and_send_pubkey: signing failed for ED25519 from agent\\ngit@github.com: Permission denied (publickey).", "the use of your SSH key wasn't approved"],
+    ["isn't in their GitHub account", "git@github.com: Permission denied (publickey).", "GitHub doesn't know your SSH key"],
+  ])("says so when the developer's key %s", async (_, printed, problem) => {
     const { dir, site } = setup();
     const github = fakeGh([passed]);
     const noKey = () => {
       const hook = path.join(dir, "../remote.git/hooks/pre-receive");
-      writeFileSync(hook, '#!/bin/sh\necho "sign_and_send_pubkey: signing failed for ED25519 from agent" >&2\nexit 1\n', { mode: 0o755 });
+      writeFileSync(hook, `#!/bin/sh\nprintf '${printed}\\n' >&2\nexit 1\n`, { mode: 0o755 });
     };
-    await expect(landReview({ repo: dir, site, gh: beforeMerge(github.gh, noKey), sleep: noSleep })).rejects.toThrow(/wasn't merged: the use of your SSH key wasn't approved/);
+    await expect(landReview({ repo: dir, site, gh: beforeMerge(github.gh, noKey), sleep: noSleep })).rejects.toThrow(`wasn't merged: ${problem}`);
     expect(github.merges).toEqual([]);
   });
 
@@ -367,54 +370,6 @@ describe("landReview", () => {
   });
 });
 
-describe("landReview approval", () => {
-  it("waits for the reviewer to approve the published head, notifying once, then merges", async () => {
-    const { dir, git, site } = setup();
-    const head = git("rev-parse", "HEAD");
-    let approval: { head: string; approved_at: string } | null = { head: "0000000000", approved_at: "2026-12-16T00:00:00.000Z" };
-    const approving: ReviewSite = { ...site, getNarrative: async () => ({ ...(await site.getNarrative())!, approval }) };
-    const github = fakeGh([passed]);
-    const notes: string[] = [];
-    let polls = 0;
-    const result = await landReview({
-      repo: dir,
-      site: approving,
-      gh: github.gh,
-      approval: { notify: (m) => notes.push(m) },
-      // The reviewer approves after a few polls.
-      sleep: async () => {
-        if (++polls === 3) approval = { head, approved_at: "2026-12-16T01:00:00.000Z" };
-      },
-    });
-    expect(notes).toEqual([`Ready to land: approve . at ${head.slice(0, 8)} on the Review page`]);
-    expect(result.timings.map((t) => t.step)).toContain("approval");
-    expect(github.merges).toHaveLength(1);
-  });
-
-  it("stops when the reviewer approved commits made after publishing", async () => {
-    const { dir, site, commit } = setup();
-    let later = "";
-    const approving: ReviewSite = {
-      ...site,
-      getNarrative: async () => ({ ...(await site.getNarrative())!, approval: later ? { head: later, approved_at: "2026-12-16T00:00:00.000Z" } : null }),
-    };
-    const github = fakeGh([passed]);
-    await expect(
-      landReview({
-        repo: dir,
-        site: approving,
-        gh: github.gh,
-        approval: { notify: () => {} },
-        sleep: async () => {
-          later ||= commit("b.txt", "b\n");
-        },
-        noCleanup: true,
-      }),
-    ).rejects.toThrow(/has commits the published PR .* doesn't. Land again/);
-    expect(github.merges).toEqual([]);
-  });
-});
-
 describe("onlyRepointedToSameFiles", () => {
   /** A product with a nested submodule repo at `sub`, recorded as a gitlink. */
   function product() {
@@ -474,26 +429,22 @@ describe("onlyRepointedToSameFiles", () => {
 });
 
 describe("landBranch", () => {
-  /** On main with work in progress, `topic` not checked out, and approved at `approved`. */
-  function approvedSetup({ approved, ci = [running, passed] }: { approved?: string; ci?: Parameters<typeof fakeGh>[0] } = {}) {
+  /** On main with work in progress, `topic` not checked out, and reviewed at `reviewed`. */
+  function reviewedSetup({ reviewed, ci = [running, passed] }: { reviewed?: string; ci?: Parameters<typeof fakeGh>[0] } = {}) {
     const { dir, git, site, commit } = setup();
     const head = git("rev-parse", "topic");
     git("checkout", "--quiet", "-b", "mine", "main");
     commit("mine.txt", "mine\n");
     writeFileSync(path.join(dir, "a.txt"), "unsaved\n");
-    const approvedSite: ReviewSite = {
-      ...site,
-      getNarrative: async () => ({ ...(await site.getNarrative())!, approval: { head: approved ?? head, approved_at: "" } }),
-    };
     const lines: string[] = [];
     const github = fakeGh(ci);
-    const land = () =>
-      landBranch({ repo: dir, branch: "topic", site: approvedSite, gh: github.gh, sleep: noSleep, log: (line) => lines.push(line) });
+    const land = (options: Partial<LandBranchOptions> = {}) =>
+      landBranch({ repo: dir, branch: "topic", commit: reviewed ?? head, site, gh: github.gh, sleep: noSleep, log: (line) => lines.push(line), ...options });
     return { dir, git, land, lines, github };
   }
 
   it("lands a branch that isn't checked out, leaving the checkout as it was", async () => {
-    const { dir, git, land, lines } = approvedSetup();
+    const { dir, git, land, lines } = reviewedSetup();
     await land();
     expect(git("show", "origin/main:a.txt")).toBe("a1");
     expect(git("rev-parse", "main")).toBe(git("rev-parse", "origin/main"));
@@ -504,27 +455,35 @@ describe("landBranch", () => {
     expect(lines.at(-1)).toBe("Landed. Your main has it too.");
   });
 
-  it("pushes nothing until the branch is approved as it is now", async () => {
-    const { land, github } = approvedSetup({ approved: "0123456789" });
-    await expect(land()).rejects.toThrow("Approve topic as it is now");
+  it("pushes nothing when the branch has moved on since it was reviewed", async () => {
+    const { land, github, git } = reviewedSetup({ reviewed: "0123456789" });
+    await expect(land()).rejects.toThrow("not 012345678 as it was reviewed");
     expect(github.prs).toEqual([]);
+    expect(git("ls-remote", "--heads", "origin", "topic-squashed")).toBe("");
+  });
+
+  it("lands only what was reviewed when the branch moves on meanwhile", async () => {
+    const { git, land } = reviewedSetup();
+    const later = git("commit-tree", "-p", "topic", "-m", "later", "main^{tree}");
+    await land({ confirm: async () => void git("update-ref", "refs/heads/topic", later) });
+    expect(git("show", "origin/main:a.txt")).toBe("a1");
+    expect(git("rev-parse", "topic")).toBe(later);
   });
 
   it("stops where it waits for CI, merging nothing and cleaning up", async () => {
     const { dir, git, site } = setup();
-    const approved: ReviewSite = { ...site, getNarrative: async () => ({ ...(await site.getNarrative())!, approval: { head: git("rev-parse", "topic"), approved_at: "" } }) };
     git("checkout", "--quiet", "main");
     const github = fakeGh([running]);
     const sleep = async () => {
       throw new Error("Cancelled.");
     };
-    await expect(landBranch({ repo: dir, branch: "topic", site: approved, gh: github.gh, sleep, log: () => {} })).rejects.toThrow("Cancelled.");
+    await expect(landBranch({ repo: dir, branch: "topic", site, gh: github.gh, sleep, log: () => {} })).rejects.toThrow("Cancelled.");
     expect(github.merges).toEqual([]);
     expect(git("worktree", "list").split("\n")).toHaveLength(1);
   });
 
   it("runs none of the repository's hooks", async () => {
-    const { dir, git, land } = approvedSetup();
+    const { dir, git, land } = reviewedSetup();
     for (const name of ["pre-push", "post-checkout", "post-merge"]) writeFileSync(path.join(dir, ".git/hooks", name), `#!/bin/sh\ntouch "${dir}/../hook-ran"\nexit 1\n`, { mode: 0o755 });
     await land();
     expect(git("show", "origin/main:a.txt")).toBe("a1");
@@ -560,7 +519,7 @@ describe("landBranch", () => {
       ...site,
       getNarrative: async () => {
         const narrative = (await site.getNarrative())!;
-        return { ...narrative, bundles: [{ ...narrative.bundles[0]!, commits: [code, head] }], approval: { head, approved_at: "" } };
+        return { ...narrative, bundles: [{ ...narrative.bundles[0]!, commits: [code, head] }] };
       },
     };
     const github = fakeGh([running, passed]);
@@ -601,7 +560,7 @@ describe("landBranch", () => {
   });
 
   it("merges nothing, and tidies up, when CI fails", async () => {
-    const { git, land, github } = approvedSetup({ ci: [failed] });
+    const { git, land, github } = reviewedSetup({ ci: [failed] });
     const main = git("rev-parse", "origin/main");
     await expect(land()).rejects.toThrow("CI failed");
     expect(github.merges).toEqual([]);

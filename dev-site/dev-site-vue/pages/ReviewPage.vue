@@ -58,7 +58,7 @@
         @back="selectPackage(null)"
       />
       <template v-else-if="tab === 'features'">
-        <ReviewRepoSection :repo="product" main :subdomain="subdomain" :base-ref="baseRef" :head-ref="headRef" />
+        <ReviewRepoSection :key="`${product} ${headRef}`" :repo="product" main :subdomain="subdomain" :base-ref="baseRef" :head-ref="headRef" />
         <ReviewRepoSection
           v-for="s in submodules"
           :key="s"

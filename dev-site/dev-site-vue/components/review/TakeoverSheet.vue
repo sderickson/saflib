@@ -18,7 +18,7 @@
               <v-btn variant="text" color="error" :loading="stopping" :data-test="`stop-${name}`" @click="emit('stop')">{{ stopText }}</v-btn>
             </div>
           </div>
-          <slot v-else />
+          <div v-else class="takeover-sheet__progress"><slot /></div>
         </div>
       </v-card-text>
     </v-card>
@@ -49,7 +49,29 @@ const emit = defineEmits<{ close: []; confirm: []; stop: [] }>();
 <style scoped>
 .takeover-sheet__body {
   max-width: 800px;
+  height: 100%;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.takeover-sheet__body > * {
+  flex: none;
+}
+/* What the command prints gets all the height that's left. */
+.takeover-sheet__body > .takeover-sheet__progress,
+.takeover-sheet__progress > :deep(*) {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.takeover-sheet__progress > :deep(* > *) {
+  flex: none;
+}
+.takeover-sheet__progress :deep(.command-log) {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
 }
 .takeover-sheet__body :deep(h1) {
   font-size: 1.5rem;

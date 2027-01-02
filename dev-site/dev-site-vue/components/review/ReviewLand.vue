@@ -6,6 +6,7 @@
         size="small"
         color="primary"
         prepend-icon="mdi-source-merge"
+        :disabled="!reviewed"
         :loading="start.isPending.value || landing?.status === 'running'"
         @click="land()"
       >
@@ -30,19 +31,21 @@
       <a v-if="pullRequest" :href="pullRequest" target="_blank" rel="noopener">Pull request</a>
     </div>
     <v-alert v-if="start.error.value ?? cancel.error.value" type="warning" variant="tonal" density="compact" class="mt-2">{{ (start.error.value ?? cancel.error.value)?.message }}</v-alert>
-    <pre v-if="landing?.log" class="review-land__log">{{ landing.log.trim() }}</pre>
+    <CommandLog v-if="landing" :text="landing.log" />
   </div>
 </template>
 
 <script setup lang="ts">
-/** Lands an approved branch from the Review page, and shows how that's going. */
+/** Lands a branch from the Review page, as it was reviewed, and shows how that's going. */
 import { computed, watch } from "vue";
 import { useCancelLanding } from "@saflib/dev-site-sdk/requests/landings/cancel";
 import { useLandings } from "@saflib/dev-site-sdk/requests/landings/list";
 import { useStartLanding } from "@saflib/dev-site-sdk/requests/landings/start";
 import { useLandSheet } from "../../sheets.ts";
+import CommandLog from "./CommandLog.vue";
 
-const props = defineProps<{ subdomain: string; repo: string | null; branch: string; base?: string }>();
+/** `commit`: the head the reviewer has seen, null while there's more to see; left out to try again with the one that was being landed. */
+const props = defineProps<{ subdomain: string; repo: string | null; branch: string; base?: string; commit?: string | null }>();
 
 const query = useLandings(props.subdomain);
 const cancel = useCancelLanding(props.subdomain);
@@ -54,19 +57,13 @@ watch(() => landing.value?.status, (status) => {
   if (status !== "running") cancel.reset();
 });
 const sheet = useLandSheet();
-const land = () => start.mutate({ branch: props.branch, ...(props.repo ? { repo: props.repo } : {}) }, { onSuccess: () => sheet.open(props) });
+const reviewed = computed(() => (props.commit === undefined ? landing.value?.commit : props.commit));
+const land = () => start.mutate({ branch: props.branch, commit: reviewed.value!, ...(props.repo ? { repo: props.repo } : {}) }, { onSuccess: () => sheet.open(props) });
 const pullRequest = computed(() => /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/.exec(landing.value?.log ?? "")?.[0] ?? null);
 </script>
 
 <style scoped>
 .review-land {
   flex-basis: 100%;
-}
-.review-land__log {
-  margin-top: 8px;
-  max-height: 240px;
-  overflow: auto;
-  font-size: 0.8rem;
-  white-space: pre-wrap;
 }
 </style>

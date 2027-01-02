@@ -16,7 +16,6 @@ export const STAGES: Record<AgentJobStage["name"], StageLook> = {
   working: { label: "Working", color: "info", kind: "busy" },
   reply: { label: "Reply", color: "warning", kind: "yours" },
   review: { label: "Review", color: "warning", kind: "yours" },
-  land: { label: "Land", color: "warning", kind: "yours" },
   landing: { label: "Landing", color: "info", kind: "busy" },
   "land-failed": { label: "Landing failed", color: "error", kind: "yours" },
   deploy: { label: "Deploy", color: "warning", kind: "yours" },

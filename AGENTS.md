@@ -89,5 +89,5 @@ For each answered one, make the change, check the chosen option (or add a
 `Current:` line for a free-form one), update the summary, and put the
 narrative again. The reviewer may also comment on a bundle:
 `saf-dev-site review comments` prints them; act on each and say what you
-did. Once they approve on the Review page, `npm run land` merges the branch
-as one commit per bundle. See [dev-site/docs/01-overview.md](./dev-site/docs/01-overview.md).
+did. Landing is theirs, from the Review page: it merges the branch as one
+commit per bundle. See [dev-site/docs/01-overview.md](./dev-site/docs/01-overview.md).
