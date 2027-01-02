@@ -1,7 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
-import TimelinePage from "./TimelinePage.vue";
-import CommitDetailPage from "./CommitDetailPage.vue";
-import ComparePage from "./ComparePage.vue";
+import HistoryPage from "./HistoryPage.vue";
 import HubPage from "./HubPage.vue";
 import CheckoutPage from "./CheckoutPage.vue";
 import PlansPage from "./PlansPage.vue";
@@ -13,9 +11,6 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: "/", component: HubPage },
-    { path: "/history", component: TimelinePage },
-    { path: "/history/commits/:hash", component: CommitDetailPage },
-    { path: "/history/compare", component: ComparePage },
     { path: "/checkout", component: CheckoutPage },
     {
       path: "/checkout/packages/:package_name",
@@ -25,6 +20,7 @@ export const router = createRouter({
       }),
     },
     { path: "/review", component: ReviewPage },
+    { path: "/history", component: HistoryPage },
     { path: "/ops", component: OpsPage },
     // The product page is mounted by its test, so here its pages are the top level.
     ...OPS_PAGES.map(({ path, component }) => ({ path: `/ops/:product/${path}`, component })),

@@ -12,6 +12,7 @@
         <div class="review-repo__overview-head">
           <h2>{{ narrative.title }}</h2>
           <v-btn
+            v-if="!narrative.landed"
             size="small"
             variant="tonal"
             :prepend-icon="copied ? 'mdi-check' : 'mdi-content-copy'"
@@ -20,7 +21,8 @@
           >
             {{ copied ? "Copied" : "Copy for PR" }}
           </v-btn>
-          <v-chip v-if="approvalState === 'approved'" size="small" color="success" prepend-icon="mdi-check-decagram" data-test="approval-chip">
+          <v-chip v-if="narrative.landed" size="small" color="success" prepend-icon="mdi-source-merge" data-test="landed-chip">Landed</v-chip>
+          <v-chip v-else-if="approvalState === 'approved'" size="small" color="success" prepend-icon="mdi-check-decagram" data-test="approval-chip">
             Approved to land
           </v-chip>
           <v-chip v-else-if="approvalState === 'stale'" size="small" color="warning" prepend-icon="mdi-alert" data-test="approval-chip">
@@ -49,8 +51,10 @@
         :head-ref="headRef"
         :base="review.base.hash"
         :head="review.head.hash"
+        :landed="!!narrative?.landed"
       />
-      <div v-if="narrative" class="review-repo__approve" data-test="approval">
+      <p v-if="narrative?.landed" class="text-body-2" data-test="landed">{{ landedSummary }}</p>
+      <div v-else-if="narrative" class="review-repo__approve" data-test="approval">
         <template v-if="approvalState === 'approved'">
           <span class="text-body-2">
             <v-icon icon="mdi-check-decagram" color="success" size="18" />
@@ -118,9 +122,16 @@ const approvalState = computed<"approved" | "stale" | "none">(() => {
   return n.approval.head === n.head_sha ? "approved" : "stale";
 });
 const shortHead = computed(() => narrative.value?.head_sha.slice(0, 8) ?? "");
-const approvedAt = computed(() => {
-  const at = narrative.value?.approval?.approved_at;
-  return at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
+const when = (at: string) => new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const approvedAt = computed(() => (narrative.value?.approval ? when(narrative.value.approval.approved_at) : ""));
+/** When it landed, and what was kept of its review. */
+const landedSummary = computed(() => {
+  const landed = narrative.value?.landed;
+  if (!landed) return "";
+  const parts = [`Landed ${when(landed.landed_at)}${landed.pull_request ? ` as #${landed.pull_request}` : ""}, in ${landed.merge.slice(0, 8)}.`];
+  if (!landed.saved) parts.push("Its review notes weren't kept, so this is what its commits say.");
+  else if (approvedAt.value) parts.push(`You approved it ${approvedAt.value}.`);
+  return parts.join(" ");
 });
 const approve = usePutReviewApproval(props.subdomain);
 const approveError = ref("");
@@ -168,7 +179,7 @@ const questionCounts = computed(() => {
 const bundles = computed<ReviewBundle[]>(() => {
   const list = [...(narrative.value?.bundles ?? [])];
   const unassigned = narrativeQuery.data.value?.unassigned ?? [];
-  if (unassigned.length) list.push({ slug: "unassigned", kind: "chore", title: "Not in a bundle yet", summary: "", commits: unassigned, questions: [], comments: [], verify: null });
+  if (unassigned.length) list.push({ slug: "unassigned", kind: "chore", title: narrative.value?.landed ? "Not in its notes" : "Not in a bundle yet", summary: "", commits: unassigned, questions: [], comments: [], verify: null });
   return list;
 });
 provide(

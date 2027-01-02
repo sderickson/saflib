@@ -3,14 +3,11 @@
   "saf": {
     "kind": "http"
   },
-  "description": "The dev site's server: commit history scans, package snapshots and diffs, the branch review (from @saflib/review) and its narratives, as Express routes",
+  "description": "The dev site's server: commit scans, package snapshots and diffs, the branch review (from @saflib/review) and its narratives, as Express routes",
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./http": "./http.ts",
     "./boot": "./boot.ts",
-    "./env": "./env.ts",
-    "./package-issues": "./package-issues.ts"
+    "./env": "./env.ts"
   },
   "scripts": {
     "test": "vitest run",

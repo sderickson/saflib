@@ -10,7 +10,6 @@ import { randomBytes } from "node:crypto";
 import { devSiteDb } from "@saflib/dev-site-db/instances";
 import { devSiteHttpStorage } from "./context.ts";
 import type { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
-import type { JobTriggerMap } from "./annotate-spec-inventory-jobs.ts";
 
 import { groupRouterMounts, type GroupRouterMount } from "./routers.ts";
 
@@ -47,11 +46,6 @@ export type CreateDevSiteHttpAppOptions = {
    * router in `routers.ts` is mounted (monolith / smoke).
    */
   mounts?: HttpRouterMount[];
-  /**
-   * Optional product job graph (e.g. `productTriggerMap`). Annotates Spec
-   * inventory ops with enqueue edges for route cards.
-   */
-  jobTriggerMap?: JobTriggerMap;
 };
 
 export type DevSiteHttpAppLease = {
@@ -158,7 +152,6 @@ export function createDevSiteHttpApp(
   const products_dir = options.products_dir;
   const runner = options.runner;
   const dbPath = devSiteDb.getDbPath(dbKey!);
-  const jobTriggerMap = options.jobTriggerMap;
 
   const app = express();
   app.use(
@@ -182,7 +175,6 @@ export function createDevSiteHttpApp(
         products_dir,
         runner,
         dbPath,
-        jobTriggerMap,
       },
       () => next(),
     );

@@ -179,6 +179,12 @@ export function contractText(side: ReviewItemSide | null): string {
 
 export type ReviewNarrative = NonNullable<DevSiteResponseBody["getReviewNarrative"][200]["narrative"]>;
 export type ReviewBundle = ReviewNarrative["bundles"][number];
+
+/** Where a landed branch's review is: a commit of it names the review, so `repo` is whichever repository it's in. */
+export const landedReviewLink = (landed: { base: string; head: string }, repo: string | null) => ({
+  path: "/review",
+  query: { ...(repo ? { repo } : {}), base: landed.base, head: landed.head },
+});
 export type ReviewQuestion = ReviewBundle["questions"][number];
 export type ReviewCommit = BranchReview["commits"][number];
 

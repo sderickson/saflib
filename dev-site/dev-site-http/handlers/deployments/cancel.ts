@@ -1,6 +1,6 @@
 import { createHandler } from "@saflib/express";
 import type { RequestBody, ResponseBody } from "@saflib/dev-site-spec/operations/cancelDeployment";
-import { askRunner } from "../agent-jobs/_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 import { toDeployment } from "./_deployment.ts";
 
 /** Call off a deploy that hasn't been confirmed. */

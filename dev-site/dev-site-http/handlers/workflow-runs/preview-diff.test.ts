@@ -8,7 +8,7 @@ import { HelloWorkflowDefinition, createRun } from "@saflib/workflows";
 import { createWorkflowRunsRouter } from "./index.ts";
 import { createDevSiteHttpApp, type DevSiteHttpAppLease } from "../../http.ts";
 import { releaseSlimRouteTest } from "#test/slim-route-test.ts";
-import { getWorkflowsDbKey } from "../workflows/index.ts";
+import { getWorkflowsDbKey } from "../../lib/workflows-db.ts";
 
 function git(repo_root: string, args: string[]): string {
   return execFileSync("git", args, {

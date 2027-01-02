@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdirSync, openSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -7,6 +7,7 @@ import type { RunnerSettings } from "@saflib/dev-site-runner/lib/runner-main";
 import { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
 import { FLEET_SITE_URL, saflibRoot } from "./fleet-compose.ts";
 import { opsConnectDir } from "./ops-connect.ts";
+import { readSecret } from "./read-secret.ts";
 
 const cacheDir = () => path.join(homedir(), ".cache", "saf-dev-site");
 
@@ -42,13 +43,14 @@ const START_MS = 15_000;
 /**
  * Starts the job runner in the background, replacing one that's idle so it
  * has this checkout's code and the current repositories. One with an agent at
- * work is left alone. Returns what to tell the user.
+ * work is left alone. Returns what to tell the user. Signing out of
+ * 1Password is the caller's to do.
  */
 export async function startRunner(options: { repos: RunnerSettings["targets"]; tokenRef: string; githubTokenRef: string | null }): Promise<string> {
   const client = runnerClient();
   const busy = await runnerBusy();
   if (busy) return `still running, as it was: ${busy}`;
-  const token = execFileSync("op", ["read", "--no-newline", options.tokenRef], { encoding: "utf8" });
+  const token = readSecret(options.tokenRef, { staySignedIn: true });
   await stopRunner();
 
   const node = [process.execPath, "--experimental-strip-types", "--disable-warning=ExperimentalWarning"];

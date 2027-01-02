@@ -8,8 +8,9 @@ import { WorkflowRunNotFoundError } from "@saflib/workflows-db";
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { previewRunDiff } from "../../preview-diff.ts";
-import { registry, getWorkflowsDbKey } from "../workflows/index.ts";
+import { previewRunDiff } from "../../lib/checkout/preview-diff.ts";
+import { registry } from "@saflib/workflows-cli/registry";
+import { getWorkflowsDbKey } from "../../lib/workflows-db.ts";
 
 export const previewWorkflowRunDiffHandler = createHandler(async (req, res) => {
   const { dbKey, repo_root, product_root, mainRef } = getDevSiteHttpContext();

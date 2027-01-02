@@ -6,116 +6,6 @@
     "description": "API specification for the dev-site service"
   },
   "paths": {
-    "/api/commits": {
-      "get": {
-        "summary": "List analyzed commits (newest first)",
-        "operationId": "listCommits",
-        "x-public": true,
-        "description": "Paginated list of analyzed commits with rollup summary metrics for timeline display. Does not include per-package / export / test-case inventories — fetch those via GET /commits/{hash}.\n",
-        "parameters": [
-          {
-            "name": "cursor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Opaque pagination cursor (commit hash of the last item from the previous page). Omit for the first page.\n"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 50
-            },
-            "description": "Max commits to return."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A page of analyzed commits.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "commits"
-                  ],
-                  "properties": {
-                    "commits": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/commit-summary"
-                      }
-                    },
-                    "next_cursor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Pass as `cursor` on the next request. Null when there are no more pages.\n"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/commits/{hash}": {
-      "get": {
-        "summary": "Get the full analysis snapshot for a commit",
-        "operationId": "getCommits",
-        "x-public": true,
-        "description": "Returns commit metadata plus per-package metrics, exports, and test cases for a single analyzed commit.\n",
-        "parameters": [
-          {
-            "name": "hash",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Full 40-char commit object hash."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Full commit analysis snapshot.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "commit_detail"
-                  ],
-                  "properties": {
-                    "commit_detail": {
-                      "$ref": "#/components/schemas/commit-detail"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No analysis snapshot found for this commit hash.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/commits/{hash}/diff/{other_hash}": {
       "get": {
         "summary": "Diff two analyzed commits",
@@ -675,7 +565,7 @@
         "summary": "Read a file at a commit",
         "operationId": "getRepoFile",
         "x-public": true,
-        "description": "Read the UTF-8 contents of one blob at a commit by repo-relative path. Returns 404 when the path is missing at that ref.\n",
+        "description": "Read the UTF-8 contents of one blob at a commit by repo-relative path. Returns 404 when the path is missing at that ref. At HEAD, the working tree's version is returned, so edits show before they're committed. Files git ignores (`.env`) are never returned.\n",
         "parameters": [
           {
             "name": "ref",
@@ -886,69 +776,6 @@
           },
           "404": {
             "description": "No workflow run with that id.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/workflow-runs/{runId}/reflect-diff": {
-      "get": {
-        "summary": "A workflow run's actual effect as a commit diff",
-        "operationId": "reflectWorkflowRunDiff",
-        "x-public": true,
-        "description": "Diffs `base_commit_hash` (the repo's HEAD when the run started) against `completion_hash` (the run's one commit, made when it finished). Both are fixed, so this stays correct whatever else lands in the repo since. For a run that hasn't finished yet, diffs to the tree its latest step staged (or live HEAD when nothing is staged yet); `is_final: false` on the result marks that as a still-moving view.\n",
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The run's actual diff (or its so-far progress, if not done).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "commit_diff",
-                    "is_final"
-                  ],
-                  "properties": {
-                    "commit_diff": {
-                      "$ref": "#/components/schemas/commit-diff"
-                    },
-                    "is_final": {
-                      "type": "boolean",
-                      "description": "True when this reflects the run's fixed `completion_hash`; false when the run hasn't finished, so this is its staged work so far.\n"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No workflow run with that id.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "This run has no base_commit_hash to diff from.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1291,7 +1118,7 @@
         "tags": [
           "block-html-exempt"
         ],
-        "description": "Replace the narrative with `markdown` in the authoring format (see `dev-site-http/review/narrative-format.ts`). Commit prefixes must name commits on the branch. Commits may also claim a bundle themselves with a `Bundle: <slug>` trailer.\n",
+        "description": "Replace the narrative with `markdown` in the authoring format (see `dev-site-http/lib/review/narrative-format.ts`). Commit prefixes must name commits on the branch. Commits may also claim a bundle themselves with a `Bundle: <slug>` trailer.\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -3244,6 +3071,171 @@
           }
         }
       }
+    },
+    "/api/review/landed": {
+      "get": {
+        "summary": "Branches that landed",
+        "operationId": "listLandedReviews",
+        "x-public": true,
+        "description": "A repository's landed branches, newest first: the merge commits on its main branch. Each is reviewed again by asking the other review routes for its `base` and `head`. Listing them also saves the notes, answers, comments and approval of any that landed since, before another branch takes the name.\n",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`); omitted, the dev site's own repository."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The landed branches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "landed",
+                    "more",
+                    "repos"
+                  ],
+                  "properties": {
+                    "landed": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/landed-review"
+                      }
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "Whether there are older ones than these."
+                    },
+                    "repos": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The other repositories this dev site has, each what to pass as `repo`."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown repository.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/landings/confirm": {
+      "put": {
+        "summary": "Go ahead with what a landing waits with",
+        "operationId": "confirmLanding",
+        "x-public": true,
+        "description": "Lets a landing do its `step`: read the GitHub token, push the branch, or merge it. 1Password, or the developer's SSH agent, may ask them next.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "branch",
+                  "action",
+                  "commit"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^@[^/]+$",
+                    "description": "Which product, as `@<id>`. Left out for the dev site's own repository."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "sign-in",
+                      "push",
+                      "merge"
+                    ],
+                    "description": "The action of the step that was shown."
+                  },
+                  "commit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The commit of the step that was shown."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It is going ahead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "landing"
+                  ],
+                  "properties": {
+                    "landing": {
+                      "$ref": "#/components/schemas/landing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That step isn't waiting any more.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The runner isn't running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3253,9 +3245,6 @@
       },
       "ProductEvent": {
         "$ref": "#/components/schemas/index"
-      },
-      "Commit": {
-        "$ref": "#/components/schemas/commit"
       },
       "OpsProduct": {
         "$ref": "#/components/schemas/ops-product"
@@ -3293,9 +3282,6 @@
       "ReviewBundle": {
         "$ref": "#/components/schemas/review-bundle"
       },
-      "CommitSummary": {
-        "$ref": "#/components/schemas/commit-summary"
-      },
       "PackageMetrics": {
         "$ref": "#/components/schemas/package-metrics"
       },
@@ -3308,14 +3294,8 @@
       "TestCase": {
         "$ref": "#/components/schemas/test-case"
       },
-      "CommitDetail": {
-        "$ref": "#/components/schemas/commit-detail"
-      },
       "CommitDiff": {
         "$ref": "#/components/schemas/commit-diff"
-      },
-      "CommitRef": {
-        "$ref": "#/components/schemas/commit-ref"
       },
       "DbInventory": {
         "$ref": "#/components/schemas/db-inventory"
@@ -3383,33 +3363,8 @@
       "SaflibVersion": {
         "$ref": "#/components/schemas/saflib-version"
       },
-      "commit-ref": {
-        "type": "object",
-        "description": "A branch or tag pointer observed at scan time for a commit.",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Ref name without the `refs/heads/` or `refs/tags/` prefix.",
-            "example": "main"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "branch",
-              "tag"
-            ],
-            "description": "Whether this ref is a branch or a tag."
-          },
-          "is_main_ancestor": {
-            "type": "boolean",
-            "description": "True when this commit is an ancestor of the configured main branch (including main itself). Used to distinguish mainline history from feature-branch tips.\n"
-          }
-        },
-        "required": [
-          "name",
-          "type",
-          "is_main_ancestor"
-        ]
+      "LandedReview": {
+        "$ref": "#/components/schemas/landed-review"
       },
       "issue-counts-by-kind": {
         "type": "object",
@@ -3432,188 +3387,6 @@
           "dead-code",
           "oversized-file",
           "package-layout"
-        ]
-      },
-      "commit-summary": {
-        "type": "object",
-        "description": "List-friendly commit row — same metadata as Commit, without the nested inventory payloads. Used by GET /commits.\n",
-        "properties": {
-          "hash": {
-            "type": "string",
-            "description": "Full 40-char commit object hash.",
-            "example": "a1b2c3d4e5f6789012345678901234567890abcd"
-          },
-          "parent_hashes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "authored_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "message": {
-            "type": "string",
-            "description": "Full commit message (subject + body)."
-          },
-          "refs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/commit-ref"
-            }
-          },
-          "analyzer_version": {
-            "type": "string"
-          },
-          "computed_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "complete",
-              "failed"
-            ]
-          },
-          "summary_metrics": {
-            "type": "object",
-            "description": "Rollup counts across all packages at this commit, for timeline health indicators without fetching CommitDetail.\n",
-            "properties": {
-              "package_count": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "source_files": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "source_lines": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "test_files": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "test_lines": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "export_count": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "test_case_count": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "issue_counts_by_kind": {
-                "$ref": "#/components/schemas/issue-counts-by-kind"
-              },
-              "debt_count": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "Sum of all issue kinds (dead-code + oversized-file + package-layout).\n"
-              },
-              "has_issue_stats": {
-                "type": "boolean",
-                "description": "True when package_issue_stats were computed for this commit (including a zero-debt sentinel). False for commits scanned before issue stats.\n"
-              }
-            },
-            "required": [
-              "package_count",
-              "source_files",
-              "source_lines",
-              "test_files",
-              "test_lines",
-              "export_count",
-              "test_case_count",
-              "issue_counts_by_kind",
-              "debt_count",
-              "has_issue_stats"
-            ]
-          }
-        },
-        "required": [
-          "hash",
-          "parent_hashes",
-          "authored_at",
-          "message",
-          "refs",
-          "analyzer_version",
-          "computed_at",
-          "status",
-          "summary_metrics"
-        ]
-      },
-      "commit": {
-        "type": "object",
-        "description": "Analyzed commit metadata — one row per scanned commit. Does not include per-package / export / test-case payloads (see CommitDetail for those).\n",
-        "properties": {
-          "hash": {
-            "type": "string",
-            "description": "Full 40-char commit object hash.",
-            "example": "a1b2c3d4e5f6789012345678901234567890abcd"
-          },
-          "parent_hashes": {
-            "type": "array",
-            "description": "Parent commit hashes (empty for the root commit).",
-            "items": {
-              "type": "string"
-            }
-          },
-          "authored_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Author date from the commit (`%aI`).",
-            "example": "2026-08-12T10:00:00-07:00"
-          },
-          "message": {
-            "type": "string",
-            "description": "Full commit message (subject + body).",
-            "example": "Add inventory for package metrics"
-          },
-          "refs": {
-            "type": "array",
-            "description": "Branch/tag pointers that currently resolve to this commit.",
-            "items": {
-              "$ref": "#/components/schemas/commit-ref"
-            }
-          },
-          "analyzer_version": {
-            "type": "string",
-            "description": "Version string of the analyzer that produced this snapshot.",
-            "example": "1"
-          },
-          "computed_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When this snapshot was written to the database.",
-            "example": "2026-08-12T11:00:00-07:00"
-          },
-          "status": {
-            "type": "string",
-            "description": "Analysis status for this commit.",
-            "enum": [
-              "pending",
-              "complete",
-              "failed"
-            ],
-            "example": "complete"
-          }
-        },
-        "required": [
-          "hash",
-          "parent_hashes",
-          "authored_at",
-          "message",
-          "refs",
-          "analyzer_version",
-          "computed_at",
-          "status"
         ]
       },
       "package-metrics": {
@@ -3855,53 +3628,6 @@
           "full_name"
         ]
       },
-      "commit-detail": {
-        "type": "object",
-        "description": "Full static-analysis snapshot for one commit — metadata plus per-package metrics, exports, and test cases.\n",
-        "properties": {
-          "commit": {
-            "$ref": "#/components/schemas/commit"
-          },
-          "package_metrics": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/package-metrics"
-            }
-          },
-          "exports": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/export-entry"
-            }
-          },
-          "test_cases": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/test-case"
-            }
-          }
-        },
-        "required": [
-          "commit",
-          "package_metrics",
-          "exports",
-          "test_cases"
-        ]
-      },
-      "error": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "A short, machine-readable error code, for when HTTP status codes are not sufficient."
-          },
-          "message": {
-            "type": "string",
-            "description": "A human-readable description of the error.",
-            "example": "The requested resource could not be found."
-          }
-        }
-      },
       "db-schema-table": {
         "type": "object",
         "description": "A drizzle table identity for schema diffs.",
@@ -4140,6 +3866,20 @@
           "test_cases",
           "db_schemas"
         ]
+      },
+      "error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "A short, machine-readable error code, for when HTTP status codes are not sufficient."
+          },
+          "message": {
+            "type": "string",
+            "description": "A human-readable description of the error.",
+            "example": "The requested resource could not be found."
+          }
+        }
       },
       "package-graph": {
         "type": "object",
@@ -4695,20 +4435,6 @@
                               "description": "Repo-relative path for source links."
                             }
                           }
-                        }
-                      },
-                      "enqueues": {
-                        "type": "array",
-                        "description": "operation_ids this op may enqueue (product job trigger map). Present only when the HTTP app was configured with a map.\n",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "enqueued_by": {
-                        "type": "array",
-                        "description": "operation_ids or `cron:…` keys that may enqueue this op. Present only when the HTTP app was configured with a map.\n",
-                        "items": {
-                          "type": "string"
                         }
                       }
                     }
@@ -5814,13 +5540,18 @@
             "description": "Stable id within the branch."
           },
           "kind": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "feature",
               "fix",
               "refactor",
-              "chore"
-            ]
+              "chore",
+              null
+            ],
+            "description": "Null only on a landed branch whose notes weren't saved, where its commit doesn't say."
           },
           "title": {
             "type": "string"
@@ -5970,6 +5701,44 @@
                 "type": "null"
               }
             ]
+          },
+          "landed": {
+            "description": "Set when this is the review of a branch that landed, which can't be changed any more.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "merge": {
+                    "type": "string",
+                    "description": "The merge commit."
+                  },
+                  "landed_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "pull_request": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "The pull request's number on GitHub, when the merge commit names one."
+                  },
+                  "saved": {
+                    "type": "boolean",
+                    "description": "Whether its notes, answers, comments and approval were saved. Otherwise this is what its commits say."
+                  }
+                },
+                "required": [
+                  "merge",
+                  "landed_at",
+                  "pull_request",
+                  "saved"
+                ]
+              }
+            ]
           }
         },
         "required": [
@@ -5981,7 +5750,8 @@
           "markdown",
           "updated_at",
           "head_sha",
-          "approval"
+          "approval",
+          "landed"
         ]
       },
       "review-bundle-file": {
@@ -6735,6 +6505,87 @@
               "cancelled"
             ]
           },
+          "step": {
+            "description": "What it waits for the developer's yes to, while it's `running`; null when it isn't waiting.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "action",
+                  "repository",
+                  "branch",
+                  "base",
+                  "commit",
+                  "commits",
+                  "checks",
+                  "pull_request"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "sign-in",
+                      "push",
+                      "merge"
+                    ],
+                    "description": "`sign-in`: read the GitHub token from 1Password. `push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch."
+                  },
+                  "repository": {
+                    "type": "string",
+                    "description": "The repository on GitHub, as `owner/name`, or its address elsewhere."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "description": "The branch that's pushed, or merged and then deleted."
+                  },
+                  "base": {
+                    "type": "string",
+                    "description": "The main branch."
+                  },
+                  "commit": {
+                    "type": "string",
+                    "description": "The branch's last commit."
+                  },
+                  "commits": {
+                    "type": "array",
+                    "description": "What the branch adds to the main one, newest first; none to sign in.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "hash",
+                        "subject"
+                      ],
+                      "properties": {
+                        "hash": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "checks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "What passed in CI; none before a merge."
+                  },
+                  "pull_request": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The pull request's address; null before there is one."
+                  }
+                }
+              }
+            ]
+          },
           "log": {
             "type": "string",
             "description": "What the land has printed: its steps, the PR's address, and why it failed if it did."
@@ -6744,6 +6595,7 @@
           "repo",
           "branch",
           "status",
+          "step",
           "log"
         ],
         "additionalProperties": false
@@ -6864,6 +6716,100 @@
           "ended_at"
         ],
         "additionalProperties": false
+      },
+      "landed-review": {
+        "type": "object",
+        "description": "A branch that landed (a merge commit on the repository's main branch), as the list of past reviews shows it.",
+        "properties": {
+          "merge": {
+            "type": "string",
+            "description": "The merge commit."
+          },
+          "base": {
+            "type": "string",
+            "description": "Where the branch forked from main: the `base` to review it with."
+          },
+          "head": {
+            "type": "string",
+            "description": "The last commit it merged: the `head` to review it with."
+          },
+          "title": {
+            "type": "string"
+          },
+          "pull_request": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The pull request's number on GitHub, when the merge commit names one."
+          },
+          "landed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bundles": {
+            "type": "array",
+            "description": "Its features, fixes, refactorings and chores.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "feature",
+                    "fix",
+                    "refactor",
+                    "chore",
+                    null
+                  ],
+                  "description": "Null when only the commit is left to tell, and it doesn't say."
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "title"
+              ]
+            }
+          },
+          "saved": {
+            "type": "boolean",
+            "description": "Whether its notes, answers, comments and approval were saved. Otherwise there's only what its commits say."
+          },
+          "questions": {
+            "type": "integer",
+            "description": "How many questions its notes asked."
+          },
+          "comments": {
+            "type": "integer",
+            "description": "How many comments the reviewer left."
+          },
+          "approved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "merge",
+          "base",
+          "head",
+          "title",
+          "pull_request",
+          "landed_at",
+          "bundles",
+          "saved",
+          "questions",
+          "comments",
+          "approved_at"
+        ]
       },
       "login": {
         "type": "object",

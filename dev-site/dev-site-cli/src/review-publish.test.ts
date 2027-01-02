@@ -45,6 +45,7 @@ function fakeSite(bundles: () => { slug: string; commits: string[] }[]) {
       puts.push(head);
     },
     getExport: async (head) => `# Review of ${head}\n`,
+    saveLanded: async () => {},
   };
   return { site, puts };
 }

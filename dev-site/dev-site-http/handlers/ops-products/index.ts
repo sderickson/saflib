@@ -5,7 +5,7 @@ import { createOperationScopedMiddleware } from "@saflib/express";
 import { operationJsonSpec as listOpsProductsOperationJsonSpec } from "@saflib/dev-site-spec/operations/listOpsProducts";
 import { listOpsProductsHandler } from "./list.ts";
 // END WORKFLOW AREA
-import { productOpsProxy } from "../../ops/product-proxy.ts";
+import { productOpsProxy } from "./_proxy.ts";
 
 /** Every product's ops status, for a dev site started with `saf-dev-site up`. */
 export function createOpsProductsRouter(): IRouter {

@@ -1,7 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { DbKey } from "@saflib/drizzle";
 import type { RunnerClient } from "@saflib/dev-site-runner/lib/runner-client";
-import type { JobTriggerMap } from "./annotate-spec-inventory-jobs.ts";
 
 export interface DevSiteHttpContext {
   dbKey: DbKey;
@@ -20,11 +19,13 @@ export interface DevSiteHttpContext {
   runner?: RunnerClient;
   /** On-disk sqlite path when available; undefined for `:memory:`. */
   dbPath?: string;
-  /**
-   * Product job trigger map (caller → targets). When set, Spec inventory
-   * operations are annotated with `enqueues` / `enqueued_by`.
-   */
-  jobTriggerMap?: JobTriggerMap;
+}
+
+/** Which repository to read commits from, and the part of it that counts. */
+export interface RepoReadOptions {
+  repo_root: string;
+  product_root?: string;
+  mainRef?: string;
 }
 
 export const devSiteHttpStorage = new AsyncLocalStorage<DevSiteHttpContext>();

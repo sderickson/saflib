@@ -3,9 +3,9 @@ import type { QueryParams, ResponseBody } from "@saflib/dev-site-spec/operations
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { requestBase, requestTarget } from "./_target.ts";
-import { readNarrative } from "../../review/narrative.ts";
-import { renderReviewExport } from "../../review/review-export.ts";
+import { requestBase, requestTarget } from "../../lib/review/request-target.ts";
+import { readNarrative } from "../../lib/review/narrative.ts";
+import { renderReviewExport } from "../../lib/review/review-export.ts";
 
 export const getReviewExportHandler = createHandler(async (req, res) => {
   const { dbKey } = getDevSiteHttpContext();

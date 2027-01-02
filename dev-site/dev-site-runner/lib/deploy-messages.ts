@@ -24,5 +24,5 @@ export type DeployMessage =
   /** `same`: other commits that the deployed one doesn't differ from, for what's deployed. */
   | { type: "deployed"; commit: string; same: string[] };
 
-/** What the runner sends once the developer has said yes to the plan. */
+/** What the runner sends once the developer has said yes to the plan, or to a landing's next step. */
 export const GO_AHEAD = "deploy";

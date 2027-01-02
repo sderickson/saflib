@@ -1,6 +1,6 @@
 import { createHandler } from "@saflib/express";
 import type { RequestBody, ResponseBody } from "@saflib/dev-site-spec/operations/deleteLandedBranch";
-import { askRunner } from "./_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 
 /** Clean up a branch that has landed, in the developer's checkout. */
 export const deleteLandedBranchHandler = createHandler(async (req, res) => {

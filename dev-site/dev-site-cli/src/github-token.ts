@@ -1,18 +1,22 @@
-import { execFileSync } from "node:child_process";
+import { readSecret } from "./read-secret.ts";
 
 /** What {@link githubEnv} adds, for {@link withoutGithubToken} to take away. */
 const TOKEN_ENV = /^(GH_TOKEN|GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+))$/;
 
 /**
  * The environment in which `gh` and `git` use a token for GitHub, whatever
- * else is signed in on this machine. An SSH remote is reached over HTTPS, so
- * no SSH key is asked for, and no hooks run, as they'd have the token too.
+ * else is signed in on this machine. An SSH remote is read over HTTPS, so no
+ * SSH key is asked for, but pushed to over SSH, as the token needn't be able
+ * to. No hooks run, as they'd have the token too.
  * The token is in no argument, where other programs could see it.
  */
 export function githubEnv(token: string): Record<string, string> {
   const config = [
     ["url.https://github.com/.insteadOf", "git@github.com:"],
     ["url.https://github.com/.insteadOf", "ssh://git@github.com/"],
+    ["url.git@github.com:.pushInsteadOf", "git@github.com:"],
+    ["url.git@github.com:.pushInsteadOf", "ssh://git@github.com/"],
+    ["url.git@github.com:.pushInsteadOf", "https://github.com/"],
     // Empty first: it drops the machine's own helpers, which could answer instead or save the token.
     ["credential.helper", ""],
     ["credential.https://github.com.helper", ""],
@@ -38,7 +42,7 @@ export function signInToGithub(ref: string, log: (line: string) => void): void {
   log("Asking 1Password for the GitHub token; approve it there");
   let token: string;
   try {
-    token = execFileSync("op", ["read", "--no-newline", ref], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 });
+    token = readSecret(ref);
   } catch (error) {
     const said = String((error as { stderr?: string }).stderr ?? "").trim();
     throw new Error(`1Password didn't give the GitHub token, so nothing was pushed or merged.${said ? ` It said: ${said}` : ""}`);

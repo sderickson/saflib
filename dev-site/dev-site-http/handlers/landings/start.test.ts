@@ -8,7 +8,7 @@ import { createLandingsRouter } from "./index.ts";
 describe("landings", () => {
   let lease: DevSiteHttpAppLease;
   const runner = new RunnerClient("/nowhere");
-  const landing = { target: "shop", branch: "agent/shop-1", status: "running" as const, log: "" };
+  const landing = { target: "shop", branch: "agent/shop-1", status: "running" as const, step: null, log: "" };
   const { target: _, ...rest } = landing;
   const seen = { repo: "@shop", ...rest };
 
@@ -32,6 +32,15 @@ describe("landings", () => {
     const response = await request(lease.app).put("/api/landings/cancel").send({ repo: "@shop", branch: landing.branch });
     expect(response.body).toEqual({ landing: seen });
     expect(runner.cancelLanding).toHaveBeenCalledWith({ target: "shop", branch: landing.branch });
+  });
+
+  it("asks the runner to go ahead with the step that was shown", async () => {
+    runner.confirmLanding = vi.fn(async () => ({ landing }));
+    const step = { branch: landing.branch, action: "merge", commit: "abc" };
+    const response = await request(lease.app).put("/api/landings/confirm").send({ repo: "@shop", ...step });
+    expect(response.body).toEqual({ landing: seen });
+    expect(runner.confirmLanding).toHaveBeenCalledWith({ target: "shop", ...step });
+    expect((await request(lease.app).put("/api/landings/confirm").send({ ...step, action: "deploy" })).status).toBe(400);
   });
 
   it("lists them, or says why there can't be any", async () => {

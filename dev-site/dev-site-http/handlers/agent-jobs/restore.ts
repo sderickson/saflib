@@ -1,6 +1,6 @@
 import { createHandler } from "@saflib/express";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/restoreAgentJob";
-import { askRunner } from "./_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 
 /** Bring back an agent job deleted in the last day. */
 export const restoreAgentJobHandler = createHandler(async (req, res) => {

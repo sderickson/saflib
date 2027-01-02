@@ -6,7 +6,7 @@ import {
   expect,
 } from "vitest";
 import request from "supertest";
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -132,6 +132,31 @@ describe("repo routes", () => {
 
     // Restore for other tests / cleanup cleanliness
     writeFileSync(join(repo_root, "docs/guide.md"), "# Guide\n");
+  });
+
+  it("GET /api/repo/file never serves ignored files, git's own, or links to them", async () => {
+    writeFileSync(join(repo_root, ".gitignore"), ".env\nprivate/\n");
+    writeFileSync(join(repo_root, ".env"), "TOKEN=secret\n");
+    mkdirSync(join(repo_root, "private"));
+    writeFileSync(join(repo_root, "private/key.txt"), "secret\n");
+    symlinkSync("../.env", join(repo_root, "docs/env.md"));
+    symlinkSync("../private", join(repo_root, "docs/linked"));
+    symlinkSync("/etc/hosts", join(repo_root, "docs/hosts.md"));
+    symlinkSync("guide.md", join(repo_root, "docs/alias.md"));
+    const get = (path: string) => request(lease.app).get("/api/repo/file").query({ ref: "HEAD", path });
+
+    for (const path of [".env", "./.env", "docs/../.env", "private/key.txt", ".git/config", "docs/env.md", "docs/linked/key.txt", "docs/hosts.md", "docs", "../outside.txt"]) {
+      const response = await get(path);
+      expect(response.status, path).toBe(404);
+      expect(JSON.stringify(response.body), path).not.toContain("secret");
+    }
+    expect((await get("docs/alias.md")).body.content).toBe("# Guide\n");
+
+    const listed = await request(lease.app).get("/api/repo/files").query({ ref: "HEAD", prefix: "docs", content: true }).expect(200);
+    expect(JSON.stringify(listed.body)).not.toContain("secret");
+
+    for (const f of ["docs/env.md", "docs/linked", "docs/hosts.md", "docs/alias.md", ".env", ".gitignore"]) rmSync(join(repo_root, f));
+    rmSync(join(repo_root, "private"), { recursive: true });
   });
 
   it("GET /api/repo/file returns 404 when missing", async () => {

@@ -1,7 +1,7 @@
 import { createHandler } from "@saflib/express";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/listLandings";
 import createError from "http-errors";
-import { askRunner } from "../agent-jobs/_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 import { toLanding } from "./_landing.ts";
 
 /** The branches being landed, or why none can be. */

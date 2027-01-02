@@ -6,6 +6,7 @@ import type { DevSiteResponseBody } from "@saflib/dev-site-spec";
 import ReviewPage from "./ReviewPage.vue";
 import { resetReviewMarksForTests } from "../review-marks.ts";
 import { router } from "./test_router.ts";
+import { useLandSheet } from "../land-sheet.ts";
 import { autoUnmountEachTest, mountTestApp } from "../test-app.ts";
 
 type Review = DevSiteResponseBody["getBranchReview"][200];
@@ -203,7 +204,7 @@ describe("ReviewPage narrative", () => {
       http.get("http://test.localhost:3000/api/landings", () => HttpResponse.json({ problem: null, landings })),
       http.post("http://test.localhost:3000/api/landings", async ({ request }) => {
         asked.push(await request.json());
-        const landing = { repo: "@shop", branch: "b", status: "failed" as const, log: "Opened https://github.com/acme/shop/pull/7\nCI failed" };
+        const landing = { repo: "@shop", branch: "b", status: "failed" as const, step: null, log: "Opened https://github.com/acme/shop/pull/7\nCI failed" };
         landings.push(landing);
         return HttpResponse.json({ landing });
       }),
@@ -217,6 +218,8 @@ describe("ReviewPage narrative", () => {
     await wrapper.find('[data-test="land"] button').trigger("click");
     await vi.waitFor(() => expect(wrapper.find('[data-test="land"]').text()).toContain("CI failed"));
     expect(asked).toEqual([{ repo: "@shop", branch: "b" }]);
+    expect(useLandSheet().pick(landings)?.branch).toBe("b");
+    useLandSheet().close(landings[0]!);
     expect(wrapper.find('[data-test="land"] a').attributes("href")).toBe("https://github.com/acme/shop/pull/7");
     expect(wrapper.find('[data-test="land"] button').text()).toBe("Try again");
     approval = null;
@@ -229,6 +232,67 @@ describe("ReviewPage narrative", () => {
     const chip = wrapper.find('[data-test="review-verify"]');
     expect(chip.text()).toBe("verify failed");
     expect(chip.attributes("title")).toContain("failed: typecheck");
+  });
+});
+
+describe("ReviewPage of a branch that landed", () => {
+  stubGlobals();
+  const head = "d".repeat(40);
+  const asked: string[] = [];
+  const bundle = {
+    slug: "thing",
+    kind: "fix",
+    title: "Thing",
+    summary: "What.",
+    commits: [head],
+    questions: [
+      {
+        id: "keep",
+        prompt: "Keep it?",
+        context: "",
+        options: [{ id: "yes", label: "Yes", current: true }],
+        current_text: null,
+        answer: { choice: "yes", text: "For now", answered_at: "2026-12-29T00:00:00.000Z" },
+        status: "settled",
+      },
+    ],
+    comments: [{ id: "c1", body: "Nice", created_at: "2026-12-29T00:00:00.000Z" }],
+    verify: null,
+  };
+  const narrative = {
+    branch: "topic",
+    base: "e".repeat(40),
+    title: "Topic",
+    overview: "Why.",
+    bundles: [bundle],
+    markdown: "",
+    updated_at: "2026-12-30T00:00:00.000Z",
+    head_sha: head,
+    approval: { head: "f".repeat(40), approved_at: "2026-12-30T00:00:00.000Z" },
+    landed: { merge: "1234567890", landed_at: "2026-12-30T01:00:00.000Z", pull_request: 7, saved: true },
+  };
+  setupMockServer([
+    http.get("http://test.localhost:3000/api/review", () => HttpResponse.json(review)),
+    http.get("http://test.localhost:3000/api/review/bundle", () => HttpResponse.json({ items: [], files: [], routes: [] })),
+    http.get("http://test.localhost:3000/api/review/narrative", ({ request }) => {
+      asked.push(new URL(request.url).searchParams.get("repo") ?? "");
+      return HttpResponse.json({ narrative, unassigned: [], submodules: [] });
+    }),
+  ]);
+
+  it("shows what was said, with nothing to change, for whichever repository has the commit", async () => {
+    await router.push(`/review?repo=@shop/lib&base=${narrative.base}&head=${head}`);
+    const wrapper = mountTestApp(ReviewPage, { propsData: { subdomain: "test" } });
+    await vi.waitFor(() => expect(wrapper.find('[data-test="landed"]').exists()).toBe(true));
+    expect(new Set(asked)).toEqual(new Set(["@shop/lib"]));
+    expect(wrapper.find('[data-test="landed"]').text()).toMatch(/^Landed .* as #7, in 12345678\. You approved it /);
+    expect(wrapper.find('[data-test="question-answer"]').text()).toBe("Your note: For now");
+    expect(wrapper.find('[data-comment="c1"]').text()).toContain("Nice");
+    for (const control of ["question-save", "question-text", "comment-input", "delete-comment", "approval", "approve", "copy-for-pr"]) {
+      expect(wrapper.find(`[data-test="${control}"]`).exists(), control).toBe(false);
+    }
+    expect(wrapper.find('[data-test="to-history"]').attributes("href")).toBe("/history?repo=@shop/lib");
+    wrapper.unmount();
   });
 });
 

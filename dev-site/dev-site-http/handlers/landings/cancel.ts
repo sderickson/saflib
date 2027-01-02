@@ -1,6 +1,6 @@
 import { createHandler } from "@saflib/express";
 import type { RequestBody, ResponseBody } from "@saflib/dev-site-spec/operations/cancelLanding";
-import { askRunner } from "../agent-jobs/_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 import { toLanding } from "./_landing.ts";
 
 /** Stop landing a branch, unless it's already being merged. */

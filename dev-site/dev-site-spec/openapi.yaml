@@ -6,12 +6,6 @@ info:
 
 paths:
   # BEGIN WORKFLOW AREA route-paths FOR openapi/route
-  /api/commits:
-    get:
-      $ref: "./routes/commits/list.yaml#/listCommits"
-  /api/commits/{hash}:
-    get:
-      $ref: "./routes/commits/get.yaml#/getCommits"
   /api/commits/{hash}/diff/{other_hash}:
     get:
       $ref: "./routes/commits/diff.yaml#/diffCommits"
@@ -42,9 +36,6 @@ paths:
   /api/workflow-runs/{runId}/preview-diff:
     get:
       $ref: "./routes/workflow-runs/preview-diff.yaml#/previewWorkflowRunDiff"
-  /api/workflow-runs/{runId}/reflect-diff:
-    get:
-      $ref: "./routes/workflow-runs/reflect-diff.yaml#/reflectWorkflowRunDiff"
   /api/workflows/{id}/preview-diff:
     post:
       $ref: "./routes/workflow-runs/preview-workflow-diff.yaml#/previewWorkflowDiff"
@@ -126,6 +117,12 @@ paths:
   /api/deployments/cancel:
     put:
       $ref: "./routes/deployments/cancel.yaml#/cancelDeployment"
+  /api/review/landed:
+    get:
+      $ref: "./routes/review/list-landed.yaml#/listLandedReviews"
+  /api/landings/confirm:
+    put:
+      $ref: "./routes/landings/confirm.yaml#/confirmLanding"
   # END WORKFLOW AREA
 
 components:
@@ -137,8 +134,6 @@ components:
     # BEGIN WORKFLOW AREA schema-components FOR openapi/schema
 
 
-    Commit:
-      $ref: "./schemas/commit.yaml"
     OpsProduct:
       $ref: "./schemas/ops-product.yaml"
     BranchReview:
@@ -163,8 +158,6 @@ components:
       $ref: "./schemas/review-narrative.yaml"
     ReviewBundle:
       $ref: "./schemas/review-bundle.yaml"
-    CommitSummary:
-      $ref: "./schemas/commit-summary.yaml"
     PackageMetrics:
       $ref: "./schemas/package-metrics.yaml"
     PackageGraph:
@@ -173,12 +166,8 @@ components:
       $ref: "./schemas/export-entry.yaml"
     TestCase:
       $ref: "./schemas/test-case.yaml"
-    CommitDetail:
-      $ref: "./schemas/commit-detail.yaml"
     CommitDiff:
       $ref: "./schemas/commit-diff.yaml"
-    CommitRef:
-      $ref: "./schemas/commit-ref.yaml"
     DbInventory:
       $ref: "./schemas/db-inventory.yaml"
     SpecInventory:
@@ -223,4 +212,6 @@ components:
       $ref: "./schemas/deployment.yaml"
     SaflibVersion:
       $ref: "./schemas/saflib-version.yaml"
+    LandedReview:
+      $ref: "./schemas/landed-review.yaml"
     # END WORKFLOW AREA

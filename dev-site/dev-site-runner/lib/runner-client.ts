@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Deployment } from "#internal/deployments.ts";
 import type { Landing } from "#internal/landings.ts";
+import type { LandStep } from "./land-messages.ts";
 import type { SaflibVersion } from "#internal/saflib-version.ts";
 import type { JobEvent, JobSummary, JobTarget, NewJob } from "#internal/runner.ts";
 
@@ -58,6 +59,8 @@ export class RunnerClient {
 
   landings = () => this.ask<{ landings: Landing[] }>("GET", "/landings");
   land = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings", landing);
+  /** Goes ahead with what a landing waits with; `action` and `commit` are of the step the developer saw. */
+  confirmLanding = (landing: Pick<Landing, "target" | "branch"> & Pick<LandStep, "action" | "commit">) => this.ask<{ landing: Landing }>("POST", "/landings/confirm", landing);
   cancelLanding = (landing: Pick<Landing, "target" | "branch">) => this.ask<{ landing: Landing }>("POST", "/landings/cancel", landing);
 
   deployments = () => this.ask<{ deployments: Deployment[] }>("GET", "/deployments");

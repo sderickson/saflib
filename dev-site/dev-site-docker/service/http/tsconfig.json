@@ -26,6 +26,9 @@
       "path": "../../../dev-site-http"
     },
     {
+      "path": "../../../dev-site-runner"
+    },
+    {
       "path": "../../../../env"
     },
     {

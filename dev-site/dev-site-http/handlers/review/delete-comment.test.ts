@@ -14,6 +14,7 @@ const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, en
 describe("DELETE /api/review/comments/{id}", () => {
   let lease: DevSiteHttpAppLease;
   let repo: string;
+  let markdown: string;
 
   const comment = (body: Record<string, unknown>) => request(lease.app).post("/api/review/comments").send({ base: "main", head: "feature", ...body });
   const comments = async () =>
@@ -31,7 +32,7 @@ describe("DELETE /api/review/comments/{id}", () => {
     git(repo, ["commit", "-m", "feature"]);
     const commit = git(repo, ["rev-parse", "HEAD"]);
     lease = createDevSiteHttpApp({ repo_root: repo, mainRef: "main", mounts: [{ kind: "router", createRouter: createReviewRouter }] });
-    const markdown = `# Branch\n\nWhy.\n\n## Chore: Ports {#ports}\n\nCommits: ${commit.slice(0, 8)}\n\nWhat.\n`;
+    markdown = `# Branch\n\nWhy.\n\n## Chore: Ports {#ports}\n\nCommits: ${commit.slice(0, 8)}\n\nWhat.\n`;
     expect((await request(lease.app).put("/api/review/narrative").send({ markdown, base: "main", head: "feature" })).status).toBe(200);
   });
 
@@ -46,5 +47,14 @@ describe("DELETE /api/review/comments/{id}", () => {
     expect((await del()).body.comment).toMatchObject({ id, body: "Delete me." });
     expect((await comments()).some((c) => c.id === id)).toBe(false);
     expect((await del()).status).toBe(404);
+  });
+
+  it("deletes one in a repository without a branch of the dev site's main branch's name", async () => {
+    const other = createDevSiteHttpApp({ repo_root: repo, mainRef: "trunk", mounts: [{ kind: "router", createRouter: createReviewRouter }] });
+    const at = { base: "main", head: "feature" };
+    await request(other.app).put("/api/review/narrative").send({ ...at, markdown });
+    const { id } = (await request(other.app).post("/api/review/comments").send({ ...at, bundle: "ports", body: "Me too." })).body.comment;
+    expect((await request(other.app).delete(`/api/review/comments/${id}?head=feature`)).status).toBe(200);
+    releaseSlimRouteTest(other);
   });
 });

@@ -41,7 +41,7 @@ putReviewNarrative:
   tags: [ block-html-exempt ]
   description: >
     Replace the narrative with `markdown` in the authoring format (see
-    `dev-site-http/review/narrative-format.ts`). Commit prefixes must name
+    `dev-site-http/lib/review/narrative-format.ts`). Commit prefixes must name
     commits on the branch. Commits may also claim a bundle themselves with a
     `Bundle: <slug>` trailer.
   requestBody:

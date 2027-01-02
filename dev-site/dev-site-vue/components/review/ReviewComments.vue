@@ -4,10 +4,11 @@
       <ReviewMarkdown :source="c.body" />
       <div class="review-comments__meta">
         {{ when(c.created_at) }}
-        <button type="button" class="review-comments__delete" data-test="delete-comment" @click="remove(c.id)">Delete</button>
+        <button v-if="!landed" type="button" class="review-comments__delete" data-test="delete-comment" @click="remove(c.id)">Delete</button>
       </div>
     </div>
     <v-textarea
+      v-if="!landed"
       v-model="draft"
       placeholder="Comment on this…"
       rows="1"
@@ -45,6 +46,8 @@ const props = defineProps<{
   baseRef: string;
   headRef: string;
   repo?: string | null;
+  /** The branch landed: its comments stay as they were. */
+  landed?: boolean;
 }>();
 const draft = ref("");
 const create = useCreateReviewComment(props.subdomain);

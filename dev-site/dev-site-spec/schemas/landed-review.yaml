@@ -1,0 +1,32 @@
+type: object
+description: A branch that landed (a merge commit on the repository's main branch), as the list of past reviews shows it.
+properties:
+  merge: { type: string, description: "The merge commit." }
+  base: { type: string, description: "Where the branch forked from main: the `base` to review it with." }
+  head: { type: string, description: "The last commit it merged: the `head` to review it with." }
+  title: { type: string }
+  pull_request:
+    type: [ integer, "null" ]
+    description: The pull request's number on GitHub, when the merge commit names one.
+  landed_at: { type: string, format: date-time }
+  bundles:
+    type: array
+    description: Its features, fixes, refactorings and chores.
+    items:
+      type: object
+      properties:
+        kind:
+          type: [ string, "null" ]
+          enum: [ feature, fix, refactor, chore, null ]
+          description: Null when only the commit is left to tell, and it doesn't say.
+        title: { type: string }
+      required: [ kind, title ]
+  saved:
+    type: boolean
+    description: Whether its notes, answers, comments and approval were saved. Otherwise there's only what its commits say.
+  questions: { type: integer, description: "How many questions its notes asked." }
+  comments: { type: integer, description: "How many comments the reviewer left." }
+  approved_at:
+    type: [ string, "null" ]
+    format: date-time
+required: [ merge, base, head, title, pull_request, landed_at, bundles, saved, questions, comments, approved_at ]

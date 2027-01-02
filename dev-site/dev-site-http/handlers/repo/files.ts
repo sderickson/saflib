@@ -9,8 +9,8 @@ import { readBlobs } from "@saflib/git/objects/read-blob";
 import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import { listWorkingTreeFiles } from "@saflib/git/working-tree/list-working-tree-files";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { readWorkingTreeFile } from "./file.ts";
-import { matchesPathPrefix } from "../../repo-path-prefix.ts";
+import { readWorkingTreeFiles } from "../../lib/working-tree-files.ts";
+import { matchesPathPrefix } from "../../lib/repo-path-prefix.ts";
 
 function normalizePrefix(prefix: string | undefined): string {
   if (!prefix) return "";
@@ -127,13 +127,9 @@ export const listRepoFilesHandler = createHandler(async (req, res) => {
     return;
   }
 
-  const contents = new Map<string, string>();
-  if (atHead) {
-    for (const f of files) {
-      const wt = readWorkingTreeFile(repo_root, f.path);
-      if (wt != null) contents.set(f.path, wt);
-    }
-  }
+  const contents = atHead
+    ? readWorkingTreeFiles(repo_root, files.map((f) => f.path))
+    : new Map<string, string>();
   const missing = files
     .filter((f) => !contents.has(f.path) && f.blob_hash)
     .map((f) => f.blob_hash);

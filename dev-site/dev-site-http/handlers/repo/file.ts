@@ -1,28 +1,12 @@
 import { createHandler } from "@saflib/express";
 import type { ResponseBody, QueryParams } from "@saflib/dev-site-spec/operations/getRepoFile";
 import createError from "http-errors";
-import { existsSync, readFileSync } from "node:fs";
-import { resolve, sep } from "node:path";
 import { GitCommandError } from "@saflib/git/errors/git-command-error";
 import { listTree } from "@saflib/git/objects/list-tree";
 import { readBlob } from "@saflib/git/objects/read-blob";
 import { resolveRef } from "@saflib/git/refs/resolve-ref";
 import { getDevSiteHttpContext } from "../../context.ts";
-
-/** Read a repo-relative path from the working tree; null if missing or escapes root. */
-export function readWorkingTreeFile(
-  repo_root: string,
-  relPath: string,
-): string | null {
-  if (!relPath || relPath.includes("\0") || relPath.split("/").includes("..")) {
-    return null;
-  }
-  const root = resolve(repo_root);
-  const abs = resolve(root, relPath);
-  if (abs !== root && !abs.startsWith(root + sep)) return null;
-  if (!existsSync(abs)) return null;
-  return readFileSync(abs, "utf8");
-}
+import { readWorkingTreeFiles } from "../../lib/working-tree-files.ts";
 
 export const getRepoFileHandler = createHandler(async (req, res) => {
   const { repo_root } = getDevSiteHttpContext();
@@ -43,8 +27,8 @@ export const getRepoFileHandler = createHandler(async (req, res) => {
   const atHead =
     !head.error && !tip.error && head.result === tip.result;
   if (atHead) {
-    const wt = readWorkingTreeFile(repo_root, path);
-    if (wt != null) {
+    const wt = readWorkingTreeFiles(repo_root, [path]).get(path);
+    if (wt !== undefined) {
       const response: ResponseBody["getRepoFile"][200] = { path, content: wt };
       res.status(200).json(response);
       return;

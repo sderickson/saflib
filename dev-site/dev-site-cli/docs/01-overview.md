@@ -106,7 +106,9 @@ notes its agent wrote. Comment on them and answer their questions there, then
 directory, read-only, and none of the files that aren't in git.
 
 Once you approve a branch, "Land" on its Review page pushes it, opens its PR,
-waits for CI and merges it, with your git and `gh`. It works from a temporary
+waits for CI, then makes the merge commit and pushes that, with your git and
+`gh`. The merge has to be on top of the remote's main branch and bring in the
+commit CI checked, or GitHub refuses the push. It works from a temporary
 worktree, so whatever you have checked out stays as it is, and none of the
 branch's code runs on your machine. The branch checked out in your folder can
 land this way too. One that moves a submodule can't yet: use `npm run land`.
@@ -117,14 +119,38 @@ that's already merging lands. Stopping the dev site cancels it too.
 When a check fails in CI, landing prints the end of its output. An agent can't
 see GitHub, so "Send this to the agent" on its job gives it that to fix.
 
-To land with a token only you can release, make a classic GitHub token with the
-`repo` and `workflow` scopes, save it in 1Password and name it in
-`saf-products.json` as `"github_token_ref": "op://…"`. (GitHub's fine-grained
-tokens can't read CI checks.) 1Password asks you each time something lands,
-from the button or with `npm run land`, and nothing keeps the token afterwards.
-It only locks landing once no other sign-in on your machine can push: run
-`gh auth logout`, sign `gh` in again with a token that can only read, and keep
-your SSH key in 1Password too.
+If a check fails, re-run it on GitHub or fix it, then land again. Landing also
+stops when no CI starts within five minutes, rather than take that for a pass.
+
+Landing pushes over SSH, so your SSH key is what can change `main`. With the key
+in 1Password, have its SSH agent ask "Every time" (Settings > Developer): then
+each landing asks twice, to push the branch and, once CI has passed, to merge.
+1Password doesn't say what for, and gives up in a minute, so landing first shows
+what it's about to do and waits for your click (or Enter, with `npm run land`).
+Refuse a request you didn't just start that way.
+
+The rest needs only a fine-grained GitHub token that can't push or merge: "Pull
+requests" read and write, and "Contents", "Actions" and "Commit statuses" read.
+Save it in 1Password and name it in `saf-products.json` as
+`"github_token_ref": "op://…"`, and nothing keeps it after a landing. Your key
+only guards `main` once nothing else on your machine can push: sign `gh` out of
+any token that can (`gh auth logout`, and revoke it on GitHub).
+
+To be asked only when something is pushed, have git read over HTTPS, in
+`~/.gitconfig`:
+
+```ini
+[url "https://github.com/"]
+	insteadOf = git@github.com:
+	insteadOf = ssh://git@github.com/
+[url "git@github.com:"]
+	pushInsteadOf = git@github.com:
+	pushInsteadOf = ssh://git@github.com/
+	pushInsteadOf = https://github.com/
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+```
 
 ### Deploying
 

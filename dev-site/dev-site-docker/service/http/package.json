@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@saflib/dev-site-http": "*",
+    "@saflib/dev-site-runner": "*",
     "@saflib/env": "*",
     "@saflib/node": "*"
   },

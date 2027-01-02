@@ -2,7 +2,7 @@
 
 Status: **phase 1 built** (first version, being tuned): `/review` on the dev
 site, `GET /api/review` and `/api/review/package`, engine in
-`dev-site-http/review/`. Commentary (phase 2) next.
+`dev-site-http/lib/review/`. Commentary (phase 2) next.
 
 Notes from building it:
 

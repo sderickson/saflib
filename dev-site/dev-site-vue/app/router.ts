@@ -1,9 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import AgentJobsPage from "../pages/AgentJobsPage.vue";
+import HistoryPage from "../pages/HistoryPage.vue";
 import HubPage from "../pages/HubPage.vue";
-import TimelinePage from "../pages/TimelinePage.vue";
-import CommitDetailPage from "../pages/CommitDetailPage.vue";
-import ComparePage from "../pages/ComparePage.vue";
 import CheckoutPage from "../pages/CheckoutPage.vue";
 import PlansPage from "../pages/PlansPage.vue";
 import OpsPage from "../pages/OpsPage.vue";
@@ -55,35 +53,6 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
         component: HubPage,
       },
       {
-        path: "/history",
-        component: TimelinePage,
-        props: {
-          subdomain: apiSubdomain,
-          hubPath: "/",
-          detailPath: (hash: string) => `/history/commits/${hash}`,
-          comparePath: (hash: string) => `/history/compare?to=${hash}`,
-        },
-      },
-      {
-        path: "/history/commits/:hash",
-        component: CommitDetailPage,
-        props: (route) => ({
-          subdomain: apiSubdomain,
-          hash: route.params.hash as string,
-        }),
-      },
-      {
-        path: "/history/compare",
-        component: ComparePage,
-        props: (route) => ({
-          subdomain: apiSubdomain,
-          initialFromHash:
-            typeof route.query.from === "string" ? route.query.from : undefined,
-          initialToHash:
-            typeof route.query.to === "string" ? route.query.to : undefined,
-        }),
-      },
-      {
         path: "/checkout",
         component: CheckoutPage,
         props: {
@@ -106,6 +75,11 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
       {
         path: "/review",
         component: ReviewPage,
+        props: { subdomain: apiSubdomain },
+      },
+      {
+        path: "/history",
+        component: HistoryPage,
         props: { subdomain: apiSubdomain },
       },
       {
@@ -159,11 +133,6 @@ export function createDevSiteRouter(options: CreateDevSiteRouterOptions = {}) {
       { path: "/build", redirect: "/plans" },
       { path: "/workflows", redirect: "/plans" },
       { path: "/workflows/runs/:runId", redirect: "/plans" },
-      {
-        path: "/commits/:hash",
-        redirect: (to) => `/history/commits/${to.params.hash}`,
-      },
-      { path: "/compare", redirect: "/history/compare" },
     ],
   });
   installMainScrollMemory(router);

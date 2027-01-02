@@ -6,46 +6,6 @@ import type { Error as _Ext1_Error } from "@saflib/openapi/schemas/Error";
  */
 
 export interface paths {
-    "/api/commits": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List analyzed commits (newest first)
-         * @description Paginated list of analyzed commits with rollup summary metrics for timeline display. Does not include per-package / export / test-case inventories — fetch those via GET /commits/{hash}.
-         */
-        get: operations["listCommits"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/commits/{hash}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get the full analysis snapshot for a commit
-         * @description Returns commit metadata plus per-package metrics, exports, and test cases for a single analyzed commit.
-         */
-        get: operations["getCommits"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/commits/{hash}/diff/{other_hash}": {
         parameters: {
             query?: never;
@@ -195,7 +155,7 @@ export interface paths {
         };
         /**
          * Read a file at a commit
-         * @description Read the UTF-8 contents of one blob at a commit by repo-relative path. Returns 404 when the path is missing at that ref.
+         * @description Read the UTF-8 contents of one blob at a commit by repo-relative path. Returns 404 when the path is missing at that ref. At HEAD, the working tree's version is returned, so edits show before they're committed. Files git ignores (`.env`) are never returned.
          */
         get: operations["getRepoFile"];
         put?: never;
@@ -238,26 +198,6 @@ export interface paths {
          * @description Computes what the run's workflow (walking `copy`/`transform-file`/`cd` steps, recursing into `call-workflow`) would change, as a real but never-persisted, never-referenced git commit — then diffs it against the repo's current commit the same way `diffCommits` diffs two real ones. Steps that genuinely need a real run (an agent turn, a shell command) are reported in `entries`, not silently skipped.
          */
         get: operations["previewWorkflowRunDiff"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workflow-runs/{runId}/reflect-diff": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * A workflow run's actual effect as a commit diff
-         * @description Diffs `base_commit_hash` (the repo's HEAD when the run started) against `completion_hash` (the run's one commit, made when it finished). Both are fixed, so this stays correct whatever else lands in the repo since. For a run that hasn't finished yet, diffs to the tree its latest step staged (or live HEAD when nothing is staged yet); `is_final: false` on the result marks that as a still-moving view.
-         */
-        get: operations["reflectWorkflowRunDiff"];
         put?: never;
         post?: never;
         delete?: never;
@@ -340,7 +280,7 @@ export interface paths {
         get: operations["getReviewNarrative"];
         /**
          * Write the branch's review narrative
-         * @description Replace the narrative with `markdown` in the authoring format (see `dev-site-http/review/narrative-format.ts`). Commit prefixes must name commits on the branch. Commits may also claim a bundle themselves with a `Bundle: <slug>` trailer.
+         * @description Replace the narrative with `markdown` in the authoring format (see `dev-site-http/lib/review/narrative-format.ts`). Commit prefixes must name commits on the branch. Commits may also claim a bundle themselves with a `Bundle: <slug>` trailer.
          */
         put: operations["putReviewNarrative"];
         post?: never;
@@ -738,13 +678,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/landed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Branches that landed
+         * @description A repository's landed branches, newest first: the merge commits on its main branch. Each is reviewed again by asking the other review routes for its `base` and `head`. Listing them also saves the notes, answers, comments and approval of any that landed since, before another branch takes the name.
+         */
+        get: operations["listLandedReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/landings/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Go ahead with what a landing waits with
+         * @description Lets a landing do its `step`: read the GitHub token, push the branch, or merge it. 1Password, or the developer's SSH agent, may ask them next.
+         */
+        put: operations["confirmLanding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Error: _Ext1_Error;
         ProductEvent: components["schemas"]["index"];
-        Commit: components["schemas"]["commit"];
         OpsProduct: components["schemas"]["ops-product"];
         BranchReview: components["schemas"]["branch-review"];
         BranchReviewPackage: components["schemas"]["branch-review-package"];
@@ -757,14 +736,11 @@ export interface components {
         ReviewCommit: components["schemas"]["review-commit"];
         ReviewNarrative: components["schemas"]["review-narrative"];
         ReviewBundle: components["schemas"]["review-bundle"];
-        CommitSummary: components["schemas"]["commit-summary"];
         PackageMetrics: components["schemas"]["package-metrics"];
         PackageGraph: components["schemas"]["package-graph"];
         ExportEntry: components["schemas"]["export-entry"];
         TestCase: components["schemas"]["test-case"];
-        CommitDetail: components["schemas"]["commit-detail"];
         CommitDiff: components["schemas"]["commit-diff"];
-        CommitRef: components["schemas"]["commit-ref"];
         DbInventory: components["schemas"]["db-inventory"];
         SpecInventory: components["schemas"]["spec-inventory"];
         PackageIssue: components["schemas"]["package-issue"];
@@ -787,100 +763,12 @@ export interface components {
         Landing: components["schemas"]["landing"];
         Deployment: components["schemas"]["deployment"];
         SaflibVersion: components["schemas"]["saflib-version"];
-        /** @description A branch or tag pointer observed at scan time for a commit. */
-        "commit-ref": {
-            /**
-             * @description Ref name without the `refs/heads/` or `refs/tags/` prefix.
-             * @example main
-             */
-            name: string;
-            /**
-             * @description Whether this ref is a branch or a tag.
-             * @enum {string}
-             */
-            type: "branch" | "tag";
-            /** @description True when this commit is an ancestor of the configured main branch (including main itself). Used to distinguish mainline history from feature-branch tips. */
-            is_main_ancestor: boolean;
-        };
+        LandedReview: components["schemas"]["landed-review"];
         /** @description Per-kind issue counts for a commit or package (all kinds count as debt). */
         "issue-counts-by-kind": {
             "dead-code": number;
             "oversized-file": number;
             "package-layout": number;
-        };
-        /** @description List-friendly commit row — same metadata as Commit, without the nested inventory payloads. Used by GET /commits. */
-        "commit-summary": {
-            /**
-             * @description Full 40-char commit object hash.
-             * @example a1b2c3d4e5f6789012345678901234567890abcd
-             */
-            hash: string;
-            parent_hashes: string[];
-            /** Format: date-time */
-            authored_at: string;
-            /** @description Full commit message (subject + body). */
-            message: string;
-            refs: components["schemas"]["commit-ref"][];
-            analyzer_version: string;
-            /** Format: date-time */
-            computed_at: string;
-            /** @enum {string} */
-            status: "pending" | "complete" | "failed";
-            /** @description Rollup counts across all packages at this commit, for timeline health indicators without fetching CommitDetail. */
-            summary_metrics: {
-                package_count: number;
-                source_files: number;
-                source_lines: number;
-                test_files: number;
-                test_lines: number;
-                export_count: number;
-                test_case_count: number;
-                issue_counts_by_kind: components["schemas"]["issue-counts-by-kind"];
-                /** @description Sum of all issue kinds (dead-code + oversized-file + package-layout). */
-                debt_count: number;
-                /** @description True when package_issue_stats were computed for this commit (including a zero-debt sentinel). False for commits scanned before issue stats. */
-                has_issue_stats: boolean;
-            };
-        };
-        /** @description Analyzed commit metadata — one row per scanned commit. Does not include per-package / export / test-case payloads (see CommitDetail for those). */
-        commit: {
-            /**
-             * @description Full 40-char commit object hash.
-             * @example a1b2c3d4e5f6789012345678901234567890abcd
-             */
-            hash: string;
-            /** @description Parent commit hashes (empty for the root commit). */
-            parent_hashes: string[];
-            /**
-             * Format: date-time
-             * @description Author date from the commit (`%aI`).
-             * @example 2026-08-12T10:00:00-07:00
-             */
-            authored_at: string;
-            /**
-             * @description Full commit message (subject + body).
-             * @example Add inventory for package metrics
-             */
-            message: string;
-            /** @description Branch/tag pointers that currently resolve to this commit. */
-            refs: components["schemas"]["commit-ref"][];
-            /**
-             * @description Version string of the analyzer that produced this snapshot.
-             * @example 1
-             */
-            analyzer_version: string;
-            /**
-             * Format: date-time
-             * @description When this snapshot was written to the database.
-             * @example 2026-08-12T11:00:00-07:00
-             */
-            computed_at: string;
-            /**
-             * @description Analysis status for this commit.
-             * @example complete
-             * @enum {string}
-             */
-            status: "pending" | "complete" | "failed";
         };
         /** @description Per-package file/LOC inventory at a single commit. */
         "package-metrics": {
@@ -1002,14 +890,6 @@ export interface components {
              */
             subject_confidence?: "adjacent" | "package";
         };
-        /** @description Full static-analysis snapshot for one commit — metadata plus per-package metrics, exports, and test cases. */
-        "commit-detail": {
-            commit: components["schemas"]["commit"];
-            package_metrics: components["schemas"]["package-metrics"][];
-            exports: components["schemas"]["export-entry"][];
-            test_cases: components["schemas"]["test-case"][];
-        };
-        error: _Ext0_error;
         /** @description A drizzle table identity for schema diffs. */
         "db-schema-table": {
             package_name: string;
@@ -1065,6 +945,7 @@ export interface components {
                 };
             };
         };
+        error: _Ext0_error;
         /** @description The product's packages at one commit and the runtime dependencies between them, read from each package.json in git (no analysis needed). Packages outside the product root (e.g. saflib) are left out. */
         "package-graph": {
             hash: string;
@@ -1225,10 +1106,6 @@ export interface components {
                         /** @description Repo-relative path for source links. */
                         repo_path: string;
                     }[];
-                    /** @description operation_ids this op may enqueue (product job trigger map). Present only when the HTTP app was configured with a map. */
-                    enqueues?: string[];
-                    /** @description operation_ids or `cron:…` keys that may enqueue this op. Present only when the HTTP app was configured with a map. */
-                    enqueued_by?: string[];
                 }[];
             }[];
         };
@@ -1570,8 +1447,11 @@ export interface components {
         "review-bundle": {
             /** @description Stable id within the branch. */
             slug: string;
-            /** @enum {string} */
-            kind: "feature" | "fix" | "refactor" | "chore";
+            /**
+             * @description Null only on a landed branch whose notes weren't saved, where its commit doesn't say.
+             * @enum {string|null}
+             */
+            kind: "feature" | "fix" | "refactor" | "chore" | null;
             title: string;
             /** @description Markdown: what it does and why. */
             summary: string;
@@ -1619,6 +1499,17 @@ export interface components {
             head_sha: string;
             /** @description The reviewer's approval to land, or null. It covers the branch only while `approval.head` equals `head_sha`. */
             approval: components["schemas"]["review-approval"] | null;
+            /** @description Set when this is the review of a branch that landed, which can't be changed any more. */
+            landed: null | {
+                /** @description The merge commit. */
+                merge: string;
+                /** Format: date-time */
+                landed_at: string;
+                /** @description The pull request's number on GitHub, when the merge commit names one. */
+                pull_request: number | null;
+                /** @description Whether its notes, answers, comments and approval were saved. Otherwise this is what its commits say. */
+                saved: boolean;
+            };
         };
         /** @description A file one bundle's commits touched: its change over those commits, and its content at head, so a "reviewed" mark can lapse when the file changes again. */
         "review-bundle-file": {
@@ -1859,6 +1750,31 @@ export interface components {
             branch: string;
             /** @enum {string} */
             status: "running" | "landed" | "failed" | "cancelled";
+            /** @description What it waits for the developer's yes to, while it's `running`; null when it isn't waiting. */
+            step: null | {
+                /**
+                 * @description `sign-in`: read the GitHub token from 1Password. `push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch.
+                 * @enum {string}
+                 */
+                action: "sign-in" | "push" | "merge";
+                /** @description The repository on GitHub, as `owner/name`, or its address elsewhere. */
+                repository: string;
+                /** @description The branch that's pushed, or merged and then deleted. */
+                branch: string;
+                /** @description The main branch. */
+                base: string;
+                /** @description The branch's last commit. */
+                commit: string;
+                /** @description What the branch adds to the main one, newest first; none to sign in. */
+                commits: {
+                    hash: string;
+                    subject: string;
+                }[];
+                /** @description What passed in CI; none before a merge. */
+                checks: string[];
+                /** @description The pull request's address; null before there is one. */
+                pull_request: string | null;
+            };
             /** @description What the land has printed: its steps, the PR's address, and why it failed if it did. */
             log: string;
         };
@@ -1894,6 +1810,37 @@ export interface components {
             log: string;
             /** Format: date-time */
             ended_at: string | null;
+        };
+        /** @description A branch that landed (a merge commit on the repository's main branch), as the list of past reviews shows it. */
+        "landed-review": {
+            /** @description The merge commit. */
+            merge: string;
+            /** @description Where the branch forked from main: the `base` to review it with. */
+            base: string;
+            /** @description The last commit it merged: the `head` to review it with. */
+            head: string;
+            title: string;
+            /** @description The pull request's number on GitHub, when the merge commit names one. */
+            pull_request: number | null;
+            /** Format: date-time */
+            landed_at: string;
+            /** @description Its features, fixes, refactorings and chores. */
+            bundles: {
+                /**
+                 * @description Null when only the commit is left to tell, and it doesn't say.
+                 * @enum {string|null}
+                 */
+                kind: "feature" | "fix" | "refactor" | "chore" | null;
+                title: string;
+            }[];
+            /** @description Whether its notes, answers, comments and approval were saved. Otherwise there's only what its commits say. */
+            saved: boolean;
+            /** @description How many questions its notes asked. */
+            questions: number;
+            /** @description How many comments the reviewer left. */
+            comments: number;
+            /** Format: date-time */
+            approved_at: string | null;
         };
         login: {
             /** @enum {string} */
@@ -1937,69 +1884,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listCommits: {
-        parameters: {
-            query?: {
-                /** @description Opaque pagination cursor (commit hash of the last item from the previous page). Omit for the first page. */
-                cursor?: string;
-                /** @description Max commits to return. */
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A page of analyzed commits. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        commits: components["schemas"]["commit-summary"][];
-                        /** @description Pass as `cursor` on the next request. Null when there are no more pages. */
-                        next_cursor?: string | null;
-                    };
-                };
-            };
-        };
-    };
-    getCommits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Full 40-char commit object hash. */
-                hash: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Full commit analysis snapshot. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        commit_detail: components["schemas"]["commit-detail"];
-                    };
-                };
-            };
-            /** @description No analysis snapshot found for this commit hash. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-        };
-    };
     diffCommits: {
         parameters: {
             query?: never;
@@ -2417,50 +2301,6 @@ export interface operations {
             };
             /** @description No workflow run with that id. */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-        };
-    };
-    reflectWorkflowRunDiff: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                runId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The run's actual diff (or its so-far progress, if not done). */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        commit_diff: components["schemas"]["commit-diff"];
-                        /** @description True when this reflects the run's fixed `completion_hash`; false when the run hasn't finished, so this is its staged work so far. */
-                        is_final: boolean;
-                    };
-                };
-            };
-            /** @description No workflow run with that id. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["error"];
-                };
-            };
-            /** @description This run has no base_commit_hash to diff from. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3832,6 +3672,100 @@ export interface operations {
                 };
             };
             /** @description It isn't being deployed, or it's too late. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+            /** @description The runner isn't running. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    listLandedReviews: {
+        parameters: {
+            query?: {
+                /** @description A submodule's path (e.g. saflib), a product (`@shop`) or a product's submodule (`@shop/saflib`); omitted, the dev site's own repository. */
+                repo?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The landed branches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        landed: components["schemas"]["landed-review"][];
+                        /** @description Whether there are older ones than these. */
+                        more: boolean;
+                        /** @description The other repositories this dev site has, each what to pass as `repo`. */
+                        repos: string[];
+                    };
+                };
+            };
+            /** @description Unknown repository. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["error"];
+                };
+            };
+        };
+    };
+    confirmLanding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Which product, as `@<id>`. Left out for the dev site's own repository. */
+                    repo?: string;
+                    branch: string;
+                    /**
+                     * @description The action of the step that was shown.
+                     * @enum {string}
+                     */
+                    action: "sign-in" | "push" | "merge";
+                    /** @description The commit of the step that was shown. */
+                    commit: string;
+                };
+            };
+        };
+        responses: {
+            /** @description It is going ahead. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        landing: components["schemas"]["landing"];
+                    };
+                };
+            };
+            /** @description That step isn't waiting any more. */
             409: {
                 headers: {
                     [name: string]: unknown;

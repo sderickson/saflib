@@ -24,6 +24,8 @@ import { markInternal } from "../markInternal.ts";
 export interface StartServerOptions {
   /** Public TCP listener port. */
   port?: number;
+  /** The address to listen on, e.g. `127.0.0.1` for this machine only. Defaults to every network interface. */
+  host?: string;
   /** Internal unix-socket listener path. Requests are tagged via markInternal. */
   socketPath?: string;
 }
@@ -71,8 +73,7 @@ export const startExpressServer = (
     server.keepAliveTimeout = PUBLIC_KEEP_ALIVE_TIMEOUT_MS;
     server.headersTimeout = PUBLIC_KEEP_ALIVE_TIMEOUT_MS + 1_000;
 
-    // Listen on provided port, on all network interfaces
-    server.listen(port);
+    server.listen(port, options.host);
     server.on("error", onError);
     server.on("listening", onListening);
 

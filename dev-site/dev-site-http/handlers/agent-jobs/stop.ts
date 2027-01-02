@@ -1,6 +1,6 @@
 import { createHandler } from "@saflib/express";
 import type { ResponseBody } from "@saflib/dev-site-spec/operations/stopAgentJob";
-import { askRunner } from "./_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 
 /** Stop an agent job's containers, and the turn it's in. */
 export const stopAgentJobHandler = createHandler(async (req, res) => {

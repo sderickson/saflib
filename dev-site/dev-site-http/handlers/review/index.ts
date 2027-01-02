@@ -21,6 +21,8 @@ import { operationJsonSpec as deleteReviewCommentSpec } from "@saflib/dev-site-s
 import { deleteReviewCommentHandler } from "./delete-comment.ts";
 import { operationJsonSpec as putReviewApprovalSpec } from "@saflib/dev-site-spec/operations/putReviewApproval";
 import { putReviewApprovalHandler } from "./approval.ts";
+import { operationJsonSpec as listLandedReviewsSpec } from "@saflib/dev-site-spec/operations/listLandedReviews";
+import { listLandedReviewsHandler } from "./list-landed.ts";
 // END WORKFLOW AREA
 
 export function createReviewRouter(): IRouter {
@@ -37,6 +39,7 @@ export function createReviewRouter(): IRouter {
   router.post("/api/review/comments", ...createOperationScopedMiddleware(createReviewCommentSpec), createReviewCommentHandler);
   router.delete("/api/review/comments/:id", ...createOperationScopedMiddleware(deleteReviewCommentSpec), deleteReviewCommentHandler);
   router.put("/api/review/approval", ...createOperationScopedMiddleware(putReviewApprovalSpec), putReviewApprovalHandler);
+  router.get("/api/review/landed", ...createOperationScopedMiddleware(listLandedReviewsSpec), listLandedReviewsHandler);
   // END WORKFLOW AREA
 
   return router;

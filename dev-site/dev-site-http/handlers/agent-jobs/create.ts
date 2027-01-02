@@ -1,6 +1,6 @@
 import { createHandler } from "@saflib/express";
 import type { RequestBody, ResponseBody } from "@saflib/dev-site-spec/operations/createAgentJob";
-import { askRunner } from "./_runner.ts";
+import { askRunner } from "../../lib/runner.ts";
 
 /** Start an agent job. */
 export const createAgentJobHandler = createHandler(async (req, res) => {

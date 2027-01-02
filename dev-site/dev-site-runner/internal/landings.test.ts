@@ -24,8 +24,32 @@ describe("Landings", () => {
     all.start("shop", "a");
     expect(() => all.start("shop", "b")).toThrow("a is being landed");
     expect(() => all.start("blog", "a")).toThrow("no repository");
-    await vi.waitFor(() => expect(all.list()).toEqual([{ target: "shop", branch: "a", status: "failed", log: "CI failed\n" }]));
+    await vi.waitFor(() => expect(all.list()).toEqual([{ target: "shop", branch: "a", status: "failed", step: null, log: "CI failed\n" }]));
     expect(all.start("shop", "a").status).toBe("running");
+  });
+
+  const step = { action: "push", repository: "acme/shop", branch: "a-squashed", base: "main", commit: "abc", commits: [], checks: [], pull_request: null } as const;
+  const waits = `process.on("SIGTERM", () => process.exit(1)); process.on("message", (said) => { console.log(said); process.disconnect(); }); process.send({ type: "step", step: ${JSON.stringify(step)} });`;
+
+  it("waits for a yes to the step the developer saw", async () => {
+    const all = landings(waits);
+    all.start("shop", "a");
+    await vi.waitFor(() => expect(all.list()[0]).toMatchObject({ status: "running", step }));
+    expect(() => all.confirm("shop", "a", { action: "push", commit: "older" })).toThrow("isn't waiting any more");
+    expect(() => all.confirm("shop", "a", { action: "merge", commit: "abc" })).toThrow("isn't waiting any more");
+    expect(all.list()[0]!.log).toBe("");
+    expect(all.confirm("shop", "a", step).step).toBeNull();
+    expect(() => all.confirm("shop", "a", step)).toThrow("isn't waiting any more");
+    await vi.waitFor(() => expect(all.list()[0]).toMatchObject({ status: "landed", log: "deploy\n" }));
+  });
+
+  it("can be cancelled while it waits", async () => {
+    const all = landings(waits);
+    all.start("shop", "a");
+    await vi.waitFor(() => expect(all.list()[0]!.step).not.toBeNull());
+    all.cancel("shop", "a");
+    expect(() => all.confirm("shop", "a", step)).toThrow("isn't waiting any more");
+    await vi.waitFor(() => expect(all.list()[0]).toMatchObject({ status: "cancelled", step: null }));
   });
 
   it("cancels one, which cleans up first", async () => {

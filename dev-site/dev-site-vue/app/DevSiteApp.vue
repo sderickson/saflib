@@ -71,6 +71,7 @@
     <v-main class="dev-site-main">
       <router-view />
     </v-main>
+    <LandSheet v-if="sharing && !sharing.read_only" subdomain="" />
   </v-app>
 </template>
 
@@ -78,6 +79,7 @@
 import { inject } from "vue";
 import { useRoute } from "vue-router";
 import AgentSettingsMenu from "../components/AgentSettingsMenu.vue";
+import LandSheet from "../components/review/LandSheet.vue";
 import ScanStatus from "../components/ScanStatus.vue";
 import { useSharing } from "../sharing.ts";
 
@@ -90,9 +92,7 @@ function navActive(section: "ops" | "jobs" | "review" | "history" | "checkout" |
   if (section === "ops") return p === "/ops" || p.startsWith("/ops/");
   if (section === "jobs") return p === "/jobs" || p.startsWith("/jobs/");
   if (section === "review") return p === "/review";
-  if (section === "history") {
-    return p === "/history" || p.startsWith("/history/");
-  }
+  if (section === "history") return p === "/history";
   if (section === "checkout") {
     return p === "/checkout" || p.startsWith("/checkout/");
   }

@@ -14,14 +14,14 @@
           size="x-large"
           variant="outlined"
           height="120"
-          :to="historyPath"
+          :to="reviewPath"
           class="hub-cta"
         >
           <div class="text-left w-100 px-2">
             <div class="text-overline">Past</div>
-            <div class="text-h6">History</div>
+            <div class="text-h6">Review</div>
             <div class="text-caption text-medium-emphasis">
-              Analyzed commits over time
+              What a branch changed
             </div>
           </div>
         </v-btn>
@@ -69,12 +69,12 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    historyPath?: string;
+    reviewPath?: string;
     checkoutPath?: string;
     buildPath?: string;
   }>(),
   {
-    historyPath: "/history",
+    reviewPath: "/review",
     checkoutPath: "/checkout",
     buildPath: "/plans",
   },

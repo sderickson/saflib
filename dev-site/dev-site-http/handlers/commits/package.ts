@@ -6,7 +6,7 @@ import type {
 import { AnalyzedCommitNotFoundError } from "@saflib/dev-site-db/errors";
 import createError from "http-errors";
 import { getDevSiteHttpContext } from "../../context.ts";
-import { getCommitPackage } from "../../get-package.ts";
+import { getCommitPackage } from "../../lib/checkout/get-package.ts";
 
 export const getCommitPackageHandler = createHandler(async (req, res) => {
   const { dbKey, repo_root, product_root, mainRef } = getDevSiteHttpContext();
