@@ -145,7 +145,8 @@ Landing has `gh` use the token git has for the repository. Any program you run
 could read these files, and the repositories with them, but not change a
 repository. Your key only guards `main` once nothing else on your machine can
 push: sign `gh` out of any token that can (`gh auth logout`, and revoke it on
-GitHub).
+GitHub). Revoking the GitHub CLI app there also deletes the SSH keys that were
+added with `gh`, so add your key to your account again afterwards.
 
 To be asked only when something is pushed, have git read over HTTPS, in
 `~/.gitconfig`, with a `credential` section for each owner, spelled as it is in

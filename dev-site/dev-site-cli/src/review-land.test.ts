@@ -247,14 +247,17 @@ describe("landReview", () => {
     expect(git("ls-remote", "--heads", "origin", "topic-squashed") === "").toBe(action === "push");
   });
 
-  it("says so when the developer's key wasn't released for the merge", async () => {
+  it.each([
+    ["wasn't released", "sign_and_send_pubkey: signing failed for ED25519 from agent\\ngit@github.com: Permission denied (publickey).", "the use of your SSH key wasn't approved"],
+    ["isn't in their GitHub account", "git@github.com: Permission denied (publickey).", "GitHub doesn't know your SSH key"],
+  ])("says so when the developer's key %s", async (_, printed, problem) => {
     const { dir, site } = setup();
     const github = fakeGh([passed]);
     const noKey = () => {
       const hook = path.join(dir, "../remote.git/hooks/pre-receive");
-      writeFileSync(hook, '#!/bin/sh\necho "sign_and_send_pubkey: signing failed for ED25519 from agent" >&2\nexit 1\n', { mode: 0o755 });
+      writeFileSync(hook, `#!/bin/sh\nprintf '${printed}\\n' >&2\nexit 1\n`, { mode: 0o755 });
     };
-    await expect(landReview({ repo: dir, site, gh: beforeMerge(github.gh, noKey), sleep: noSleep })).rejects.toThrow(/wasn't merged: the use of your SSH key wasn't approved/);
+    await expect(landReview({ repo: dir, site, gh: beforeMerge(github.gh, noKey), sleep: noSleep })).rejects.toThrow(`wasn't merged: ${problem}`);
     expect(github.merges).toEqual([]);
   });
 

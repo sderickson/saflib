@@ -24,6 +24,7 @@ import {
   type JobSpec,
 } from "./job-docker.ts";
 import { deleteStack, startStack, type Stack } from "./stack.ts";
+import { describeUncommitted } from "./uncommitted.ts";
 
 const exec = promisify(execFile);
 const docker = async (args: string[]) => (await exec("docker", args, { maxBuffer: 64 * 1024 * 1024 })).stdout.trim();
@@ -349,7 +350,8 @@ export async function unsavedWork(id: string): Promise<string[]> {
   const job = await readJob(id);
   const unsaved: string[] = [];
   const [status, changed] = await Promise.all([docker(gitArgs(id, ["status", "--porcelain"])), changedRepos(job)]);
-  if (status) unsaved.push("changes the agent hasn't committed");
+  const uncommitted = describeUncommitted(status);
+  if (uncommitted) unsaved.push(uncommitted);
   for (const { sub, commit } of changed) {
     const has = await git(path.join(job.repo, sub), ["cat-file", "-e", `${commit}^{commit}`]).then(() => true, () => false);
     if (!has) unsaved.push(`commits on ${job.branch}${sub === "." ? "" : ` in ${sub}`} that haven't been fetched`);

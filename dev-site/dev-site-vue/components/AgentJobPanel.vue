@@ -136,6 +136,10 @@ watch(
   height: 100%;
   min-width: 0;
 }
+/* Vuetify's alerts would stretch to fill it. */
+.job > .v-alert {
+  flex: none;
+}
 .job__head {
   padding: 10px 12px;
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));

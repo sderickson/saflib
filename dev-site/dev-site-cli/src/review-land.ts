@@ -15,7 +15,7 @@ import { runGh } from "./run-gh.ts";
 import { appendFileSync } from "node:fs";
 import path from "node:path";
 import type { LandStep } from "@saflib/dev-site-runner/lib/land-messages";
-import { KEY_REFUSED, keyRefused, landStep, publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
+import { keyProblem, landStep, publishReview, type GhRunner, type PublishedRepo, type ReviewSite } from "./review-publish.ts";
 
 /** A local check: a shell command, run from the repo root, when its repo has changes (`repo` null: any repo). */
 export interface LandCheck {
@@ -443,7 +443,8 @@ async function merge(
       log(`  Merged ${pr.url}`);
       return;
     }
-    if (keyRefused(pushed.stderr)) throw new Error(`${pr.url} wasn't merged: ${KEY_REFUSED}`);
+    const problem = keyProblem(pushed.stderr);
+    if (problem) throw new Error(`${pr.url} wasn't merged: ${problem}`);
     const now = fetchBase();
     // It may have got there although the connection then failed.
     if (tryGit(repo, ["merge-base", "--is-ancestor", commit, now])) {
