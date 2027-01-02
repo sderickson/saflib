@@ -129,15 +129,27 @@ each landing asks twice, to push the branch and, once CI has passed, to merge.
 what it's about to do and waits for your click (or Enter, with `npm run land`).
 Refuse a request you didn't just start that way.
 
-The rest needs only a fine-grained GitHub token that can't push or merge: "Pull
+The rest needs only a GitHub token that can't push or merge, and `git` and `gh`
+on your machine can do with the same one. Make a fine-grained token with "Pull
 requests" read and write, and "Contents", "Actions" and "Commit statuses" read.
-Save it in 1Password and name it in `saf-products.json` as
-`"github_token_ref": "op://…"`, and nothing keeps it after a landing. Your key
-only guards `main` once nothing else on your machine can push: sign `gh` out of
-any token that can (`gh auth logout`, and revoke it on GitHub).
+One covers a single owner's repositories, so make one for each owner: you, and
+any organization. Save each in a file only you can read, for git's own `store`
+helper (in zsh; paste the token when it asks):
+
+```zsh
+owner=your-org
+mkdir -p ~/.config/git && read -rs "token?Token for $owner: " && printf 'protocol=https\nhost=github.com\nusername=x-access-token\npassword=%s\n\n' "$token" | git credential-store --file ~/.config/git/github-$owner store; unset token
+```
+
+Landing has `gh` use the token git has for the repository. Any program you run
+could read these files, and the repositories with them, but not change a
+repository. Your key only guards `main` once nothing else on your machine can
+push: sign `gh` out of any token that can (`gh auth logout`, and revoke it on
+GitHub).
 
 To be asked only when something is pushed, have git read over HTTPS, in
-`~/.gitconfig`:
+`~/.gitconfig`, with a `credential` section for each owner, spelled as it is in
+the address of its repositories:
 
 ```ini
 [url "https://github.com/"]
@@ -147,9 +159,9 @@ To be asked only when something is pushed, have git read over HTTPS, in
 	pushInsteadOf = git@github.com:
 	pushInsteadOf = ssh://git@github.com/
 	pushInsteadOf = https://github.com/
-[credential "https://github.com"]
+[credential "https://github.com/your-org"]
 	helper =
-	helper = !gh auth git-credential
+	helper = store --file ~/.config/git/github-your-org
 ```
 
 ### Deploying

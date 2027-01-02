@@ -4,9 +4,7 @@ import { spawnSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import type { LandMessage, LandStep } from "@saflib/dev-site-runner/lib/land-messages";
 import { landReview, type CiFailure, type CiFailureChoice, type LandCheck } from "../../../src/review-land.ts";
-import { signInToGithub } from "../../../src/github-token.ts";
 import { goAhead } from "../../../src/go-ahead.ts";
-import { findGithubTokenRef } from "../../../src/products.ts";
 import { landBranch } from "../../../src/land-branch.ts";
 import { siteUrl, reviewSite, submoduleSites } from "../../../src/review-site.ts";
 
@@ -35,12 +33,7 @@ export const addReviewLandCommand = (review: Command) => {
     .option("--no-approval", "Merge without waiting for an approval on the Review page")
     .option("--branch <branch>", "Land this approved branch rather than the one checked out, leaving the checkout alone. CI runs the tests: --check and --submodule don't apply")
     .option("--repo <name>", "With --branch: what the dev site calls this repository, when it isn't its own (e.g. @shop)")
-    .option("--github-token-ref <ref>", "1Password reference (op://…) to the GitHub token to land with (default: github_token_ref in the saf-products.json above this repository; without one, your own git and gh)")
-    .action(async (options: { githubTokenRef?: string; branch?: string; repo?: string; url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean; approval: boolean }) => {
-      const tokenRef = options.githubTokenRef ?? findGithubTokenRef(process.cwd());
-      const signIn = () => {
-        if (tokenRef) signInToGithub(tokenRef, (line) => console.log(line));
-      };
+    .action(async (options: { branch?: string; repo?: string; url?: string; submodule: string[]; check: string[]; remote: string; cleanup: boolean; approval: boolean }) => {
       if (options.branch) {
         const site = reviewSite(siteUrl(options), options.repo, options.branch);
         // Asked to stop, it does where it waits, which is never once it's merging.
@@ -52,7 +45,7 @@ export const addReviewLandCommand = (review: Command) => {
         const sleep = (ms: number) => setTimeout(ms, undefined, { signal: stop.signal }).then(() => {}, () => stop.signal.throwIfAborted());
         const confirm = process.send ? (step: LandStep) => confirmFromSite(step, stop.signal) : confirmInTerminal;
         try {
-          await landBranch({ sleep, confirm, repo: process.cwd(), branch: options.branch, site, remote: options.remote, ...(tokenRef ? { signIn } : {}), log: (line) => console.log(line) });
+          await landBranch({ sleep, confirm, repo: process.cwd(), branch: options.branch, site, remote: options.remote, log: (line) => console.log(line) });
         } finally {
           process.off("disconnect", cancel);
           // Or it would keep this process going.
@@ -60,7 +53,6 @@ export const addReviewLandCommand = (review: Command) => {
         }
         return;
       }
-      signIn();
       const submodules = submoduleSites(options.submodule, siteUrl(options));
       const scopes = [".", ...Object.keys(submodules)];
       const checks: LandCheck[] = options.check.map((c) => {
@@ -96,7 +88,7 @@ function confirmFromSite(step: LandStep, signal: AbortSignal): Promise<void> {
 
 /** Says what the developer is about to be asked for, and waits for Enter. Without a terminal there's nobody to ask, so it stops. */
 async function confirmInTerminal(step: LandStep): Promise<void> {
-  const what = step.action === "sign-in" ? `Read the GitHub token from 1Password, for ${step.repository}` : step.action === "push" ? `Push ${step.branch} to ${step.repository}` : `Merge ${step.branch} into ${step.base} of ${step.repository}`;
+  const what = step.action === "push" ? `Push ${step.branch} to ${step.repository}` : `Merge ${step.branch} into ${step.base} of ${step.repository}`;
   console.log([`\n${what}, at ${step.commit.slice(0, 9)}:`, ...step.commits.map(({ hash, subject }) => `  ${hash.slice(0, 9)} ${subject}`)].join("\n"));
   if (!process.stdin.isTTY) {
     throw new Error("There's nobody here to say yes to that, so it wasn't done. Land from a terminal, or from the dev site; one that was already running needs a restart (`saf-dev-site up`) to be able to ask.");
@@ -104,7 +96,7 @@ async function confirmInTerminal(step: LandStep): Promise<void> {
   notifyReviewer(`${what}?`);
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
-    await rl.question(`Press Enter to go ahead (${step.action === "sign-in" ? "1Password" : "your SSH key"} is asked for next), or Ctrl-C to stop. `);
+    await rl.question(`Press Enter to go ahead (your SSH key is asked for next), or Ctrl-C to stop. `);
   } finally {
     rl.close();
   }

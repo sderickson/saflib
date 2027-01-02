@@ -11,7 +11,7 @@
  * each merge is pinned to the commit that was checked.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { withoutGithubToken } from "./github-token.ts";
+import { runGh } from "./run-gh.ts";
 import { appendFileSync } from "node:fs";
 import path from "node:path";
 import type { LandStep } from "@saflib/dev-site-runner/lib/land-messages";
@@ -199,10 +199,7 @@ function checksOn(gh: GhRunner, repo: string, sha: string): Check[] {
   ];
 }
 
-const defaultGh: GhRunner = (args, cwd) =>
-  execFileSync("gh", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-
-const defaultRunCheck = (command: string, cwd: string) => spawnSync(command, { cwd, shell: true, stdio: "inherit", env: withoutGithubToken(process.env) }).status === 0;
+const defaultRunCheck = (command: string, cwd: string) => spawnSync(command, { cwd, shell: true, stdio: "inherit" }).status === 0;
 
 function git(cwd: string, args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -482,7 +479,7 @@ async function landSteps(
   step: (name: string) => void,
   root: string,
 ): Promise<LandResult["merged"]> {
-  const gh = options.gh ?? defaultGh;
+  const gh = options.gh ?? runGh;
   const runCheck = options.runCheck ?? defaultRunCheck;
   const wait = {
     sleep: options.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms))),

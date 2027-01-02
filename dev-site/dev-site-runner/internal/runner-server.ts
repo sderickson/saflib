@@ -58,7 +58,7 @@ async function route({ runner, landings, deployments, repos }: Services, req: ht
   if (root === "landings" && id === "confirm" && req.method === "POST") {
     const body = await readBody(req);
     const action = text(body, "action");
-    if (action !== "sign-in" && action !== "push" && action !== "merge") throw new RunnerError(400, '"action" is "sign-in", "push" or "merge".');
+    if (action !== "push" && action !== "merge") throw new RunnerError(400, '"action" is "push" or "merge".');
     return { landing: landings.confirm(text(body, "target"), text(body, "branch"), { action, commit: text(body, "commit") }) };
   }
   if (root === "landings" && id === "cancel" && req.method === "POST") {

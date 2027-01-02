@@ -24,8 +24,6 @@ it("goes through the steps of landing, and waits for each yes", async () => {
   }, WAIT);
 
   await client.land({ target: "shop", branch });
-  const first = await waits("sign-in");
-  await client.confirmLanding({ target: "shop", branch, action: first.action, commit: first.commit });
   const push = await waits("push");
   expect(push.commits.map(({ subject }) => subject)).toEqual(["Say how tags work", "Add tags to products"]);
   await client.cancelLanding({ target: "shop", branch });

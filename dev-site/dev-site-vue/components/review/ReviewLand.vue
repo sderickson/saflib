@@ -11,7 +11,7 @@
       >
         {{ landing?.status === "failed" || landing?.status === "cancelled" ? "Try again" : `Land${base ? ` into ${base}` : ""}` }}
       </v-btn>
-      <v-btn v-if="landing?.step" size="small" color="primary" variant="flat" data-test="land-next" @click="sheet.open({ repo, branch })">{{ { "sign-in": "Get the GitHub token", push: "Push the branch", merge: `Merge into ${landing.step.base}` }[landing.step.action] }}…</v-btn>
+      <v-btn v-if="landing?.step" size="small" color="primary" variant="flat" data-test="land-next" @click="sheet.open({ repo, branch })">{{ { push: "Push the branch", merge: `Merge into ${landing.step.base}` }[landing.step.action] }}…</v-btn>
       <v-btn v-if="landing?.status === 'running'" size="small" variant="text" :loading="cancel.isPending.value" :disabled="cancelling" data-test="cancel-landing" @click="cancel.mutate({ branch, ...(repo ? { repo } : {}) })">
         {{ cancelling ? "Cancelling" : "Cancel" }}
       </v-btn>
