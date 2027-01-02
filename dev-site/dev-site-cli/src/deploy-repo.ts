@@ -73,7 +73,7 @@ export async function deployRepo(options: DeployOptions): Promise<{ commit: stri
     const changing = new Set(plan.deploys.map(({ dir }) => dir));
     const replaced = new Set(plan.deploys.map(({ from }) => from));
     const kept = checked.filter(({ dir }) => !changing.has(dir) && !plan.skipped.includes(dir)).flatMap((deploy) => deploy.diff.deployedCommit ?? []);
-    const same = [...new Set(kept)].filter((from) => from !== commit && !replaced.has(from) && !from.endsWith("-dirty"));
+    const same = [...new Set(kept)].filter((from) => from !== commit && !replaced.has(from));
     if (!steps.length) {
       log("Nothing to deploy: production already runs this.");
       return { commit, same };

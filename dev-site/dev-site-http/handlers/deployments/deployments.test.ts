@@ -8,7 +8,7 @@ import { createDeploymentsRouter } from "./index.ts";
 describe("deployments", () => {
   let lease: DevSiteHttpAppLease;
   const runner = new RunnerClient("/nowhere");
-  const deployment = { target: "shop", branch: null, status: "checking" as const, comparison: null, plan: null, log: "", commit: "a", same: ["b"], ended_at: null };
+  const deployment = { target: "shop", branch: null, status: "checking" as const, comparison: null, plan: null, log: "", commit: "a", same: ["b"], compared_at: null, ended_at: null };
   const seen = { repo: "@shop", branch: null, status: "checking", comparison: null, plan: null, log: "", ended_at: null };
 
   beforeAll(() => {

@@ -6,13 +6,14 @@ import { stubGlobals } from "@saflib/vue/testing";
 import OpsPage from "./OpsPage.vue";
 import { mountTestApp } from "../test-app.ts";
 
+const behind = { commit: "fedcba9876543", date: "2026-01-02T00:00:00.000Z", subject: "Mask codes", behind: 22, days_behind: 12 };
 const products = [
-  fakeOpsProduct({ id: "blog", name: "Blog", state: "unreachable", message: "HTTP 502", tone: "bad", tiles: [] }),
+  fakeOpsProduct({ id: "blog", name: "Blog", repo: "blog", state: "unreachable", message: "HTTP 502", tone: "bad", tiles: [] }),
   fakeOpsProduct({
     tone: "bad",
     target: "store",
     last_deploy: { at: "2026-01-02T00:00:00.000Z", commit: "abc", compared: "behind" },
-    saflib: { commit: "fedcba9876543", date: "2026-01-02T00:00:00.000Z", subject: "Mask codes", behind: 22, days_behind: 12 },
+    saflib: behind,
     tiles: [{ key: "issues", group: "system", label: "Issues", value: "2 open issues", detail: "", tone: "bad" }],
     attention: [
       { kind: "issues", key: "issues", summary: "2 open issues: Boom", tone: "bad" },
@@ -40,9 +41,19 @@ describe("OpsPage", () => {
     expect(rows[1]!.text()).toContain("2 open issues");
   });
 
-  it("says how far behind each product's saflib is", async () => {
-    const cells = (await mount("Shop")).findAll("[data-test=ops-saflib]").map((cell) => cell.text());
-    expect(cells).toEqual(["–", "22 commits, 12 days"]);
+  it("puts products under their repository, with its saflib and one way to deploy them", async () => {
+    server.use(
+      ...opsProductsHandlers([
+        fakeOpsProduct({ id: "store", name: "Store", repo: "store", target: "store", saflib: behind, tone: "bad" }),
+        fakeOpsProduct({ id: "blog", name: "Blog", repo: "blog" }),
+        fakeOpsProduct({ id: "forum", name: "Forum", repo: "store", target: "store", saflib: behind }),
+      ]),
+    );
+    const groups = (await mount("Forum")).findAll("tbody");
+    expect(groups.map((group) => group.findAll("[data-test=ops-row] th").map((cell) => cell.text()))).toEqual([["Store", "Forum"], ["Blog"]]);
+    expect(groups[0]!.find("[data-test=ops-repo]").text()).toContain("saflib is 22 commits, 12 days behind");
+    expect(groups[0]!.findAll("button")).toHaveLength(1);
+    expect(groups[1]!.find("button").exists()).toBe(false); // The job runner doesn't know its repository.
   });
 
   it("says what's out of date, and deploys its repository from there", async () => {
@@ -50,22 +61,29 @@ describe("OpsPage", () => {
     server.use(
       http.post("*/api/deployments", async ({ request }) => {
         asked.push(await request.json());
-        return HttpResponse.json({ deployment: { repo: "@store", branch: null, status: "checking", plan: null, log: "", ended_at: null } });
+        return HttpResponse.json({ deployment: { repo: "@store", branch: null, status: "checking", comparison: null, plan: null, log: "", ended_at: null } });
       }),
     );
     const wrapper = await mount("Shop");
-    const cells = wrapper.findAll("[data-test=ops-deploy]");
-    expect(cells[0]!.find("button").exists()).toBe(false); // Its repository isn't known.
-    expect(cells[1]!.text()).toContain("Out of date");
-    await cells[1]!.find("button").trigger("click");
+    expect(wrapper.findAll("[data-test=ops-deploy]")[1]!.text()).toContain("Out of date");
+    const button = await vi.waitFor(() => wrapper.get("[data-test=deploy] button"));
+    await button.trigger("click");
     await vi.waitFor(() => expect(asked).toEqual([{ repo: "@store" }]));
-    expect(wrapper.find("[data-test=ops-deploy-panel]").text()).toContain("Deploying store, with all its products: Shop.");
+  });
+
+  it("says what was deployed, at the end of its log", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
+    const plan = { commit: "abc", deploys: [{ dir: "blog/deploy", changes: ["app"], from: null }], skipped: [], warnings: [], servers: ["box"] };
+    server.use(http.get("*/api/deployments", () => HttpResponse.json({ problem: null, deployments: [{ repo: "@store", branch: null, status: "deployed", comparison: null, plan, log: "== up", ended_at: new Date().toISOString() }] })));
+    const wrapper = await mount("Deployed blog/deploy. Anything else already matched.");
+    expect(wrapper.get("pre").element.scrollTop).toBe(900);
   });
 
   it("shows a deploy that's going on already", async () => {
-    server.use(http.get("*/api/deployments", () => HttpResponse.json({ problem: null, deployments: [{ repo: "@store", branch: "topic", status: "deploying", plan: null, log: "== up", ended_at: null }] })));
+    server.use(http.get("*/api/deployments", () => HttpResponse.json({ problem: null, deployments: [{ repo: "@store", branch: "topic", status: "deploying", comparison: null, plan: null, log: "== up", ended_at: null }] })));
     const wrapper = await mount("Deploying. You can look at other things.");
     expect(wrapper.find("[data-test=cancel-deploy]").text()).toBe("Cancel");
+    expect(wrapper.get("[data-test=deploy]").text()).toContain("topic:");
   });
 
   it("lists other trouble without repeating what a column shows", async () => {

@@ -62,7 +62,7 @@ describe("Deployments", () => {
     await next.load();
     next.start("shop", null);
     await reaches(next, "failed");
-    expect(next.list()[0]).toMatchObject({ branch: null, commit: COMMIT, same: ["old"] });
+    expect(next.list()[0]).toMatchObject({ branch: null, commit: COMMIT, same: ["old"], compared_at: expect.any(String) });
   });
 
   it("deploys one thing in a repository at a time, and only where there are products", async () => {

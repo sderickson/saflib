@@ -15,7 +15,8 @@ thrown away when you stop it (Ctrl-C); Build is the exception, as it runs this
 checkout's real workflows. Landing and deploying are pretend: they go through
 the same screens and waits, but push, merge and deploy nothing and ask for no
 keys. It starts with a made-up product, `shop`, with a branch to approve, land
-and deploy, and this branch's review notes, when the real site has them.
+and deploy, made-up products on its Ops page, and this branch's review notes,
+when the real site has them.
 `-- --fail` has landings and deploys fail near the end, and `-- --port` picks
 another port.
 

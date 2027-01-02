@@ -26,6 +26,11 @@ export function otherAttention(product: OpsProduct): OpsProduct["attention"] {
   return product.attention.filter((item) => !shown.has(item.key) && item.key !== "heartbeat");
 }
 
+/** Products under the repository each is in, in the order that each repository's first comes. */
+export function groupByRepo(products: OpsProduct[]): { repo: string; target: OpsProduct["target"]; saflib: OpsProduct["saflib"]; products: OpsProduct[] }[] {
+  return [...Map.groupBy(products, ({ repo }) => repo)].map(([repo, all]) => ({ repo, target: all[0]!.target, saflib: all[0]!.saflib, products: all }));
+}
+
 /** How far a product's saflib is behind, short enough for a column: "22 commits, 12 days". Null when it isn't. */
 export function saflibBehind({ behind, days_behind }: NonNullable<OpsProduct["saflib"]>): string | null {
   if (!behind) return null;
