@@ -1,24 +1,26 @@
 confirmDeployment:
-  summary: Deploy what was checked
+  summary: Go ahead with what a deploy waits with
   operationId: confirmDeployment
   x-public: true
   description: >
-    Deploys what the plan lists, one after the other. It can't be stopped
-    after this.
+    `compare` connects to production and sees what would change. `deploy`
+    deploys what the plan lists, one after the other. Each uses the developer's
+    SSH key, so their SSH agent may ask them next.
   requestBody:
     required: true
     content:
       application/json:
         schema:
           type: object
-          required: [ repo, commit ]
+          required: [ repo, action, commit ]
           additionalProperties: false
           properties:
             repo: { type: string, pattern: "^@[^/]+$", description: "Which product's repository, as `@<id>`." }
-            commit: { type: string, minLength: 1, description: "The commit whose plan was shown." }
+            action: { type: string, enum: [ compare, deploy ], description: "What was shown: what it connects to, or its plan." }
+            commit: { type: string, minLength: 1, description: "The commit that was shown." }
   responses:
     "200":
-      description: It is being deployed.
+      description: It is going ahead.
       content:
         application/json:
           schema:
@@ -32,7 +34,7 @@ confirmDeployment:
         application/json:
           schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }
     "409":
-      description: That plan isn't waiting any more.
+      description: That isn't waiting any more.
       content:
         application/json:
           schema: { $ref: "pkg:@saflib/openapi/schemas/error.yaml" }

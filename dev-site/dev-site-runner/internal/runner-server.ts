@@ -70,7 +70,11 @@ async function route({ runner, landings, deployments, repos }: Services, req: ht
     if (req.method === "POST") {
       const body = await readBody(req);
       const target = text(body, "target");
-      if (id === "confirm") return { deployment: deployments.confirm(target, text(body, "commit")) };
+      if (id === "confirm") {
+        const action = text(body, "action");
+        if (action !== "compare" && action !== "deploy") throw new RunnerError(400, '"action" is "compare" or "deploy".');
+        return { deployment: deployments.confirm(target, action, text(body, "commit")) };
+      }
       if (id === "cancel") return { deployment: deployments.cancel(target) };
       const landing = landings.list().find((other) => other.target === target && other.status === "running");
       if (landing) throw new RunnerError(409, `${landing.branch} is being landed. Wait for it to finish.`);

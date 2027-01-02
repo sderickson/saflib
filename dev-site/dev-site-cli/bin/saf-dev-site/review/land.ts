@@ -2,10 +2,10 @@ import type { Command } from "commander";
 import { createInterface } from "node:readline/promises";
 import { spawnSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
-import { GO_AHEAD } from "@saflib/dev-site-runner/lib/deploy-messages";
 import type { LandMessage, LandStep } from "@saflib/dev-site-runner/lib/land-messages";
 import { landReview, type CiFailure, type CiFailureChoice, type LandCheck } from "../../../src/review-land.ts";
 import { signInToGithub } from "../../../src/github-token.ts";
+import { goAhead } from "../../../src/go-ahead.ts";
 import { findGithubTokenRef } from "../../../src/products.ts";
 import { landBranch } from "../../../src/land-branch.ts";
 import { siteUrl, reviewSite, submoduleSites } from "../../../src/review-site.ts";
@@ -88,21 +88,10 @@ export const addReviewLandCommand = (review: Command) => {
 
 /** Shows a step on the dev site, through the runner that started this, and waits for a yes there. */
 function confirmFromSite(step: LandStep, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const done = () => {
-      process.off("message", answer);
-      signal.removeEventListener("abort", stop);
-    };
-    const answer = (message: unknown) => {
-      if (message === GO_AHEAD) (done(), resolve());
-    };
-    const stop = () => (done(), reject(signal.reason as Error));
-    if (signal.aborted) return reject(signal.reason as Error);
-    process.on("message", answer);
-    signal.addEventListener("abort", stop);
-    console.log(`  Waiting for your yes to ${step.action}`);
-    process.send!({ type: "step", step } satisfies LandMessage);
-  });
+  const yes = goAhead(signal);
+  console.log(`  Waiting for your yes to ${step.action}`);
+  process.send!({ type: "step", step } satisfies LandMessage);
+  return yes;
 }
 
 /** Says what the developer is about to be asked for, and waits for Enter. Without a terminal there's nobody to ask, so it stops. */

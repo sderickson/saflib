@@ -58,6 +58,8 @@ async function deploy(options: Partial<DeployOptions> = {}) {
     repo,
     branch: null,
     log: () => {},
+    confirmCompare: async () => {},
+    connect: async () => async () => {},
     confirm: async (plan) => void plans.push(plan),
     diff: async (deployDir) => {
       checkout = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: deployDir, encoding: "utf8" }).trim();
@@ -196,6 +198,33 @@ describe("deployRepo", () => {
     const run = vi.fn(async () => stop.abort());
     await expect(deploy({ signal: stop.signal, run })).rejects.toThrow("Cancelled. Deployed before that: deploy. As they were: blog/deploy, shop/deploy.");
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks before each time it connects, and connects to all it needs before it starts", async () => {
+    write("blog/deploy/env.remote", "SSH_HOSTNAME=elsewhere\n");
+    commit("move the blog");
+    push();
+    unchanged = ["blog/deploy"];
+    const order: string[] = [];
+    await deploy({
+      confirmCompare: async ({ servers }) => void order.push(`compare ${servers}?`),
+      confirm: async ({ servers }) => void order.push(`deploy ${servers}?`),
+      connect: async (servers) => {
+        order.push(`connect ${servers}`);
+        return async () => void order.push("disconnect");
+      },
+      run: async () => void order.push("run"),
+    });
+    expect(order).toEqual(["compare nowhere,elsewhere?", "connect nowhere,elsewhere", "disconnect", "deploy nowhere?", "connect nowhere", "run", "run", "run", "disconnect"]);
+  });
+
+  it("doesn't connect when the answer is no, and disconnects when a deploy fails", async () => {
+    const connect = vi.fn();
+    await expect(deploy({ connect, confirmCompare: async () => Promise.reject(new Error("Cancelled.")) })).rejects.toThrow("Cancelled.");
+    expect(connect).not.toHaveBeenCalled();
+    const disconnect = vi.fn(async () => {});
+    await expect(deploy({ connect: async () => disconnect, run: async () => Promise.reject(new Error("unhealthy")) })).rejects.toThrow("unhealthy");
+    expect(disconnect).toHaveBeenCalledTimes(2);
   });
 
   it("deploys nothing once it's called off", async () => {

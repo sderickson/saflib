@@ -157,9 +157,14 @@ To be asked only when something is pushed, have git read over HTTPS, in
 "Deploy" is on the Ops page, for a product that's out of date with the main
 branch, and deploys everything in its repository. It's also on a branch that
 has landed, and, as "Deploy without landing", on
-one that's approved, to try it in production first. It compares each of the
-repository's deploys with production, then shows what would change and waits
-for your yes. Nothing is deployed before that. What differs is then deployed
+one that's approved, to try it in production first. A full-screen sheet asks
+before it connects to production; it then compares each of the repository's
+deploys with what's running, and a second sheet shows what would change and
+waits for your yes. Nothing is deployed before that. Each yes uses your SSH key
+once per server, straight away, however many steps follow, so a key that
+1Password asks about every time is asked for twice in all with one server. A
+connection that drops midway is made again when it's next needed, which asks
+once more. What differs is then deployed
 in order, the platform (`deploy/`) first; the rest is left alone.
 
 "Cancel" works until production starts to change: the images are built, and the

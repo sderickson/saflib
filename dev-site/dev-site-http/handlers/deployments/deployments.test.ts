@@ -8,8 +8,8 @@ import { createDeploymentsRouter } from "./index.ts";
 describe("deployments", () => {
   let lease: DevSiteHttpAppLease;
   const runner = new RunnerClient("/nowhere");
-  const deployment = { target: "shop", branch: null, status: "checking" as const, plan: null, log: "", commit: "a", same: ["b"], ended_at: null };
-  const seen = { repo: "@shop", branch: null, status: "checking", plan: null, log: "", ended_at: null };
+  const deployment = { target: "shop", branch: null, status: "checking" as const, comparison: null, plan: null, log: "", commit: "a", same: ["b"], ended_at: null };
+  const seen = { repo: "@shop", branch: null, status: "checking", comparison: null, plan: null, log: "", ended_at: null };
 
   beforeAll(() => {
     lease = createDevSiteHttpApp({ runner, mounts: [{ kind: "router", createRouter: createDeploymentsRouter }] });
@@ -24,10 +24,10 @@ describe("deployments", () => {
     runner.cancelDeployment = vi.fn(async () => ({ deployment }));
     expect((await request(lease.app).post("/api/deployments").send({ repo: "@shop" })).body).toEqual({ deployment: seen });
     await request(lease.app).post("/api/deployments").send({ repo: "@shop", branch: "topic" });
-    await request(lease.app).put("/api/deployments/confirm").send({ repo: "@shop", commit: "abc" });
+    await request(lease.app).put("/api/deployments/confirm").send({ repo: "@shop", action: "deploy", commit: "abc" });
     await request(lease.app).put("/api/deployments/cancel").send({ repo: "@shop" });
     expect(vi.mocked(runner.deploy).mock.calls).toEqual([[{ target: "shop", branch: null }], [{ target: "shop", branch: "topic" }]]);
-    expect(runner.confirmDeployment).toHaveBeenCalledWith({ target: "shop", commit: "abc" });
+    expect(runner.confirmDeployment).toHaveBeenCalledWith({ target: "shop", action: "deploy", commit: "abc" });
     expect(runner.cancelDeployment).toHaveBeenCalledWith({ target: "shop" });
   });
 

@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { connectionArgs } from "./connection.ts";
 import {
   describeTarget,
   requireRemote,
@@ -161,7 +162,7 @@ export async function captureRemote(
 ): Promise<string> {
   const { sshHostname } = requireRemote(config);
   return new Promise((resolve, reject) => {
-    const child = spawn("ssh", [sshHostname, "bash -s"], {
+    const child = spawn("ssh", [...connectionArgs(sshHostname), sshHostname, "bash -s"], {
       stdio: ["pipe", "pipe", "inherit"],
     });
     let out = "";
@@ -219,7 +220,7 @@ export async function runRemote(
 ): Promise<void> {
   const { sshHostname } = requireRemote(config);
   announceTarget(config);
-  await run("ssh", [sshHostname, "bash -s"], {
+  await run("ssh", [...connectionArgs(sshHostname), sshHostname, "bash -s"], {
     input: remotePayload(config, script, extraEnv),
   });
 }
@@ -249,7 +250,7 @@ export async function syncAssets(config: DeployConfig): Promise<void> {
   }
   try {
     console.log("Uploading…");
-    await run("sftp", ["-q", sshHostname], {
+    await run("sftp", ["-q", ...connectionArgs(sshHostname), sshHostname], {
       input: `put ${shellQuote(zipPath)} ${shellQuote(`${remoteZipPath}/${zipName}`)}\nexit\n`,
     });
     console.log("Extracting on the server…");

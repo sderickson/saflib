@@ -71,7 +71,10 @@
     <v-main class="dev-site-main">
       <router-view />
     </v-main>
-    <LandSheet v-if="sharing && !sharing.read_only" subdomain="" />
+    <template v-if="sharing && !sharing.read_only">
+      <LandSheet subdomain="" />
+      <DeploySheet subdomain="" />
+    </template>
   </v-app>
 </template>
 
@@ -79,6 +82,7 @@
 import { inject } from "vue";
 import { useRoute } from "vue-router";
 import AgentSettingsMenu from "../components/AgentSettingsMenu.vue";
+import DeploySheet from "../components/review/DeploySheet.vue";
 import LandSheet from "../components/review/LandSheet.vue";
 import ScanStatus from "../components/ScanStatus.vue";
 import { useSharing } from "../sharing.ts";

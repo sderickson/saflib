@@ -82,7 +82,7 @@ it("follows a branch from nothing to production, however it's merged", async () 
   // Tried out in production first.
   const head = git("rev-parse", "HEAD");
   running = { current: { started_at: "2026-01-02", release_commit_root: head }, deploys: [] };
-  const deployed = { target: "store", branch, status: "deployed" as const, plan: null, log: "", commit: head, same: [], ended_at: new Date(Date.now() + 1).toISOString() };
+  const deployed = { target: "store", branch, status: "deployed" as const, comparison: null, plan: null, log: "", commit: head, same: [], ended_at: new Date(Date.now() + 1).toISOString() };
   deployments = [deployed];
   await new Promise((resolve) => setTimeout(resolve, 5));
   expect(await stage()).toEqual({ name: "land", detail: "Running in Shop, without having landed." });
@@ -131,7 +131,7 @@ it("lists branches under review that aren't a job's, until they're done", async 
   const ended_at = new Date(0).toISOString();
   const other = git("rev-parse", "main~1");
   running = { current: { started_at: "2026-01-04", release_commit_root: other }, deploys: [] };
-  deployments = [{ target: "store", branch: null, status: "deployed", plan: null, log: "", commit: head, same: [other], ended_at }];
+  deployments = [{ target: "store", branch: null, status: "deployed", comparison: null, plan: null, log: "", commit: head, same: [other], ended_at }];
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 130_000 });
   expect((await branches())[0].stage).toEqual({ name: "done", detail: "Running in Shop." });
   vi.useRealTimers();

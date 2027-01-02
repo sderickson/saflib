@@ -6,7 +6,7 @@ import type { DevSiteResponseBody } from "@saflib/dev-site-spec";
 import ReviewPage from "./ReviewPage.vue";
 import { resetReviewMarksForTests } from "../review-marks.ts";
 import { router } from "./test_router.ts";
-import { useLandSheet } from "../land-sheet.ts";
+import { useLandSheet } from "../sheets.ts";
 import { autoUnmountEachTest, mountTestApp } from "../test-app.ts";
 
 type Review = DevSiteResponseBody["getBranchReview"][200];
