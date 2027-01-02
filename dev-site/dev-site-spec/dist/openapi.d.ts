@@ -1644,7 +1644,7 @@ export interface components {
                 /** @description The product repository's commit. */
                 commit: string | null;
                 /**
-                 * @description With the repository's main branch, as last fetched. `current`: it runs all of it. `behind`: main has more. `unlanded`: it isn't on main, such as a branch being tried out. `uncommitted`: it was deployed along with changes that weren't committed. Null when that can't be told.
+                 * @description With the repository's main branch, as last fetched. `current`: it runs all of it. `behind`: main has more. `unlanded`: it isn't on main, such as a branch being tried out. `uncommitted`: it was deployed along with changes that weren't committed, and hasn't been found the same as main since. Null when that can't be told.
                  * @enum {string|null}
                  */
                 compared: "current" | "behind" | "unlanded" | "uncommitted" | null;
@@ -1753,10 +1753,10 @@ export interface components {
             /** @description What it waits for the developer's yes to, while it's `running`; null when it isn't waiting. */
             step: null | {
                 /**
-                 * @description `sign-in`: read the GitHub token from 1Password. `push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch.
+                 * @description `push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch.
                  * @enum {string}
                  */
-                action: "sign-in" | "push" | "merge";
+                action: "push" | "merge";
                 /** @description The repository on GitHub, as `owner/name`, or its address elsewhere. */
                 repository: string;
                 /** @description The branch that's pushed, or merged and then deleted. */
@@ -3760,7 +3760,7 @@ export interface operations {
                      * @description The action of the step that was shown.
                      * @enum {string}
                      */
-                    action: "sign-in" | "push" | "merge";
+                    action: "push" | "merge";
                     /** @description The commit of the step that was shown. */
                     commit: string;
                 };

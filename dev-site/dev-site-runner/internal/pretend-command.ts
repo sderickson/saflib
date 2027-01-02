@@ -28,7 +28,7 @@ const goAhead = () => new Promise<void>((resolve) => process.once("message", (me
 async function land(branch: string) {
   const commit = git("rev-parse", branch);
   const commits = git("log", "--format=%H %s", `main..${branch}`).split("\n").filter(Boolean).map((line) => ({ hash: line.slice(0, 40), subject: line.slice(41) }));
-  const step: LandStep = { action: "sign-in", repository: `pretend/${values.repo?.slice(1) ?? "saflib"}`, branch: `${branch}-squashed`, base: "main", commit, commits: [], checks: [], pull_request: null };
+  const step: LandStep = { action: "push", repository: `pretend/${values.repo?.slice(1) ?? "saflib"}`, branch: `${branch}-squashed`, base: "main", commit, commits, checks: [], pull_request: null };
   const ask = async (next: Partial<LandStep>) => {
     const yes = goAhead();
     await send({ type: "step", step: { ...step, ...next } });
@@ -37,13 +37,12 @@ async function land(branch: string) {
   };
   const pull_request = `https://github.com/${step.repository}/pull/1`;
   await sleep(SHORT_MS);
-  await ask({});
   console.log("Publishing, so each PR is its branch's current squash");
-  await ask({ action: "push", commits });
+  await ask({});
   console.log(`  Push: created\n  Opened ${pull_request}\n  waiting for CI to start`);
   await sleep(CI_MS);
   console.log(`  CI passed on ${pull_request} (2 checks)`);
-  await ask({ action: "merge", commits, checks: ["unit-tests", "build"], pull_request });
+  await ask({ action: "merge", checks: ["unit-tests", "build"], pull_request });
   if (values.fail) throw new Error("Your SSH key wasn't used: nobody approved it in time. Nothing was merged. Land it again when you're ready.");
   console.log(`  Merged ${pull_request}\nLanded, or it would have if this were real.`);
 }

@@ -16,7 +16,7 @@ confirmLanding:
           properties:
             repo: { type: string, pattern: "^@[^/]+$", description: "Which product, as `@<id>`. Left out for the dev site's own repository." }
             branch: { type: string, minLength: 1 }
-            action: { type: string, enum: [ sign-in, push, merge ], description: "The action of the step that was shown." }
+            action: { type: string, enum: [ push, merge ], description: "The action of the step that was shown." }
             commit: { type: string, minLength: 1, description: "The commit of the step that was shown." }
   responses:
     "200":

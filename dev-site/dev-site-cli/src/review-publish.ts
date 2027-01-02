@@ -16,6 +16,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { LandStep } from "@saflib/dev-site-runner/lib/land-messages";
+import { runGh } from "./run-gh.ts";
 import { rewriteNarrativeCommits, squashByBundles, type SquashBundle, type SquashResult, type SubmoduleMap } from "./review-squash.ts";
 
 /** The narrative as the dev site returns it. */
@@ -85,9 +86,6 @@ export const REVIEW_COMMENT_MARKER = "<!-- saf-dev-site review -->";
 /** GitHub's limit on a comment's body. */
 const MAX_COMMENT = 65_536;
 
-const defaultGh: GhRunner = (args, cwd) =>
-  execFileSync("gh", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-
 function git(cwd: string, args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
@@ -127,7 +125,7 @@ function push(repo: string, remote: string, branch: string, tip: string, dryRun:
     return "dry-run";
   }
   const lease = `--force-with-lease=refs/heads/${branch}:${known ?? ""}`;
-  const r = spawnSync("git", ["push", "--quiet", lease, remote, `${tip}:refs/heads/${branch}`], { cwd: repo, encoding: "utf8" });
+  const r = spawnSync("git", ["-c", "core.hooksPath=/dev/null", "push", "--quiet", lease, remote, `${tip}:refs/heads/${branch}`], { cwd: repo, encoding: "utf8" });
   if (r.status !== 0) {
     if (keyRefused(r.stderr)) throw new Error(`${branch} wasn't pushed: ${KEY_REFUSED}`);
     throw new Error(
@@ -299,7 +297,7 @@ function hasOwnCommits(repo: string, remote: string): boolean {
  */
 export async function publishReview(options: PublishOptions): Promise<PublishedRepo[]> {
   const log = options.log ?? (() => {});
-  const common = { remote: options.remote ?? "origin", dryRun: options.dryRun ?? false, confirm: options.confirm, gh: options.gh ?? defaultGh, log };
+  const common = { remote: options.remote ?? "origin", dryRun: options.dryRun ?? false, confirm: options.confirm, gh: options.gh ?? runGh, log };
   const repo = git(options.repo, ["rev-parse", "--show-toplevel"]);
   const results: PublishedRepo[] = [];
   const submoduleMaps: Record<string, SubmoduleMap> = {};

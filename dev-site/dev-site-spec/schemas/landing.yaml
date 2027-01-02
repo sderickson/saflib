@@ -13,7 +13,7 @@ properties:
       - type: object
         required: [ action, repository, branch, base, commit, commits, checks, pull_request ]
         properties:
-          action: { type: string, enum: [ sign-in, push, merge ], description: "`sign-in`: read the GitHub token from 1Password. `push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch." }
+          action: { type: string, enum: [ push, merge ], description: "`push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch." }
           repository: { type: string, description: "The repository on GitHub, as `owner/name`, or its address elsewhere." }
           branch: { type: string, description: "The branch that's pushed, or merged and then deleted." }
           base: { type: string, description: The main branch. }

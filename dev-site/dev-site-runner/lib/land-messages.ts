@@ -1,7 +1,7 @@
-/** Something a landing is about to need the developer's SSH key or 1Password for, which it waits for a yes to. */
+/** Something a landing is about to need the developer's SSH key for, which it waits for a yes to. */
 export interface LandStep {
-  /** `sign-in`: read the GitHub token from 1Password. `push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch. */
-  action: "sign-in" | "push" | "merge";
+  /** `push`: put the branch on GitHub, for its pull request. `merge`: put it on the main branch. */
+  action: "push" | "merge";
   /** The repository on GitHub, as `owner/name`, or its address elsewhere. */
   repository: string;
   /** The branch that's pushed, or merged and then deleted. */
@@ -10,7 +10,7 @@ export interface LandStep {
   base: string;
   /** The branch's last commit. */
   commit: string;
-  /** What the branch adds to `base`, newest first; none to sign in. */
+  /** What the branch adds to `base`, newest first. */
   commits: { hash: string; subject: string }[];
   /** What passed in CI; none before a merge. */
   checks: string[];

@@ -68,13 +68,6 @@ describe("LandSheet", () => {
     expect(find("land-step")!.querySelector("a")!.href).toBe(merge.pull_request);
   });
 
-  it("says what the GitHub token is for before 1Password asks", async () => {
-    mount("s", { ...push, action: "sign-in", commits: [] });
-    await vi.waitFor(() => expect(find("confirm-land")?.textContent?.trim()).toBe("Get the token"));
-    expect(find("land-step")!.textContent).toMatch(/opens the pull request in acme\/shop.*1Password asks/s);
-    expect(find("land-commits")).toBeNull();
-  });
-
   it("warns about a merge CI didn't check", async () => {
     mount("c", { ...merge, checks: [] });
     await vi.waitFor(() => expect(find("land-checks")?.textContent).toContain("CI didn't check this"));

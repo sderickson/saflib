@@ -4,7 +4,7 @@
     :open="Boolean(landing)"
     :title="`Landing ${landing?.branch}${landing?.repo ? ` in ${landing.repo.slice(1)}` : ''}`"
     :problem="problem"
-    :confirm-text="step && { 'sign-in': 'Get the token', push: 'Push', merge: `Merge into ${step.base}` }[step.action]"
+    :confirm-text="step && { push: 'Push', merge: `Merge into ${step.base}` }[step.action]"
     stop-text="Stop this landing"
     :confirming="confirm.isPending.value"
     :stopping="cancel.isPending.value"
@@ -14,10 +14,7 @@
   >
     <template v-if="step" #question>
       <h1>{{ TITLES[step.action] }}{{ step.action === "merge" ? ` into ${step.base}` : "" }}</h1>
-      <p v-if="step.action === 'sign-in'">
-        Gets the GitHub token that opens the pull request in <strong>{{ step.repository }}</strong> and reads its CI, and signs out of 1Password again. Nothing is pushed yet.
-      </p>
-      <p v-else-if="step.action === 'push'">
+      <p v-if="step.action === 'push'">
         Puts <code>{{ step.branch }}</code> on GitHub in <strong>{{ step.repository }}</strong>, for its pull request and CI. <code>{{ step.base }}</code> doesn't change yet.
       </p>
       <p v-else>
@@ -34,7 +31,7 @@
         <p v-if="step.checks.length" data-test="land-checks"><v-icon icon="mdi-check" color="success" size="18" /> Passed in CI at {{ step.commit.slice(0, 9) }}: {{ step.checks.join(", ") }}</p>
         <v-alert v-else type="warning" variant="tonal" density="compact" data-test="land-checks">CI didn't check this.</v-alert>
       </template>
-      <p class="mt-3">When you press the button, {{ step.action === "sign-in" ? "1Password asks to let this read from your account." : "your SSH agent (1Password, say) asks to use your GitHub key." }} Answer within a minute, or it gives up.</p>
+      <p class="mt-3">When you press the button, your SSH agent (1Password, say) asks to use your GitHub key. Answer within a minute, or it gives up.</p>
     </template>
     <ReviewLand v-if="landing" :subdomain="subdomain" :repo="landing.repo" :branch="landing.branch" />
   </TakeoverSheet>
@@ -55,7 +52,7 @@ import { useLandSheet } from "../../sheets.ts";
 import ReviewLand from "./ReviewLand.vue";
 import TakeoverSheet from "./TakeoverSheet.vue";
 
-const TITLES = { "sign-in": "First: get the GitHub token", push: "1 of 2: Push the branch", merge: "2 of 2: Merge" };
+const TITLES = { push: "1 of 2: Push the branch", merge: "2 of 2: Merge" };
 
 const props = defineProps<{ subdomain: string }>();
 

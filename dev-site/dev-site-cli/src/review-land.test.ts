@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -487,10 +487,9 @@ describe("landBranch", () => {
     };
     const lines: string[] = [];
     const github = fakeGh(ci);
-    const signIn = vi.fn();
     const land = () =>
-      landBranch({ signIn, repo: dir, branch: "topic", site: approvedSite, gh: github.gh, sleep: noSleep, log: (line) => lines.push(line) });
-    return { dir, git, land, lines, github, signIn };
+      landBranch({ repo: dir, branch: "topic", site: approvedSite, gh: github.gh, sleep: noSleep, log: (line) => lines.push(line) });
+    return { dir, git, land, lines, github };
   }
 
   it("lands a branch that isn't checked out, leaving the checkout as it was", async () => {
@@ -506,10 +505,9 @@ describe("landBranch", () => {
   });
 
   it("pushes nothing until the branch is approved as it is now", async () => {
-    const { land, github, signIn } = approvedSetup({ approved: "0123456789" });
+    const { land, github } = approvedSetup({ approved: "0123456789" });
     await expect(land()).rejects.toThrow("Approve topic as it is now");
     expect(github.prs).toEqual([]);
-    expect(signIn).not.toHaveBeenCalled();
   });
 
   it("stops where it waits for CI, merging nothing and cleaning up", async () => {
@@ -525,26 +523,12 @@ describe("landBranch", () => {
     expect(git("worktree", "list").split("\n")).toHaveLength(1);
   });
 
-  it("waits for a yes before it signs in, and pushes nothing when that's no", async () => {
-    const { dir, git, github, signIn } = approvedSetup();
-    const asked: LandStep[] = [];
-    const confirm = async (step: LandStep) => {
-      asked.push(step);
-      throw new Error("Cancelled.");
-    };
-    const site = { ...setup().site, getNarrative: async () => ({ base: "main", approval: { head: git("rev-parse", "topic") } }) as never };
-    await expect(landBranch({ signIn, confirm, repo: dir, branch: "topic", site, gh: github.gh, sleep: noSleep, log: () => {} })).rejects.toThrow("Cancelled.");
-    expect(asked).toMatchObject([{ action: "sign-in", branch: "topic", base: "main" }]);
-    expect(signIn).not.toHaveBeenCalled();
-  });
-
-  it("pushes nothing when it can't sign in", async () => {
-    const { land, github, signIn } = approvedSetup();
-    signIn.mockImplementation(() => {
-      throw new Error("denied");
-    });
-    await expect(land()).rejects.toThrow("denied");
-    expect(github.prs).toEqual([]);
+  it("runs none of the repository's hooks", async () => {
+    const { dir, git, land } = approvedSetup();
+    for (const name of ["pre-push", "post-checkout", "post-merge"]) writeFileSync(path.join(dir, ".git/hooks", name), `#!/bin/sh\ntouch "${dir}/../hook-ran"\nexit 1\n`, { mode: 0o755 });
+    await land();
+    expect(git("show", "origin/main:a.txt")).toBe("a1");
+    expect(existsSync(path.join(dir, "../hook-ran"))).toBe(false);
   });
 
   /** `topic` also moves a submodule, from `from` to `to`: `new` is the newer of two commits on its main, `own` isn't on it. */

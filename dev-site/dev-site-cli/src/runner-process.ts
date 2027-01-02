@@ -46,7 +46,7 @@ const START_MS = 15_000;
  * work is left alone. Returns what to tell the user. Signing out of
  * 1Password is the caller's to do.
  */
-export async function startRunner(options: { repos: RunnerSettings["targets"]; tokenRef: string; githubTokenRef: string | null }): Promise<string> {
+export async function startRunner(options: { repos: RunnerSettings["targets"]; tokenRef: string }): Promise<string> {
   const client = runnerClient();
   const busy = await runnerBusy();
   if (busy) return `still running, as it was: ${busy}`;
@@ -60,7 +60,7 @@ export async function startRunner(options: { repos: RunnerSettings["targets"]; t
     opsDir: opsConnectDir(),
     token,
     siteUrl: FLEET_SITE_URL,
-    landCommand: [...node, path.join(saflibRoot(), "dev-site/dev-site-cli/bin/saf-dev-site/index.ts"), "review", "land", "--url", FLEET_SITE_URL, ...(options.githubTokenRef ? ["--github-token-ref", options.githubTokenRef] : [])],
+    landCommand: [...node, path.join(saflibRoot(), "dev-site/dev-site-cli/bin/saf-dev-site/index.ts"), "review", "land", "--url", FLEET_SITE_URL],
     deployCommand: [...node, path.join(saflibRoot(), "dev-site/dev-site-cli/bin/saf-dev-site/index.ts"), "deploy", "--url", FLEET_SITE_URL],
     targets: [
       ...options.repos,

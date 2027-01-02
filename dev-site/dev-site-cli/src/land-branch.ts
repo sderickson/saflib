@@ -2,7 +2,6 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { repositoryOf } from "./review-publish.ts";
 import { landReview, MergedElsewhereError, type LandOptions } from "./review-land.ts";
 
 const git = (cwd: string, args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -42,6 +41,19 @@ function moveCheckout(sub: string, from: string, to: string): boolean {
   return tryGit(sub, branch ? ["merge", "--quiet", "--ff-only", to] : ["checkout", "--quiet", "--detach", to]);
 }
 
+/** Runs something with no git hooks, in this process or any it starts: they can be the branch's own code. */
+async function withoutHooks(run: () => Promise<void>): Promise<void> {
+  const before = process.env.GIT_CONFIG_COUNT;
+  const n = Number(before ?? 0);
+  Object.assign(process.env, { GIT_CONFIG_COUNT: String(n + 1), [`GIT_CONFIG_KEY_${n}`]: "core.hooksPath", [`GIT_CONFIG_VALUE_${n}`]: "/dev/null" });
+  try {
+    await run();
+  } finally {
+    if (before === undefined) delete process.env.GIT_CONFIG_COUNT;
+    else process.env.GIT_CONFIG_COUNT = before;
+  }
+}
+
 /**
  * Lands an approved branch without checking it out where the developer is
  * working: from a temporary worktree of its own. That has nothing installed
@@ -49,14 +61,15 @@ function moveCheckout(sub: string, from: string, to: string): boolean {
  * PR's CI is what tests it. While it lands, the branch can't be moved by a
  * copy of an agent's work.
  */
-export async function landBranch(
-  options: Pick<LandOptions, "repo" | "site" | "remote" | "gh" | "sleep" | "confirm"> & {
-    branch: string;
-    log: (line: string) => void;
-    /** Signs in to GitHub, once the branch is known to be approved and the developer has said yes to being asked. */
-    signIn?: () => void;
-  },
-): Promise<void> {
+export const landBranch = (options: LandBranchOptions): Promise<void> => withoutHooks(() => land(options));
+
+/** What {@link landBranch} needs: the branch, and what landing any needs. */
+export type LandBranchOptions = Pick<LandOptions, "repo" | "site" | "remote" | "gh" | "sleep" | "confirm"> & {
+  branch: string;
+  log: (line: string) => void;
+};
+
+async function land(options: LandBranchOptions): Promise<void> {
   const { branch, site, log, remote = "origin" } = options;
   const root = git(options.repo, ["rev-parse", "--show-toplevel"]);
   const narrative = await site.getNarrative();
@@ -64,10 +77,6 @@ export async function landBranch(
   const head = git(root, ["rev-parse", "--verify", `refs/heads/${branch}`]);
   if (narrative.approval?.head !== head) throw new Error(`Approve ${branch} as it is now (${head.slice(0, 8)}) first.`);
   const { base } = narrative;
-  if (options.signIn) {
-    await options.confirm?.({ action: "sign-in", repository: repositoryOf(root, remote), branch, base, commit: head, commits: [], checks: [], pull_request: null });
-    options.signIn();
-  }
 
   git(root, ["fetch", "--quiet", "--no-recurse-submodules", remote, base]);
   const moved = movedSubmodules(root, `refs/remotes/${remote}/${base}...${head}`);
@@ -77,7 +86,7 @@ export async function landBranch(
   const scratch = mkdtempSync(path.join(tmpdir(), "saf-land-"));
   const worktree = path.join(scratch, path.basename(root));
   // --force: the branch may be checked out where the developer is working.
-  git(root, ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--quiet", "--force", worktree, branch]);
+  git(root, ["worktree", "add", "--quiet", "--force", worktree, branch]);
   try {
     await landReview({
       ...options,
