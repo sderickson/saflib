@@ -19,8 +19,10 @@ export interface Deployment {
   log: string;
   /** What was last deployed from here: by this, or, until it has, by one before it. */
   commit: string | null;
-  /** Other commits that `commit` is no different from, for products that weren't deployed because of it. */
+  /** Other commits that `commit` is no different from, for products that weren't deployed because of it; `-dirty` when deployed with uncommitted changes. */
   same: string[];
+  /** When `same` was found out; null when nothing has been deployed from here. */
+  compared_at: string | null;
   ended_at: string | null;
 }
 
@@ -57,7 +59,7 @@ export class Deployments {
     for (const deployment of saved) {
       // One saved before these were kept.
       const plan = deployment.plan && { ...deployment.plan, servers: deployment.plan.servers ?? [] };
-      this.latest.set(deployment.target, { ...deployment, comparison: null, plan });
+      this.latest.set(deployment.target, { ...deployment, compared_at: deployment.compared_at ?? null, comparison: null, plan });
     }
   }
 
@@ -76,7 +78,7 @@ export class Deployments {
     if (this.isRunning(targetId)) throw new RunnerError(409, `${targetId} is already being deployed. Wait for it to finish, or cancel it.`);
 
     const previous = this.latest.get(targetId);
-    const deployment: Deployment = { target: targetId, branch, status: "checking", comparison: null, plan: null, log: "", commit: previous?.commit ?? null, same: previous?.same ?? [], ended_at: null };
+    const deployment: Deployment = { target: targetId, branch, status: "checking", comparison: null, plan: null, log: "", commit: previous?.commit ?? null, same: previous?.same ?? [], compared_at: previous?.compared_at ?? null, ended_at: null };
     this.latest.set(targetId, deployment);
     const [program, ...args] = this.command;
     const child = spawn(program!, [...args, `--repo=@${targetId}`, ...(branch ? [`--branch=${branch}`] : [])], { cwd: target.repo, stdio: ["ignore", "pipe", "pipe", "ipc"] });
@@ -99,6 +101,7 @@ export class Deployments {
       done = true;
       deployment.commit = message.commit;
       deployment.same = message.same;
+      deployment.compared_at = new Date().toISOString();
     });
     child.on("error", (error) => add(error.message));
     child.on("close", (code, signal) => {

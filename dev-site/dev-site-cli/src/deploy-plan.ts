@@ -26,7 +26,11 @@ const isNew = ({ diff }: CheckedDeploy) => diff.assets.deployed === null && diff
 /** What deploying a commit would do, and what to know before it does. */
 export async function planDeploy(root: string, commit: string, checked: CheckedDeploy[]): Promise<Omit<DeployPlan, "servers">> {
   const changed = checked.filter((deploy) => deploy.diff.changed && !isNew(deploy));
-  const from = [...new Set(changed.flatMap(({ diff }) => diff.deployedCommit ?? []))];
+  const sourcesFrom = new Map<string, string[]>();
+  for (const deploy of changed) {
+    const from = deploy.diff.deployedCommit;
+    if (from) sourcesFrom.set(from, [...(sourcesFrom.get(from) ?? []), ...changedSources(deploy)]);
+  }
   return {
     commit,
     deploys: changed.map(({ dir, diff }) => ({
@@ -35,11 +39,14 @@ export async function planDeploy(root: string, commit: string, checked: CheckedD
       from: diff.deployedCommit,
     })),
     skipped: checked.filter(isNew).map(({ dir }) => dir),
-    warnings: [...new Set((await Promise.all(from.map((deployed) => warningsFor(root, commit, deployed)))).flat())],
+    warnings: [...new Set((await Promise.all([...sourcesFrom].map(([deployed, sources]) => warningsFor(root, commit, deployed, sources)))).flat())],
   };
 }
 
-async function warningsFor(root: string, commit: string, deployed: string): Promise<string[]> {
+/** What the changed parts of a deploy are made from: files and folders, relative to the repository's root. */
+const changedSources = ({ dir, diff }: CheckedDeploy) => [...diff.images.filter(({ changed }) => changed).flatMap(({ sources }) => sources), ...(diff.assets.changed ? [path.join(dir, "remote-assets")] : [])];
+
+async function warningsFor(root: string, commit: string, deployed: string, sources: string[]): Promise<string[]> {
   const git = gitIn(root);
   const from = deployed.replace(/-dirty$/, "");
   const dirty = from === deployed ? [] : [`${short(from)} was deployed along with uncommitted changes. Whatever they were, this takes them out.`];
@@ -47,7 +54,8 @@ async function warningsFor(root: string, commit: string, deployed: string): Prom
     return [...dirty, `Production runs ${short(from)}, which isn't in your checkout, so there's no telling what this takes out or whether it has migrations.`];
   }
   const lost = (await hasWork(git, commit, from)) ? [] : ((await git(["log", "--no-merges", "--format=%h %s", `${commit}..${from}`])) ?? "").split("\n").filter(Boolean);
-  const migrations = await newMigrations(root, from, commit);
+  // Others are for something that isn't being deployed, such as a submodule's own tools.
+  const migrations = (await newMigrations(root, from, commit)).filter((file) => sources.some((source) => source === "" || file === source || file.startsWith(`${source}/`)));
   return [
     ...dirty,
     ...(lost.length ? [`This takes out work that's in production now: ${list(lost)}.`] : []),

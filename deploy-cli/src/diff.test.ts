@@ -10,9 +10,9 @@ const output = [
 
 const local = (monolith: string, assetsHash = "assets-1") => ({
   images: [
-    { image: "app-monolith", platform: "linux/amd64", inputHash: monolith },
-    { image: "app-monolith", platform: "linux/arm64", inputHash: `${monolith}-arm` },
-    { image: "app-forms-job", platform: "linux/amd64", inputHash: "f-1" },
+    { image: "app-monolith", platform: "linux/amd64", inputHash: monolith, sources: ["shop"] },
+    { image: "app-monolith", platform: "linux/arm64", inputHash: `${monolith}-arm`, sources: ["shop"] },
+    { image: "app-forms-job", platform: "linux/amd64", inputHash: "f-1", sources: ["forms"] },
   ],
   assetsHash,
 });
@@ -42,6 +42,7 @@ describe("compareDeploy", () => {
   it("is changed when an image's inputs moved", () => {
     const diff = compareDeploy(local("in-2"), parseDeployedState(output));
     expect(diff.images.filter((i) => i.changed).map((i) => i.image)).toEqual(["app-monolith"]);
+    expect(diff.images[0]!.sources).toEqual(["shop"]);
     expect(diff.changed).toBe(true);
   });
 

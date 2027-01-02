@@ -542,6 +542,16 @@ export function computeBuildInputs(
   return result;
 }
 
+/**
+ * The files and folders an image is built from, relative to the context
+ * (`""` for all of it), with those of the images it's built on, which are in
+ * the `memo` that {@link computeBuildInputs} filled.
+ */
+export function inputSources({ inputs }: BuildInputs, memo: Map<string, BuildInputs>): string[] {
+  const sources = inputs.flatMap(({ kind, key }) => (kind === "upstream" ? inputSources(memo.get(key)!, memo) : kind === "scalar" ? [] : [key]));
+  return [...new Set(sources)].sort();
+}
+
 /** The tag an image built from these inputs carries. */
 export function inputTag(inputHash: string): string {
   return `in-${inputHash.slice(0, 16)}`;

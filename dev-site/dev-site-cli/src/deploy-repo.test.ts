@@ -13,6 +13,8 @@ let repo: string;
 /** What each deploy package's server runs, as a commit; with none, it was never deployed. */
 let production: Record<string, string>;
 let unchanged: string[];
+/** What the image in every package is built from. */
+let sources: string[];
 
 const git = (...args: string[]) =>
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo, encoding: "utf8" }).trim();
@@ -44,6 +46,7 @@ beforeEach(() => {
   push();
   production = { deploy: first, "blog/deploy": first, "shop/deploy": first };
   unchanged = [];
+  sources = [""];
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
@@ -66,7 +69,7 @@ async function deploy(options: Partial<DeployOptions> = {}) {
       const dir = dirOf(realpathSync(deployDir));
       const deployed = production[dir] ?? null;
       const changed = !unchanged.includes(dir);
-      return { images: [{ image: "app", local: ["b"], deployed: deployed ? ["a"] : [], changed }], assets: { local: "b", deployed: deployed && "a", changed: false }, deployedCommit: deployed, changed } satisfies DeployDiff;
+      return { images: [{ image: "app", local: ["b"], deployed: deployed ? ["a"] : [], sources, changed }], assets: { local: "b", deployed: deployed && "a", changed: false }, deployedCommit: deployed, changed } satisfies DeployDiff;
     },
     run: async (deployDir, args) => {
       ran.push(`${dirOf(realpathSync(deployDir))}: ${args.join(" ")} with ${readFileSync(path.join(deployDir, "remote-assets/.env.app.secrets"), "utf8")}`);
@@ -100,6 +103,7 @@ describe("deployRepo", () => {
 
   it("asks nothing when production has it all, and says what it's the same as", async () => {
     const first = production.deploy!;
+    production["blog/deploy"] = `${first}-dirty`; // From a terminal, with something that made no difference.
     write("notes.md", "");
     const head = commit("notes");
     push();
@@ -108,7 +112,7 @@ describe("deployRepo", () => {
     const { result, ran } = await deploy({ confirm });
     expect(confirm).not.toHaveBeenCalled();
     expect(ran).toEqual([]);
-    expect(result).toEqual({ commit: head, same: [first] });
+    expect(result).toEqual({ commit: head, same: [first, `${first}-dirty`] });
   });
 
   it("leaves out what was never deployed", async () => {
@@ -149,6 +153,17 @@ describe("deployRepo", () => {
 
     production["shop/deploy"] = "0".repeat(40);
     expect((await deploy()).plan!.warnings.join()).toContain("isn't in your checkout");
+  });
+
+  it("only warns about migrations in what it deploys", async () => {
+    write("tools/db/migrations/0003_tools.sql", "");
+    write("shop/db/migrations/0002_orders.sql", "");
+    commit("migrations");
+    push();
+    sources = ["shop/db", "shop/http"];
+    expect((await deploy()).plan!.warnings).toEqual([expect.stringMatching(/undo: shop\/db\/migrations\/0002_orders\.sql\.$/)]);
+    sources = ["shop/http"];
+    expect((await deploy()).plan!.warnings).toEqual([]);
   });
 
   it("stops when a secrets file is missing, or a script does something else", async () => {

@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
+import { startPretendOps } from "@saflib/dev-site-runner/lib/pretend-ops";
 import { createPretendProduct, startPretendRunner } from "@saflib/dev-site-runner/lib/pretend-runner";
 
 const { values } = parseArgs({
@@ -28,6 +29,7 @@ const notes = createPretendProduct(shop);
 mkdirSync(path.join(dir, "products"));
 symlinkSync(path.join(shop, ".git"), path.join(dir, "products", "shop"));
 const runner = await startPretendRunner({ addressDir: path.join(dir, "runner"), repos: { saflib: root, shop }, fail: values.fail });
+const ops = await startPretendOps({ opsDir: path.join(dir, "ops"), shop });
 
 const apiPort = await freePort();
 const api = `http://127.0.0.1:${apiPort}`;
@@ -43,6 +45,7 @@ const children: ChildProcess[] = [
       DEV_SITE_REPO_ROOT: root,
       DEV_SITE_DB_PATH: path.join(dir, "dev-site.sqlite"),
       DEV_SITE_PRODUCTS_DIR: path.join(dir, "products"),
+      DEV_SITE_OPS_DIR: path.join(dir, "ops"),
       DEV_SITE_RUNNER_DIR: path.join(dir, "runner"),
     },
   }),
@@ -58,6 +61,7 @@ function stop(code = 0) {
   if (stopping) return;
   stopping = true;
   for (const child of children) child.kill("SIGTERM");
+  ops.close();
   void Promise.allSettled([runner.close(), ...children.map((child) => child.exitCode !== null || new Promise((resolve) => child.once("exit", resolve)))]).then(() => {
     rmSync(dir, { recursive: true, force: true });
     process.exit(code);

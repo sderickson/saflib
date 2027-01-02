@@ -74,7 +74,7 @@ async function deploy() {
     if (values.fail && dir !== "deploy") throw new Error(`Deploying ${dir} failed: it isn't healthy. Deployed before it: deploy. Look at how production is doing before you try again.`);
   }
   console.log(`\nDeployed, or it would have if this were real.`);
-  await send({ type: "deployed", commit, same: [] });
+  await send({ type: "deployed", commit, same: [`${git("rev-parse", "main~1")}-dirty`] });
 }
 
 try {

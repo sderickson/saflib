@@ -16,6 +16,8 @@ import { generateContextIgnore } from "./context-ignore.ts";
 import {
   combineInputs,
   computeBuildInputs,
+  inputSources,
+  type BuildInputs,
   declaresOsPatchArg,
   inputTag,
   isoWeek,
@@ -233,6 +235,12 @@ describe("computeBuildInputs", () => {
     );
     expect(result.externalImages).toEqual(["node:24-slim"]);
     expect(inputTag(result.inputHash)).toMatch(/^in-[0-9a-f]{16}$/);
+  });
+
+  it("lists what an image is built from, by way of the images it's built on", () => {
+    const memo = new Map<string, BuildInputs>();
+    const web = computeBuildInputs(builds[1], { contextDir: root, builds }, memo);
+    expect(inputSources(web, memo)).toEqual([".dockerignore", ".saf-docker/stage/app", "app", "app/Dockerfile", "lib", "web/Caddyfile", "web/Dockerfile"]);
   });
 
   it("is unchanged by edits outside its inputs and by committing them", () => {

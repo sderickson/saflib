@@ -14,6 +14,8 @@ export interface ImageDiff {
   deployed: string[];
   /** Read from the pulled image: no container of it is left (a one-shot job, pruned after it exited). */
   fromImage?: boolean;
+  /** What this checkout builds it from: files and folders, relative to the monorepo's root (`""` for all of it). */
+  sources: string[];
   changed: boolean;
 }
 
@@ -89,6 +91,7 @@ export function compareDeploy(
       local: mine,
       deployed: theirs,
       ...(running.length || !theirs.length ? {} : { fromImage: true }),
+      sources: [...new Set(local.images.filter((i) => i.image === image).flatMap((i) => i.sources))],
       changed: !theirs.some((h) => mine.includes(h)),
     };
   });
