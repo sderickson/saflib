@@ -23,18 +23,19 @@
     </div>
 
     <v-alert v-if="problem" type="warning" variant="tonal" density="compact" class="mt-2">{{ problem }}</v-alert>
-    <pre ref="log" v-if="deployment?.log && status !== 'waiting'" class="review-deploy__log">{{ deployment.log.trim() }}</pre>
+    <CommandLog v-if="deployment && status !== 'waiting'" :text="deployment.log" />
   </div>
 </template>
 
 <script setup lang="ts">
 /** Deploys an approved branch, or a repository's main one, and shows how it's going. `DeploySheet` asks before each time it connects to production. */
-import { computed, useTemplateRef, watch } from "vue";
+import { computed, watch } from "vue";
 import { useCancelDeployment } from "@saflib/dev-site-sdk/requests/deployments/cancel";
 import { useDeployments } from "@saflib/dev-site-sdk/requests/deployments/list";
 import { useStartDeployment } from "@saflib/dev-site-sdk/requests/deployments/start";
 import type { Deployment } from "@saflib/dev-site-spec";
 import { useDeploySheet } from "../../sheets.ts";
+import CommandLog from "./CommandLog.vue";
 
 /** `branch`: null for the main one, left out for whichever is being deployed. `repo`: null for the dev site's own repository, which isn't deployed. */
 const props = defineProps<{ subdomain: string; repo: string | null; branch?: string | null }>();
@@ -72,25 +73,11 @@ watch(() => latest.value?.ended_at, (ended) => {
 });
 const deployed = ({ deploys, skipped }: DeployPlan) => `Deployed ${new Intl.ListFormat("en").format(deploys.map(({ dir }) => dir))}.${skipped.length ? "" : " Anything else already matched."}`;
 
-/** Follows the log to its end, unless it's been scrolled back in. */
-const log = useTemplateRef("log");
-let atEnd = true;
-watch(() => deployment.value?.log, () => (atEnd = !log.value || log.value.scrollHeight - log.value.scrollTop - log.value.clientHeight < 24), { flush: "pre" });
-watch([() => deployment.value?.log, log], () => {
-  if (atEnd && log.value) log.value.scrollTop = log.value.scrollHeight;
-}, { flush: "post", immediate: true });
 const problem = computed(() => (start.error.value ?? cancel.error.value)?.message);
 </script>
 
 <style scoped>
 .review-deploy {
   flex-basis: 100%;
-}
-.review-deploy__log {
-  margin-top: 8px;
-  max-height: 240px;
-  overflow: auto;
-  font-size: 0.8rem;
-  white-space: pre-wrap;
 }
 </style>

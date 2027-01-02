@@ -30,7 +30,7 @@
       <a v-if="pullRequest" :href="pullRequest" target="_blank" rel="noopener">Pull request</a>
     </div>
     <v-alert v-if="start.error.value ?? cancel.error.value" type="warning" variant="tonal" density="compact" class="mt-2">{{ (start.error.value ?? cancel.error.value)?.message }}</v-alert>
-    <pre v-if="landing?.log" class="review-land__log">{{ landing.log.trim() }}</pre>
+    <CommandLog v-if="landing" :text="landing.log" />
   </div>
 </template>
 
@@ -41,6 +41,7 @@ import { useCancelLanding } from "@saflib/dev-site-sdk/requests/landings/cancel"
 import { useLandings } from "@saflib/dev-site-sdk/requests/landings/list";
 import { useStartLanding } from "@saflib/dev-site-sdk/requests/landings/start";
 import { useLandSheet } from "../../sheets.ts";
+import CommandLog from "./CommandLog.vue";
 
 const props = defineProps<{ subdomain: string; repo: string | null; branch: string; base?: string }>();
 
@@ -61,12 +62,5 @@ const pullRequest = computed(() => /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pul
 <style scoped>
 .review-land {
   flex-basis: 100%;
-}
-.review-land__log {
-  margin-top: 8px;
-  max-height: 240px;
-  overflow: auto;
-  font-size: 0.8rem;
-  white-space: pre-wrap;
 }
 </style>
