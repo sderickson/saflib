@@ -8,7 +8,7 @@ import {
 } from "@saflib/monorepo/workspace";
 import { buildImages, type BuildResult } from "./build-images.ts";
 import { publishManifests, resolvePlatforms } from "./manifests.ts";
-import { computeBuildInputs, type BuildInputs, type WorkingTreeHashCache } from "./inputs.ts";
+import { computeBuildInputs, inputSources, type BuildInputs, type WorkingTreeHashCache } from "./inputs.ts";
 
 const resolvePlatformName = (p: string) => resolvePlatforms([p])[0];
 import { formatBuildReport } from "./build-report.ts";
@@ -173,6 +173,8 @@ export interface ImageInputHash {
   /** `os/arch`. */
   platform: string;
   inputHash: string;
+  /** The files and folders it's built from, relative to the monorepo's root (`""` for all of it), those of the images it's built on too. */
+  sources: string[];
 }
 
 /**
@@ -193,10 +195,8 @@ export function imageInputHashes(
   return resolvePlatforms(parsePlatformList(options.platform)).flatMap(
     (platform) => {
       const memo = new Map<string, BuildInputs>();
-      return selected.map((build) => ({
-        image: build.image,
-        platform,
-        inputHash: computeBuildInputs(
+      return selected.map((build) => {
+        const inputs = computeBuildInputs(
           build,
           {
             contextDir: ctx.rootDir,
@@ -207,8 +207,9 @@ export function imageInputHashes(
             now: options.now,
           },
           memo,
-        ).inputHash,
-      }));
+        );
+        return { image: build.image, platform, inputHash: inputs.inputHash, sources: inputSources(inputs, memo) };
+      });
     },
   );
 }

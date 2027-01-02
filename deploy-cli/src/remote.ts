@@ -235,20 +235,17 @@ export async function syncAssets(config: DeployConfig): Promise<void> {
     requireRemote(config);
   announceTarget(config);
   const zipName = "deploy-instance.zip";
-  const zipPath = path.join(config.deployDir, zipName);
   console.log(`Zipping remote-assets for ${sshHostname}:${remoteAssetsPath}…`);
   const assetsDir = path.join(config.deployDir, "remote-assets");
-  await run("zip", ["-qr", zipPath, "."], { cwd: assetsDir });
+  // Outside the checkout: in it, it would be an uncommitted change, and the stamp would say so.
+  const workDir = mkdtempSync(path.join(tmpdir(), "saf-release-"));
+  const zipPath = path.join(workDir, zipName);
   // Stamp what this deploy ships (release/release.json, mounted into services
   // at /etc/saf/release/) so a config-only deploy still shows in the ops API.
-  const stampDir = mkdtempSync(path.join(tmpdir(), "saf-release-"));
   try {
-    writeReleaseStamp(stampDir, makeReleaseStamp(assetsDir));
-    await run("zip", ["-qr", zipPath, RELEASE_DIR], { cwd: stampDir });
-  } finally {
-    rmSync(stampDir, { recursive: true, force: true });
-  }
-  try {
+    await run("zip", ["-qr", zipPath, "."], { cwd: assetsDir });
+    writeReleaseStamp(workDir, makeReleaseStamp(assetsDir));
+    await run("zip", ["-qr", zipPath, RELEASE_DIR], { cwd: workDir });
     console.log("Uploading…");
     await run("sftp", ["-q", ...connectionArgs(sshHostname), sshHostname], {
       input: `put ${shellQuote(zipPath)} ${shellQuote(`${remoteZipPath}/${zipName}`)}\nexit\n`,
@@ -258,6 +255,6 @@ export async function syncAssets(config: DeployConfig): Promise<void> {
       ZIP_NAME: zipName,
     });
   } finally {
-    await run("rm", ["-f", zipPath]);
+    rmSync(workDir, { recursive: true, force: true });
   }
 }
